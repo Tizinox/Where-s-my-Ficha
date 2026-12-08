@@ -183,17 +183,36 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('node_modules/dexie')) {
+          const normalized = id.replaceAll('\\', '/');
+          if (normalized.includes('node_modules/dexie')) {
             return 'vendor-dexie';
           }
-          if (id.includes('node_modules/cropperjs')) {
+          if (normalized.includes('node_modules/cropperjs')) {
             return 'vendor-cropper';
           }
-          if (id.includes('node_modules/lucide')) {
+          if (normalized.includes('node_modules/lucide')) {
             return 'vendor-lucide';
           }
-          if (id.includes('node_modules/alpinejs')) {
+          if (normalized.includes('node_modules/alpinejs') || normalized.includes('node_modules/@alpinejs/')) {
             return 'vendor-alpine';
+          }
+          if (normalized.includes('/src/features/export/pdfExporter') || normalized.includes('/src/features/export/imageExporter')) {
+            return 'feature-export-visual';
+          }
+          if (normalized.includes('/src/features/tierlist/') || normalized.includes('/src/ui/views/tierlist/')) {
+            return 'feature-tierlist';
+          }
+          if (normalized.includes('/src/features/steam/') || normalized.includes('/src/ui/tabs/tabSteam') || normalized.includes('/src/ui/modals/modalSteam')) {
+            return 'feature-steam';
+          }
+          if (normalized.includes('/src/features/settings/') || normalized.includes('/src/ui/views/settings/') || normalized.includes('/src/ui/modals/modalThemeDesigner')) {
+            return 'feature-settings';
+          }
+          if (normalized.includes('/src/ui/tabs/')) {
+            return 'ui-tabs';
+          }
+          if (normalized.includes('/src/ui/modals/')) {
+            return 'ui-modals';
           }
         },
       },

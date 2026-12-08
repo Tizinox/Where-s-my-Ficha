@@ -3,6 +3,7 @@ import Alpine from 'alpinejs';
 import { registerTierListStore } from '@features/tierlist/tierlist.store.js';
 import { renderModalTierlistGuest } from '@ui/views/tierlist/modalTierlistGuest';
 import { renderTierlistPool } from '@ui/views/tierlist/tierlistPool';
+import { createNavigationMethods } from '@app/navigation.js';
 import { renderTierlistHeader } from '@ui/views/tierlist/tierlistHeader';
 import { renderTierlistBoard } from '@ui/views/tierlist/tierlistBoard';
 import { renderTierlistMultiselectBar } from '@ui/views/tierlist/tierlistMultiselectBar';
@@ -572,5 +573,57 @@ describe('Tier List UX improvements', () => {
       (document as any).elementFromPoint = origElementFromPoint;
       scrollContainer.remove();
     }
+  });
+
+  it('supports uniform tier label width resizing via drag handle and Apariencia -> Tablero slider', () => {
+    localStorage.clear();
+    const nav: any = createNavigationMethods();
+    expect(nav.tierLabelWidth).toBeNull();
+
+    nav.setTierLabelWidth(76);
+    expect(nav.tierLabelWidth).toBe(76);
+    expect(localStorage.getItem('superficha_tierlist_label_width')).toBe('76');
+
+    // Clamps to safe range 60..240
+    nav.setTierLabelWidth(20);
+    expect(nav.tierLabelWidth).toBe(60);
+    nav.setTierLabelWidth(500);
+    expect(nav.tierLabelWidth).toBe(240);
+
+    nav.resetTierLabelWidth();
+    expect(nav.tierLabelWidth).toBeNull();
+    expect(localStorage.getItem('superficha_tierlist_label_width')).toBeNull();
+
+    // Row min height clamping, persistence, and reset
+    expect(nav.tierRowMinHeight).toBeNull();
+    nav.setTierRowMinHeight(64);
+    expect(nav.tierRowMinHeight).toBe(64);
+    expect(localStorage.getItem('superficha_tierlist_row_height')).toBe('64');
+    nav.setTierRowMinHeight(10);
+    expect(nav.tierRowMinHeight).toBe(48);
+    nav.setTierRowMinHeight(999);
+    expect(nav.tierRowMinHeight).toBe(320);
+    nav.resetTierRowMinHeight();
+    expect(nav.tierRowMinHeight).toBeNull();
+    expect(localStorage.getItem('superficha_tierlist_row_height')).toBeNull();
+
+    const boardHtml = renderTierlistBoard();
+    expect(boardHtml).toContain('tier-monument-resizer');
+    expect(boardHtml).toContain('tier-monument-height-resizer');
+    expect(boardHtml).toContain('tier-dock-2col');
+    expect(boardHtml).toContain('tier-dock-4col');
+    expect(boardHtml).toContain('left-1.5 bottom-0');
+    expect(boardHtml).toContain('$store.app.startTierLabelResize($event)');
+    expect(boardHtml).toContain('$store.app.startTierRowHeightResize($event)');
+    expect(boardHtml).toContain('$store.app.resetTierLabelWidth()');
+    expect(boardHtml).toContain('$store.app.resetTierRowMinHeight()');
+
+    const headerHtml = renderTierlistHeader();
+    expect(headerHtml).toContain('Ancho de bloque de rango');
+    expect(headerHtml).toContain('Alto mínimo de fila');
+    expect(headerHtml).toContain('$store.app.setTierLabelWidth(');
+    expect(headerHtml).toContain('$store.app.setTierRowMinHeight(');
+    expect(headerHtml).toContain('$store.app.resetTierLabelWidth()');
+    expect(headerHtml).toContain('$store.app.resetTierRowMinHeight()');
   });
 });

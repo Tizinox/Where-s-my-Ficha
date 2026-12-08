@@ -3,8 +3,18 @@
  * Submódulo de recorte de imágenes (Cropper.js), encuadre CSS de GIFs y caché LRU de Blob Object URLs.
  */
 
-import Cropper from 'cropperjs';
 import { parseMediaUrl, fetchImageAsFileFromUrl } from '@core/media/mediaUrlEngine.js';
+
+let _cropperModulePromise = null;
+async function loadCropperModule() {
+  if (!_cropperModulePromise) {
+    _cropperModulePromise = Promise.all([
+      import('cropperjs'),
+      import('cropperjs/dist/cropper.css'),
+    ]).then(([mod]) => mod.default || mod);
+  }
+  return _cropperModulePromise;
+}
 
 export function createCropperMethods() {
   return {
@@ -269,7 +279,7 @@ export function createCropperMethods() {
               }
 
               try {
-                const CropperClass = Cropper?.default || Cropper;
+                const CropperClass = await loadCropperModule();
                 this.cropperInstance = new CropperClass(image, {
                   viewMode: 1,
                   dragMode: 'move',

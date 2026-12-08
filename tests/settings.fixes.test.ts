@@ -19,11 +19,16 @@ vi.mock('@core/db/dexie.ts', () => ({
       delete: vi.fn(async (key: string) => {
         mockMetaMap.delete(key);
       }),
+      clear: vi.fn(async () => {
+        mockMetaMap.clear();
+      }),
       toArray: vi.fn(async () => Array.from(mockMetaMap.entries()).map(([key, value]) => ({ key, value }))),
     },
     characters: {
       toArray: vi.fn(async () => []),
       count: vi.fn(async () => 0),
+      clear: vi.fn(async () => {}),
+      put: vi.fn(async () => {}),
     },
   },
 }));
@@ -34,6 +39,7 @@ import {
   DEFAULT_SETTINGS,
   THEME_KITS,
 } from '@features/settings/settings.store.js';
+import { registerCharactersStore } from '@features/characters/characters.store.js';
 import { ls } from '@core/db/storage.ts';
 import { renderHeader } from '@ui/layout/header.ts';
 import { renderDynamicBg } from '@ui/layout/dynamicBg.ts';
@@ -606,5 +612,57 @@ describe('Configuration & Settings Regression Fixes', () => {
     // Header has no top white/accent stripe
     const headerHtml = renderHeader();
     expect(headerHtml).not.toContain('border-top: 2px solid');
+  });
+
+  it('factoryResetApp wipes saved Tier Lists (storage + memory) and restores default Favicon', async () => {
+    const { AlpineMock, stores } = createAlpineHarness();
+    (window as any).Alpine = AlpineMock;
+    registerSettingsStore(AlpineMock as any);
+    registerCharactersStore(AlpineMock as any);
+
+    stores.tierlist = {
+      lists: [
+        { id: 'tl_1', title: 'Mi Lista Personalizada', tiers: [] },
+        { id: 'tl_2', title: 'Otra Lista', tiers: [] },
+      ],
+      activeListId: 'tl_2',
+      guestCharacters: [{ id: 'g1', name: 'Invitado' }],
+      selectedTokenIds: ['g1'],
+      historyPast: [{}],
+      historyFuture: [{}],
+      searchQuery: 'foo',
+      customTools: [{ id: 't1' }],
+      customStamps: [{ id: 's1' }],
+      selectedToolId: 't1',
+      showListsModal: true,
+    };
+
+    const settings = stores.settings;
+    settings.unlockFaviconEasterEgg();
+    settings.applyMinecraftFavicon('Technoblade');
+    localStorage.setItem('wimsf_tierlist_state_v1', JSON.stringify({ lists: stores.tierlist.lists }));
+    mockMetaMap.set('wimsf_tierlist_state_v1', { lists: stores.tierlist.lists });
+
+    await stores.characters.factoryResetApp();
+
+    // Tier Lists wiped from localStorage, IndexedDB meta, and memory
+    expect(localStorage.getItem('wimsf_tierlist_state_v1')).toBeNull();
+    expect(mockMetaMap.has('wimsf_tierlist_state_v1')).toBe(false);
+    expect(stores.tierlist.lists).toHaveLength(1);
+    expect(stores.tierlist.lists[0].id).toBe('tl_default');
+    expect(stores.tierlist.guestCharacters).toEqual([]);
+    expect(stores.tierlist.activeListId).toBe('tl_default');
+
+    // Favicon reset in storage, store, and DOM <head>
+    expect(localStorage.getItem('sys_active_favicon')).toBeNull();
+    expect(localStorage.getItem('sys_active_favicon_name')).toBeNull();
+    expect(localStorage.getItem('sys_recent_favicons')).toBeNull();
+    expect(localStorage.getItem('sys_easteregg_favicon')).toBeNull();
+    expect(settings.activeFavicon).toBe('');
+    expect(settings.activeFaviconName).toBe('');
+    expect(settings.recentFavicons).toEqual([]);
+    expect(settings.faviconEasterEggUnlocked).toBe(false);
+    const iconLink = document.head.querySelector("link[rel='icon']") as HTMLLinkElement;
+    expect(iconLink?.getAttribute('href')).toBe('/favicon.png');
   });
 });

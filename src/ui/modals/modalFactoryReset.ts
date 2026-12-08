@@ -46,7 +46,7 @@ export function renderModalFactoryReset(): string {
         <ul class="list-disc list-inside space-y-1 text-slate-300 text-[11px]">
           <li>Se eliminarán permanentemente tus <strong class="text-white"
               x-text="($store.characters.list?.length || 0) + ' fichas de personajes'"></strong>.</li>
-          <li>Se borrarán los temas personalizados, kits creados y configuraciones guardadas.</li>
+          <li>Se borrarán tus <strong>Tier Lists guardadas</strong>, temas personalizados, kits creados, favicon y configuraciones.</li>
           <li>La base de datos local e IndexedDB se resetearán a su estado virgen de fábrica.</li>
         </ul>
       </div>

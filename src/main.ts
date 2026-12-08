@@ -29,7 +29,6 @@ import { registerBgPanController } from '@core/media/bgPanController.js';
 import { registerCyberColorPicker } from '@core/ui/cyberColorPicker.js';
 import { mountAppUi } from '@ui/mountAppUi';
 
-import 'cropperjs/dist/cropper.css';
 import '@ui/styles/main.css';
 import '@ui/styles/wiki-souls.css';
 

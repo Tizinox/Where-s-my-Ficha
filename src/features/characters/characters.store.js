@@ -13,6 +13,7 @@
 
 import { db, runMigrationIfNecessary } from '@core/db/dexie.ts';
 import { ls } from '@core/db/storage.ts';
+import { DEFAULT_TIERS, STORAGE_KEY as TIERLIST_STORAGE_KEY } from '@features/tierlist/constants.js';
 import { sanitizeCharacterData } from '@core/rich-text/textFormatterEngine.js';
 import { exportCharacterJSON, exportAllCharactersJSON, exportFolderCharactersJSON, buildFolderJSONString, importCharacterJSON } from '@features/export/exportEngine.js';
 import {
@@ -931,10 +932,22 @@ export function registerCharactersStore(Alpine) {
         }
 
         ls.keys().forEach(k => {
-          if (k.startsWith('superficha_') || k === 'activeId' || k.includes('ficha')) {
+          if (
+            k.startsWith('superficha_') ||
+            k.startsWith('wimsf_') ||
+            k.startsWith('sys_') ||
+            k === TIERLIST_STORAGE_KEY ||
+            k === 'activeId' ||
+            k.includes('ficha')
+          ) {
             ls.remove(k);
           }
         });
+        try {
+          if (typeof localStorage !== 'undefined') {
+            localStorage.removeItem(TIERLIST_STORAGE_KEY);
+          }
+        } catch { }
 
         const freshChar = createEmptyCharacter({ name: 'Nuevo Personaje' });
         this.list = [freshChar];
@@ -944,16 +957,56 @@ export function registerCharactersStore(Alpine) {
         await this._persist(freshChar);
         await db.meta.put({ key: 'activeId', value: freshChar.id });
         await db.meta.delete('folders');
+        await db.meta.delete(TIERLIST_STORAGE_KEY);
 
+        // Reiniciar Tier Lists en memoria a una lista vacía limpia
+        const tierlistStore = Alpine.store('tierlist');
+        if (tierlistStore) {
+          const freshListId = 'tl_default';
+          tierlistStore.lists = [{
+            id: freshListId,
+            title: 'Tier List Principal',
+            icon: 'trophy',
+            customIconUrl: null,
+            customIconTransform: '',
+            iconZoom: 100,
+            iconX: 50,
+            iconY: 50,
+            iconFit: 'cover',
+            includeRegistered: true,
+            includeGuests: true,
+            tokenAspectRatio: 'auto',
+            tokenImageFit: 'cover',
+            tiers: JSON.parse(JSON.stringify(DEFAULT_TIERS)),
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+          }];
+          tierlistStore.activeListId = freshListId;
+          tierlistStore.guestCharacters = [];
+          tierlistStore.selectedTokenIds = [];
+          tierlistStore.historyPast = [];
+          tierlistStore.historyFuture = [];
+          tierlistStore.searchQuery = '';
+          tierlistStore.customTools = [];
+          tierlistStore.customStamps = [];
+          tierlistStore.selectedToolId = null;
+          tierlistStore.showListsModal = false;
+        }
+
+        // Limpiar emojis personalizados en memoria
+        const customEmojisStore = Alpine.store('customEmojis');
+        if (customEmojisStore) {
+          customEmojisStore.list = [];
+          customEmojisStore.favorites = [];
+          customEmojisStore.recents = [];
+        }
+
+        // Restablecer ajustes globales, fondos, kits y Favicon al estado por defecto
         const settingsStore = Alpine.store('settings');
         if (settingsStore) {
-          settingsStore.accentColor = '#00F0FF';
-          settingsStore.fontDisplay = 'Barlow Condensed';
-          settingsStore.fontInput = 'JetBrains Mono';
-          settingsStore.fontHud = 'Chakra Petch';
-          settingsStore.density = 'normal';
-          settingsStore.kitId = '';
-          settingsStore.showPlaceholders = true;
+          if (typeof settingsStore.resetToDefault === 'function') {
+            await settingsStore.resetToDefault();
+          }
           settingsStore.customThemeKits = [];
           settingsStore.dashboardBgMode = 'pattern';
           settingsStore.dashboardBgUrl = '';
@@ -963,14 +1016,29 @@ export function registerCharactersStore(Alpine) {
           settingsStore.tierlistBgUrl = '';
           settingsStore.tierlistBgBlur = 0;
           settingsStore.tierlistBgOpacity = 60;
-          settingsStore.closeModal();
-          settingsStore.applySettings();
+          settingsStore.recentFavicons = [];
+          settingsStore.uploadedFaviconRawUrl = '';
+          settingsStore.pendingFaviconUploadName = '';
+          settingsStore.faviconEasterEggUnlocked = false;
+          settingsStore.faviconEngineMode = 'custom_heads';
+          settingsStore.faviconPlayerRenderStyle = '3d';
+          if (typeof settingsStore.resetFavicon === 'function') {
+            settingsStore.resetFavicon();
+          } else if (typeof settingsStore.injectFaviconLink === 'function') {
+            settingsStore.activeFavicon = '';
+            settingsStore.activeFaviconName = '';
+            settingsStore.injectFaviconLink('/favicon.png');
+          }
+          settingsStore.closeModal?.();
+          settingsStore.applySettings?.();
         }
 
         const appStore = Alpine.store('app');
         if (appStore) {
           appStore.currentTab = 'basics';
           appStore.showDashboard = false;
+          appStore.resetTierLabelWidth?.();
+          appStore.resetTierRowMinHeight?.();
           if (typeof appStore.closeAllModals === 'function') {
             appStore.closeAllModals();
           }

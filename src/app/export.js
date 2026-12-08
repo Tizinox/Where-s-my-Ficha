@@ -4,17 +4,24 @@
  */
 
 import { exportCharacterJSON } from '@features/export/exportEngine.js';
-import {
-  exportCharacterImageBlob,
-  downloadCharacterImage,
-  copyCharacterImageToClipboard,
-} from '@features/export/imageExporter.ts';
-import {
-  renderClassicPdfPages,
-  downloadClassicCharacterPdf,
-} from '@features/export/pdfExporter.ts';
 import { formatRichText } from '@core/rich-text/textFormatterEngine.js';
 import { ls } from '@core/db/storage.ts';
+
+let _imageExporterPromise = null;
+function loadImageExporter() {
+  if (!_imageExporterPromise) {
+    _imageExporterPromise = import('@features/export/imageExporter.ts');
+  }
+  return _imageExporterPromise;
+}
+
+let _pdfExporterPromise = null;
+function loadPdfExporter() {
+  if (!_pdfExporterPromise) {
+    _pdfExporterPromise = import('@features/export/pdfExporter.ts');
+  }
+  return _pdfExporterPromise;
+}
 
 export function createExportMethods() {
   return {
@@ -200,6 +207,7 @@ export function createExportMethods() {
       this.exportPdfError = '';
 
       try {
+        const { renderClassicPdfPages } = await loadPdfExporter();
         const result = await renderClassicPdfPages(char, this.getExportPdfOptions());
         if (seq !== this._exportPdfSeq || !this.showExportModal) return;
 
@@ -223,6 +231,7 @@ export function createExportMethods() {
         return;
       }
       try {
+        const { downloadClassicCharacterPdf } = await loadPdfExporter();
         const { filename, pageCount } = await downloadClassicCharacterPdf(char, this.getExportPdfOptions());
         this.toast?.(`PDF descargado (${pageCount} pág.): ${filename}`, 'success');
       } catch (err) {
@@ -264,6 +273,7 @@ export function createExportMethods() {
       this.exportImageError = '';
 
       try {
+        const { exportCharacterImageBlob } = await loadImageExporter();
         const result = await exportCharacterImageBlob(char, this.getExportImageOptions());
         if (seq !== this._exportPreviewSeq || !this.showExportModal) return;
 
@@ -294,6 +304,7 @@ export function createExportMethods() {
         return;
       }
       try {
+        const { downloadCharacterImage } = await loadImageExporter();
         const { filename } = await downloadCharacterImage(char, this.getExportImageOptions());
         this.toast?.(`Imagen descargada: ${filename}`, 'success');
       } catch (err) {
@@ -309,6 +320,7 @@ export function createExportMethods() {
         return;
       }
       try {
+        const { copyCharacterImageToClipboard } = await loadImageExporter();
         const copied = await copyCharacterImageToClipboard(char, this.getExportImageOptions());
         if (copied) {
           this.toast?.('Imagen PNG copiada al portapapeles.', 'success');

@@ -36,6 +36,7 @@
 - [x] Consola de comandos (atajo `Ctrl` + tecla de acento grave) con autocompletado.
 - [x] Favicon personalizable (objetos, jugadores o imagen propia con recorte).
 - [x] Pruebas automáticas, `typecheck`, `lint` y `build` en verde.
+- [x] Carga inicial optimizada con *code splitting* (`index.js` de 2.57 MB → 435 KB; Cropper y exportadores PDF/PNG bajo demanda).
 
 ---
 
@@ -47,7 +48,6 @@
 ## Ideas
 - [ ] Dividir en módulos los archivos más grandes (`tierlist.store.js`, `settings.store.js`, `modalCustomBlock.ts`, `tabSteam.ts`, `tabPower.ts`, `textFormatterEngine.js`).
 - [ ] Unificar los estilos solapados entre `wiki-souls.css`, `variables.css` y `layout.css`.
-- [ ] Revisar la carga inicial (el bundle principal pesa unos 2.5 MB).
 
 ---
 

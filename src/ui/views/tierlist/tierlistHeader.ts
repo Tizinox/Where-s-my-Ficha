@@ -367,6 +367,78 @@ export function renderTierlistHeader(): string {
               class="wiki-range w-full cursor-pointer" />
           </div>
 
+          <!-- Ancho de Columna de Rangos (uniforme para todas las filas) -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-medium" style="color: var(--wiki-text-main);">Ancho de bloque de rango</span>
+              <span class="font-mono text-[11px] font-semibold" style="color: var(--wiki-accent);"
+                x-text="$store.app.tierLabelWidth ? ($store.app.tierLabelWidth + 'px') : 'Auto'"></span>
+            </div>
+            <input type="range" min="60" max="240" step="4"
+              :value="$store.app.tierLabelWidth ?? 128"
+              @input="$store.app.setTierLabelWidth($el.value)"
+              class="wiki-range w-full cursor-pointer"
+              aria-label="Ancho de bloque de rango" />
+            <div class="grid grid-cols-4 gap-1 text-[10.5px]">
+              <button type="button" @click="$store.app.resetTierLabelWidth()"
+                class="py-1 px-1.5 rounded border text-center font-semibold transition-colors cursor-pointer"
+                :style="!$store.app.tierLabelWidth ? 'background: var(--wiki-accent); color: #111; border-color: var(--wiki-accent);' : 'background: var(--wiki-bg-elevated, rgba(0,0,0,0.3)); border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-muted);'">
+                Auto
+              </button>
+              <button type="button" @click="$store.app.setTierLabelWidth(72)"
+                class="py-1 px-1.5 rounded border text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.app.tierLabelWidth === 72 ? 'background: var(--wiki-accent); color: #111; border-color: var(--wiki-accent);' : 'background: var(--wiki-bg-elevated, rgba(0,0,0,0.3)); border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-muted);'">
+                72px
+              </button>
+              <button type="button" @click="$store.app.setTierLabelWidth(100)"
+                class="py-1 px-1.5 rounded border text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.app.tierLabelWidth === 100 ? 'background: var(--wiki-accent); color: #111; border-color: var(--wiki-accent);' : 'background: var(--wiki-bg-elevated, rgba(0,0,0,0.3)); border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-muted);'">
+                100px
+              </button>
+              <button type="button" @click="$store.app.setTierLabelWidth(150)"
+                class="py-1 px-1.5 rounded border text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.app.tierLabelWidth === 150 ? 'background: var(--wiki-accent); color: #111; border-color: var(--wiki-accent);' : 'background: var(--wiki-bg-elevated, rgba(0,0,0,0.3)); border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-muted);'">
+                150px
+              </button>
+            </div>
+          </div>
+
+          <!-- Alto Mínimo de Fila (uniforme para todas las filas) -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-medium" style="color: var(--wiki-text-main);">Alto mínimo de fila</span>
+              <span class="font-mono text-[11px] font-semibold" style="color: var(--wiki-accent);"
+                x-text="$store.app.tierRowMinHeight ? ($store.app.tierRowMinHeight + 'px') : 'Auto'"></span>
+            </div>
+            <input type="range" min="48" max="320" step="4"
+              :value="$store.app.tierRowMinHeight ?? 112"
+              @input="$store.app.setTierRowMinHeight($el.value)"
+              class="wiki-range w-full cursor-pointer"
+              aria-label="Alto mínimo de fila" />
+            <div class="grid grid-cols-4 gap-1 text-[10.5px]">
+              <button type="button" @click="$store.app.resetTierRowMinHeight()"
+                class="py-1 px-1.5 rounded border text-center font-semibold transition-colors cursor-pointer"
+                :style="!$store.app.tierRowMinHeight ? 'background: var(--wiki-accent); color: #111; border-color: var(--wiki-accent);' : 'background: var(--wiki-bg-elevated, rgba(0,0,0,0.3)); border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-muted);'">
+                Auto
+              </button>
+              <button type="button" @click="$store.app.setTierRowMinHeight(56)"
+                class="py-1 px-1.5 rounded border text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.app.tierRowMinHeight === 56 ? 'background: var(--wiki-accent); color: #111; border-color: var(--wiki-accent);' : 'background: var(--wiki-bg-elevated, rgba(0,0,0,0.3)); border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-muted);'">
+                56px
+              </button>
+              <button type="button" @click="$store.app.setTierRowMinHeight(84)"
+                class="py-1 px-1.5 rounded border text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.app.tierRowMinHeight === 84 ? 'background: var(--wiki-accent); color: #111; border-color: var(--wiki-accent);' : 'background: var(--wiki-bg-elevated, rgba(0,0,0,0.3)); border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-muted);'">
+                84px
+              </button>
+              <button type="button" @click="$store.app.setTierRowMinHeight(120)"
+                class="py-1 px-1.5 rounded border text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.app.tierRowMinHeight === 120 ? 'background: var(--wiki-accent); color: #111; border-color: var(--wiki-accent);' : 'background: var(--wiki-bg-elevated, rgba(0,0,0,0.3)); border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-muted);'">
+                120px
+              </button>
+            </div>
+          </div>
+
           <!-- Ocultar Rangos Vacíos -->
           <div class="flex items-center justify-between gap-2 py-0.5">
             <span class="font-medium" style="color: var(--wiki-text-main);">Ocultar rangos vacíos</span>
@@ -422,7 +494,7 @@ export function renderTierlistHeader(): string {
         <!-- Pie compacto: Restablecer -->
         <div class="px-3.5 py-2 border-t flex items-center justify-end"
           style="border-color: var(--wiki-border, rgba(255,255,255,0.08)); background: var(--wiki-bg-elevated, rgba(0,0,0,0.2));">
-          <button type="button" @click="$store.tierlist.resetAppearanceDefaults()"
+          <button type="button" @click="$store.tierlist.resetAppearanceDefaults(); $store.app.resetTierLabelWidth(); $store.app.resetTierRowMinHeight()"
             class="text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer hover:text-white"
             style="color: var(--wiki-text-muted);"
             title="Restablecer tamaño (72px), proporción (Auto) y separación (10px)">

@@ -764,6 +764,119 @@ export function createNavigationMethods() {
       this.saveNavigationState();
     },
 
+    // ── Ancho y alto mínimo de bloques de rango en Tier List (null = Auto) ──
+    tierLabelWidth: (() => {
+      const raw = ls.get('superficha_tierlist_label_width');
+      if (raw === null || raw === undefined || raw === '') return null;
+      const n = parseInt(raw, 10);
+      return Number.isFinite(n) ? Math.max(60, Math.min(240, n)) : null;
+    })(),
+    isResizingTierLabel: false,
+
+    tierRowMinHeight: (() => {
+      const raw = ls.get('superficha_tierlist_row_height');
+      if (raw === null || raw === undefined || raw === '') return null;
+      const n = parseInt(raw, 10);
+      return Number.isFinite(n) ? Math.max(48, Math.min(320, n)) : null;
+    })(),
+    isResizingTierHeight: false,
+
+    setTierLabelWidth(val) {
+      if (val === null || val === undefined || val === '' || val === 'auto') {
+        this.tierLabelWidth = null;
+        ls.remove('superficha_tierlist_label_width');
+        return;
+      }
+      const n = parseInt(val, 10);
+      if (!Number.isFinite(n)) return;
+      const clamped = Math.max(60, Math.min(240, Math.round(n)));
+      this.tierLabelWidth = clamped;
+      ls.set('superficha_tierlist_label_width', String(clamped));
+    },
+
+    resetTierLabelWidth() {
+      this.setTierLabelWidth(null);
+    },
+
+    setTierRowMinHeight(val) {
+      if (val === null || val === undefined || val === '' || val === 'auto') {
+        this.tierRowMinHeight = null;
+        ls.remove('superficha_tierlist_row_height');
+        return;
+      }
+      const n = parseInt(val, 10);
+      if (!Number.isFinite(n)) return;
+      const clamped = Math.max(48, Math.min(320, Math.round(n)));
+      this.tierRowMinHeight = clamped;
+      ls.set('superficha_tierlist_row_height', String(clamped));
+    },
+
+    resetTierRowMinHeight() {
+      this.setTierRowMinHeight(null);
+    },
+
+    startTierLabelResize(e) {
+      if (!e) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const monumentEl = e.currentTarget?.closest?.('.tier-monument');
+      const startWidth = this.tierLabelWidth || Math.round(monumentEl?.getBoundingClientRect?.().width || 128);
+      const startX = e.clientX;
+      this.isResizingTierLabel = true;
+
+      const onMove = (moveEv) => {
+        const delta = moveEv.clientX - startX;
+        this.setTierLabelWidth(startWidth + delta);
+      };
+
+      const onUp = () => {
+        this.isResizingTierLabel = false;
+        if (typeof window !== 'undefined') {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+        }
+      };
+
+      if (typeof window !== 'undefined') {
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+      }
+    },
+
+    startTierRowHeightResize(e) {
+      if (!e) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const rowEl = e.currentTarget?.closest?.('.tierlist-row-lane');
+      const startHeight = this.tierRowMinHeight || Math.round(rowEl?.getBoundingClientRect?.().height || 115);
+      const startY = e.clientY;
+      this.isResizingTierHeight = true;
+
+      const onMove = (moveEv) => {
+        const delta = moveEv.clientY - startY;
+        this.setTierRowMinHeight(startHeight + delta);
+      };
+
+      const onUp = () => {
+        this.isResizingTierHeight = false;
+        if (typeof window !== 'undefined') {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+        }
+      };
+
+      if (typeof window !== 'undefined') {
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+      }
+    },
+
     // Métodos para compatibilidad
     openDashboard() {
       this.openDashboardView();

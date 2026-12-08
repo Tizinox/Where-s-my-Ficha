@@ -40,3 +40,6 @@ public/       recursos estáticos y datos (cabezas de Minecraft, Steam, Power-Sc
 
 ## Hoja de ruta
 Consulta [ROADMAP.md](ROADMAP.md).
+
+## En caso de no querer instalarlo
+Puedes acceder al sitio parcial de pruebas de esta aplicacion dandole [click aqui](https://where-is-my-ficha.vercel.app/)
