@@ -10,6 +10,7 @@ import { renderSettingsEnvironment } from './settingsEnvironment';
 import { renderSettingsEmojis } from './settingsEmojis';
 import { renderSettingsData } from './settingsData';
 import { renderSettingsExtras } from './settingsExtras';
+import { renderSettingsCredits } from './settingsCredits';
 
 interface SettingsNavGroup {
   sectionLabel: string;
@@ -36,6 +37,7 @@ const SETTINGS_NAV_GROUPS: SettingsNavGroup[] = [
     sectionLabel: 'Aplicación',
     items: [
       { subTab: 'extras', icon: 'sliders', label: 'Tier List y Sistema' },
+      { subTab: 'credits', icon: 'heart-handshake', label: 'Créditos y Feedback' },
     ],
   },
 ];
@@ -47,6 +49,7 @@ const SETTINGS_PANELS = [
   { subTab: 'emojis', render: renderSettingsEmojis },
   { subTab: 'data', render: renderSettingsData },
   { subTab: 'extras', render: renderSettingsExtras },
+  { subTab: 'credits', render: renderSettingsCredits },
 ] as const;
 
 function renderSettingsSidebar(): string {

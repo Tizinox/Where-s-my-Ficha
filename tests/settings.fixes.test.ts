@@ -665,4 +665,26 @@ describe('Configuration & Settings Regression Fixes', () => {
     const iconLink = document.head.querySelector("link[rel='icon']") as HTMLLinkElement;
     expect(iconLink?.getAttribute('href')).toBe('/favicon.png');
   });
+
+  it('renders Créditos y Feedback sub-tab with creators, community thanks, Tally link, guidelines, and libraries', () => {
+    const { AlpineMock } = createAlpineHarness();
+    (window as any).Alpine = AlpineMock;
+    registerSettingsStore(AlpineMock as any);
+
+    const settings = AlpineMock.store('settings');
+    settings.setSubTab('credits');
+    expect(settings.activeSubTab).toBe('credits');
+
+    const html = renderSettingsView();
+    expect(html).toContain('Créditos y Feedback');
+    expect(html).toContain('Tizinox');
+    expect(html).toContain('Creador del proyecto');
+    expect(html).toContain('Antigravity');
+    expect(html).toContain('Co-creador y programador principal');
+    expect(html).toContain('https://tally.so/r/EqXaNl');
+    expect(html).toContain('Tiempos de respuesta');
+    expect(html).toContain('Evaluación de propuestas');
+    expect(html).toContain('https://alpinejs.dev');
+    expect(html).toContain('https://minecraft-heads.com');
+  });
 });

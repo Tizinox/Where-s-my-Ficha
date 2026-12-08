@@ -740,7 +740,7 @@ export function registerSettingsStore(Alpine) {
     },
 
     openModal(subTab = null, envSurface = null) {
-      if (subTab && ['identity', 'presets', 'environment', 'emojis', 'data', 'extras'].includes(subTab)) {
+      if (subTab && ['identity', 'presets', 'environment', 'emojis', 'data', 'extras', 'credits'].includes(subTab)) {
         this.activeSubTab = subTab;
       }
       if (envSurface && ['dashboard', 'tierlist', 'character'].includes(envSurface)) {
@@ -756,7 +756,7 @@ export function registerSettingsStore(Alpine) {
     },
 
     setSubTab(subTab) {
-      if (['identity', 'presets', 'environment', 'emojis', 'data', 'extras'].includes(subTab)) {
+      if (['identity', 'presets', 'environment', 'emojis', 'data', 'extras', 'credits'].includes(subTab)) {
         this.activeSubTab = subTab;
         Alpine.store('app')?.saveNavigationState?.();
         setTimeout(() => {
