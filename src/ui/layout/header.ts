@@ -16,7 +16,7 @@ export function renderHeader(): string {
      HEADER BAR — WIKI FANDOM FLAT TOP BAR
      ============================================================== -->
 <header id="app-header" data-protect-contrast="true" class="sticky top-0 z-40 w-full border-b"
-  style="background-color: var(--wiki-bg-header); border-color: var(--wiki-border);"
+  style="background-color: var(--wiki-bg-header); background-image: var(--wiki-bg-header-gradient, none); border-color: var(--wiki-header-border, var(--wiki-border)); color: var(--wiki-header-text, var(--wiki-text-main));"
   :class="{ '!hidden': $store.app.activeView === 'tierlist' && $store.tierlist.isZenMode }">
   <div class="w-full max-w-[1240px] mx-auto px-2 sm:px-4 h-14 flex items-center justify-between gap-2 sm:gap-3 min-w-0">
 
@@ -30,10 +30,10 @@ export function renderHeader(): string {
           alt="Logo" class="w-7 h-7 object-contain border-0 shrink-0" />
         <div class="flex-col" :class="$store.app.activeView === 'editor' ? 'hidden 2xl:flex' : 'flex'">
           <span style="font-family: var(--font-display); letter-spacing: 0.06em;"
-            class="text-xs sm:text-sm font-bold text-[#e4e4e9] group-hover:text-[var(--wiki-accent)] transition-colors leading-tight whitespace-nowrap">
+            class="text-xs sm:text-sm font-bold text-[var(--wiki-header-text,#eef0f6)] group-hover:text-[var(--wiki-accent)] transition-colors leading-tight whitespace-nowrap">
             WHERE'S MY FICHA
           </span>
-          <span class="text-[9px] sm:text-[10px] uppercase tracking-widest hidden xl:inline whitespace-nowrap" style="color: var(--wiki-text-muted);">
+          <span class="text-[9px] sm:text-[10px] uppercase tracking-widest hidden xl:inline whitespace-nowrap" style="color: var(--wiki-header-muted, var(--wiki-text-muted));">
             Compendio &amp; Wiki de Personajes
           </span>
         </div>
@@ -44,7 +44,8 @@ export function renderHeader(): string {
       </nav>
 
       <!-- Contexto del Personaje Activo cuando se está en el Editor -->
-      <div x-show="$store.app.activeView === 'editor'" class="flex items-center gap-2 min-w-0 flex-1 overflow-hidden pl-2 border-l border-white/10">
+      <div x-show="$store.app.activeView === 'editor'" class="flex items-center gap-2 min-w-0 flex-1 overflow-hidden pl-2 border-l"
+        style="border-color: var(--wiki-header-divider, rgba(255,255,255,0.12));">
         <button id="btn-back-to-dashboard" type="button"
           class="souls-btn text-[11px] py-1 px-2 shrink-0 whitespace-nowrap"
           @click="$store.app.openDashboardView()" title="Regresar al Archivo de Fichas">
@@ -52,7 +53,7 @@ export function renderHeader(): string {
           <span class="hidden sm:inline md:hidden">Fichas</span>
         </button>
 
-        <span class="text-xs font-serif font-semibold text-[#e4e4e9] truncate min-w-0 flex-1 max-w-[180px]"
+        <span class="text-xs font-serif font-semibold text-[var(--wiki-header-text,#eef0f6)] truncate min-w-0 flex-1 max-w-[180px]"
           x-text="$store.characters.active?.name || 'Ficha sin título'"></span>
       </div>
 
@@ -73,29 +74,31 @@ export function renderHeader(): string {
 
       <!-- Estado y Controles de Ficha Activa (Completitud, Favorita, Bloqueo) -->
       <div x-show="$store.app.activeView === 'editor' && $store.characters.active" x-cloak
-        class="flex items-center gap-1.5 pr-2 border-r border-white/10 shrink-0">
+        class="flex items-center gap-1.5 pr-2 border-r shrink-0"
+        style="border-color: var(--wiki-header-divider, rgba(255,255,255,0.12));">
         <!-- Barra de Completitud de Ficha -->
         <div id="header-completeness-bar"
           x-show="!$store.settings.hideCompletenessBar"
-          class="hidden xl:flex items-center gap-1.5 px-2 py-0.5 border border-white/10 bg-black/20 text-[10px] font-mono shrink-0 whitespace-nowrap"
+          class="hidden xl:flex items-center gap-1.5 px-2 py-0.5 border bg-black/15 text-[10px] font-mono shrink-0 whitespace-nowrap"
+          style="border-color: var(--wiki-header-divider, rgba(255,255,255,0.12));"
           :title="\`Completitud de la ficha: \${$store.characters.overallCompletion || 0}%\`">
-          <div class="w-10 h-1.5 bg-white/10 overflow-hidden" data-protect-radius="true">
+          <div class="w-10 h-1.5 overflow-hidden" data-protect-radius="true" style="background-color: var(--wiki-header-divider, rgba(255,255,255,0.12));">
             <div class="h-full transition-all duration-300"
               :style="\`background-color: var(--wiki-accent); width: \${$store.characters.overallCompletion || 0}%;\`"></div>
           </div>
-          <span class="text-[var(--wiki-text-muted)] tabular-nums" x-text="\`\${$store.characters.overallCompletion || 0}%\`"></span>
+          <span class="text-[var(--wiki-header-muted,var(--wiki-text-muted))] tabular-nums" x-text="\`\${$store.characters.overallCompletion || 0}%\`"></span>
         </div>
 
         <!-- Favorito & Bloqueo -->
         <button type="button" @click="$store.characters.toggleFavorite($store.characters.activeId)"
           class="p-1 border transition-colors text-xs flex items-center justify-center shrink-0 cursor-pointer"
-          :class="$store.characters.active?.isFavorite ? 'border-amber-400/50 text-amber-300 bg-amber-500/10' : 'border-white/10 text-white/40 hover:text-amber-300'"
+          :class="$store.characters.active?.isFavorite ? 'border-amber-400/50 text-amber-300 bg-amber-500/10' : 'border-[var(--wiki-header-divider,rgba(255,255,255,0.12))] text-[var(--wiki-header-muted,#a4aab9)] hover:text-amber-300'"
           :title="$store.characters.active?.isFavorite ? 'Ficha Favorita ★' : 'Marcar como favorita ★'">
           <i data-lucide="star" class="w-3.5 h-3.5" :class="{ 'fill-amber-400 text-amber-400': $store.characters.active?.isFavorite }"></i>
         </button>
         <button type="button" @click="$store.characters.toggleLocked($store.characters.activeId)"
           class="p-1 border transition-colors text-xs flex items-center justify-center shrink-0 cursor-pointer"
-          :class="$store.characters.active?.isLocked ? 'border-amber-400/50 text-amber-300 bg-amber-500/10' : 'border-white/10 text-white/40 hover:text-white'"
+          :class="$store.characters.active?.isLocked ? 'border-amber-400/50 text-amber-300 bg-amber-500/10' : 'border-[var(--wiki-header-divider,rgba(255,255,255,0.12))] text-[var(--wiki-header-muted,#a4aab9)] hover:text-[var(--wiki-header-text,#eef0f6)]'"
           :title="$store.characters.active?.isLocked ? 'Ficha protegida contra edición' : 'Proteger ficha contra edición'">
           <span x-show="$store.characters.active?.isLocked" x-cloak class="inline-flex items-center justify-center">
             <i data-lucide="lock" class="w-3.5 h-3.5"></i>
@@ -111,7 +114,7 @@ export function renderHeader(): string {
         x-show="$store.app.activeView === 'editor' && $store.characters.active"
         @click="$store.app.openExportModal(null)"
         class="souls-btn text-[11px] py-1 px-2 cursor-pointer shrink-0 whitespace-nowrap"
-        :title="$store.characters.active?.sheetType === 'classic' ? 'Exportar Ficha B como PDF organizado con imágenes' : 'Exportar ficha como imagen legible, PDF, Discord o JSON'">
+        :title="$store.characters.active?.sheetType === 'classic' ? 'Exportar Ficha B como PDF organizado con imágenes' : 'Exportar ficha como imagen legible, PDF o JSON'">
         <i data-lucide="file-image" class="w-3.5 h-3.5 shrink-0"></i>
         <span class="hidden lg:inline" x-text="$store.characters.active?.sheetType === 'classic' ? 'Exportar PDF' : 'Exportar'"></span>
       </button>

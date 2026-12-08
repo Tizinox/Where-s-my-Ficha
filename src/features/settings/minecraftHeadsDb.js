@@ -14,7 +14,8 @@ export const HEAD_CATEGORIES = [
   { id: 'food-drinks', name: 'Comida y Bebidas', icon: 'utensils', badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
   { id: 'plants', name: 'Plantas y Naturaleza', icon: 'leaf', badgeClass: 'bg-green-500/20 text-green-300 border-green-500/40' },
   { id: 'humans', name: 'Humanos y Guerreros', icon: 'user', badgeClass: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40' },
-  { id: 'miscellaneous', name: 'Geek y Coleccionables', icon: 'gamepad-2', badgeClass: 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/40' }
+  { id: 'miscellaneous', name: 'Geek y Coleccionables', icon: 'gamepad-2', badgeClass: 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/40' },
+  { id: 'alphabet', name: 'Símbolos y Letras', icon: 'type', badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/40' }
 ];
 
 // Presets recomendados destacados para clic rápido
@@ -44,32 +45,36 @@ const INITIAL_PRESETS = POPULAR_HEAD_PRESETS.map(p => ({
 // Catálogo base reactivo (iniciado con presets rápidos y ampliado bajo demanda con JSON)
 export let CORE_MINECRAFT_HEADS = [...INITIAL_PRESETS];
 let coreHeadsCache = null;
-let isFetchingCore = false;
+let coreFetchPromise = null;
 
 /**
  * Carga de forma asíncrona la base de datos base (JSON) bajo demanda sin congelar el hilo principal.
+ * Reutiliza la promesa en vuelo para evitar condiciones de carrera.
  */
 export async function loadCoreHeads() {
   if (coreHeadsCache) return coreHeadsCache;
-  if (isFetchingCore) return CORE_MINECRAFT_HEADS;
+  if (coreFetchPromise) return coreFetchPromise;
 
-  isFetchingCore = true;
-  try {
-    const res = await fetch('/data/minecraft-heads-core.json');
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        coreHeadsCache = data;
-        CORE_MINECRAFT_HEADS = data;
-        return coreHeadsCache;
+  coreFetchPromise = (async () => {
+    try {
+      const res = await fetch('/data/minecraft-heads-core.json');
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          coreHeadsCache = data;
+          CORE_MINECRAFT_HEADS = data;
+          return coreHeadsCache;
+        }
       }
+    } catch (err) {
+      console.warn('[minecraftHeadsDb] No se pudo cargar el catálogo base JSON, usando presets.', err);
+    } finally {
+      coreFetchPromise = null;
     }
-  } catch (err) {
-    console.warn('[minecraftHeadsDb] No se pudo cargar el catálogo base JSON, usando presets.', err);
-  } finally {
-    isFetchingCore = false;
-  }
-  return CORE_MINECRAFT_HEADS;
+    return CORE_MINECRAFT_HEADS;
+  })();
+
+  return coreFetchPromise;
 }
 
 // Diccionario de sinónimos y traducciones Español ↔ Inglés para búsqueda natural
@@ -155,43 +160,71 @@ export const SPANISH_ALIASES = {
 
 // Estado en memoria de la base de datos extendida (lazy-loaded)
 let extendedHeadsCache = null;
-let isFetchingExtended = false;
+let extendedFetchPromise = null;
 
 /**
- * Carga de forma asíncrona la base de datos extendida de 92,000+ cabezas sin congelar la interfaz.
+ * Indica si el catálogo extendido ya está cargado en memoria.
  */
-export async function loadExtendedHeadsDatabase() {
-  if (extendedHeadsCache) return extendedHeadsCache;
-  if (isFetchingExtended) return coreHeadsCache || CORE_MINECRAFT_HEADS;
-
-  isFetchingExtended = true;
-  try {
-    const res = await fetch('/data/minecraft-heads-curated.json');
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        extendedHeadsCache = data;
-        return extendedHeadsCache;
-      }
-    }
-  } catch (err) {
-    console.warn('[minecraftHeadsDb] No se pudo cargar el catálogo extendido, usando catálogo base.', err);
-  } finally {
-    isFetchingExtended = false;
-  }
-  return coreHeadsCache || CORE_MINECRAFT_HEADS;
+export function isExtendedHeadsLoaded() {
+  return Array.isArray(extendedHeadsCache) && extendedHeadsCache.length > 0;
 }
 
 /**
- * Obtiene la URL de renderizado 3D isométrico transparente para un Hash de textura o Username.
+ * Carga de forma asíncrona la base de datos extendida de 92,000+ cabezas sin congelar la interfaz.
+ * Reutiliza la promesa en vuelo para que búsquedas rápidas esperen el catálogo completo.
  */
-export function getHeadRenderUrl(hashOrUser, size = 128) {
+export async function loadExtendedHeadsDatabase() {
+  if (extendedHeadsCache) return extendedHeadsCache;
+  if (extendedFetchPromise) return extendedFetchPromise;
+
+  extendedFetchPromise = (async () => {
+    try {
+      const res = await fetch('/data/minecraft-heads-curated.json');
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          extendedHeadsCache = data;
+          return extendedHeadsCache;
+        }
+      }
+    } catch (err) {
+      console.warn('[minecraftHeadsDb] No se pudo cargar el catálogo extendido, usando catálogo base.', err);
+    } finally {
+      extendedFetchPromise = null;
+    }
+    return coreHeadsCache || CORE_MINECRAFT_HEADS;
+  })();
+
+  return extendedFetchPromise;
+}
+
+/**
+ * Obtiene la URL de renderizado 3D isométrico o 2D frontal para un Hash de textura o Username.
+ * @param {string} hashOrUser
+ * @param {number} [size=128]
+ * @param {'3d'|'2d'} [renderStyle='3d']
+ */
+export function getHeadRenderUrl(hashOrUser, size = 128, renderStyle = '3d') {
   if (!hashOrUser || !hashOrUser.trim()) return '/favicon.png';
   const clean = hashOrUser.trim();
   if (clean.startsWith('http://') || clean.startsWith('https://') || clean.startsWith('data:')) {
     return clean;
   }
-  return `https://mc-heads.net/head/${encodeURIComponent(clean)}/${size}`;
+  const endpoint = renderStyle === '2d' ? 'avatar' : 'head';
+  return `https://mc-heads.net/${endpoint}/${encodeURIComponent(clean)}/${size}`;
+}
+
+/**
+ * Devuelve una cabeza aleatoria variada del catálogo cargado (opcionalmente filtrada por categoría).
+ */
+export function getRandomMinecraftHead(category = 'all') {
+  const dataset = extendedHeadsCache || coreHeadsCache || CORE_MINECRAFT_HEADS;
+  const pool = (category && category !== 'all')
+    ? dataset.filter(x => x.c === category)
+    : dataset;
+  const source = pool.length > 0 ? pool : dataset;
+  if (!source.length) return null;
+  return source[Math.floor(Math.random() * source.length)];
 }
 
 /**
@@ -292,6 +325,24 @@ export function resolveMinecraftHeadInput(rawInput) {
     };
   }
 
+  // 5b. Es una URL directa de imagen o Data URL (PNG/JPG/WebP/GIF/ICO/SVG)
+  if (/^data:image\//i.test(clean)) {
+    return {
+      type: 'url',
+      hash: '',
+      name: 'Imagen personalizada',
+      url: clean
+    };
+  }
+  if (/^https?:\/\/[^\s"'<>]+/i.test(clean) && !clean.includes('minecraft-heads.com') && !clean.includes('textures.minecraft.net')) {
+    return {
+      type: 'url',
+      hash: '',
+      name: 'Icono desde URL',
+      url: clean
+    };
+  }
+
   // 6. Búsqueda por nombre exacto o sinónimo en catálogo
   const exactMatch = searchMinecraftHeads(clean, 'all', 1);
   if (exactMatch.length > 0) {
@@ -317,10 +368,25 @@ export function searchMinecraftHeads(query, category = 'all', limit = 48) {
   const dataset = extendedHeadsCache || coreHeadsCache || CORE_MINECRAFT_HEADS;
 
   if (!query || !query.trim()) {
-    if (category && category !== 'all') {
-      return dataset.filter(x => x.c === category).slice(0, limit);
+    const filtered = (category && category !== 'all')
+      ? dataset.filter(x => x.c === category)
+      : dataset;
+    // Diversificar al explorar sin búsqueda: evitar 40 "TV" o 40 "Cat" seguidos
+    const seenHash = new Set();
+    const nameCounts = new Map();
+    const diverse = [];
+    for (let i = 0; i < filtered.length; i++) {
+      const item = filtered[i];
+      if (!item || !item.h || seenHash.has(item.h)) continue;
+      const normName = (item.n || '').trim().toLowerCase();
+      const count = nameCounts.get(normName) || 0;
+      if (count >= 2) continue;
+      seenHash.add(item.h);
+      nameCounts.set(normName, count + 1);
+      diverse.push(item);
+      if (diverse.length >= limit) break;
     }
-    return dataset.slice(0, limit);
+    return diverse;
   }
 
   let clean = query.trim().toLowerCase();

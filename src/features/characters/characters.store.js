@@ -14,7 +14,7 @@
 import { db, runMigrationIfNecessary } from '@core/db/dexie.ts';
 import { ls } from '@core/db/storage.ts';
 import { sanitizeCharacterData } from '@core/rich-text/textFormatterEngine.js';
-import { exportCharacterJSON, exportAllCharactersJSON, exportFolderCharactersJSON, buildFolderJSONString, importCharacterJSON, charToDiscordText, splitIntoDiscordBlocks } from '@features/export/exportEngine.js';
+import { exportCharacterJSON, exportAllCharactersJSON, exportFolderCharactersJSON, buildFolderJSONString, importCharacterJSON } from '@features/export/exportEngine.js';
 import {
   getDefaultPersonalityAxes,
   getDefaultStyle,
@@ -2012,14 +2012,6 @@ export function registerCharactersStore(Alpine) {
       input.accept = '.json,application/json';
       input.onchange = (e) => this.importJSON(e);
       input.click();
-    },
-
-    buildDiscordExport() {
-      if (!this.active) {
-        Alpine.store('app').toast('No hay personaje activo para exportar.', 'warning');
-        return;
-      }
-      Alpine.store('app').openDiscordModal();
     },
 
     // ── Auto-guardado Inteligente por Intervalos y Inactividad ─────────

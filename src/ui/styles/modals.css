@@ -1,6 +1,6 @@
 /**
  * styles/modals.css
- * Ventanas modales, diálogos de confirmación, toasts, simulador Discord y Splash Screen.
+ * Ventanas modales, diálogos de confirmación, toasts y Splash Screen.
  */
 
 /* ══════════════════════════════════════════════════════════
@@ -346,95 +346,5 @@ body:not(.no-glow-effects) .modal-box {
   overflow: visible !important;
 }
 
-
-/* ══════════════════════════════════════════════════════════
-   SIMULADOR DE INTERFAZ DE DISCORD (WYSIWYG)
-   ══════════════════════════════════════════════════════════ */
-.discord-chat-container {
-  background-color: #313338;
-  color: #dbdee1;
-  font-family: var(--font-body, 'Inter Tight'), 'gg sans', 'Noto Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-}
-
-.discord-message-group {
-  transition: background-color 0.15s ease;
-}
-
-.discord-message-group:hover {
-  background-color: rgba(2, 2, 2, 0.07);
-}
-
-.discord-rendered-body {
-  color: #dbdee1;
-  font-size: 0.875rem;
-  line-height: 1.45;
-  word-break: break-word;
-}
-
-.discord-rendered-body strong {
-  color: #ffffff;
-  font-weight: 700;
-}
-
-.discord-rendered-body em {
-  color: #dbdee1;
-  font-style: italic;
-}
-
-.discord-rendered-body u {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.discord-rendered-body del {
-  text-decoration: line-through;
-  color: #949ba4;
-}
-
-.discord-rendered-body code {
-  background: #1e1f22;
-  color: #e0af68;
-  border-radius: var(--wiki-radius-xs, 4px);
-  padding: 0.15rem 0.35rem;
-  font-family: var(--font-input, 'JetBrains Mono'), Consolas, 'Andale Mono WT', 'Andale Mono', monospace;
-  font-size: 0.825em;
-}
-
-.discord-rendered-body pre {
-  background: #1e1f22;
-  border: var(--border-width, 1px) solid #2b2d31;
-  border-radius: var(--wiki-radius-sm, 6px);
-  padding: 0.75rem;
-  margin: 0.5rem 0;
-  font-family: var(--font-input, 'JetBrains Mono'), Consolas, 'Andale Mono WT', 'Andale Mono', monospace;
-  color: #dbdee1;
-  overflow-x: auto;
-}
-
-.discord-rendered-body h1 {
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: #ffffff;
-  margin-top: 0.75rem;
-  margin-bottom: 0.35rem;
-  padding-bottom: 0.25rem;
-  border-bottom: 1px solid #3f4147;
-}
-
-.discord-rendered-body h2 {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #5865f2;
-  margin-top: 0.75rem;
-  margin-bottom: 0.25rem;
-}
-
-.discord-rendered-body h3 {
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: #f2f3f5;
-  margin-top: 0.5rem;
-  margin-bottom: 0.2rem;
-}
 
 

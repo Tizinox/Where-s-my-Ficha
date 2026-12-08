@@ -134,7 +134,7 @@ export function createModalMethods() {
             { isOpen: () => this.showHotkeysModal, close: () => this.closeHotkeysModal() },
             { isOpen: () => this.showCropper, close: () => this.cancelCropper() },
             { isOpen: () => Boolean(this.lightboxUrl), close: () => this.closeLightbox() },
-            { isOpen: () => this.showDiscordModal, close: () => this.closeDiscordModal() },
+            { isOpen: () => this.showExportModal, close: () => this.closeExportModal() },
             { isOpen: () => this.showResetModal, close: () => this.closeResetModal() },
             { isOpen: () => this.showFactoryResetModal, close: () => this.closeFactoryResetModal() },
             { isOpen: () => this.showGifSizeErrorModal, close: () => this.closeGifSizeError() },

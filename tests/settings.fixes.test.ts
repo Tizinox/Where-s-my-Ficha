@@ -423,6 +423,11 @@ describe('Configuration & Settings Regression Fixes', () => {
 
   it('exposes complete settings controls, tierlist UI fixes, and rich-text/grid protections', () => {
     const designerHtml = renderModalThemeDesigner();
+    expect(designerHtml).not.toContain('type="color"');
+    expect(designerHtml).toContain('cyberColorPicker(');
+    expect(designerHtml).toContain('openAtAnchor($el');
+    expect(designerHtml).toContain('toggleDesignerLivePreview()');
+    expect(designerHtml).toContain('getDesignerPreviewTokens()');
     expect(designerHtml).toContain('designerForm.borderWidth');
     expect(designerHtml).toContain('designerForm.glowMode');
     expect(designerHtml).toContain('designerForm.fontWeightDisplay');
@@ -493,5 +498,113 @@ describe('Configuration & Settings Regression Fixes', () => {
     expect(tierlistHtml).toContain('$store.settings.enableTierlistToolbox');
     expect(tierlistHtml).toContain("appearanceTab = 'tokens'");
     expect(tierlistHtml).toContain("appearanceTab = 'board'");
+  });
+
+  it('harmonizes main header CSS tokens with primary accent and supports Theme Designer live HUD preview & revert', () => {
+    const warmDark = buildThemeTokens({ ...DEFAULT_SETTINGS, accentColor: '#C8AA6E', surfaceColor: '#1e1f26' });
+    const cyanDark = buildThemeTokens({ ...DEFAULT_SETTINGS, accentColor: '#00F0FF', surfaceColor: '#1e1f26' });
+    const lightPaper = buildThemeTokens({ ...DEFAULT_SETTINGS, accentColor: '#2563EB', surfaceColor: '#F7F5F0' });
+
+    // Changing primary accent dynamically shifts header background, gradient, and border
+    expect(warmDark.vars['--wiki-bg-header']).not.toBe(cyanDark.vars['--wiki-bg-header']);
+    expect(cyanDark.vars['--wiki-bg-header-gradient']).toContain('0, 240, 255');
+    expect(cyanDark.vars['--wiki-header-border']).toContain('0, 240, 255');
+    expect(cyanDark.vars['--wiki-header-text']).toBe('#eef0f6');
+
+    // Light surface adapts header to light tinted background with dark ink text
+    expect(lightPaper.isLight).toBe(true);
+    expect(lightPaper.vars['--wiki-bg-header']).not.toBe('#1f222a');
+    expect(lightPaper.vars['--wiki-header-text']).toBe('#181b22');
+
+    // Live preview inside Theme Designer updates DOM immediately and closeDesigner restores saved theme
+    const { AlpineMock } = createAlpineHarness();
+    (window as any).Alpine = AlpineMock;
+    registerSettingsStore(AlpineMock as any);
+    const settings = AlpineMock.store('settings');
+    settings.applySettings();
+
+    const savedHeaderBg = document.documentElement.style.getPropertyValue('--wiki-bg-header');
+    const savedAccent = document.documentElement.style.getPropertyValue('--wiki-accent');
+
+    settings.openDesigner();
+    settings.setDesignerColorChannel('color', '#FF003C');
+    expect(document.documentElement.style.getPropertyValue('--wiki-accent')).toBe('#FF003C');
+    expect(document.documentElement.style.getPropertyValue('--wiki-bg-header')).not.toBe(savedHeaderBg);
+
+    settings.closeDesigner();
+    expect(document.documentElement.style.getPropertyValue('--wiki-accent')).toBe(savedAccent);
+    expect(document.documentElement.style.getPropertyValue('--wiki-bg-header')).toBe(savedHeaderBg);
+  });
+
+  it('fixes Favicon Engine mode bleed, stale player URLs, direct /give priority, tab link refresh, and renders refined UI', () => {
+    const { AlpineMock } = createAlpineHarness();
+    (window as any).Alpine = AlpineMock;
+    registerSettingsStore(AlpineMock as any);
+    const settings = AlpineMock.store('settings');
+
+    // Seed initial <link> tags like index.html
+    document.head.innerHTML = '<link rel="icon" type="image/png" href="/favicon.png"><link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">';
+
+    // Mode isolation: checkFaviconUser in custom_heads mode must NEVER overwrite status with Steve
+    settings.faviconEngineMode = 'custom_heads';
+    settings.faviconStatusMessage = '';
+    settings.checkFaviconUser();
+    expect(settings.faviconStatusMessage).not.toContain('Steve');
+
+    // Direct /give or hash pasted in search must take priority over an already selected head
+    settings.selectCustomHead({ n: 'Ender Chest', h: 'b544a770e894a1fab11e2a2bac15fe3d96946fa52396b531978eb37ac64b8a90' });
+    const customHash = '92a86755effd2506d681bf23cd38fff93ce2861ab6ca24886d91e646374c735f';
+    settings.customHeadSearch = `http://textures.minecraft.net/texture/${customHash}`;
+    settings.applyCustomHeadFavicon();
+    expect(settings.activeFavicon).toContain(customHash);
+    expect(settings.activeFavicon).not.toContain('b544a770e894');
+
+    // injectFaviconLink recreates fresh <link> nodes with matching image/png type
+    const iconLink = document.head.querySelector("link[rel='icon']") as HTMLLinkElement;
+    const shortcutLink = document.head.querySelector("link[rel='shortcut icon']") as HTMLLinkElement;
+    expect(iconLink?.href).toContain(customHash);
+    expect(shortcutLink?.type).toBe('image/png');
+
+    // Switching to players mode and applying a nick immediately must NOT reuse stale resolvedFaviconUrl
+    settings.setFaviconEngineMode('players');
+    settings.resolvedFaviconUrl = 'https://mc-heads.net/head/STALE_HASH/128';
+    settings.applyMinecraftFavicon('Technoblade');
+    expect(settings.activeFavicon).toBe('https://mc-heads.net/head/Technoblade/128');
+    expect(settings.activeFaviconName).toBe('Technoblade');
+
+    // 2D player render style switches to /avatar/ endpoint
+    settings.setFaviconPlayerRenderStyle('2d');
+    settings.applyMinecraftFavicon('Notch');
+    expect(settings.activeFavicon).toBe('https://mc-heads.net/avatar/Notch/128');
+    expect(settings.activeFaviconName).toBe('Notch (2D)');
+
+    // Recent favicons history tracks applied icons cleanly
+    expect(settings.recentFavicons.length).toBeGreaterThanOrEqual(2);
+    expect(settings.recentFavicons[0].name).toBe('Notch (2D)');
+
+    // Refined Settings Extras UI checks
+    const settingsHtml = renderSettingsView();
+    expect(settingsHtml).toContain('getFaviconPreviewUrl()');
+    expect(settingsHtml).toContain('pickRandomCustomHead()');
+    expect(settingsHtml).toContain('loadMoreCustomHeads()');
+    expect(settingsHtml).toContain('handleFaviconFileUpload($event)');
+    expect(settingsHtml).toContain('recropUploadedFavicon()');
+    expect(settingsHtml).toContain("setFaviconEngineMode('upload')");
+    expect(settingsHtml).toContain("setFaviconPlayerRenderStyle('2d')");
+    expect(settingsHtml).not.toContain('data-lucide="unlock"');
+    expect(settingsHtml).not.toContain('data-lucide="shuffle"');
+    expect(settingsHtml).not.toContain('$store.settings.headCategories');
+
+    // Uploading a custom favicon opens the system Cropper (zoom/rotate/flip/1:1)
+    const openCropperSpy = vi.fn();
+    AlpineMock.store('app').openCropper = openCropperSpy;
+    const mockFile = new File(['pngdata'], 'mi-emblema.png', { type: 'image/png' });
+    settings.handleFaviconFileUpload({ target: { files: [mockFile], value: 'fake' } });
+    expect(openCropperSpy).toHaveBeenCalledWith(mockFile, 'favicon');
+    expect(settings.pendingFaviconUploadName).toBe('mi-emblema');
+
+    // Header has no top white/accent stripe
+    const headerHtml = renderHeader();
+    expect(headerHtml).not.toContain('border-top: 2px solid');
   });
 });

@@ -45,10 +45,6 @@ export function renderSettingsData(): string {
             <button type="button" @click="$store.characters.copyActiveJSONToClipboard()" class="souls-btn !px-2.5 !py-1 text-xs flex-1">
               <span>Copiar JSON</span>
             </button>
-            <button type="button" @click="$store.settings.closeModal(); $store.characters.buildDiscordExport()"
-              class="souls-btn !px-2.5 !py-1 text-xs flex-1" title="Exportar formato Markdown para Discord">
-              <span>Discord</span>
-            </button>
           </div>
         </div>
       </div>

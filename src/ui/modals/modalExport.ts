@@ -1,19 +1,18 @@
-/**
- * @file src/ui/modals/modalDiscord.ts
+﻿/**
+ * @file src/ui/modals/modalExport.ts
  * Modal unificado y simplificado de exportación de ficha:
- *  - Pestaña principal: Imagen PNG legible (Completa / Tarjeta, Oscuro / Papel Claro)
- *  - Pestaña secundaria: Texto formateado para Discord
- *  - Pestaña secundaria: Respaldo JSON de la ficha
- * Nota: conserva `id="discord-modal"` por compatibilidad con el montaje y tests.
+ *  - Pestaña PDF con Imágenes (editorial para Ficha B / dosier)
+ *  - Pestaña Imagen PNG legible (Completa / Tarjeta, Oscuro / Papel Claro)
+ *  - Pestaña Archivo JSON (respaldo portable de la ficha)
  */
 
-export function renderModalDiscord(): string {
+export function renderModalExport(): string {
   return `<!-- ==============================================================
-     MODAL UNIFICADO DE EXPORTACIÓN DE FICHA (IMAGEN PNG / DISCORD / JSON)
+     MODAL UNIFICADO DE EXPORTACIÓN DE FICHA (PDF / IMAGEN PNG / JSON)
      ============================================================== -->
-<div id="discord-modal"
+<div id="export-modal"
   x-data
-  x-show="$store.app.showDiscordModal"
+  x-show="$store.app.showExportModal"
   x-cloak
   x-transition:enter="transition ease-out duration-150"
   x-transition:enter-start="opacity-0"
@@ -25,8 +24,8 @@ export function renderModalDiscord(): string {
   role="dialog"
   aria-modal="true"
   aria-labelledby="export-modal-title"
-  @keydown.escape.window="$store.app.closeDiscordModal()"
-  @click.self="$store.app.closeDiscordModal()">
+  @keydown.escape.window="$store.app.closeExportModal()"
+  @click.self="$store.app.closeExportModal()">
 
   <div class="w-full max-w-4xl border overflow-hidden my-auto flex flex-col max-h-[92vh]"
     style="background-color: var(--wiki-bg-canvas, var(--bg-panel)); border-color: var(--wiki-border-strong, var(--border-custom)); color: var(--wiki-text-main, var(--text-primary));">
@@ -53,7 +52,7 @@ export function renderModalDiscord(): string {
       </div>
 
       <button type="button"
-        @click="$store.app.closeDiscordModal()"
+        @click="$store.app.closeExportModal()"
         class="p-1.5 border cursor-pointer transition-opacity hover:opacity-75 shrink-0"
         style="border-color: var(--wiki-border, var(--border-subtle)); background-color: var(--wiki-bg-canvas, var(--bg-panel)); color: var(--wiki-text-muted, var(--text-secondary));"
         title="Cerrar (Esc)"
@@ -112,20 +111,6 @@ export function renderModalDiscord(): string {
           style="border-color: var(--wiki-border, var(--border-subtle)); color: var(--wiki-accent, var(--accent));">
           Recomendado
         </span>
-      </button>
-
-      <button type="button"
-        role="tab"
-        :aria-selected="$store.app.exportModalTab === 'discord'"
-        @click="$store.app.setExportModalTab('discord')"
-        class="px-3.5 py-2 text-xs sm:text-sm font-medium border border-b-0 flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
-        :style="$store.app.exportModalTab === 'discord'
-          ? 'background-color: var(--wiki-bg-canvas, var(--bg-panel)); border-color: var(--wiki-border-strong, var(--border-custom)); color: var(--wiki-accent, var(--accent)); border-top: 2px solid var(--wiki-accent, var(--accent)); margin-bottom: -1px;'
-          : 'background-color: transparent; border-color: transparent; color: var(--wiki-text-muted, var(--text-secondary));'">
-        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-        </svg>
-        <span>Texto Discord</span>
       </button>
 
       <button type="button"
@@ -422,136 +407,6 @@ export function renderModalDiscord(): string {
             </svg>
             <span>Descargar PNG</span>
           </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ============================================================
-         PESTAÑA 2: TEXTO DISCORD (SIMPLIFICADO)
-         ============================================================ -->
-    <div x-show="$store.app.exportModalTab === 'discord'" class="flex-1 flex flex-col min-h-0">
-
-      <!-- Controles compactos de Discord -->
-      <div class="px-5 py-3 border-b flex flex-wrap items-center justify-between gap-2.5 shrink-0"
-        style="border-color: var(--wiki-border, var(--border-subtle)); background-color: var(--wiki-bg-canvas, var(--bg-panel));">
-
-        <div class="flex flex-wrap items-center gap-2">
-          <!-- Estándar vs Compacto -->
-          <div class="inline-flex border" style="border-color: var(--wiki-border-strong, var(--border-custom));">
-            <button type="button"
-              @click="$store.app.setDiscordFormatMode('standard')"
-              class="px-2.5 py-1 text-xs cursor-pointer"
-              :style="$store.app.discordExportOptions.formatMode === 'standard'
-                ? 'background-color: var(--wiki-accent, var(--accent)); color: #111115;'
-                : 'background-color: var(--wiki-bg-elevated, var(--bg-panel-elevated)); color: var(--wiki-text-main, var(--text-primary));'">
-              Estándar
-            </button>
-            <button type="button"
-              @click="$store.app.setDiscordFormatMode('compact')"
-              class="px-2.5 py-1 text-xs cursor-pointer border-l"
-              :style="$store.app.discordExportOptions.formatMode === 'compact'
-                ? 'border-color: var(--wiki-border-strong, var(--border-custom)); background-color: var(--wiki-accent, var(--accent)); color: #111115;'
-                : 'border-color: var(--wiki-border-strong, var(--border-custom)); background-color: var(--wiki-bg-elevated, var(--bg-panel-elevated)); color: var(--wiki-text-main, var(--text-primary));'">
-              Compacto
-            </button>
-          </div>
-
-          <!-- Separador -->
-          <select
-            aria-label="Separador de Discord"
-            :value="$store.app.discordExportOptions.separator"
-            @change="$store.app.setDiscordSeparator($event.target.value)"
-            class="px-2.5 py-1 text-xs border outline-none cursor-pointer"
-            style="background-color: var(--wiki-bg-elevated, var(--bg-panel-elevated)); border-color: var(--wiki-border-strong, var(--border-custom)); color: var(--wiki-text-main, var(--text-primary));">
-            <template x-for="sep in $store.app.discordSeparators" :key="sep.id">
-              <option :value="sep.value" x-text="sep.label" :selected="sep.value === $store.app.discordExportOptions.separator"></option>
-            </template>
-          </select>
-
-          <!-- Secciones incluidas -->
-          <div class="relative">
-            <button type="button"
-              @click="$store.app.discordExportOptions.showSectionMenu = !$store.app.discordExportOptions.showSectionMenu"
-              class="souls-btn !px-2.5 !py-1 text-xs">
-              <span>Secciones (<span x-text="$store.app.discordExportOptions.selectedSections.length"></span>)</span>
-            </button>
-
-            <div x-show="$store.app.discordExportOptions.showSectionMenu"
-              @click.outside="$store.app.discordExportOptions.showSectionMenu = false"
-              class="absolute left-0 top-full mt-1 w-60 border p-2.5 z-30 space-y-1.5"
-              style="background-color: var(--wiki-bg-canvas, var(--bg-panel)); border-color: var(--wiki-border-strong, var(--border-custom));">
-              <div class="flex items-center justify-between pb-1.5 border-b text-[11px] font-mono"
-                style="border-color: var(--wiki-border, var(--border-subtle));">
-                <button type="button" @click="$store.app.toggleAllDiscordSections(true)" class="cursor-pointer underline" style="color: var(--wiki-link);">Todas</button>
-                <button type="button" @click="$store.app.toggleAllDiscordSections(false)" class="cursor-pointer underline" style="color: var(--wiki-text-muted);">Mínimo</button>
-              </div>
-              <div class="max-h-52 overflow-y-auto space-y-1">
-                <template x-for="sec in $store.app.discordSections" :key="sec.id">
-                  <label class="flex items-center gap-2 text-xs py-0.5 cursor-pointer"
-                    style="color: var(--wiki-text-main, var(--text-primary));">
-                    <input type="checkbox"
-                      :checked="$store.app.discordExportOptions.selectedSections.includes(sec.id)"
-                      @change="$store.app.toggleDiscordSection(sec.id)" />
-                    <span x-text="sec.label"></span>
-                  </label>
-                </template>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <div class="inline-flex border" style="border-color: var(--wiki-border-strong, var(--border-custom));">
-            <button type="button"
-              @click="$store.app.setDiscordPreviewTab('wysiwyg')"
-              class="px-2.5 py-1 text-xs cursor-pointer"
-              :style="$store.app.discordPreviewTab === 'wysiwyg'
-                ? 'background-color: var(--wiki-bg-elevated, var(--bg-panel-elevated)); color: var(--wiki-accent, var(--accent));'
-                : 'background-color: transparent; color: var(--wiki-text-muted, var(--text-secondary));'">
-              Vista Previa
-            </button>
-            <button type="button"
-              @click="$store.app.setDiscordPreviewTab('raw')"
-              class="px-2.5 py-1 text-xs cursor-pointer border-l"
-              :style="$store.app.discordPreviewTab === 'raw'
-                ? 'border-color: var(--wiki-border-strong, var(--border-custom)); background-color: var(--wiki-bg-elevated, var(--bg-panel-elevated)); color: var(--wiki-accent, var(--accent));'
-                : 'border-color: var(--wiki-border-strong, var(--border-custom)); background-color: transparent; color: var(--wiki-text-muted, var(--text-secondary));'">
-              Markdown (<span x-text="$store.app.discordBlocks.length"></span>)
-            </button>
-          </div>
-
-          <button type="button" @click="$store.app.copyAllDiscordBlocks()" class="souls-btn souls-btn-primary !px-3 !py-1 text-xs">
-            Copiar Todo
-          </button>
-        </div>
-      </div>
-
-      <!-- Cuerpo de Discord -->
-      <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3"
-        style="background-color: var(--wiki-bg-outer, #0d0d10);">
-
-        <div x-show="$store.app.discordPreviewTab === 'wysiwyg'"
-          class="border p-4 text-sm leading-relaxed discord-preview-body"
-          style="background-color: var(--wiki-bg-canvas, var(--bg-panel)); border-color: var(--wiki-border, var(--border-subtle)); color: var(--wiki-text-main, var(--text-primary));"
-          x-html="$store.app.discordHtmlPreview">
-        </div>
-
-        <div x-show="$store.app.discordPreviewTab === 'raw'" class="space-y-3">
-          <template x-for="(block, index) in $store.app.discordBlocks" :key="index">
-            <div class="border"
-              style="background-color: var(--wiki-bg-canvas, var(--bg-panel)); border-color: var(--wiki-border, var(--border-subtle));">
-              <div class="px-3.5 py-2 border-b flex items-center justify-between text-xs font-mono"
-                style="border-color: var(--wiki-border, var(--border-subtle)); background-color: var(--wiki-bg-elevated, var(--bg-panel-elevated)); color: var(--wiki-text-muted, var(--text-secondary));">
-                <span x-text="'Mensaje ' + (index + 1) + ' / ' + $store.app.discordBlocks.length + ' (' + block.length + ' / 1950 chars)'"></span>
-                <button type="button" @click="$store.app.copyDiscordBlock(index)" class="souls-btn !px-2.5 !py-0.5 text-[11px]">
-                  Copiar bloque
-                </button>
-              </div>
-              <pre class="p-3.5 text-xs font-mono whitespace-pre-wrap break-words overflow-x-auto m-0"
-                style="color: var(--wiki-text-main, var(--text-primary));"
-                x-text="block"></pre>
-            </div>
-          </template>
         </div>
       </div>
     </div>

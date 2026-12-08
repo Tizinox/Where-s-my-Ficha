@@ -12,24 +12,11 @@ export function createThemeDesignerMethods() {
     customThemeKits: [],
     kitSearchQuery: '',
     kitCategoryFilter: 'all', // 'all' | 'system' | 'custom'
-    kitViewMode: ls.get('superficha_kit_view_mode', 'magazine'), // 'magazine' | 'grid'
-
-    setKitViewMode(mode) {
-      this.kitViewMode = mode;
-      ls.set('superficha_kit_view_mode', mode);
-    },
-
-    scrollMagazine(direction = 1) {
-      const el = document.getElementById('magazine-scroller-container');
-      if (el) {
-        const cardWidth = 380;
-        el.scrollBy({ left: direction * cardWidth, behavior: 'smooth' });
-      }
-    },
 
     // Estado del Modal Diseñador de Kits
     showDesignerModal: false,
     designerMode: 'create', // 'create' | 'edit'
+    designerLivePreview: true,
     designerForm: {
       id: '',
       name: '',
@@ -169,11 +156,71 @@ export function createThemeDesignerMethods() {
         };
       }
       this.showDesignerModal = true;
+      if (this.designerLivePreview) {
+        this.applyDesignerLivePreview();
+      }
       setTimeout(() => {
         if (typeof window !== 'undefined') {
           window.lucide?.createIcons?.();
         }
       }, 50);
+    },
+
+    getDesignerPreviewState() {
+      const f = this.designerForm || {};
+      return {
+        accentColor: f.color || DEFAULT_SETTINGS.accentColor,
+        secondaryColor: f.secondaryColor || DEFAULT_SETTINGS.secondaryColor,
+        tertiaryColor: f.tertiaryColor || DEFAULT_SETTINGS.tertiaryColor,
+        glowColor: f.glowColor || f.color || DEFAULT_SETTINGS.glowColor,
+        glowMode: f.glowMode || 'auto',
+        surfaceColor: f.surfaceColor || DEFAULT_SETTINGS.surfaceColor,
+        borderColor: f.borderColor || DEFAULT_SETTINGS.borderColor,
+        borderWidth: Math.max(1, Math.min(5, parseInt(f.borderWidth, 10) || 1)),
+        fontDisplay: f.fontDisplay || DEFAULT_SETTINGS.fontDisplay,
+        fontHud: f.fontHud || DEFAULT_SETTINGS.fontHud,
+        fontInput: f.fontInput || DEFAULT_SETTINGS.fontInput,
+        fontTierlist: f.fontTierlist || f.fontDisplay || DEFAULT_SETTINGS.fontTierlist,
+        fontWeightDisplay: String(f.fontWeightDisplay || DEFAULT_SETTINGS.fontWeightDisplay),
+        fontWeightHud: String(f.fontWeightHud || DEFAULT_SETTINGS.fontWeightHud),
+        fontWeightInput: String(f.fontWeightInput || DEFAULT_SETTINGS.fontWeightInput),
+        fontWeightTierlist: String(f.fontWeightTierlist || DEFAULT_SETTINGS.fontWeightTierlist),
+        cornerStyle: f.cornerStyle || 'rounded',
+        density: f.density || 'normal',
+        disableGlowEffects: Boolean(f.disableGlowEffects || f.glowMode === 'none'),
+        disableCustomColors: Boolean(f.disableCustomColors),
+      };
+    },
+
+    getDesignerPreviewTokens() {
+      return this.getKitPreviewTokens?.(this.designerForm) || null;
+    },
+
+    applyDesignerLivePreview() {
+      if (!this.showDesignerModal || !this.designerLivePreview) return;
+      const draft = this.getDesignerPreviewState();
+      this.applyThemeStateToDom?.(draft);
+      this.loadGoogleFonts?.([draft.fontDisplay, draft.fontHud, draft.fontInput, draft.fontTierlist]);
+    },
+
+    toggleDesignerLivePreview() {
+      this.designerLivePreview = !this.designerLivePreview;
+      if (this.designerLivePreview) {
+        this.applyDesignerLivePreview();
+      } else {
+        this.applySettings?.();
+      }
+    },
+
+    setDesignerColorChannel(channelKey, hex) {
+      if (!channelKey || !hex || !this.designerForm) return;
+      this.designerForm[channelKey] = String(hex).toUpperCase();
+      if (channelKey === 'color' && this.designerForm.glowMode === 'match-primary') {
+        this.designerForm.glowColor = this.designerForm.color;
+      }
+      if (this.designerLivePreview) {
+        this.applyDesignerLivePreview();
+      }
     },
 
     syncCurrentSettingsToDesigner() {
@@ -197,11 +244,16 @@ export function createThemeDesignerMethods() {
       this.designerForm.density = this.density || DEFAULT_SETTINGS.density || 'normal';
       this.designerForm.disableGlowEffects = Boolean(this.disableGlowEffects);
       this.designerForm.disableCustomColors = Boolean(this.disableCustomColors);
+      if (this.designerLivePreview) {
+        this.applyDesignerLivePreview();
+      }
       window.Alpine?.store('app')?.toast?.('Ajustes visuales activos importados al diseñador.', 'info');
     },
 
     closeDesigner() {
       this.showDesignerModal = false;
+      // Restaurar el tema real guardado si había vista previa en vivo activa
+      this.applySettings?.();
     },
 
     saveDesignerKit(applyImmediately = false) {

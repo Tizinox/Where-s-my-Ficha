@@ -230,8 +230,8 @@ export function createCropperMethods() {
               let aspectRatio = NaN;
               if (targetType === 'avatar') {
                 aspectRatio = 3 / 4; // 3:4 Vertical Retrato para Avatar
-              } else if (targetType === 'icon' || targetType === 'tierlist_icon' || targetType === 'folder_icon' || targetType === 'custom_emoji') {
-                aspectRatio = 1; // 1:1 Cuadrado para Ícono, Emblema, Carpetas y Emoticonos
+              } else if (targetType === 'icon' || targetType === 'tierlist_icon' || targetType === 'folder_icon' || targetType === 'custom_emoji' || targetType === 'favicon') {
+                aspectRatio = 1; // 1:1 Cuadrado para Ícono, Emblema, Carpetas, Emoticonos y Favicon
               } else if (targetType === 'tierlist_guest') {
                 if (this.cropperAspectRatioMode === 'standard') aspectRatio = 4 / 3;
                 else if (this.cropperAspectRatioMode === 'vertical') aspectRatio = 3 / 4;
@@ -419,6 +419,11 @@ export function createCropperMethods() {
           if (emojiStore) {
             await emojiStore.processCroppedEmojiGif(this.cropperRawDataUrl, cssTransform);
           }
+        } else if (this.cropperTargetType === 'favicon') {
+          const settingsStore = window.Alpine?.store('settings');
+          if (settingsStore) {
+            await settingsStore.processCroppedFaviconGif(this.cropperRawDataUrl, cssTransform);
+          }
         }
 
         this.cancelCropper();
@@ -487,6 +492,11 @@ export function createCropperMethods() {
           const emojiStore = window.Alpine?.store('customEmojis');
           if (emojiStore) {
             await emojiStore.processCroppedEmoji(file);
+          }
+        } else if (this.cropperTargetType === 'favicon') {
+          const settingsStore = window.Alpine?.store('settings');
+          if (settingsStore) {
+            await settingsStore.processCroppedFavicon(file);
           }
         }
         

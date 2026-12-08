@@ -46,6 +46,15 @@ function shiftRgbCss(rgb, dr, dg, db) {
   return `rgb(${clampByte(rgb.r + dr)}, ${clampByte(rgb.g + dg)}, ${clampByte(rgb.b + db)})`;
 }
 
+function mixRgb(base, tint, weight) {
+  const w = Math.max(0, Math.min(1, weight));
+  return {
+    r: clampByte(base.r * (1 - w) + tint.r * w),
+    g: clampByte(base.g * (1 - w) + tint.g * w),
+    b: clampByte(base.b * (1 - w) + tint.b * w),
+  };
+}
+
 function getRelativeLuminance(rgb) {
   if (!rgb) return 0;
   const norm = (v) => {
@@ -127,7 +136,23 @@ export function buildThemeTokens(state) {
   const wikiBgCanvas = isLight ? surface : shiftRgbCss(surfRgb, 10, 11, 16);
   const wikiBgElevated = isLight ? shiftRgbCss(surfRgb, -11, -10, -7) : shiftRgbCss(surfRgb, 19, 20, 28);
   const wikiBgInfobox = isLight ? shiftRgbCss(surfRgb, -7, -6, -4) : shiftRgbCss(surfRgb, 14, 16, 23);
-  const wikiBgHeader = isLight ? '#1f222a' : shiftRgbCss(surfRgb, -6, -6, -6);
+
+  // Header dinámico: se armoniza con el color de superficie y el color principal (primario)
+  const headerDarkBase = {
+    r: clampByte(surfRgb.r - 6),
+    g: clampByte(surfRgb.g - 6),
+    b: clampByte(surfRgb.b - 6),
+  };
+  const headerBaseRgb = isLight
+    ? mixRgb(surfRgb, wikiAccentRgb, 0.11)
+    : mixRgb(headerDarkBase, wikiAccentRgb, 0.15);
+  const headerIsLight = getRelativeLuminance(headerBaseRgb) > 0.42;
+  const wikiBgHeader = `rgb(${headerBaseRgb.r}, ${headerBaseRgb.g}, ${headerBaseRgb.b})`;
+  const wikiBgHeaderGradient = `linear-gradient(90deg, rgba(${wikiAccentRgb.r}, ${wikiAccentRgb.g}, ${wikiAccentRgb.b}, ${headerIsLight ? 0.14 : 0.18}) 0%, rgba(${secRgb.r}, ${secRgb.g}, ${secRgb.b}, ${headerIsLight ? 0.06 : 0.08}) 55%, transparent 100%)`;
+  const wikiHeaderBorder = `rgba(${wikiAccentRgb.r}, ${wikiAccentRgb.g}, ${wikiAccentRgb.b}, ${headerIsLight ? 0.34 : 0.40})`;
+  const wikiHeaderText = headerIsLight ? '#181b22' : '#eef0f6';
+  const wikiHeaderMuted = headerIsLight ? '#525a6a' : '#a4aab9';
+  const wikiHeaderDivider = headerIsLight ? 'rgba(24, 27, 34, 0.14)' : 'rgba(255, 255, 255, 0.12)';
 
   const wikiBorder = (isLight && isDefaultBorder) ? '#d0d4dd' : border;
   const wikiBorderStrong = (isLight && isDefaultBorder)
@@ -178,6 +203,11 @@ export function buildThemeTokens(state) {
     '--wiki-bg-elevated': wikiBgElevated,
     '--wiki-bg-infobox': wikiBgInfobox,
     '--wiki-bg-header': wikiBgHeader,
+    '--wiki-bg-header-gradient': wikiBgHeaderGradient,
+    '--wiki-header-border': wikiHeaderBorder,
+    '--wiki-header-text': wikiHeaderText,
+    '--wiki-header-muted': wikiHeaderMuted,
+    '--wiki-header-divider': wikiHeaderDivider,
     '--wiki-border': wikiBorder,
     '--wiki-border-strong': wikiBorderStrong,
     '--wiki-accent': wikiAccent,
@@ -1388,15 +1418,15 @@ export function registerSettingsStore(Alpine) {
     },
 
     // ── Inyección Global de CSS en :root y #app ──────────────────
-    applySettings() {
-      if (typeof document === 'undefined') return;
+    applyThemeStateToDom(stateSource) {
+      if (typeof document === 'undefined' || !stateSource) return;
 
       const appEl = document.getElementById('app');
       const rootEl = document.documentElement;
       const targets = [appEl, rootEl, document.body].filter(Boolean);
-      const { vars, isLight } = buildThemeTokens(this);
-      const densityVal = this.density || 'normal';
-      const cornerVal = this.cornerStyle || 'rounded';
+      const { vars, isLight } = buildThemeTokens(stateSource);
+      const densityVal = stateSource.density || 'normal';
+      const cornerVal = stateSource.cornerStyle || 'rounded';
 
       targets.forEach(el => {
         Object.entries(vars).forEach(([prop, val]) => {
@@ -1413,18 +1443,26 @@ export function registerSettingsStore(Alpine) {
         document.body.setAttribute('data-density', densityVal);
         document.body.setAttribute('data-surface-theme', isLight ? 'light' : 'dark');
         document.body.classList.toggle('surface-light', isLight);
+        document.body.classList.toggle('no-glow-effects', !!stateSource.disableGlowEffects);
+        document.body.classList.toggle('disable-custom-colors', !!stateSource.disableCustomColors);
+      }
+    },
 
+    applySettings() {
+      if (typeof document === 'undefined') return;
+
+      this.applyThemeStateToDom(this);
+
+      if (document.body) {
         const isH1Hidden = !!(this.hideAllIcons || this.hideIconsH1);
         const isH2Hidden = !!(this.hideAllIcons || this.hideIconsH2);
         const isH3Hidden = !!(this.hideAllIcons || this.hideIconsH3);
         const isLabelsHidden = !!(this.hideAllIcons || this.hideIconsLabels);
-        const isMonochrome = !!this.disableCustomColors;
 
         document.body.classList.toggle('hide-icons-h1', isH1Hidden);
         document.body.classList.toggle('hide-icons-h2', isH2Hidden);
         document.body.classList.toggle('hide-icons-h3', isH3Hidden);
         document.body.classList.toggle('hide-icons-labels', isLabelsHidden);
-        document.body.classList.toggle('disable-custom-colors', isMonochrome);
         this._syncDocumentThemeClasses();
       }
 
@@ -1554,6 +1592,67 @@ export function registerSettingsStore(Alpine) {
         { label: 'Superficie', color: surface, key: 'surface' },
         { label: 'Borde', color: border, key: 'border' },
       ];
+    },
+
+    getKitPreviewTokens(kit) {
+      if (!kit) return null;
+      const p = kit.palette || {};
+      const accent = kit.color || p.accent || DEFAULT_SETTINGS.accentColor;
+      const secondary = p.secondary || kit.secondaryColor || DEFAULT_SETTINGS.secondaryColor;
+      const tertiary = p.tertiary || kit.tertiaryColor || DEFAULT_SETTINGS.tertiaryColor;
+      const surface = p.surface || kit.surfaceColor || DEFAULT_SETTINGS.surfaceColor;
+      const border = p.border || kit.borderColor || DEFAULT_SETTINGS.borderColor;
+      const glow = p.glow || kit.glowColor || accent;
+      const disableGlowEffects = kit.disableGlowEffects !== undefined
+        ? !!kit.disableGlowEffects
+        : (kit.id === 'classic-rpg');
+
+      const { vars, isLight } = buildThemeTokens({
+        accentColor: accent,
+        secondaryColor: secondary,
+        tertiaryColor: tertiary,
+        surfaceColor: surface,
+        borderColor: border,
+        glowColor: glow,
+        glowMode: kit.glowMode || 'custom',
+        borderWidth: kit.borderWidth || 1,
+        fontDisplay: kit.fontDisplay || kit.font || DEFAULT_SETTINGS.fontDisplay,
+        fontHud: kit.fontHud || DEFAULT_SETTINGS.fontHud,
+        fontInput: kit.fontInput || DEFAULT_SETTINGS.fontInput,
+        fontTierlist: kit.fontTierlist || kit.fontDisplay || DEFAULT_SETTINGS.fontTierlist,
+        fontWeightDisplay: kit.fontWeightDisplay || DEFAULT_SETTINGS.fontWeightDisplay,
+        fontWeightHud: kit.fontWeightHud || DEFAULT_SETTINGS.fontWeightHud,
+        fontWeightInput: kit.fontWeightInput || DEFAULT_SETTINGS.fontWeightInput,
+        fontWeightTierlist: kit.fontWeightTierlist || DEFAULT_SETTINGS.fontWeightTierlist,
+        disableGlowEffects,
+      });
+
+      const cornerStyle = kit.cornerStyle || 'rounded';
+      return {
+        isLight,
+        accent,
+        secondary,
+        tertiary,
+        surface,
+        border,
+        glow,
+        disableGlowEffects,
+        cornerStyle,
+        borderWidth: Math.max(1, Math.min(5, parseInt(kit.borderWidth, 10) || 1)),
+        headerBg: vars['--wiki-bg-header'],
+        headerGradient: vars['--wiki-bg-header-gradient'],
+        headerBorder: vars['--wiki-header-border'],
+        headerText: vars['--wiki-header-text'],
+        headerMuted: vars['--wiki-header-muted'],
+        canvasBg: vars['--wiki-bg-canvas'],
+        elevatedBg: vars['--wiki-bg-elevated'],
+        textMain: vars['--wiki-text-main'],
+        textMuted: vars['--wiki-text-muted'],
+        fontDisplay: kit.fontDisplay || kit.font || DEFAULT_SETTINGS.fontDisplay,
+        fontHud: kit.fontHud || DEFAULT_SETTINGS.fontHud,
+        fontInput: kit.fontInput || DEFAULT_SETTINGS.fontInput,
+        fontTierlist: kit.fontTierlist || kit.fontDisplay || DEFAULT_SETTINGS.fontTierlist,
+      };
     },
 
     isKitActive(kit) {

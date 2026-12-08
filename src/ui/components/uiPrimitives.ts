@@ -64,7 +64,7 @@ export function renderMainNavTab(tab: MainNavTabConfig): string {
   return `
         <button type="button" data-tab="${escapeHtmlAttr(tab.id)}"
           class="souls-btn !border-0 !bg-transparent text-xs py-1.5 px-2.5 uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          :class="$store.app.activeView === '${tab.viewName}' ? '!text-[var(--wiki-accent)] !border-b-2 !border-[var(--wiki-accent)] font-semibold' : 'text-slate-300 hover:text-white'"
+          :class="$store.app.activeView === '${tab.viewName}' ? '!text-[var(--wiki-accent)] !border-b-2 !border-[var(--wiki-accent)] font-semibold' : 'text-[var(--wiki-header-muted,#a4aab9)] hover:text-[var(--wiki-header-text,#eef0f6)]'"
           @click="${escapeHtmlAttr(tab.clickExpr)}">
           ${labelHtml}
         </button>`;

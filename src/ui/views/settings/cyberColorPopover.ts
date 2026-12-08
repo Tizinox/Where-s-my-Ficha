@@ -57,7 +57,7 @@ export function renderCyberColorPopover(): string {
   <!-- Fila de Inputs Multimodo (HEX / RGB / HSL) -->
   <div class="flex items-center gap-1.5 p-1 rounded-xl bg-[#06080d] border border-white/15">
     <div x-show="mode === 'hex'" class="flex-1 flex items-center gap-1.5 px-2">
-      <span class="text-[10px] font-mono font-bold text-amber-400 select-none">HEX</span>
+      <span class="text-[10px] font-mono font-bold select-none" style="color: var(--wiki-accent, #00F0FF);">HEX</span>
       <input type="text" class="w-full px-1.5 py-0.5 rounded bg-transparent border-none text-xs font-mono font-bold text-white focus:outline-none text-center uppercase"
         maxlength="7"
         x-model="hexInput"
@@ -135,7 +135,8 @@ export function renderCyberColorPopover(): string {
 
   <!-- Botón de Confirmación -->
   <button type="button" @click="applyColor()"
-    class="w-full py-2 px-3 rounded-xl bg-accent-cyan/20 hover:bg-accent-cyan/30 border border-accent-cyan/50 text-accent-cyan hover:text-white text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer shadow-sm mt-0.5">
+    class="w-full py-2 px-3 rounded-xl text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer shadow-sm mt-0.5 hover:brightness-110"
+    style="background-color: var(--wiki-accent-dim, rgba(0, 240, 255, 0.2)); border: 1px solid var(--wiki-accent, #00F0FF); color: var(--wiki-accent, #00F0FF);">
     <i data-lucide="check" class="w-3.5 h-3.5 stroke-[2.5]"></i>
     <span>Confirmar Color</span>
   </button>

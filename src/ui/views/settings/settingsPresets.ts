@@ -1,50 +1,32 @@
 /**
  * @file src/ui/views/settings/settingsPresets.ts
+ * Vista unificada de Temas y Kits con previsualización elegante integrada
+ * en cada tarjeta (sistema y usuario) y controles completos de edición.
  */
 
 export function renderSettingsPresets(): string {
-  return `<!-- SUB-PESTAÑA 2: TEMAS Y KITS (CLARO Y DIRECTO) -->
-<div class="space-y-5" x-data="{ openTools: false }">
+  return `<!-- SUB-PESTAÑA 2: TEMAS Y KITS (PREVISUALIZACIÓN INTEGRADA EN CADA TEMA) -->
+<div class="space-y-5" x-data x-init="$store.settings.preloadAllKitFonts()">
 
   <div class="wiki-settings-pane-head flex flex-wrap items-end justify-between gap-3">
     <div>
       <h2 class="wiki-settings-pane-title">Temas y Kits</h2>
-      <p class="wiki-settings-pane-desc">Aplica un estilo completo con un clic o crea tus propios temas.</p>
+      <p class="wiki-settings-pane-desc">Previsualiza cada estilo en vivo, aplícalo en un clic o personaliza cualquier kit del sistema y propios.</p>
     </div>
 
     <div class="flex items-center gap-2">
+      <button type="button" @click="$store.settings.openImportKitModal()" class="souls-btn" title="Importar kit desde código o JSON">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        <span>Importar</span>
+      </button>
       <button type="button" @click="$store.settings.openDesigner()" class="souls-btn souls-btn-primary">
         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
         <span>Crear kit</span>
       </button>
-
-      <div class="relative" @click.outside="openTools = false">
-        <button type="button" @click="openTools = !openTools" class="souls-btn !px-2.5" title="Más opciones">
-          <i data-lucide="more-horizontal" class="w-4 h-4"></i>
-        </button>
-
-        <div x-show="openTools" x-cloak
-          class="absolute right-0 top-full mt-1 w-48 p-1 border shadow-xl z-30 space-y-0.5 text-xs"
-          style="background: var(--wiki-bg-elevated); border-color: var(--wiki-border-strong);">
-          <button type="button" @click="$store.settings.openImportKitModal(); openTools = false"
-            class="w-full text-left px-2.5 py-2 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
-            style="color: var(--wiki-text-main);">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-            <span>Importar kit (JSON)</span>
-          </button>
-          <button type="button"
-            @click="$store.settings.setKitViewMode($store.settings.kitViewMode === 'grid' ? 'magazine' : 'grid'); openTools = false"
-            class="w-full text-left px-2.5 py-2 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
-            style="color: var(--wiki-text-main);">
-            <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
-            <span x-text="$store.settings.kitViewMode === 'grid' ? 'Cambiar a vista carrusel' : 'Cambiar a cuadrícula'"></span>
-          </button>
-        </div>
-      </div>
     </div>
   </div>
 
-  <!-- Buscador + filtro limpio -->
+  <!-- Buscador + filtro por origen -->
   <div class="flex flex-wrap items-center gap-3">
     <div class="relative flex-1 min-w-[200px]">
       <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -72,154 +54,174 @@ export function renderSettingsPresets(): string {
         :class="{ 'is-active': $store.settings.kitCategoryFilter === 'custom' }"
         class="wiki-segmented-btn">Mis kits</button>
     </div>
-
-    <div class="wiki-segmented" role="group" aria-label="Tipo de vista de kits">
-      <button type="button" @click="$store.settings.setKitViewMode('magazine')"
-        :class="{ 'is-active': $store.settings.kitViewMode === 'magazine' }"
-        class="wiki-segmented-btn"
-        title="Vista Revista / Carrusel editorial">
-        <i data-lucide="book-open" class="w-3.5 h-3.5 shrink-0"></i>
-        <span>Revista</span>
-      </button>
-      <button type="button" @click="$store.settings.setKitViewMode('grid')"
-        :class="{ 'is-active': $store.settings.kitViewMode !== 'magazine' }"
-        class="wiki-segmented-btn"
-        title="Vista Cuadrícula de tarjetas">
-        <i data-lucide="layout-grid" class="w-3.5 h-3.5 shrink-0"></i>
-        <span>Cuadrícula</span>
-      </button>
-    </div>
   </div>
 
-  <!-- VISTA CARRUSEL (cuando el usuario la elige en Más opciones) -->
-  <div x-show="$store.settings.kitViewMode === 'magazine'" x-cloak class="space-y-3">
-    <div class="flex items-center justify-between text-xs" style="color: var(--wiki-text-muted);">
-      <span x-text="\`\${$store.settings.filteredThemeKits.length} temas disponibles\`"></span>
-      <div class="flex items-center gap-1.5">
-        <button type="button" @click="$store.settings.scrollMagazine(-1)" class="souls-btn !px-2.5 !py-1" title="Anterior">
-          <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
-        </button>
-        <button type="button" @click="$store.settings.scrollMagazine(1)" class="souls-btn !px-2.5 !py-1" title="Siguiente">
-          <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-        </button>
-      </div>
-    </div>
-
-    <div id="magazine-scroller-container" class="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-3 scroll-smooth">
-      <template x-for="kit in $store.settings.filteredThemeKits" :key="'mag-' + (kit.id || kit.name)">
-        <article class="wiki-settings-section w-[290px] shrink-0 snap-center flex flex-col justify-between gap-4"
-          :style="$store.settings.isKitActive(kit) ? 'border-color: var(--wiki-accent);' : ''">
-          <div class="space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <h4 class="text-base font-semibold truncate m-0" style="color: var(--wiki-text-main);" x-text="kit.name"></h4>
-              <span x-show="$store.settings.isKitActive(kit)"
-                class="text-[10px] font-semibold uppercase px-1.5 py-0.5 shrink-0"
-                style="background: var(--wiki-accent-dim); color: var(--wiki-accent); border: 1px solid var(--wiki-accent);">Activo</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <template x-for="swatch in ($store.settings.getKitPalette(kit) || []).slice(0, 5)" :key="swatch.label">
-                <span class="w-4 h-4 rounded-full border border-black/30" data-protect-circle data-protect-radius :style="'background:' + swatch.color" :title="swatch.label"></span>
-              </template>
-            </div>
-            <div class="text-xs" style="color: var(--wiki-text-muted);"
-              x-text="\`\${kit.fontDisplay || 'Estándar'} · \${kit.fontHud || 'Estándar'}\`"></div>
-          </div>
-
-          <button type="button" @click="$store.settings.applyThemeKit(kit)"
-            class="souls-btn w-full"
-            :class="$store.settings.isKitActive(kit) ? '' : 'souls-btn-primary'"
-            :style="$store.settings.isKitActive(kit) ? 'border-color: var(--wiki-accent); color: var(--wiki-accent);' : ''">
-            <span x-text="$store.settings.isKitActive(kit) ? 'En uso' : 'Aplicar tema'"></span>
-          </button>
-        </article>
-      </template>
-    </div>
-  </div>
-
-  <!-- VISTA CUADRÍCULA LIMPIA (2 COLUMNAS EN EL ÁREA DE CONTENIDO) -->
-  <div x-show="$store.settings.kitViewMode === 'grid'" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+  <!-- CUADRÍCULA UNIFICADA DE TEMAS CON PREVISUALIZACIÓN EDITORIAL EN VIVO -->
+  <div id="theme-kits-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <template x-for="kit in $store.settings.filteredThemeKits" :key="kit.id || kit.name">
-      <article class="wiki-settings-section flex flex-col justify-between gap-3 relative"
-        x-data="{ kitMenuOpen: false }"
+      <article class="wiki-settings-section !p-0 overflow-visible flex flex-col justify-between relative transition-all"
+        x-data="{ kitMenuOpen: false, get pv() { return $store.settings.getKitPreviewTokens(kit); } }"
         :class="{ 'is-menu-open': kitMenuOpen }"
-        :style="$store.settings.isKitActive(kit) ? 'border-color: var(--wiki-accent);' : ''">
+        :style="$store.settings.isKitActive(kit) ? 'border-color: var(--wiki-accent); box-shadow: 0 0 0 1px var(--wiki-accent);' : ''">
 
-        <div class="space-y-2.5">
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <h4 class="text-sm font-semibold truncate m-0" style="color: var(--wiki-text-main);" x-text="kit.name"></h4>
-              <p class="text-xs mt-0.5 m-0 truncate" style="color: var(--wiki-text-muted);"
-                x-text="\`\${kit.fontDisplay || 'Estándar'} · \${kit.fontHud || 'Estándar'}\`"></p>
+        <!-- Escenario de Previsualización Elegante del Tema (Header + HUD + Tipografía) -->
+        <div class="p-3 pb-0">
+          <div class="theme-kit-preview-stage overflow-hidden transition-all"
+            data-protect-contrast="true"
+            :style="
+              'background-color: ' + (pv?.surface || '#1e1f26') + '; ' +
+              'border-style: solid; ' +
+              'border-width: ' + (pv?.borderWidth || 1) + 'px; ' +
+              'border-color: ' + (pv?.border || '#3d4154') + '; ' +
+              'border-radius: ' + (pv?.cornerStyle === 'rounded' ? '10px' : '0px') + '; ' +
+              'clip-path: ' + (pv?.cornerStyle === 'chamfer' ? 'polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px)' : 'none') + '; ' +
+              'box-shadow: ' + (pv?.disableGlowEffects ? 'none' : ('0 0 18px ' + (pv?.glow || pv?.accent || '#00F0FF') + '26')) + ';'
+            ">
+
+            <!-- Mini Barra Superior (Header armonizado con el tema) -->
+            <div class="px-2.5 py-1.5 flex items-center justify-between gap-2 border-b"
+              :style="
+                'background-color: ' + (pv?.headerBg || '#181920') + '; ' +
+                'background-image: ' + (pv?.headerGradient || 'none') + '; ' +
+                'border-bottom-color: ' + (pv?.headerBorder || pv?.border || '#3d4154') + '; ' +
+                'color: ' + (pv?.headerText || '#eef0f6') + ';'
+              ">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full shrink-0" data-protect-circle data-protect-radius
+                  :style="'background-color: ' + (pv?.accent || '#C8AA6E')"></span>
+                <span class="text-[9px] font-bold uppercase tracking-wider truncate"
+                  :style="'font-family: \\'' + (pv?.fontDisplay || 'Barlow Condensed') + '\\', sans-serif; color: ' + (pv?.headerText || '#eef0f6')">
+                  WHERE'S MY FICHA
+                </span>
+              </div>
+              <div class="flex items-center gap-2 text-[8px] uppercase tracking-wider shrink-0"
+                :style="'font-family: \\'' + (pv?.fontHud || 'Inter Tight') + '\\', sans-serif;'">
+                <span class="pb-0.5 font-semibold"
+                  :style="'color: ' + (pv?.accent || '#C8AA6E') + '; border-bottom: 1.5px solid ' + (pv?.accent || '#C8AA6E')">Fichas</span>
+                <span :style="'color: ' + (pv?.headerMuted || '#a4aab9')">Tier List</span>
+              </div>
             </div>
 
-            <span x-show="$store.settings.isKitActive(kit)"
-              class="text-[10px] font-semibold uppercase px-1.5 py-0.5 shrink-0"
-              style="background: var(--wiki-accent-dim); color: var(--wiki-accent); border: 1px solid var(--wiki-accent);">
-              En uso
-            </span>
-          </div>
+            <!-- Mini Lienzo del Tema (Título Display + Insignias HUD + Bloque Input) -->
+            <div class="p-3 space-y-2"
+              :style="'background-color: ' + (pv?.canvasBg || pv?.surface || '#1e1f26') + ';'">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-sm font-bold leading-tight truncate tracking-wide"
+                    :style="'font-family: \\'' + (pv?.fontDisplay || 'Barlow Condensed') + '\\', sans-serif; color: ' + (pv?.accent || '#C8AA6E')"
+                    x-text="kit.name"></div>
+                  <div class="text-[10px] truncate mt-0.5"
+                    :style="'font-family: \\'' + (pv?.fontInput || 'Inter Tight') + '\\', sans-serif; color: ' + (pv?.textMuted || '#a0a4b8')">
+                    Crónica &amp; Perfil de Personaje
+                  </div>
+                </div>
 
-          <!-- Paleta visual simple en círculos -->
-          <div class="flex items-center gap-1.5">
-            <template x-for="swatch in ($store.settings.getKitPalette(kit) || []).slice(0, 5)" :key="swatch.label">
-              <span class="w-4 h-4 rounded-full border border-black/30" data-protect-circle data-protect-radius
-                :style="'background-color: ' + swatch.color + ';'"
-                :title="swatch.label"></span>
-            </template>
-            <span x-show="kit.isCustom" class="text-[11px] ml-auto" style="color: var(--wiki-text-dim);">Propio</span>
+                <span x-show="$store.settings.isKitActive(kit)"
+                  class="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 shrink-0"
+                  :style="'background: ' + (pv?.accent || '#C8AA6E') + '22; color: ' + (pv?.accent || '#C8AA6E') + '; border: 1px solid ' + (pv?.accent || '#C8AA6E') + '; border-radius: ' + (pv?.cornerStyle === 'rounded' ? '4px' : '0px')">
+                  Activo
+                </span>
+                <span x-show="!$store.settings.isKitActive(kit)"
+                  class="text-[9px] font-mono uppercase px-1.5 py-0.5 shrink-0"
+                  :style="'color: ' + (pv?.textMuted || '#a0a4b8') + '; border: 1px solid ' + (pv?.border || '#3d4154') + '; border-radius: ' + (pv?.cornerStyle === 'rounded' ? '4px' : '0px')"
+                  x-text="kit.isCustom ? 'Propio' : 'Sistema'">
+                </span>
+              </div>
+
+              <!-- Fila de Etiquetas HUD + Tier -->
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-1.5 py-0.5 text-[9px] uppercase tracking-wider font-semibold"
+                  :style="'font-family: \\'' + (pv?.fontHud || 'Inter Tight') + '\\', sans-serif; color: ' + (pv?.secondary || '#8B7355') + '; border: 1px solid ' + (pv?.secondary || '#8B7355') + '60; background: ' + (pv?.secondary || '#8B7355') + '18; border-radius: ' + (pv?.cornerStyle === 'rounded' ? '4px' : '0px')">
+                  HUD · STATS
+                </span>
+                <span class="px-1.5 py-0.5 text-[9px] uppercase tracking-wider font-bold"
+                  :style="'font-family: \\'' + (pv?.fontTierlist || 'Barlow Condensed') + '\\', sans-serif; color: ' + (pv?.tertiary || '#94A3B8') + '; border: 1px solid ' + (pv?.tertiary || '#94A3B8') + '60; background: ' + (pv?.tertiary || '#94A3B8') + '18; border-radius: ' + (pv?.cornerStyle === 'rounded' ? '4px' : '0px')">
+                  TIER S
+                </span>
+                <span class="ml-auto px-1.5 py-0.5 text-[9px] truncate max-w-[115px]"
+                  :style="'font-family: \\'' + (pv?.fontInput || 'Inter Tight') + '\\', monospace; color: ' + (pv?.textMain || '#f0f1f5') + '; background: ' + (pv?.elevatedBg || 'rgba(0,0,0,0.25)') + '; border: 1px solid ' + (pv?.border || '#3d4154') + '; border-radius: ' + (pv?.cornerStyle === 'rounded' ? '4px' : '0px')">
+                  &gt; OK_2026
+                </span>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- Acción principal + Menú ••• limpio -->
-        <div class="flex items-center gap-2 pt-2.5 border-t" style="border-color: var(--wiki-border);">
-          <button type="button"
-            x-show="!$store.settings.isKitActive(kit)"
-            @click="$store.settings.applyThemeKit(kit)"
-            class="souls-btn souls-btn-primary flex-1">
-            <span>Aplicar</span>
-          </button>
-          <span x-show="$store.settings.isKitActive(kit)"
-            class="souls-btn flex-1 cursor-default"
-            style="border-color: var(--wiki-accent); color: var(--wiki-accent);">
-            <i data-lucide="check" class="w-3.5 h-3.5"></i>
-            <span>Activo</span>
-          </span>
+        <!-- Metadatos, Paleta de 6 Canales y Acciones Completas -->
+        <div class="p-3.5 pt-3 flex flex-col gap-3 flex-1 justify-between">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[11px] m-0 truncate" style="color: var(--wiki-text-muted);"
+                x-text="\`\${kit.fontDisplay || 'Estándar'} · \${kit.fontHud || 'Estándar'} · \${kit.cornerStyle === 'chamfer' ? 'Bisel' : (kit.cornerStyle === 'sharp' ? 'Recto' : 'Curvo')}\`"></p>
+            </div>
 
-          <div class="relative" @click.outside="kitMenuOpen = false">
-            <button type="button" @click="kitMenuOpen = !kitMenuOpen" class="souls-btn !p-2" title="Opciones del kit">
-              <i data-lucide="more-horizontal" class="w-3.5 h-3.5"></i>
+            <!-- Paleta visual completa (6 canales) -->
+            <div class="flex items-center gap-1.5">
+              <template x-for="swatch in ($store.settings.getKitPalette(kit) || [])" :key="swatch.key || swatch.label">
+                <span class="w-4 h-4 rounded-full border border-black/35 shrink-0" data-protect-circle data-protect-radius
+                  :style="'background-color: ' + swatch.color + ';'"
+                  :title="swatch.label + ': ' + swatch.color"></span>
+              </template>
+            </div>
+          </div>
+
+          <!-- Barra de Acciones: Aplicar + Editar/Personalizar + Menú ••• -->
+          <div class="flex items-center gap-1.5 pt-2.5 border-t" style="border-color: var(--wiki-border);">
+            <button type="button"
+              x-show="!$store.settings.isKitActive(kit)"
+              @click="$store.settings.applyThemeKit(kit)"
+              class="souls-btn souls-btn-primary flex-1 !py-1.5 text-xs">
+              <span>Aplicar</span>
+            </button>
+            <span x-show="$store.settings.isKitActive(kit)"
+              class="souls-btn flex-1 !py-1.5 text-xs cursor-default"
+              style="border-color: var(--wiki-accent); color: var(--wiki-accent);">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              <span>En uso</span>
+            </span>
+
+            <button type="button"
+              @click="$store.settings.openDesigner(kit)"
+              class="souls-btn !px-2.5 !py-1.5 text-xs shrink-0"
+              :title="kit.isCustom ? 'Editar este kit personalizado' : 'Personalizar una copia editable de este tema'">
+              <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+              <span x-text="kit.isCustom ? 'Editar' : 'Modificar'"></span>
             </button>
 
-            <div x-show="kitMenuOpen" x-cloak
-              class="absolute right-0 bottom-full mb-1 w-40 p-1 border shadow-xl z-30 space-y-0.5 text-xs"
-              style="background: var(--wiki-bg-elevated); border-color: var(--wiki-border-strong);">
-              <template x-if="kit.isCustom">
+            <div class="relative" @click.outside="kitMenuOpen = false">
+              <button type="button" @click="kitMenuOpen = !kitMenuOpen" class="souls-btn !p-1.5" title="Más opciones del kit">
+                <i data-lucide="more-horizontal" class="w-3.5 h-3.5"></i>
+              </button>
+
+              <div x-show="kitMenuOpen" x-cloak
+                class="absolute right-0 bottom-full mb-1 w-40 p-1 border shadow-xl z-30 space-y-0.5 text-xs"
+                style="background: var(--wiki-bg-elevated); border-color: var(--wiki-border-strong);">
                 <button type="button" @click="$store.settings.openDesigner(kit); kitMenuOpen = false"
                   class="w-full text-left px-2.5 py-1.5 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
                   style="color: var(--wiki-text-main);">
                   <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                  <span>Editar</span>
+                  <span x-text="kit.isCustom ? 'Editar kit' : 'Personalizar'"></span>
                 </button>
-              </template>
-              <button type="button" @click="$store.settings.duplicateKit(kit); kitMenuOpen = false"
-                class="w-full text-left px-2.5 py-1.5 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
-                style="color: var(--wiki-text-main);">
-                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                <span>Duplicar</span>
-              </button>
-              <button type="button" @click="$store.settings.openExportKit(kit); kitMenuOpen = false"
-                class="w-full text-left px-2.5 py-1.5 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
-                style="color: var(--wiki-text-main);">
-                <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
-                <span>Exportar JSON</span>
-              </button>
-              <template x-if="kit.isCustom">
-                <button type="button" @click="$store.settings.deleteCustomKit(kit.id); kitMenuOpen = false"
-                  class="w-full text-left px-2.5 py-1.5 hover:bg-rose-500/20 text-rose-400 flex items-center gap-2 cursor-pointer border-t border-white/10">
-                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                  <span>Eliminar</span>
+                <button type="button" @click="$store.settings.duplicateKit(kit); kitMenuOpen = false"
+                  class="w-full text-left px-2.5 py-1.5 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
+                  style="color: var(--wiki-text-main);">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  <span>Duplicar</span>
                 </button>
-              </template>
+                <button type="button" @click="$store.settings.openExportKit(kit); kitMenuOpen = false"
+                  class="w-full text-left px-2.5 py-1.5 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
+                  style="color: var(--wiki-text-main);">
+                  <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                  <span>Exportar JSON</span>
+                </button>
+                <template x-if="kit.isCustom">
+                  <button type="button" @click="$store.settings.deleteCustomKit(kit.id); kitMenuOpen = false"
+                    class="w-full text-left px-2.5 py-1.5 hover:bg-rose-500/20 text-rose-400 flex items-center gap-2 cursor-pointer border-t border-white/10">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span>Eliminar</span>
+                  </button>
+                </template>
+              </div>
             </div>
           </div>
         </div>

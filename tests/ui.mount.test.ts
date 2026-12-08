@@ -46,7 +46,6 @@ const EXPECTED_UI_IDS = [
   'dev-console-logs-container',
   'dev-console-modal',
   'dev-console-title',
-  'discord-modal',
   'divider-title-input',
   'dynamic-bg-container',
   'dynamic-bg-layer',
@@ -55,6 +54,7 @@ const EXPECTED_UI_IDS = [
   'emoji-file-uploader',
   'emoji-picker-modal',
   'emoji-picker-search-input',
+  'export-modal',
   'factory-reset-modal',
   'factory-reset-title',
   'folder-config-modal',
@@ -68,7 +68,6 @@ const EXPECTED_UI_IDS = [
   'json-preview-modal',
   'json-preview-modal-title',
   'lightbox-modal',
-  'magazine-scroller-container',
   'main-dashboard-view',
   'main-nav-tabs',
   'main-settings-view',
@@ -97,6 +96,7 @@ const EXPECTED_UI_IDS = [
   'theme-designer-modal',
   'theme-export-modal',
   'theme-import-modal',
+  'theme-kits-grid',
   'tierlist-batch-guests-modal',
   'tierlist-bg-upload',
   'tierlist-board-header-icon',
@@ -146,9 +146,9 @@ describe('Modular TS UI mounting and parity', () => {
     expect(combinedHtml).toContain('id="btn-classic-convert-sheet"');
     expect(combinedHtml).toContain('id="sheet-converter-modal"');
 
-    // cyber-color-popover debe expandirse en Ajustes, Tier List y Arsenal
+    // cyber-color-popover debe expandirse en Ajustes, Diseñador de Temas, Tier List y Arsenal
     const popoverMatches = combinedHtml.match(/class="cyber-color-popover/g) || [];
-    expect(popoverMatches.length).toBe(8);
+    expect(popoverMatches.length).toBe(9);
   });
 
   it('mounts #app and #modals-root synchronously into the DOM', () => {

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+﻿import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -12,7 +12,7 @@ import {
   encodeJpegPagesToPdf,
 } from '@features/export/pdfExporter.ts';
 import { createExportMethods } from '@app/export.js';
-import { renderModalDiscord } from '@ui/modals/modalDiscord.ts';
+import { renderModalExport } from '@ui/modals/modalExport.ts';
 import { renderHeader } from '@ui/layout/header.ts';
 import { renderUnifiedSheet } from '@ui/views/sheetUnified.ts';
 import { renderClassicSheet } from '@ui/views/sheetClassic.ts';
@@ -148,7 +148,7 @@ describe('Image Exporter & Unified Export Flow', () => {
     lines.forEach((line) => expect(measure(line)).toBeLessThanOrEqual(190));
   });
 
-  it('manages unified modal state, smart routing (Ficha A -> image, Ficha B -> pdf), preferences and openDiscordModal', () => {
+  it('manages unified modal state, smart routing (Ficha A -> image, Ficha B -> pdf), preferences and ignores removed Discord tab', () => {
     const activeUnified = buildSampleCharacter({ sheetType: 'unified' });
     const classicChar = buildSampleCharacter({
       id: 'char-hero-2',
@@ -163,7 +163,6 @@ describe('Image Exporter & Unified Export Flow', () => {
       ...methods,
     };
     Object.defineProperties(store, Object.getOwnPropertyDescriptors(methods));
-    store.loadSavedDiscordPreferences = vi.fn();
     store.refreshExportImagePreview = vi.fn(async () => {});
     store.refreshExportPdfPreview = vi.fn(async () => {});
 
@@ -182,7 +181,7 @@ describe('Image Exporter & Unified Export Flow', () => {
 
     // Opens on PDF tab automatically when target is Ficha B (sheetType === 'classic')
     store.openExportModal('char-hero-2');
-    expect(store.showDiscordModal).toBe(true);
+    expect(store.showExportModal).toBe(true);
     expect(store.exportModalTab).toBe('pdf');
     expect(store.exportTargetChar?.id).toBe('char-hero-2');
     expect(store.refreshExportPdfPreview).toHaveBeenCalledTimes(1);
@@ -197,9 +196,9 @@ describe('Image Exporter & Unified Export Flow', () => {
     expect(savedPdfPrefs).toEqual({ theme: 'dark', includeImages: false });
 
     // Opens on Image PNG tab automatically when target is Ficha A (sheetType === 'unified')
-    store.closeDiscordModal();
+    store.closeExportModal();
     store.openExportModal(null);
-    expect(store.showDiscordModal).toBe(true);
+    expect(store.showExportModal).toBe(true);
     expect(store.exportModalTab).toBe('image');
     expect(store.exportTargetChar?.id).toBe('char-hero-1');
     expect(store.refreshExportImagePreview).toHaveBeenCalledTimes(1);
@@ -210,17 +209,15 @@ describe('Image Exporter & Unified Export Flow', () => {
     expect(store.exportImagePreset).toBe('compact');
     expect(store.exportImageTheme).toBe('light');
 
-    // Legacy openDiscordModal opens the Discord tab smoothly
-    store.closeDiscordModal();
-    store.openDiscordModal();
-    expect(store.showDiscordModal).toBe(true);
-    expect(store.exportModalTab).toBe('discord');
-    expect(store.discordFullText).toContain('Sir Artorias del Abismo');
+    // Discord export tab/methods are completely removed
+    expect(store.openDiscordModal).toBeUndefined();
+    store.setExportModalTab('discord');
+    expect(store.exportModalTab).toBe('image');
   });
 
-  it('exposes PDF and image export controls across modal, header, classic/unified sheets, dashboard, settings and devConsole', () => {
-    const modalHtml = renderModalDiscord();
-    expect(modalHtml).toContain('id="discord-modal"');
+  it('exposes PDF, image, and JSON export controls without Discord across modal, header, classic/unified sheets, dashboard, settings and devConsole', () => {
+    const modalHtml = renderModalExport();
+    expect(modalHtml).toContain('id="export-modal"');
     expect(modalHtml).toContain('PDF con Imágenes');
     expect(modalHtml).toContain('Descargar PDF');
     expect(modalHtml).toContain('Incluir retratos, galería e ítems');
@@ -230,7 +227,7 @@ describe('Image Exporter & Unified Export Flow', () => {
     expect(modalHtml).toContain('Papel Claro');
     expect(modalHtml).toContain('Descargar PNG');
     expect(modalHtml).toContain('Copiar Imagen');
-    expect(modalHtml).toContain('Texto Discord');
+    expect(modalHtml).not.toContain('Texto Discord');
     expect(modalHtml).toContain('Archivo JSON');
 
     const headerHtml = renderHeader();
@@ -252,6 +249,8 @@ describe('Image Exporter & Unified Export Flow', () => {
     const settingsHtml = renderSettingsData();
     expect(settingsHtml).toContain('openExportModal(null)');
     expect(settingsHtml).toContain('Exportar Ficha B (PDF con imágenes)');
+    expect(settingsHtml).not.toContain('buildDiscordExport');
+    expect(settingsHtml).not.toContain('Discord');
 
     const devConsoleSrc = readFileSync(
       resolve(process.cwd(), 'src/features/dev-console/devConsole.store.js'),
@@ -260,6 +259,7 @@ describe('Image Exporter & Unified Export Flow', () => {
     expect(devConsoleSrc).toContain("openExportModal?.(null, 'image')");
     expect(devConsoleSrc).toContain("openExportModal?.(null, 'pdf')");
     expect(devConsoleSrc).toContain("cmd: 'export pdf'");
+    expect(devConsoleSrc).not.toContain("cmd: 'discord'");
     expect(devConsoleSrc).not.toContain('La exportación a imagen ha sido deshabilitada');
   });
 });

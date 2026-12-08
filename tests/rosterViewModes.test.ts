@@ -65,7 +65,7 @@ function createAlpineHarness() {
   return { AlpineMock, stores };
 }
 
-describe('Restored View Types (Grid & Panoramic + Settings Kits Revista/Grid)', () => {
+describe('Restored View Types (Grid & Panoramic + Unified Theme Kits Previews)', () => {
   beforeEach(() => {
     localStorage.clear();
     mockMetaMap.clear();
@@ -91,18 +91,33 @@ describe('Restored View Types (Grid & Panoramic + Settings Kits Revista/Grid)', 
     expect(second.stores.characters.rosterViewMode).toBe('grid');
   });
 
-  it('persists kitViewMode (magazine | grid) in settings store', () => {
+  it('removes Revista mode and exposes getKitPreviewTokens for every kit in settings store', () => {
     const { AlpineMock, stores } = createAlpineHarness();
     registerSettingsStore(AlpineMock);
 
-    expect(stores.settings.kitViewMode).toBe('magazine');
+    expect(stores.settings.kitViewMode).toBeUndefined();
+    expect(stores.settings.scrollMagazine).toBeUndefined();
 
-    stores.settings.setKitViewMode('grid');
-    expect(stores.settings.kitViewMode).toBe('grid');
-
-    const second = createAlpineHarness();
-    registerSettingsStore(second.AlpineMock);
-    expect(second.stores.settings.kitViewMode).toBe('grid');
+    const preview = stores.settings.getKitPreviewTokens({
+      id: 'cyberpunk',
+      name: 'Cyberpunk Neon',
+      color: '#00F0FF',
+      palette: {
+        accent: '#00F0FF',
+        secondary: '#FF0077',
+        tertiary: '#D4AF37',
+        surface: '#0A0D14',
+        border: '#1E3A45',
+        glow: '#00F0FF',
+      },
+      fontDisplay: 'Orbitron',
+      cornerStyle: 'chamfer',
+    });
+    expect(preview).not.toBeNull();
+    expect(preview.accent).toBe('#00F0FF');
+    expect(preview.headerBg).toContain('rgb(');
+    expect(preview.headerGradient).toContain('linear-gradient');
+    expect(preview.cornerStyle).toBe('chamfer');
   });
 
   it('renders both grid and panoramic (banner) roster view modes and switcher in dashboard', () => {
@@ -130,14 +145,17 @@ describe('Restored View Types (Grid & Panoramic + Settings Kits Revista/Grid)', 
     expect(html).toContain('steam-avatar-frame-overlay');
   });
 
-  it('exposes inline Revista / Cuadrícula kit view mode selector in settingsPresets', () => {
+  it('removes Revista switcher and embeds rich miniature theme preview + edit controls on every kit card in settingsPresets', () => {
     const html = renderSettingsPresets();
 
-    expect(html).toContain(`role="group" aria-label="Tipo de vista de kits"`);
-    expect(html).toContain(`$store.settings.setKitViewMode('magazine')`);
-    expect(html).toContain(`$store.settings.setKitViewMode('grid')`);
-    expect(html).toContain(`$store.settings.kitViewMode === 'magazine'`);
-    expect(html).toContain(`$store.settings.kitViewMode === 'grid'`);
+    expect(html).not.toContain('setKitViewMode');
+    expect(html).not.toContain('magazine-scroller-container');
+    expect(html).not.toContain('Revista');
+    expect(html).toContain('id="theme-kits-grid"');
+    expect(html).toContain('theme-kit-preview-stage');
+    expect(html).toContain('getKitPreviewTokens(kit)');
+    expect(html).toContain('$store.settings.openDesigner(kit)');
+    expect(html).toContain('preloadAllKitFonts()');
   });
 
   it('includes panoramic grid, card scrim, corner-style, and density CSS rules in wiki-souls.css', () => {

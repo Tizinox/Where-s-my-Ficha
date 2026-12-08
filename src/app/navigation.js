@@ -29,15 +29,12 @@ import {
   RESISTANCE_PRESETS,
   loadPowerScalingData
 } from '@features/characters/data/powerScalingDict.js';
-import { DISCORD_SEPARATORS, DISCORD_SECTIONS } from '@features/export/exportEngine.js';
 import { ls } from '@core/db/storage.ts';
 
 export function createNavigationMethods() {
   return {
     ALL_TABS,
     SYSTEM_TABS: ALL_TABS,
-    DISCORD_SEPARATORS,
-    DISCORD_SECTIONS,
 
     // ── Diccionario de Alineaciones Morales ─────────────────
     alignments: ALIGNMENTS_DICT,

@@ -1,9 +1,11 @@
 # ¿Where is my Ficha?
 
-> Aplicación web táctica para crear, gestionar, exportar y clasificar fichas de personajes de rol y tier lists interactivas.
+> Aplicación web local para crear y gestionar fichas de personajes de rol, exportarlas (PDF, imagen PNG o JSON) y clasificarlas en Tier Lists interactivas. Los datos se guardan en el navegador del usuario.
 
-## Secciones y Enlaces
-- [Panel de Personajes](/): Centro de comando táctico para selección, administración y búsqueda de fichas.
-- [Editor de Fichas](/): Módulo de creación y edición profunda de estadísticas, armas, habilidades e inventario.
-- [Creador de Tier Lists](/): Clasificador jerárquico con arrastre interactivo por rangos de poder S a E.
-- [Configuración del Sistema](/): Personalización de temas Cyberpunk, paletas neón y ajustes de accesibilidad.
+## Secciones
+- Fichas: archivo de personajes con carpetas, favoritas, búsqueda y vistas en cuadrícula o panorámica.
+- Editor de fichas: Ficha A (simple) y Ficha B (clásica por secciones) con habilidades, armas, Power-Scaling y más.
+- Tier List: tableros con arrastre, imágenes invitadas e importación desde TierMaker.
+- Configuración: temas y kits, tipografías, copias de seguridad y herramientas del sistema.
+
+Nota: es una aplicación de una sola página; todas las secciones viven en la misma URL.

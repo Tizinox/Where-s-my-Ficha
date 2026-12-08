@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @file src/ui/modals/index.ts
  * Compositor central de los modales y diálogos globales del sistema.
  */
@@ -6,7 +6,7 @@
 import { renderModalCreateSheet } from './modalCreateSheet';
 import { renderModalSheetConverter } from './modalSheetConverter';
 import { renderModalDashboard } from './modalDashboard';
-import { renderModalDiscord } from './modalDiscord';
+import { renderModalExport } from './modalExport';
 import { renderModalCropper } from './modalCropper';
 import { renderModalMultiImagePicker } from './modalMultiImagePicker';
 import { renderModalMediaNotices } from './modalMediaNotices';
@@ -26,7 +26,7 @@ const GLOBAL_MODAL_RENDERERS = [
   renderModalCreateSheet,
   renderModalSheetConverter,
   renderModalDashboard,
-  renderModalDiscord,
+  renderModalExport,
   renderModalCropper,
   renderModalMultiImagePicker,
   renderModalMediaNotices,

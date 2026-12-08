@@ -12,25 +12,33 @@ const STORAGE_KEY = 'superficha_dev_logs_session';
 export const AVAILABLE_COMMANDS = [
   // ── Ficha y Roster ──
   { cmd: 'char', desc: 'Muestra información y estado de la ficha activa', params: '', category: 'sheet' },
-  { cmd: 'select', desc: 'Busca y selecciona un personaje del roster por su nombre', params: '<nombre>', category: 'sheet' },
+  { cmd: 'ls', desc: 'Lista todas las fichas del roster con carpeta y estado', params: '', category: 'sheet' },
+  { cmd: 'select', desc: 'Busca y abre una ficha del roster por nombre o número', params: '<nombre|#>', category: 'sheet' },
   { cmd: 'rename', desc: 'Renombra el personaje activo al instante', params: '<nuevo nombre>', category: 'sheet' },
   { cmd: 'clone', desc: 'Duplica el personaje activo creando una copia en el roster', params: '', category: 'sheet' },
+  { cmd: 'convert', desc: 'Abre el conversor de Ficha A ⇄ Ficha B para la ficha activa', params: '', category: 'sheet' },
+  { cmd: 'undo', desc: 'Deshace el último cambio en la ficha activa', params: '', category: 'sheet' },
   { cmd: 'lock', desc: 'Alterna el bloqueo contra ediciones accidentales de la ficha', params: '', category: 'sheet' },
-  { cmd: 'fav', desc: 'Alterna si la ficha activa está marcada como Favorita ★', params: '', category: 'sheet' },
-  { cmd: 'tab', desc: 'Salta a una pestaña (basics, body, mind, social, skills, weapons, etc.)', params: '<pestaña>', category: 'sheet' },
+  { cmd: 'fav', desc: 'Alterna si la ficha activa está marcada como Favorita', params: '', category: 'sheet' },
+  { cmd: 'move', desc: 'Mueve la ficha activa a una carpeta (o "ninguna" para quitarla)', params: '<carpeta>', category: 'sheet' },
   { cmd: 'quote', desc: 'Añade una cita memorable a la ficha activa al instante', params: '<"texto">', category: 'sheet' },
+
+  // ── Navegación ──
+  { cmd: 'go', desc: 'Salta entre vistas principales (dashboard, editor, tierlist, settings)', params: '<vista>', category: 'nav' },
+  { cmd: 'tab', desc: 'Salta a una pestaña del editor (basics, body, skills, weapons, power...)', params: '<pestaña>', category: 'nav' },
+  { cmd: 'folder', desc: 'Abre el panel filtrado por una carpeta (o todas / sin-carpeta)', params: '<carpeta>', category: 'nav' },
 
   // ── Herramientas y Productividad ──
   { cmd: 'backup', desc: 'Descarga inmediatamente una copia completa del roster (.json)', params: '', category: 'tools' },
-  { cmd: 'export', desc: 'Exporta la ficha actual a JSON o abre el generador de imagen HD', params: '[json|img]', category: 'tools' },
-  { cmd: 'discord', desc: 'Abre la estación de formato y exportación para Discord', params: '', category: 'tools' },
+  { cmd: 'export', desc: 'Exporta la ficha actual a JSON o abre exportador PNG / PDF', params: '[json|img|pdf]', category: 'tools' },
   { cmd: 'theme', desc: 'Cambia color de acento (#hex) o abre el Diseñador de Temas', params: '[#hex]', category: 'tools' },
   { cmd: 'save', desc: 'Fuerza el guardado y sincronización inmediata en IndexedDB', params: '', category: 'tools' },
+  { cmd: 'audit', desc: 'Analiza el peso por ficha, carpetas vacías y vínculos rotos', params: '', category: 'tools' },
   { cmd: 'storage', desc: 'Diagnóstico del almacenamiento local, personajes y espacio en disco', params: '', category: 'tools' },
   { cmd: 'fullscreen', desc: 'Alterna pantalla completa para la aplicación', params: '', category: 'tools' },
 
   // ── Sistema y Diagnóstico ──
-  { cmd: 'help', desc: 'Muestra la guía completa de comandos organizada por categorías', params: '[sheet|tools|sys]', category: 'system' },
+  { cmd: 'help', desc: 'Muestra la guía completa de comandos organizada por categorías', params: '[sheet|nav|tools|sys]', category: 'system' },
   { cmd: 'clear', desc: 'Limpia el historial de registros y comandos de la sesión', params: '', category: 'system' },
   { cmd: 'stats', desc: 'Diagnóstico del sistema (personajes, IDB, memoria)', params: '', category: 'system' },
   { cmd: 'copy', desc: 'Copia los registros completos al portapapeles', params: '', category: 'system' },
@@ -112,7 +120,7 @@ function translateToHumanReadable(rawMsg, level) {
   if (clean.includes('Ficha autoguardada') || clean.includes('Guardado exitoso') || clean.includes('forceSave')) {
     return 'Ficha de personaje guardada localmente con éxito.';
   }
-  if (clean.includes('Exportación') || clean.includes('exportJSON') || clean.includes('exportDiscord')) {
+  if (clean.includes('Exportación') || clean.includes('exportJSON')) {
     return 'Proceso de exportación de ficha ejecutado.';
   }
   if (clean.includes('Compresión') || clean.includes('compressImage')) {
@@ -153,18 +161,18 @@ export function registerDevConsoleStore(Alpine) {
     pendingCountWhilePaused: 0,
     selectedSuggestionIndex: 0,
 
-    // Barra de Acciones Rápidas (Toolbox de 1 Clic sin dados)
+    // Barra de Acciones Rápidas (solo texto, limpia y sin emojis)
     quickActions: [
-      { label: '💾 Backup Total', cmd: 'backup', title: 'Descargar copia completa de todos los personajes (.json)' },
-      { label: '👤 Info Ficha', cmd: 'char', title: 'Ver información y estado de la ficha activa' },
-      { label: '🔒 Bloquear', cmd: 'lock', title: 'Alternar bloqueo contra ediciones' },
-      { label: '★ Favorito', cmd: 'fav', title: 'Marcar o desmarcar como favorito' },
-      { label: '🖼️ Exportar PNG', cmd: 'export img', title: 'Abrir exportador de imagen PNG legible' },
-      { label: '📄 Exportar PDF', cmd: 'export pdf', title: 'Abrir exportador de PDF organizado con imágenes' },
-      { label: '📥 Exportar JSON', cmd: 'export json', title: 'Descargar archivo JSON de la ficha activa' },
-      { label: '📋 Discord', cmd: 'discord', title: 'Abrir exportador para Discord' },
-      { label: '💾 Guardar', cmd: 'save', title: 'Forzar guardado inmediato en IndexedDB' },
-      { label: '❓ Ayuda', cmd: 'help', title: 'Ver lista de todos los comandos disponibles' }
+      { label: 'Backup', cmd: 'backup', title: 'Descargar copia completa de todos los personajes (.json)' },
+      { label: 'Info Ficha', cmd: 'char', title: 'Ver información y estado de la ficha activa' },
+      { label: 'Roster', cmd: 'ls', title: 'Listar todas las fichas del roster' },
+      { label: 'Bloquear', cmd: 'lock', title: 'Alternar bloqueo contra ediciones' },
+      { label: 'Favorita', cmd: 'fav', title: 'Marcar o desmarcar como favorita' },
+      { label: 'Guardar', cmd: 'save', title: 'Forzar guardado inmediato en IndexedDB' },
+      { label: 'Auditoría', cmd: 'audit', title: 'Analizar peso de fichas e integridad de datos' },
+      { label: 'PNG', cmd: 'export img', title: 'Abrir exportador de imagen PNG legible' },
+      { label: 'PDF', cmd: 'export pdf', title: 'Abrir exportador de PDF organizado' },
+      { label: 'Ayuda', cmd: 'help', title: 'Ver lista de todos los comandos disponibles' }
     ],
 
     // Estado de Posición Arrastrable (Drag y Drop)
@@ -253,9 +261,13 @@ export function registerDevConsoleStore(Alpine) {
         this.addLog('ERROR', `Operación rechazada no controlada: ${e.reason}`, detail);
       });
 
-      // 5. Shortcut por teclado: Ctrl + ` (tilde) o Ctrl + Shift + D
+      // 5. Atajos por teclado: Ctrl + ` (tilde), Ctrl + K o Ctrl + Shift + D
       window.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey && e.key === '`') || (e.ctrlKey && e.shiftKey && (e.key === 'D' || e.key === 'd'))) {
+        const isToggleShortcut =
+          (e.ctrlKey && e.key === '`') ||
+          ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 'k' || e.key === 'K')) ||
+          (e.ctrlKey && e.shiftKey && (e.key === 'D' || e.key === 'd'));
+        if (isToggleShortcut) {
           e.preventDefault();
           this.toggleModal();
         }
@@ -308,13 +320,13 @@ export function registerDevConsoleStore(Alpine) {
       this._dragOffsetX = e.clientX - rect.left;
       this._dragOffsetY = e.clientY - rect.top;
 
-      const handleMouseMove = (moveEv) => {
+      const handlePointerMove = (moveEv) => {
         if (!this.isDragging) return;
         let newX = moveEv.clientX - this._dragOffsetX;
         let newY = moveEv.clientY - this._dragOffsetY;
 
-        const maxX = window.innerWidth - rect.width;
-        const maxY = window.innerHeight - rect.height;
+        const maxX = Math.max(16, window.innerWidth - rect.width);
+        const maxY = Math.max(16, window.innerHeight - rect.height);
 
         newX = Math.max(8, Math.min(newX, maxX - 8));
         newY = Math.max(8, Math.min(newY, maxY - 8));
@@ -323,14 +335,16 @@ export function registerDevConsoleStore(Alpine) {
         this.posY = newY;
       };
 
-      const handleMouseUp = () => {
+      const handlePointerUp = () => {
         this.isDragging = false;
-        window.removeEventListener('mousemove', handleMouseMove);
-        window.removeEventListener('mouseup', handleMouseUp);
+        window.removeEventListener('pointermove', handlePointerMove);
+        window.removeEventListener('pointerup', handlePointerUp);
+        window.removeEventListener('pointercancel', handlePointerUp);
       };
 
-      window.addEventListener('mousemove', handleMouseMove);
-      window.addEventListener('mouseup', handleMouseUp);
+      window.addEventListener('pointermove', handlePointerMove);
+      window.addEventListener('pointerup', handlePointerUp);
+      window.addEventListener('pointercancel', handlePointerUp);
     },
 
     toggleMinimize() {
@@ -466,21 +480,120 @@ export function registerDevConsoleStore(Alpine) {
     },
 
     get commandSuggestions() {
-      const input = this.commandInput.trim().toLowerCase();
-      if (!input) return [];
-      const clean = input.replace(/^>\s*/, '');
-      const firstWord = clean.split(' ')[0];
-      return AVAILABLE_COMMANDS.filter(c => c.cmd.startsWith(firstWord) || c.cmd.includes(firstWord));
+      const raw = this.commandInput || '';
+      const trimmedLeft = raw.trimStart().replace(/^>\s*/, '');
+      if (!trimmedLeft) return [];
+
+      const spaceIdx = trimmedLeft.indexOf(' ');
+      if (spaceIdx === -1) {
+        const firstWord = trimmedLeft.toLowerCase();
+        return AVAILABLE_COMMANDS
+          .filter(c => c.cmd.startsWith(firstWord) || c.cmd.includes(firstWord))
+          .slice(0, 10)
+          .map(c => ({
+            cmd: c.cmd,
+            params: c.params,
+            desc: c.desc,
+            fullValue: c.cmd + (c.params ? ' ' : ''),
+            isArg: false
+          }));
+      }
+
+      // Autocompletado inteligente de argumentos según el comando actual
+      const mainCmd = trimmedLeft.slice(0, spaceIdx).toLowerCase();
+      const argQuery = trimmedLeft.slice(spaceIdx + 1).toLowerCase().trim();
+      const candidates = [];
+
+      if (['select', 'sel', 'elegir-personaje'].includes(mainCmd)) {
+        const list = Alpine.store('characters')?.list || [];
+        list.forEach(c => {
+          const name = c.name || 'Sin Nombre';
+          if (!argQuery || name.toLowerCase().includes(argQuery)) {
+            candidates.push({ cmd: name, params: '', desc: `Abrir ficha «${name}»`, fullValue: `${mainCmd} ${name}`, isArg: true });
+          }
+        });
+      } else if (['tab', 'pestana', 'seccion'].includes(mainCmd)) {
+        const tabs = [
+          { id: 'basics', label: 'Datos básicos' },
+          { id: 'body', label: 'Cuerpo y físico' },
+          { id: 'mind', label: 'Mente y psique' },
+          { id: 'social', label: 'Social y relaciones' },
+          { id: 'beliefs', label: 'Creencias y origen' },
+          { id: 'priorities', label: 'Prioridades y metas' },
+          { id: 'skills', label: 'Habilidades' },
+          { id: 'weapons', label: 'Arsenal y artefactos' },
+          { id: 'power', label: 'Combate / Power-Scaling' },
+          { id: 'extras', label: 'Extras y galería' },
+          { id: 'steam', label: 'Cosméticos Steam' }
+        ];
+        tabs.forEach(t => {
+          if (!argQuery || t.id.includes(argQuery) || t.label.toLowerCase().includes(argQuery)) {
+            candidates.push({ cmd: t.id, params: '', desc: t.label, fullValue: `${mainCmd} ${t.id}`, isArg: true });
+          }
+        });
+      } else if (['go', 'ir', 'view', 'vista'].includes(mainCmd)) {
+        const views = [
+          { id: 'dashboard', desc: 'Panel principal de fichas' },
+          { id: 'editor', desc: 'Editor de la ficha activa' },
+          { id: 'tierlist', desc: 'Estación de Tier Lists' },
+          { id: 'settings', desc: 'Configuración y temas' }
+        ];
+        views.forEach(v => {
+          if (!argQuery || v.id.includes(argQuery)) {
+            candidates.push({ cmd: v.id, params: '', desc: v.desc, fullValue: `${mainCmd} ${v.id}`, isArg: true });
+          }
+        });
+      } else if (['folder', 'carpeta', 'move', 'mover'].includes(mainCmd)) {
+        const folders = Alpine.store('characters')?.folders || [];
+        if (['folder', 'carpeta'].includes(mainCmd)) {
+          ['todas', 'sin-carpeta'].forEach(special => {
+            if (!argQuery || special.includes(argQuery)) {
+              candidates.push({ cmd: special, params: '', desc: special === 'todas' ? 'Ver todas las fichas' : 'Ver fichas sin carpeta', fullValue: `${mainCmd} ${special}`, isArg: true });
+            }
+          });
+        } else if (!argQuery || 'ninguna'.includes(argQuery)) {
+          candidates.push({ cmd: 'ninguna', params: '', desc: 'Quitar de su carpeta actual', fullValue: `${mainCmd} ninguna`, isArg: true });
+        }
+        folders.forEach(f => {
+          const fname = f.name || 'Carpeta';
+          if (!argQuery || fname.toLowerCase().includes(argQuery)) {
+            candidates.push({ cmd: fname, params: '', desc: `Carpeta «${fname}»`, fullValue: `${mainCmd} ${fname}`, isArg: true });
+          }
+        });
+      } else if (['export', 'exportar'].includes(mainCmd)) {
+        ['json', 'img', 'pdf'].forEach(fmt => {
+          if (!argQuery || fmt.startsWith(argQuery)) {
+            candidates.push({ cmd: fmt, params: '', desc: `Exportar en formato ${fmt.toUpperCase()}`, fullValue: `${mainCmd} ${fmt}`, isArg: true });
+          }
+        });
+      } else if (['filter', 'filtro'].includes(mainCmd)) {
+        ['all', 'info', 'warn', 'error'].forEach(lvl => {
+          if (!argQuery || lvl.startsWith(argQuery)) {
+            candidates.push({ cmd: lvl, params: '', desc: `Filtrar logs: ${lvl.toUpperCase()}`, fullValue: `${mainCmd} ${lvl}`, isArg: true });
+          }
+        });
+      } else if (['help', 'ayuda'].includes(mainCmd)) {
+        ['sheet', 'nav', 'tools', 'sys'].forEach(cat => {
+          if (!argQuery || cat.startsWith(argQuery)) {
+            candidates.push({ cmd: cat, params: '', desc: `Ayuda de categoría ${cat}`, fullValue: `${mainCmd} ${cat}`, isArg: true });
+          }
+        });
+      }
+
+      return candidates.slice(0, 10);
     },
 
     applySuggestion(suggestion) {
       if (!suggestion) return;
-      this.commandInput = suggestion.cmd + (suggestion.params ? ' ' : '');
+      this.commandInput = suggestion.fullValue || (suggestion.cmd + (suggestion.params ? ' ' : ''));
       this.selectedSuggestionIndex = 0;
       setTimeout(() => {
         const inputEl = document.getElementById('dev-cli-input');
-        if (inputEl) inputEl.focus();
-      }, 30);
+        if (inputEl) {
+          inputEl.focus();
+          inputEl.setSelectionRange(this.commandInput.length, this.commandInput.length);
+        }
+      }, 20);
     },
 
     handleTabAutocomplete(e) {
@@ -541,7 +654,7 @@ export function registerDevConsoleStore(Alpine) {
       }).join('\n');
 
       navigator.clipboard.writeText(text).then(() => {
-        Alpine.store('app').toast('📋 Registros copiados al portapapeles.', 'success');
+        Alpine.store('app').toast('Registros copiados al portapapeles.', 'success');
       }).catch(() => {
         Alpine.store('app').toast('Error al copiar registros.', 'error');
       });
@@ -550,7 +663,7 @@ export function registerDevConsoleStore(Alpine) {
     copySingleLog(log) {
       const text = `[${log.time}] [${log.level}]${log.count > 1 ? ` (x${log.count})` : ''} ${log.message}\n\nDetalles técnicos:\n${log.rawDetails || log.message}`;
       navigator.clipboard.writeText(text).then(() => {
-        Alpine.store('app').toast('📋 Detalle del registro copiado al portapapeles.', 'success');
+        Alpine.store('app').toast('Detalle del registro copiado al portapapeles.', 'success');
       }).catch(() => {
         Alpine.store('app').toast('Error al copiar.', 'error');
       });
@@ -607,28 +720,28 @@ Entorno: ${osInfo} | ${browserInfo}
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      Alpine.store('app').toast(`💾 Registro descargado como ${fileName}`, 'success');
+      Alpine.store('app').toast(`Registro descargado como ${fileName}`, 'success');
     },
 
     reportError(log) {
       const osInfo = navigator.userAgentData?.platform || navigator.platform || 'Desconocido';
       const browserInfo = navigator.userAgent.slice(0, 100);
 
-      const reportText = `🚨 **REPORTE DE ERROR — Where's my Ficha**
+      const reportText = `**REPORTE DE ERROR — Where's my Ficha**
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-⏱ **Hora del Evento:** ${log.time}${log.count > 1 ? ` (Ocurrido ${log.count} veces)` : ''}
-🏷 **Categoría:** ${log.level}
-💬 **Resumen:** ${log.message}
-🛠 **Detalle Técnico del Error:**
+- **Hora del Evento:** ${log.time}${log.count > 1 ? ` (Ocurrido ${log.count} veces)` : ''}
+- **Categoría:** ${log.level}
+- **Resumen:** ${log.message}
+- **Detalle Técnico:**
 \`\`\`
 ${log.rawDetails || log.message}
 \`\`\`
-💻 **Plataforma / Entorno:** ${osInfo} | ${browserInfo}
+- **Plataforma / Entorno:** ${osInfo} | ${browserInfo}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-_Pega este bloque en el canal de soporte técnico de Discord para recibir asistencia inmediata._`;
+_Pega este bloque en tu reporte de soporte técnico para recibir asistencia._`;
 
       navigator.clipboard.writeText(reportText).then(() => {
-        Alpine.store('app').toast('📋 Reporte armado y copiado. ¡Listo para pegar en Discord!', 'success', 5000);
+        Alpine.store('app').toast('Reporte armado y copiado al portapapeles.', 'success', 5000);
       }).catch(() => {
         Alpine.store('app').toast('No se pudo copiar automáticamente al portapapeles.', 'warning');
       });
@@ -683,7 +796,8 @@ _Pega este bloque en el canal de soporte técnico de Discord para recibir asiste
         case 'char':
         case 'ficha':
         case 'whoami': {
-          const char = Alpine.store('characters')?.active;
+          const charStore = Alpine.store('characters');
+          const char = charStore?.active;
           if (!char) {
             this.addLog('WARN', '> No hay ningún personaje activo seleccionado en este momento.');
             break;
@@ -691,17 +805,48 @@ _Pega este bloque en el canal de soporte técnico de Discord para recibir asiste
           const basics = char.basics || {};
           const mind = char.mind || {};
           const ps = char.powerScaling || {};
+          const folderName = char.folderId ? (charStore.getFolderName?.(char.folderId) || 'Sin Carpeta') : 'Sin Carpeta';
+          const sheetLabel = char.sheetType === 'classic' ? 'Ficha B (Compleja)' : 'Ficha A (Simple)';
+          const currentTab = Alpine.store('app')?.currentTab || 'basics';
           const lines = [
-            `👤 FICHA ACTIVA: «${char.name || 'Sin nombre'}»`,
+            `FICHA ACTIVA: «${char.name || 'Sin nombre'}»  [${sheetLabel}]`,
             `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
             ` • Nombre Completo: ${basics.fullName || char.name || '—'}`,
             ` • Raza / Especie: ${basics.race || '—'}  • Rol / Clase: ${basics.role || '—'}`,
-            ` • Alineamiento: ${basics.alignment || 'Neutral'}  • Edad: ${basics.realAge || basics.apparentAge || '—'}`,
-            ` • Nivel / Tier: ${ps.tier || 'No asignado'}  • Estado Mental: ${mind.sanityStatus || 'Estable'}`,
-            ` • Protección: ${char.isLocked ? '🔒 Bloqueada' : '🔓 Editable'}  • Favorita: ${char.isFavorite ? '★ Sí' : 'No'}`,
-            ` • Frases / Citas registradas: ${basics.quotes?.length || 0}`,
-            ` • Pestaña actual en editor: [${(Alpine.store('app')?.activeTab || 'basics').toUpperCase()}]`
+            ` • Carpeta: ${folderName}  • Nivel / Tier: ${ps.tier || ps.overallTier || 'No asignado'}`,
+            ` • Protección: ${char.isLocked ? 'Bloqueada' : 'Editable'}  • Favorita: ${char.isFavorite ? 'Sí' : 'No'}`,
+            ` • Habilidades: ${char.skills?.length || 0}  • Armas/Artefactos: ${char.weapons?.length || 0}  • Citas: ${basics.quotes?.length || 0}`,
+            ` • Estado Mental: ${mind.sanityStatus || 'Estable'}  • Pestaña actual: [${currentTab.toUpperCase()}]`
           ];
+          this.addLog('CMD_OUTPUT', lines.join('\n'));
+          break;
+        }
+
+        case 'ls':
+        case 'roster':
+        case 'list': {
+          const charStore = Alpine.store('characters');
+          const list = charStore?.list || [];
+          if (list.length === 0) {
+            this.addLog('WARN', '> No hay fichas registradas en el roster.');
+            break;
+          }
+          const lines = [
+            `ROSTER DE FICHAS (${list.length} total):`,
+            `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`
+          ];
+          list.forEach((c, idx) => {
+            const activeMark = c.id === charStore.activeId ? '* ' : '  ';
+            const typeTag = c.sheetType === 'classic' ? '[B]' : '[A]';
+            const folder = c.folderId ? (charStore.getFolderName?.(c.folderId) || '') : '';
+            const flags = [
+              folder ? `Carpeta: ${folder}` : '',
+              c.isFavorite ? 'Fav' : '',
+              c.isLocked ? 'Bloq' : ''
+            ].filter(Boolean).join(' · ');
+            lines.push(`${activeMark}${String(idx + 1).padStart(2, ' ')}. ${typeTag} ${c.name || 'Sin Nombre'}${flags ? `  (${flags})` : ''}`);
+          });
+          lines.push('Usa "select <nombre>" o "select <número>" para abrir una ficha.');
           this.addLog('CMD_OUTPUT', lines.join('\n'));
           break;
         }
@@ -712,18 +857,32 @@ _Pega este bloque en el canal de soporte técnico de Discord para recibir asiste
           const charStore = Alpine.store('characters');
           const query = rawArgs.toLowerCase().trim();
           if (!query) {
-            this.addLog('WARN', '> Especifica el nombre o parte del nombre a seleccionar. Ej: select Aragorn');
+            this.addLog('WARN', '> Especifica el nombre o número de la ficha. Ej: select 1  o  select Aragorn');
             break;
           }
-          const matches = charStore.list.filter(c => (c.name || '').toLowerCase().includes(query));
+          const list = charStore.list || [];
+          let targetChar = null;
+          if (/^\d+$/.test(query)) {
+            const idx = parseInt(query, 10) - 1;
+            if (idx >= 0 && idx < list.length) targetChar = list[idx];
+          }
+          const matches = targetChar
+            ? [targetChar]
+            : list.filter(c => (c.name || '').toLowerCase().includes(query));
+
           if (matches.length === 0) {
             this.addLog('WARN', `> No se encontró ningún personaje que coincida con "${rawArgs}".`);
           } else if (matches.length === 1) {
-            await charStore.selectActive(matches[0].id);
-            this.addLog('CMD_OUTPUT', `✓ Personaje seleccionado: «${matches[0].name}».`);
+            if (typeof charStore.openCharacterSheet === 'function') {
+              await charStore.openCharacterSheet(matches[0].id);
+            } else {
+              await charStore.selectActive(matches[0].id);
+              Alpine.store('app')?.openEditorView?.(matches[0].id);
+            }
+            this.addLog('CMD_OUTPUT', `✓ Ficha abierta: «${matches[0].name}».`);
           } else {
             const listNames = matches.map(c => ` • ${c.name}`).join('\n');
-            this.addLog('CMD_OUTPUT', `Se encontraron ${matches.length} coincidencias:\n${listNames}\nEscribe el nombre más exacto para seleccionarlo.`);
+            this.addLog('CMD_OUTPUT', `Se encontraron ${matches.length} coincidencias:\n${listNames}\nEscribe un nombre más exacto o usa "ls" + "select <número>".`);
           }
           break;
         }
@@ -762,6 +921,36 @@ _Pega este bloque en el canal de soporte técnico de Discord para recibir asiste
           break;
         }
 
+        case 'convert':
+        case 'convertir': {
+          const charStore = Alpine.store('characters');
+          if (!charStore?.active) {
+            this.addLog('WARN', '> No hay ningún personaje activo para convertir.');
+            break;
+          }
+          if (typeof charStore.openSheetConverterModal === 'function') {
+            charStore.openSheetConverterModal(charStore.active.id);
+            this.addLog('CMD_OUTPUT', `✓ Abriendo conversor de tipo de ficha para «${charStore.active.name}».`);
+          } else {
+            this.addLog('WARN', '> El conversor de fichas no está disponible en este momento.');
+          }
+          break;
+        }
+
+        case 'undo':
+        case 'deshacer': {
+          const charStore = Alpine.store('characters');
+          if (!charStore?.active) {
+            this.addLog('WARN', '> No hay ningún personaje activo.');
+            break;
+          }
+          if (typeof charStore.undo === 'function') {
+            await charStore.undo();
+            this.addLog('CMD_OUTPUT', `✓ Acción deshecha en «${charStore.active.name}».`);
+          }
+          break;
+        }
+
         case 'lock':
         case 'bloquear':
         case 'unlock':
@@ -773,7 +962,7 @@ _Pega este bloque en el canal de soporte técnico de Discord para recibir asiste
           }
           await charStore.toggleLocked(charStore.active.id);
           const isNowLocked = charStore.active.isLocked;
-          this.addLog('CMD_OUTPUT', `✓ Ficha «${charStore.active.name}»: ${isNowLocked ? 'BLOQUEADA CONTRA EDICIÓN 🔒' : 'DESBLOQUEADA / EDITABLE 🔓'}`);
+          this.addLog('CMD_OUTPUT', `✓ Ficha «${charStore.active.name}»: ${isNowLocked ? 'BLOQUEADA CONTRA EDICIÓN' : 'DESBLOQUEADA / EDITABLE'}`);
           break;
         }
 
@@ -787,7 +976,96 @@ _Pega este bloque en el canal de soporte técnico de Discord para recibir asiste
           }
           await charStore.toggleFavorite(charStore.active.id);
           const isFav = charStore.active.isFavorite;
-          this.addLog('CMD_OUTPUT', `✓ Ficha «${charStore.active.name}»: ${isFav ? 'Marcada como FAVORITA ★' : 'Desmarcada de favoritas'}`);
+          this.addLog('CMD_OUTPUT', `✓ Ficha «${charStore.active.name}»: ${isFav ? 'Marcada como FAVORITA' : 'Desmarcada de favoritas'}`);
+          break;
+        }
+
+        case 'move':
+        case 'mover': {
+          const charStore = Alpine.store('characters');
+          if (!charStore?.active) {
+            this.addLog('WARN', '> No hay ningún personaje activo para mover.');
+            break;
+          }
+          const q = rawArgs.toLowerCase().trim();
+          if (!q) {
+            this.addLog('WARN', '> Indica el nombre de la carpeta o "ninguna". Ej: move Paradiso');
+            break;
+          }
+          if (['ninguna', 'none', 'sin carpeta', 'sin-carpeta', 'unassigned'].includes(q)) {
+            await charStore.moveCharacterToFolder(charStore.active.id, 'unassigned');
+            this.addLog('CMD_OUTPUT', `✓ «${charStore.active.name}» retirada de su carpeta.`);
+            break;
+          }
+          const folder = (charStore.folders || []).find(f => (f.name || '').toLowerCase() === q)
+            || (charStore.folders || []).find(f => (f.name || '').toLowerCase().includes(q));
+          if (!folder) {
+            this.addLog('WARN', `> No existe ninguna carpeta que coincida con "${rawArgs}".`);
+            break;
+          }
+          await charStore.moveCharacterToFolder(charStore.active.id, folder.id);
+          this.addLog('CMD_OUTPUT', `✓ «${charStore.active.name}» movida a carpeta «${folder.name}».`);
+          break;
+        }
+
+        case 'go':
+        case 'ir':
+        case 'view':
+        case 'vista': {
+          const appStore = Alpine.store('app');
+          const v = rawArgs.toLowerCase().trim();
+          if (['dashboard', 'panel', 'inicio', 'home'].includes(v)) {
+            appStore?.openDashboardView?.();
+            this.addLog('CMD_OUTPUT', '✓ Vista cambiada a: [DASHBOARD]');
+          } else if (['editor', 'ficha', 'sheet'].includes(v)) {
+            appStore?.openEditorView?.();
+            this.addLog('CMD_OUTPUT', '✓ Vista cambiada a: [EDITOR]');
+          } else if (['tierlist', 'tier', 'tiers'].includes(v)) {
+            appStore?.openTierListView?.();
+            this.addLog('CMD_OUTPUT', '✓ Vista cambiada a: [TIER LIST]');
+          } else if (['settings', 'config', 'configuracion', 'ajustes'].includes(v)) {
+            appStore?.openSettingsView?.();
+            this.addLog('CMD_OUTPUT', '✓ Vista cambiada a: [CONFIGURACIÓN]');
+          } else {
+            this.addLog('WARN', '> Vista no reconocida. Opciones: go dashboard | go editor | go tierlist | go settings');
+          }
+          break;
+        }
+
+        case 'folder':
+        case 'carpeta': {
+          const charStore = Alpine.store('characters');
+          const appStore = Alpine.store('app');
+          const q = rawArgs.toLowerCase().trim();
+          if (!q) {
+            const list = (charStore?.folders || []).map(f => ` • ${f.name} (${charStore.getFolderCharCount?.(f.id) || 0})`).join('\n');
+            this.addLog('CMD_OUTPUT', list ? `CARPETAS DISPONIBLES:\n${list}` : 'No hay carpetas creadas.');
+            break;
+          }
+          if (['todas', 'all'].includes(q)) {
+            charStore.filterFavorite = false;
+            charStore.setActiveFolder('all');
+            appStore?.openDashboardView?.();
+            this.addLog('CMD_OUTPUT', '✓ Mostrando todas las fichas en el Panel.');
+            break;
+          }
+          if (['sin-carpeta', 'sin carpeta', 'unassigned'].includes(q)) {
+            charStore.filterFavorite = false;
+            charStore.setActiveFolder('unassigned');
+            appStore?.openDashboardView?.();
+            this.addLog('CMD_OUTPUT', '✓ Mostrando fichas sin carpeta en el Panel.');
+            break;
+          }
+          const folder = (charStore.folders || []).find(f => (f.name || '').toLowerCase() === q)
+            || (charStore.folders || []).find(f => (f.name || '').toLowerCase().includes(q));
+          if (!folder) {
+            this.addLog('WARN', `> Carpeta no encontrada: "${rawArgs}".`);
+            break;
+          }
+          charStore.filterFavorite = false;
+          charStore.setActiveFolder(folder.id);
+          appStore?.openDashboardView?.();
+          this.addLog('CMD_OUTPUT', `✓ Carpeta abierta en el Panel: «${folder.name}».`);
           break;
         }
 
@@ -795,6 +1073,7 @@ _Pega este bloque en el canal de soporte técnico de Discord para recibir asiste
         case 'pestana':
         case 'seccion': {
           const appStore = Alpine.store('app');
+          const charStore = Alpine.store('characters');
           const tabMap = {
             basics: 'basics', basico: 'basics', basicos: 'basics', datos: 'basics',
             body: 'body', cuerpo: 'body', fisico: 'body',
@@ -804,17 +1083,31 @@ _Pega este bloque en el canal de soporte técnico de Discord para recibir asiste
             priorities: 'priorities', prioridades: 'priorities', metas: 'priorities',
             skills: 'skills', habilidades: 'skills',
             weapons: 'weapons', armas: 'weapons', arsenal: 'weapons',
-            powerscaling: 'powerScaling', combate: 'powerScaling', tier: 'powerScaling',
+            power: 'power', powerscaling: 'power', combate: 'power', tier: 'power',
             extras: 'extras', curiosidades: 'extras',
             steam: 'steam'
           };
           const target = tabMap[rawArgs.toLowerCase().trim()];
-          if (target && typeof appStore?.setActiveTab === 'function') {
-            appStore.setActiveTab(target);
-            this.addLog('CMD_OUTPUT', `✓ Navegado a la sección: [${target.toUpperCase()}]`);
-          } else {
-            this.addLog('WARN', `> Pestaña no reconocida: "${rawArgs}". Opciones válidas: basics, body, mind, social, beliefs, priorities, skills, weapons, combate, extras, steam`);
+          if (!target) {
+            this.addLog('WARN', `> Pestaña no reconocida: "${rawArgs}". Opciones: basics, body, mind, social, beliefs, priorities, skills, weapons, power, extras, steam`);
+            break;
           }
+          if (!charStore?.active) {
+            this.addLog('WARN', '> No hay ninguna ficha activa. Abre una primero con "select <nombre>".');
+            break;
+          }
+          if (appStore?.activeView !== 'editor') {
+            appStore?.openEditorView?.();
+          }
+          if (Array.isArray(appStore?.activeTabs) && !appStore.activeTabs.includes(target)) {
+            appStore.activeTabs.push(target);
+          }
+          if (typeof appStore?.setTab === 'function') {
+            appStore.setTab(target);
+          } else if (appStore) {
+            appStore.currentTab = target;
+          }
+          this.addLog('CMD_OUTPUT', `✓ Navegado a la pestaña: [${target.toUpperCase()}]`);
           break;
         }
 
@@ -852,7 +1145,7 @@ _Pega este bloque en el canal de soporte técnico de Discord para recibir asiste
             break;
           }
           charStore.exportAllJSON();
-          this.addLog('CMD_OUTPUT', `✓ Copia de seguridad completa descargada exitosamente (${charStore.list.length} personajes incluidos en archivo .json).`);
+          this.addLog('CMD_OUTPUT', `✓ Copia de seguridad completa descargada (${charStore.list.length} personajes en .json).`);
           break;
         }
 
@@ -866,10 +1159,10 @@ _Pega este bloque en el canal de soporte técnico de Discord para recibir asiste
           }
           if (fmt === 'pdf') {
             Alpine.store('app')?.openExportModal?.(null, 'pdf');
-            this.addLog('CMD_OUTPUT', `✓ Abriendo exportador PDF organizado para «${charStore.active.name}».`);
+            this.addLog('CMD_OUTPUT', `✓ Abriendo exportador PDF para «${charStore.active.name}».`);
           } else if (fmt === 'img' || fmt === 'imagen' || fmt === 'png') {
             Alpine.store('app')?.openExportModal?.(null, 'image');
-            this.addLog('CMD_OUTPUT', `✓ Abriendo exportador de imagen PNG legible para «${charStore.active.name}».`);
+            this.addLog('CMD_OUTPUT', `✓ Abriendo exportador PNG para «${charStore.active.name}».`);
           } else {
             charStore.exportJSON();
             this.addLog('CMD_OUTPUT', `✓ Respaldo JSON de «${charStore.active.name}» descargado.`);
@@ -877,26 +1170,23 @@ _Pega este bloque en el canal de soporte técnico de Discord para recibir asiste
           break;
         }
 
-        case 'discord': {
-          Alpine.store('app')?.openDiscordModal();
-          this.addLog('CMD_OUTPUT', '✓ Estación de formato para Discord abierta.');
-          break;
-        }
-
         case 'theme':
         case 'tema': {
           const hexMatch = rawArgs.match(/^#?([0-9a-fA-F]{6})$/);
+          const settingsStore = Alpine.store('settings');
           if (hexMatch) {
             const hex = '#' + hexMatch[1];
-            const settingsStore = Alpine.store('settings');
             if (settingsStore) {
               settingsStore.accentColor = hex;
               settingsStore.applySettings?.();
-              this.addLog('CMD_OUTPUT', `✓ Color de acento actualizado a: ${hex}`);
+              this.addLog('CMD_OUTPUT', `✓ Color de acento actualizado a: ${hex.toUpperCase()}`);
             }
-          } else {
-            Alpine.store('app')?.openThemeDesigner();
+          } else if (typeof settingsStore?.openDesigner === 'function') {
+            settingsStore.openDesigner();
             this.addLog('CMD_OUTPUT', '✓ Diseñador de Temas abierto.');
+          } else {
+            Alpine.store('app')?.openSettingsView?.();
+            this.addLog('CMD_OUTPUT', '✓ Abriendo Configuración de Temas.');
           }
           break;
         }
@@ -906,8 +1196,49 @@ _Pega este bloque en el canal de soporte técnico de Discord para recibir asiste
           const charStore = Alpine.store('characters');
           if (charStore?.active) {
             charStore.forceSave();
-            this.addLog('CMD_OUTPUT', `✓ Ficha «${charStore.active.name}» guardada y sincronizada de inmediato en IndexedDB.`);
+            this.addLog('CMD_OUTPUT', `✓ Ficha «${charStore.active.name}» guardada y sincronizada en IndexedDB.`);
+          } else {
+            this.addLog('WARN', '> No hay ninguna ficha activa para guardar.');
           }
+          break;
+        }
+
+        case 'audit':
+        case 'auditoria': {
+          const charStore = Alpine.store('characters');
+          const list = charStore?.list || [];
+          const folders = charStore?.folders || [];
+          const sizes = list.map(c => {
+            let bytes = 0;
+            try {
+              const raw = Alpine.raw ? Alpine.raw(c) : c;
+              bytes = JSON.stringify(raw).length;
+            } catch { bytes = 0; }
+            const brokenLinks = (c.weapons || []).filter(w =>
+              w.linkedSkillId && !(c.skills || []).some(s => s.id === w.linkedSkillId)
+            ).length;
+            return { name: c.name || 'Sin Nombre', kb: bytes / 1024, brokenLinks };
+          }).sort((a, b) => b.kb - a.kb);
+
+          const totalKb = sizes.reduce((sum, s) => sum + s.kb, 0);
+          const totalBroken = sizes.reduce((sum, s) => sum + s.brokenLinks, 0);
+          const emptyFolders = folders.filter(f => (charStore.getFolderCharCount?.(f.id) || 0) === 0).length;
+          const formatSize = (kb) => kb >= 1024 ? `${(kb / 1024).toFixed(2)} MB` : `${kb.toFixed(1)} KB`;
+
+          const lines = [
+            'AUDITORÍA DE INTEGRIDAD Y PESO:',
+            '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
+            ` • Fichas analizadas: ${list.length}  (Peso total estimado: ${formatSize(totalKb)})`,
+            ` • Carpetas: ${folders.length} (${emptyFolders} vacías)`,
+            ` • Vínculos arma→habilidad rotos: ${totalBroken}`
+          ];
+          if (sizes.length > 0) {
+            lines.push(' • Top fichas más pesadas:');
+            sizes.slice(0, 5).forEach((s, i) => {
+              lines.push(`   ${i + 1}. ${s.name} — ${formatSize(s.kb)}`);
+            });
+          }
+          this.addLog('CMD_OUTPUT', lines.join('\n'));
           break;
         }
 
@@ -927,13 +1258,13 @@ _Pega este bloque en el canal de soporte técnico de Discord para recibir asiste
             } catch { }
           }
           const lines = [
-            '💾 DIAGNÓSTICO DE ALMACENAMIENTO LOCAL:',
+            'DIAGNÓSTICO DE ALMACENAMIENTO LOCAL:',
             '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
             ` • Personajes guardados: ${count}`,
             ` • Carpetas organizadoras: ${folders}`,
             ` • Base de Datos: Dexie.js (IndexedDB) + LocalStorage`,
             ` • Espacio en disco: ${estimateStr}`,
-            ` • Sugerencia: Usa el comando "backup" para tener una copia externa de tus fichas.`
+            ` • Sugerencia: Usa "backup" para exportar copia externa o "audit" para ver el peso por ficha.`
           ];
           this.addLog('CMD_OUTPUT', lines.join('\n'));
           break;
@@ -960,65 +1291,71 @@ _Pega este bloque en el canal de soporte técnico de Discord para recibir asiste
         case 'ayuda':
         case '?': {
           const sub = rawArgs.toLowerCase().trim();
-          if (sub === 'sheet' || sub === 'ficha') {
-            const lines = [
-              '👤 ACCIONES DE FICHA y ROSTER:',
-              ' • char / whoami       Muestra el resumen de la ficha activa',
-              ' • select <nombre>     Busca y selecciona un personaje por su nombre',
+          const sections = {
+            sheet: [
+              '[FICHA Y ROSTER]:',
+              ' • char / whoami       Resumen y estado de la ficha activa',
+              ' • ls / roster         Lista todas las fichas con su número y carpeta',
+              ' • select <nombre|#>   Busca y abre una ficha en el editor',
               ' • rename <nombre>     Renombra el personaje activo al instante',
               ' • clone               Duplica el personaje activo en el roster',
-              ' • lock / unlock       Alterna bloqueo contra ediciones accidentales',
-              ' • fav                 Alterna estado de Favorita ★',
-              ' • tab <sección>       Salta de pestaña (basics, body, mind, social, skills, etc.)',
+              ' • convert             Abre el conversor Ficha A ⇄ Ficha B',
+              ' • undo                Deshace el último cambio en la ficha',
+              ' • lock / unlock       Alterna bloqueo contra edición',
+              ' • fav                 Alterna estado de Favorita',
+              ' • move <carpeta>      Mueve la ficha activa a una carpeta ("ninguna" la saca)',
               ' • quote "<texto>"     Añade una cita memorable a la ficha activa'
-            ];
-            this.addLog('CMD_OUTPUT', lines.join('\n'));
-          } else if (sub === 'tools' || sub === 'herramientas') {
-            const lines = [
-              '⚡ HERRAMIENTAS y PRODUCTIVIDAD:',
-              ' • backup              Descarga copia completa de todos los personajes en .json',
-              ' • export [json|img]   Descarga ficha en JSON o abre exportador de imagen HD',
-              ' • discord             Abre el formateador de ficha para Discord',
-              ' • theme [#hex]        Cambia color de acento (#hex) o abre Diseñador',
-              ' • save                Fuerza guardado y sincronización en IndexedDB',
-              ' • storage             Diagnóstico de personajes y espacio en disco',
-              ' • fullscreen          Alterna pantalla completa'
-            ];
-            this.addLog('CMD_OUTPUT', lines.join('\n'));
-          } else {
-            const fullHelp = [
-              '⚡ GUÍA COMPLETA DE COMANDOS:',
-              '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-              '👤 [FICHA y ROSTER]:',
-              ' • char / whoami       Resumen y estado de la ficha activa',
-              ' • select <nombre>     Busca y selecciona un personaje del roster',
-              ' • rename <nombre>     Renombra el personaje activo al instante',
-              ' • clone               Duplica el personaje activo creando una copia',
-              ' • lock / unlock       Bloquea o desbloquea contra ediciones accidentales',
-              ' • fav                 Alterna si la ficha activa es Favorita ★',
-              ' • tab <sección>       Salta de pestaña (basics, body, mind, social, skills...)',
-              ' • quote "<texto>"     Añade una cita memorable a la ficha activa',
-              '',
-              '⚡ [PRODUCTIVIDAD y BACKUP]:',
-              ' • backup              Descarga respaldo completo de todos los personajes (.json)',
-              ' • export [json|img]   Descarga ficha en JSON o abre exportador visual HD',
-              ' • discord             Abre la estación de formateo para Discord',
+            ],
+            nav: [
+              '[NAVEGACIÓN]:',
+              ' • go <vista>          Salta a dashboard, editor, tierlist o settings',
+              ' • tab <sección>       Abre una pestaña del editor (basics, skills, weapons, power...)',
+              ' • folder <nombre>     Abre el panel filtrado por carpeta (todas / sin-carpeta)'
+            ],
+            tools: [
+              '[PRODUCTIVIDAD Y DIAGNÓSTICO]:',
+              ' • backup              Descarga copia completa de todos los personajes (.json)',
+              ' • export [json|img|pdf] Exporta ficha en JSON o abre exportador PNG / PDF',
               ' • theme [#hex]        Cambia color de acento o abre el Diseñador de Temas',
               ' • save                Fuerza guardado inmediato en IndexedDB',
-              ' • storage             Diagnóstico de base de datos y espacio en disco',
-              ' • fullscreen          Alterna pantalla completa',
-              '',
-              '🛠️ [SISTEMA y DIAGNÓSTICO]:',
+              ' • audit               Analiza el peso por ficha, carpetas vacías y vínculos',
+              ' • storage             Diagnóstico de almacenamiento y cuota en disco',
+              ' • fullscreen          Alterna pantalla completa'
+            ],
+            sys: [
+              '[SISTEMA]:',
               ' • clear / cls         Limpia el historial de la consola',
-              ' • stats               Diagnóstico técnico de memoria y ciclo reactivo',
+              ' • stats               Diagnóstico del sistema y feed de eventos',
               ' • copy                Copia todos los registros al portapapeles',
               ' • filter <nivel>      Filtra logs (all, info, warn, error)',
               ' • autoscroll [on|off] Activa o desactiva desplazamiento automático',
               ' • pause / resume      Pausa o reanuda la captura de eventos en vivo',
               ' • ping                Prueba de latencia y ciclo reactivo',
-              ' • reset-pos           Restablece la ventana a su posición inicial',
+              ' • reset-pos           Restablece la ventana a su posición inicial'
+            ]
+          };
+
+          if (sub === 'sheet' || sub === 'ficha') {
+            this.addLog('CMD_OUTPUT', sections.sheet.join('\n'));
+          } else if (sub === 'nav' || sub === 'navegacion') {
+            this.addLog('CMD_OUTPUT', sections.nav.join('\n'));
+          } else if (sub === 'tools' || sub === 'herramientas') {
+            this.addLog('CMD_OUTPUT', sections.tools.join('\n'));
+          } else if (sub === 'sys' || sub === 'sistema') {
+            this.addLog('CMD_OUTPUT', sections.sys.join('\n'));
+          } else {
+            const fullHelp = [
+              'GUÍA COMPLETA DE COMANDOS:',
               '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-              '💡 Atajos: [TAB] Autocompletar · [↑][↓] Historial · [Ctrl + `] Abrir/Cerrar consola'
+              ...sections.sheet,
+              '',
+              ...sections.nav,
+              '',
+              ...sections.tools,
+              '',
+              ...sections.sys,
+              '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
+              'Atajos: [TAB] Autocompletar · [↑][↓] Historial · [Esc] Cerrar · [Ctrl+K / Ctrl+`] Abrir'
             ];
             this.addLog('CMD_OUTPUT', fullHelp.join('\n'));
           }
@@ -1035,8 +1372,8 @@ _Pega este bloque en el canal de soporte técnico de Discord para recibir asiste
           const charCount = Alpine.store('characters')?.list?.length || 0;
           const activeName = Alpine.store('characters')?.active?.name || 'Ninguno';
           const totalLogs = this.logs.length;
-          const isPaused = this.isLivePaused ? 'PAUSADO ⏸' : 'ACTIVO EN VIVO 🟢';
-          this.addLog('CMD_OUTPUT', `Diagnóstico del Sistema:\n • Personajes en Roster: ${charCount}\n • Personaje Activo: «${activeName}»\n • Entradas en Historial: ${totalLogs}\n • Estado de Feed: ${isPaused}\n • Base de Datos: IndexedDB (Dexie.js) + LocalStorage (Activo)`);
+          const isPaused = this.isLivePaused ? 'PAUSADO' : 'ACTIVO EN VIVO';
+          this.addLog('CMD_OUTPUT', `Diagnóstico del Sistema:\n • Personajes en Roster: ${charCount}\n • Personaje Activo: «${activeName}»\n • Entradas en Historial: ${totalLogs}\n • Estado de Feed: ${isPaused}\n • Base de Datos: IndexedDB (Dexie.js) + LocalStorage`);
           break;
         }
 
@@ -1052,7 +1389,7 @@ _Pega este bloque en el canal de soporte técnico de Discord para recibir asiste
         case 'resume':
         case 'reanudar':
           this.togglePauseLive();
-          this.addLog('CMD_OUTPUT', `✓ Transmisión de logs en vivo: ${this.isLivePaused ? 'PAUSADA ⏸' : 'REANUDADA 🟢'}`);
+          this.addLog('CMD_OUTPUT', `✓ Transmisión de logs en vivo: ${this.isLivePaused ? 'PAUSADA' : 'REANUDADA'}`);
           break;
 
         case 'copy':

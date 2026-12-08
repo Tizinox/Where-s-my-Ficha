@@ -37,6 +37,8 @@ export function registerCyberColorPicker(Alpine) {
   Alpine.data('cyberColorPicker', ({ field, hexField, label, defaultColor = '#3b82f6', placement = 'left', value, onSelect, swatches, liveUpdate = false } = {}) => ({
     isOpen: false,
     isPickingEyeDropper: false,
+    popoverStyle: '',
+    activeChannelKey: null,
     field,
     hexField,
     label: label || 'Selector de Color',
@@ -64,7 +66,7 @@ export function registerCyberColorPicker(Alpine) {
     get activeHex() {
       if (typeof value === 'function') {
         try {
-          const v = value();
+          const v = value(this.activeChannelKey);
           return (v && typeof v === 'string' && v.trim()) ? v.trim() : (this.defaultColor || '#3b82f6');
         } catch (e) {
           return this.defaultColor || '#3b82f6';
@@ -82,7 +84,7 @@ export function registerCyberColorPicker(Alpine) {
       if (typeof value === 'function') {
         this.$watch(() => {
           try {
-            return value();
+            return value(this.activeChannelKey);
           } catch (e) {
             return null;
           }
@@ -139,6 +141,34 @@ export function registerCyberColorPicker(Alpine) {
       }
     },
 
+    openAtAnchor(triggerEl, overrides = {}) {
+      const sameChannelOpen = this.isOpen && overrides.channelKey !== undefined && this.activeChannelKey === overrides.channelKey;
+      if (sameChannelOpen) {
+        this.close();
+        return;
+      }
+      if (overrides.channelKey !== undefined) this.activeChannelKey = overrides.channelKey;
+      if (overrides.label) this.label = overrides.label;
+      if (overrides.defaultColor) this.defaultColor = overrides.defaultColor;
+      if (Array.isArray(overrides.swatches)) this.swatches = overrides.swatches;
+
+      if (typeof window !== 'undefined' && triggerEl?.getBoundingClientRect) {
+        const rect = triggerEl.getBoundingClientRect();
+        const popW = 288;
+        const popH = 385;
+        const vw = window.innerWidth || 1280;
+        const vh = window.innerHeight || 720;
+        const left = Math.max(12, Math.min(rect.left, vw - popW - 12));
+        const spaceBelow = vh - rect.bottom;
+        const top = spaceBelow >= popH + 12
+          ? rect.bottom + 8
+          : Math.max(12, Math.min(rect.top - popH - 8, vh - popH - 12));
+        this.popoverStyle = `position: fixed; left: ${Math.round(left)}px; top: ${Math.round(top)}px; z-index: 1000005;`;
+      }
+
+      this.open(false);
+    },
+
     updateFromHsv(h, s, v, source = 'all') {
       this.h = Math.max(0, Math.min(360, Math.round(h))) % 360;
       this.s = Math.max(0, Math.min(100, Math.round(s)));
@@ -164,7 +194,7 @@ export function registerCyberColorPicker(Alpine) {
 
       if (this.liveUpdate && typeof onSelect === 'function') {
         try {
-          onSelect(this.currentHex);
+          onSelect(this.currentHex, this.activeChannelKey);
         } catch (_) {}
       }
     },
@@ -202,7 +232,7 @@ export function registerCyberColorPicker(Alpine) {
 
       if (this.liveUpdate && typeof onSelect === 'function') {
         try {
-          onSelect(this.currentHex);
+          onSelect(this.currentHex, this.activeChannelKey);
         } catch (_) {}
       }
     },
@@ -247,7 +277,7 @@ export function registerCyberColorPicker(Alpine) {
     },
 
     async pickWithEyeDropper() {
-      const modalBackdrop = this.$el?.closest?.('#weapon-color-picker-modal');
+      const modalBackdrop = this.$el?.closest?.('#weapon-color-picker-modal, #theme-designer-modal');
       const setBackdropHidden = (hidden) => {
         if (!modalBackdrop) return;
         modalBackdrop.style.visibility = hidden ? 'hidden' : '';
@@ -288,7 +318,7 @@ export function registerCyberColorPicker(Alpine) {
       if (typeof document === 'undefined') return;
       if (document.getElementById('hud-pipette-loupe')) return;
 
-      const modalBackdrop = this.$el?.closest?.('#weapon-color-picker-modal');
+      const modalBackdrop = this.$el?.closest?.('#weapon-color-picker-modal, #theme-designer-modal');
       const setBackdropHidden = (hidden) => {
         if (!modalBackdrop) return;
         modalBackdrop.style.visibility = hidden ? 'hidden' : '';
@@ -562,7 +592,7 @@ export function registerCyberColorPicker(Alpine) {
     applyColor() {
       if (typeof onSelect === 'function') {
         try {
-          onSelect(this.currentHex);
+          onSelect(this.currentHex, this.activeChannelKey);
         } catch (e) {
           console.warn('cyberColorPicker onSelect error:', e);
         }
@@ -582,7 +612,7 @@ export function registerCyberColorPicker(Alpine) {
     resetColor() {
       if (typeof onSelect === 'function') {
         try {
-          onSelect(this.defaultColor || '#eab308');
+          onSelect(this.defaultColor || '#eab308', this.activeChannelKey);
         } catch (e) {
           console.warn('cyberColorPicker resetColor error:', e);
         }

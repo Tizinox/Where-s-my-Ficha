@@ -2,7 +2,7 @@
   "name": "whereismysuper-ficha",
   "private": true,
   "version": "1.0.0",
-  "description": "Generador de fichas de roleplay narrativo estilo Discord",
+  "description": "Aplicación web local para crear fichas de personajes de rol, exportarlas y clasificarlas en Tier Lists",
   "type": "module",
   "scripts": {
     "dev": "vite",

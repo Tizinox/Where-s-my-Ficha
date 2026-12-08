@@ -559,13 +559,16 @@ html:not(.sheet-mode-classic) #app-content {
 
 #app-header {
   background-color: var(--wiki-bg-header) !important;
-  border-bottom: 1px solid var(--wiki-border) !important;
+  background-image: var(--wiki-bg-header-gradient, none) !important;
+  border-bottom: var(--border-width, 1px) solid var(--wiki-header-border, var(--wiki-border)) !important;
+  color: var(--wiki-header-text, var(--wiki-text-main)) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   height: 56px !important;
   min-height: 56px !important;
   padding: 0 12px !important;
   overflow: hidden !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 #app-header .souls-btn {
