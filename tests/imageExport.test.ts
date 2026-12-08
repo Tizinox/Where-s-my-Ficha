@@ -238,12 +238,11 @@ describe('Image Exporter & Unified Export Flow', () => {
     expect(headerHtml).toContain('openExportModal(null)');
 
     const unifiedHtml = renderUnifiedSheet();
-    expect(unifiedHtml).toContain("openExportModal(null, 'image')");
+    expect(unifiedHtml).not.toContain("openExportModal(null, 'image')");
 
     const classicHtml = renderClassicSheet();
-    expect(classicHtml).toContain('id="btn-classic-export-pdf"');
-    expect(classicHtml).toContain("openExportModal(null, 'pdf')");
-    expect(classicHtml).toContain('Exportar PDF');
+    expect(classicHtml).not.toContain('id="btn-classic-export-pdf"');
+    expect(classicHtml).not.toContain("openExportModal(null, 'pdf')");
 
     const dashHtml = renderDashboardView();
     expect(dashHtml).toContain('openExportModal(char.id)');

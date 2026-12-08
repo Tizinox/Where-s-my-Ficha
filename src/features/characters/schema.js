@@ -519,48 +519,66 @@ export function ensureCharacterDefaults(char) {
     social,
     beliefs,
     priorities,
-    skills: Array.isArray(char.skills) ? char.skills.map(s => ({
-      id: s.id || crypto.randomUUID(),
-      type: ['passive', 'pasiva'].includes(String(s.type || '').trim().toLowerCase()) ? 'passive' : 'active',
-      title: s.title || '',
-      summary: s.summary || s.shortSummary || '',
-      effect: s.effect || '',
-      td: s.td || '',
-      cd: s.cd || '',
-      cost: s.cost || '',
-      condicion: s.condicion || '',
-      tier: s.tier || s.rank || s.skillRank || '',
-      range: s.range || '',
-      elementType: s.elementType || '',
-      drawback: s.drawback || '',
-      tags: Array.isArray(s.tags) ? s.tags : (typeof s.tags === 'string' && s.tags.trim() ? s.tags.split(',').map(t => t.trim()).filter(Boolean) : []),
-      imageDataUrl: s.imageDataUrl || '',
-      imageIsGif: Boolean(s.imageIsGif),
-      imageFit: s.imageFit || 'contain',
-      imageTransform: s.imageTransform || ''
-    })) : [],
-    weapons: Array.isArray(char.weapons) ? char.weapons.map(w => ({
-      id: w.id || crypto.randomUUID(),
-      name: w.name || '',
-      weaponType: w.weaponType || w.category || '',
-      rarity: w.rarity || 'Común',
-      rarityColor: w.rarityColor || '',
-      tags: Array.isArray(w.tags)
-        ? w.tags.filter(t => typeof t === 'string' && t.trim())
-        : (typeof w.tags === 'string' && w.tags.trim() ? w.tags.split(',').map(t => t.trim()).filter(Boolean) : []),
-      damage: w.damage || '',
-      range: w.range || w.reach || '',
-      cd: w.cd || '',
-      td: w.td || '',
-      linkedSkillId: w.linkedSkillId || '',
-      properties: w.properties || w.abilities || '',
-      lore: w.lore || w.description || '',
-      imageDataUrl: w.imageDataUrl || '',
-      imageIsGif: Boolean(w.imageIsGif),
-      imageFit: w.imageFit || 'contain',
-      imageTransform: w.imageTransform || '',
-      imageOrientation: w.imageOrientation || 'horizontal'
-    })) : [],
+    skills: Array.isArray(char.skills) ? char.skills.map(s => {
+      const rawType = String(s.type || '').trim().toLowerCase();
+      let normalizedType = 'active';
+      if (['passive', 'pasiva'].includes(rawType)) normalizedType = 'passive';
+      else if (['ultimate', 'definitiva'].includes(rawType)) normalizedType = 'ultimate';
+      else if (['reaction', 'reaccion', 'reacción', 'contra'].includes(rawType)) normalizedType = 'reaction';
+      else if (['transformation', 'transformacion', 'transformación', 'modo'].includes(rawType)) normalizedType = 'transformation';
+      return {
+        id: s.id || crypto.randomUUID(),
+        type: normalizedType,
+        title: s.title || '',
+        summary: s.summary || s.shortSummary || '',
+        effect: s.effect || '',
+        td: s.td || '',
+        cd: s.cd || '',
+        cost: s.cost || '',
+        condicion: s.condicion || '',
+        tier: s.tier || s.rank || s.skillRank || '',
+        range: s.range || '',
+        elementType: s.elementType || '',
+        drawback: s.drawback || '',
+        tags: Array.isArray(s.tags) ? s.tags : (typeof s.tags === 'string' && s.tags.trim() ? s.tags.split(',').map(t => t.trim()).filter(Boolean) : []),
+        imageDataUrl: s.imageDataUrl || '',
+        imageIsGif: Boolean(s.imageIsGif),
+        imageFit: s.imageFit || 'contain',
+        imageTransform: s.imageTransform || ''
+      };
+    }) : [],
+    weapons: Array.isArray(char.weapons) ? char.weapons.map(w => {
+      const rawEquip = String(w.equipState || '').trim().toLowerCase();
+      const equipState = ['equipped', 'secondary', 'stored'].includes(rawEquip) ? rawEquip : '';
+      const rawQty = w.quantity;
+      const quantity = (rawQty !== undefined && rawQty !== null && rawQty !== '' && Number.isFinite(Number(rawQty)) && Number(rawQty) > 0)
+        ? Math.floor(Number(rawQty))
+        : null;
+      return {
+        id: w.id || crypto.randomUUID(),
+        name: w.name || '',
+        weaponType: w.weaponType || w.category || '',
+        rarity: w.rarity || 'Común',
+        rarityColor: w.rarityColor || '',
+        equipState,
+        quantity,
+        tags: Array.isArray(w.tags)
+          ? w.tags.filter(t => typeof t === 'string' && t.trim())
+          : (typeof w.tags === 'string' && w.tags.trim() ? w.tags.split(',').map(t => t.trim()).filter(Boolean) : []),
+        damage: w.damage || '',
+        range: w.range || w.reach || '',
+        cd: w.cd || '',
+        td: w.td || '',
+        linkedSkillId: w.linkedSkillId || '',
+        properties: w.properties || w.abilities || '',
+        lore: w.lore || w.description || '',
+        imageDataUrl: w.imageDataUrl || '',
+        imageIsGif: Boolean(w.imageIsGif),
+        imageFit: w.imageFit || 'contain',
+        imageTransform: w.imageTransform || '',
+        imageOrientation: w.imageOrientation || 'horizontal'
+      };
+    }) : [],
     powerScaling,
     extras,
   };

@@ -18,8 +18,8 @@ export function createFaviconEngineMethods() {
   return {
     faviconEasterEggUnlocked: false,
     faviconEngineMode: 'custom_heads', // 'custom_heads' | 'players'
-    activeFavicon: '',
-    activeFaviconName: '',
+    activeFavicon: ls.get('sys_active_favicon') || '',
+    activeFaviconName: ls.get('sys_active_favicon_name') || '',
     minecraftFaviconInput: 'Steve',
     customHeadSearch: '',
     customHeadCategory: 'all',

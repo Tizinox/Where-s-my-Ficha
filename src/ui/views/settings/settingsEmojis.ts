@@ -128,13 +128,6 @@ export function renderSettingsEmojis(): string {
               </button>
             </template>
           </div>
-
-          <input type="url" x-model="$store.customEmojis.formUrl"
-            @input="$store.customEmojis.handleUrlInput()"
-            @paste="setTimeout(() => $store.customEmojis.handleUrlInput(), 50)"
-            @change="$store.customEmojis.handleUrlInput()"
-            class="souls-input text-xs"
-            placeholder="O pega un enlace directo: https://..." />
         </div>
       </div>
 

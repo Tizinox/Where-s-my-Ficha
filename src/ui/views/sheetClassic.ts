@@ -50,6 +50,13 @@ export function renderClassicSheet(): string {
               </span>
             </template>
             <div class="flex items-center gap-2 shrink-0 ml-auto">
+              <button id="btn-classic-bg-settings" type="button"
+                @click="$store.settings.openModal('environment', 'character')"
+                class="souls-btn !py-1 !px-2.5 text-xs cursor-pointer inline-flex items-center gap-1.5"
+                title="Cambiar fondo de pantalla de esta ficha">
+                <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                <span>Fondo de ficha</span>
+              </button>
               <button id="btn-classic-convert-sheet" type="button"
                 @click="$store.characters.openSheetConverterModal($store.characters.active?.id, 'unified')"
                 class="souls-btn !py-1 !px-2.5 text-xs cursor-pointer inline-flex items-center gap-1.5"
@@ -57,16 +64,6 @@ export function renderClassicSheet(): string {
                 <i data-lucide="arrow-right-left" class="w-3.5 h-3.5"></i>
                 <span>Pasar a Ficha A (Simple)</span>
               </button>
-              <button id="btn-classic-export-pdf" type="button"
-                @click="$store.app.openExportModal(null, 'pdf')"
-                class="souls-btn !py-1 !px-2.5 text-xs cursor-pointer inline-flex items-center gap-1.5"
-                title="Descargar PDF organizado con todas las secciones e imágenes de la ficha">
-                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                <span>Exportar PDF</span>
-              </button>
-              <span class="mode-badge shadow-lg shadow-black/80 backdrop-blur-md"
-                :class="$store.app.editMode ? 'mode-badge-edit' : 'mode-badge-preview'"
-                x-text="$store.app.editMode ? '// EDITANDO' : '// VISTA PREVIA'"></span>
             </div>
           </div>
 

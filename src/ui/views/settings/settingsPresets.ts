@@ -122,7 +122,7 @@ export function renderSettingsPresets(): string {
               </template>
             </div>
             <div class="text-xs" style="color: var(--wiki-text-muted);"
-              x-text="\`\${kit.fontDisplay || 'Estándar'} · \${kit.fontBody || 'Estándar'}\`"></div>
+              x-text="\`\${kit.fontDisplay || 'Estándar'} · \${kit.fontHud || 'Estándar'}\`"></div>
           </div>
 
           <button type="button" @click="$store.settings.applyThemeKit(kit)"
@@ -149,7 +149,7 @@ export function renderSettingsPresets(): string {
             <div class="min-w-0">
               <h4 class="text-sm font-semibold truncate m-0" style="color: var(--wiki-text-main);" x-text="kit.name"></h4>
               <p class="text-xs mt-0.5 m-0 truncate" style="color: var(--wiki-text-muted);"
-                x-text="\`\${kit.fontDisplay || 'Estándar'} · \${kit.fontBody || 'Estándar'}\`"></p>
+                x-text="\`\${kit.fontDisplay || 'Estándar'} · \${kit.fontHud || 'Estándar'}\`"></p>
             </div>
 
             <span x-show="$store.settings.isKitActive(kit)"

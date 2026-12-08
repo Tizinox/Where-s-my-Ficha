@@ -218,6 +218,27 @@
   border-left-color: rgba(255, 140, 0, 0.75);
 }
 
+.skill-card.is-ultimate {
+  border-left-color: #f43f5e;
+}
+
+.skill-card.is-reaction {
+  border-left-color: #38bdf8;
+}
+
+.skill-card.is-transformation {
+  border-left-color: #a855f7;
+}
+
+@keyframes wimsf-card-focus-pulse {
+  0% { box-shadow: 0 0 0 2px var(--accent, #00f0ff), 0 0 28px rgba(var(--accent-primary-rgb, 0, 240, 255), 0.55); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.card-focus-flash {
+  animation: wimsf-card-focus-pulse 1.2s ease-out;
+}
+
 .skill-type-badge {
   display: inline-flex;
   align-items: center;
@@ -922,8 +943,8 @@
   position: relative;
   background: var(--bg-panel);
   background-image: var(--diagonal-stripe);
-  border: 1px solid var(--border-subtle);
-  border-left: 3px solid var(--weapon-glow-color, var(--border-accent));
+  border: 1px solid var(--weapon-border-color, var(--border-subtle));
+  border-left: 3px solid var(--weapon-accent-color, var(--border-accent));
   clip-path: polygon(0 0, calc(100% - var(--cut-md)) 0, 100% var(--cut-md), 100% 100%, 0 100%);
   padding: 16px 20px;
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s, opacity 0.2s;
@@ -931,7 +952,8 @@
 
 .weapon-dossier-card:hover {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 20px var(--weapon-glow-color, var(--accent-glow-lg));
-  border-color: var(--border-accent);
+  border-color: var(--weapon-border-hover-color, var(--weapon-accent-color, var(--border-accent)));
+  border-left-color: var(--weapon-accent-color, var(--border-accent));
 }
 
 .weapon-dossier-card.is-collapsed {
@@ -946,13 +968,14 @@
 }
 
 .weapon-dossier-card.is-drag-over {
-  border-top: 2px solid var(--weapon-glow-color, var(--accent)) !important;
+  border-top: 2px solid var(--weapon-accent-color, var(--accent)) !important;
   box-shadow: 0 -4px 16px var(--weapon-glow-color, var(--accent-glow)) !important;
 }
 
 .weapon-dossier-card:focus-within {
-  border-color: var(--border-strong) !important;
-  box-shadow: 0 0 20px var(--accent-glow-lg), inset 0 0 40px rgba(var(--accent-primary-rgb, 0, 240, 255), 0.03) !important;
+  border-color: var(--weapon-border-hover-color, var(--weapon-accent-color, var(--border-strong)));
+  border-left-color: var(--weapon-accent-color, var(--border-strong));
+  box-shadow: 0 0 22px var(--weapon-glow-color, var(--accent-glow-lg)), inset 0 0 36px var(--weapon-inset-glow, rgba(var(--accent-primary-rgb, 0, 240, 255), 0.03));
 }
 
 .weapon-drag-handle {

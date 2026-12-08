@@ -69,25 +69,25 @@ const PHYSICAL_TRAIT_FIELDS: PhysicalTraitConfig[] = [
     label: 'Estatura',
     readExpr: "$store.characters.active?.body?.height || '—'",
     modelExpr: '$store.characters.active.body.height',
-    placeholder: 'ej. 1.82 m',
+    placeholder: 'Ej. 1,78 m',
   },
   {
     label: 'Peso / Complexión',
     readExpr: "($store.characters.active?.body?.weight || '') + ($store.characters.active?.body?.build ? ' · ' + $store.characters.active?.body?.build : '') || '—'",
     modelExpr: '$store.characters.active.body.weight',
-    placeholder: 'ej. 75 kg / Atlético',
+    placeholder: 'Ej. 72 kg / Atlético',
   },
   {
     label: 'Ojos',
     readExpr: "$store.characters.active?.body?.eyeColor || '—'",
     modelExpr: '$store.characters.active.body.eyeColor',
-    placeholder: 'ej. Ámbar',
+    placeholder: 'Ej. Marrones, grises...',
   },
   {
     label: 'Cabello',
     readExpr: "$store.characters.active?.body?.hairColor || '—'",
     modelExpr: '$store.characters.active.body.hairColor',
-    placeholder: 'ej. Ceniza oscuro',
+    placeholder: 'Ej. Negro, castaño...',
   },
 ];
 
@@ -120,24 +120,17 @@ function renderTopActionBar(): string {
     </div>
 
     <div class="flex items-center gap-2">
-      <button type="button" class="souls-btn"
-        :class="{ 'souls-btn-primary': $store.app.editMode }"
-        @click="$store.characters.active?.isLocked && !$store.app.editMode ? $store.app.toast('Ficha protegida contra edición.', 'warning') : $store.app.toggleEditMode()"
-        :title="$store.app.editMode ? 'Cambiar a Vista de Lectura' : 'Editar directamente en la ficha'">
-        <i :data-lucide="$store.app.editMode ? 'book-open' : 'edit-3'" class="w-3.5 h-3.5"></i>
-        <span x-text="$store.app.editMode ? 'Vista Lectura' : 'Modo Edición'"></span>
+      <button id="btn-unified-bg-settings" type="button" class="souls-btn text-xs py-1 px-2.5 cursor-pointer inline-flex items-center gap-1.5"
+        @click="$store.settings.openModal('environment', 'character')"
+        title="Cambiar fondo de pantalla de esta ficha">
+        <i data-lucide="image" class="w-3.5 h-3.5"></i>
+        <span>Fondo de ficha</span>
       </button>
-
       <button id="btn-unified-convert-sheet" type="button" class="souls-btn"
         @click="$store.characters.openSheetConverterModal($store.characters.active?.id, 'classic')"
         title="Convertir de Ficha A (Simple) a Ficha B (Compleja) sin perder detalles">
-        <i data-lucide="arrow-right-left" class="w-3.5 h-3.5"></i>
+        <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
         <span>Pasar a Ficha B (Compleja)</span>
-      </button>
-
-      <button type="button" class="souls-btn" @click="$store.app.openExportModal(null, 'image')" title="Exportar ficha como imagen legible, Discord o JSON">
-        <i data-lucide="file-image" class="w-3.5 h-3.5"></i>
-        <span>Exportar</span>
       </button>
     </div>
   </div>`;
@@ -152,7 +145,7 @@ function renderBannerHero(): string {
         class="w-full h-full object-cover block"
         :style="$store.characters.active.basics.bannerTransform || 'width:100%;height:100%;object-fit:cover;display:block;'" />
       <div class="absolute inset-0 pointer-events-none border border-white/10"></div>
-      <div x-show="$store.app.editMode"
+      <div
         class="absolute top-2 right-2 flex items-center gap-1.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
         <label class="souls-btn souls-btn-primary text-[10px] py-1 px-2 cursor-pointer select-none bg-[var(--wiki-bg-header)]/90">
           <span>Cambiar Báner</span>
@@ -180,7 +173,7 @@ function renderEditorialHeader(): string {
     <div class="rpg-header-field is-title">
       <div class="flex items-center gap-3 min-w-0">
         <template x-if="$store.characters.active?.basics?.iconDataUrl">
-          <div class="w-11 h-11 sm:w-12 sm:h-12 border border-[var(--wiki-border-strong)] bg-black/40 overflow-hidden shrink-0">
+          <div class="relative w-11 h-11 sm:w-12 sm:h-12 border border-[var(--wiki-border-strong)] bg-black/40 overflow-hidden shrink-0">
             <img :src="$store.app.getOptimizedImageUrl($store.characters.active.basics.iconDataUrl)"
               alt="Ícono"
               class="w-full h-full object-cover block"
@@ -189,9 +182,7 @@ function renderEditorialHeader(): string {
         </template>
         <div class="min-w-0 flex-1">
           <span class="rpg-header-label">Nombre del Personaje</span>
-          <div x-show="!$store.app.editMode" class="rpg-header-val font-bold text-xl sm:text-2xl truncate"
-            x-text="$store.characters.active?.basics?.fullName || $store.characters.active?.name || 'Sin Nombre'"></div>
-          <input x-show="$store.app.editMode" type="text"
+          <input type="text"
             class="souls-input font-wiki-serif text-lg font-bold !p-1.5 w-full"
             x-model="$store.characters.active.basics.fullName"
             @input="$store.characters.active.name = $store.characters.active.basics.fullName; $store.characters.scheduleAutoSave()"
@@ -203,21 +194,19 @@ function renderEditorialHeader(): string {
       label: 'Clase / Rol',
       readExpr: "$store.characters.active?.basics?.role || '—'",
       modelExpr: '$store.characters.active.basics.role',
-      placeholder: 'Ej. Cazador, Erudito...',
+      placeholder: 'Ej. Investigador, Médico, Guerrero...',
     })}
     ${renderRpgHeaderField({
       label: 'Especie / Raza',
       readExpr: "$store.characters.active?.basics?.race || '—'",
       modelExpr: '$store.characters.active.basics.race',
-      placeholder: 'Ej. Humano, Elfo...',
+      placeholder: 'Ej. Humano, Mestizo...',
     })}
 
     <!-- Alineamiento Moral -->
     <div class="rpg-header-field">
       <span class="rpg-header-label">Alineamiento</span>
-      <div x-show="!$store.app.editMode" class="rpg-header-val truncate"
-        x-text="$store.characters.active?.basics?.alignment || '—'"></div>
-      <select x-show="$store.app.editMode"
+      <select
         class="souls-select text-xs !p-1.5"
         x-model="$store.characters.active.basics.alignment"
         @change="$store.characters.scheduleAutoSave()">
@@ -229,7 +218,7 @@ function renderEditorialHeader(): string {
       label: 'Título / Alias',
       readExpr: "$store.characters.active?.basics?.nickname ? '«' + $store.characters.active.basics.nickname + '»' : '—'",
       modelExpr: '$store.characters.active.basics.nickname',
-      placeholder: 'Ej. Portador del Sol...',
+      placeholder: 'Apodo o título conocido...',
       readClass: 'italic',
     })}
 
@@ -259,31 +248,34 @@ function renderLeftColumn(): string {
             x-text="($store.characters.active?.skills || []).length + ' registradas'"></span>
         </div>
         <div class="rpg-box-body space-y-2">
-          <div x-show="$store.app.editMode" class="flex items-center gap-1.5 pb-2 border-b border-[var(--wiki-border)]">
+          <div class="flex items-center gap-1.5 pb-2 border-b border-[var(--wiki-border)]">
             <input type="text" class="souls-input text-xs flex-1 !p-1.5"
               x-model="newSkillName"
               @keydown.enter.prevent="addQuickSkill()"
               placeholder="Nueva habilidad o técnica..." />
-            <button type="button" class="souls-btn souls-btn-primary text-xs py-1.5 px-2.5 cursor-pointer"
-              @click="addQuickSkill()">
-              + Añadir
+            <button type="button" data-quick-add="skill"
+              class="souls-btn souls-btn-primary text-sm font-bold leading-none py-1.5 px-2.5 cursor-pointer shrink-0"
+              @click="addQuickSkill()"
+              title="Añadir habilidad" aria-label="Añadir habilidad">
+              +
             </button>
           </div>
 
           <div class="space-y-1.5">
             <template x-for="(skill, sIdx) in ($store.characters.active?.skills || [])" :key="skill.id || sIdx">
               <div class="p-2 border border-[var(--wiki-border)] bg-[var(--wiki-bg-elevated)] text-xs">
-                <div class="flex items-center justify-between gap-1">
-                  <strong class="text-parchment-cream font-wiki-serif" x-text="skill.title || skill.name || 'Sin título'"></strong>
-                  <button x-show="$store.app.editMode" type="button" @click="removeSkill(sIdx)"
-                    class="text-slate-400 hover:text-rose-400 cursor-pointer p-0.5" title="Eliminar habilidad">
+                <div class="flex items-center justify-between gap-1.5">
+                  <input type="text"
+                    class="souls-input font-wiki-serif font-bold text-xs text-parchment-cream !p-1 flex-1 min-w-0"
+                    x-model="skill.title"
+                    @input="$store.characters.scheduleAutoSave()"
+                    placeholder="Nombre de la habilidad..." />
+                  <button type="button" @click="removeSkill(sIdx)"
+                    class="text-slate-400 hover:text-rose-400 cursor-pointer p-0.5 shrink-0" title="Eliminar habilidad">
                     <i data-lucide="trash-2" class="w-3 h-3"></i>
                   </button>
                 </div>
-                <p x-show="!$store.app.editMode && (skill.summary || skill.effect)"
-                  class="text-[11px] text-slate-300 mt-1 leading-snug"
-                  x-text="skill.summary || skill.effect"></p>
-                <input x-show="$store.app.editMode" type="text"
+                <input type="text"
                   class="souls-input text-[11px] !p-1 mt-1"
                   x-model="skill.summary"
                   @input="$store.characters.scheduleAutoSave()"
@@ -298,7 +290,57 @@ function renderLeftColumn(): string {
         </div>
       </div>
 
-      <!-- III. INVENTARIO & EQUIPAMIENTO -->
+      <!-- III. ARMAS & EQUIPAMIENTO DE ATAQUE -->
+      <div class="rpg-box">
+        <div class="rpg-box-header">
+          <span>Armas &amp; Ataques</span>
+          <span class="text-[10px] font-mono opacity-60"
+            x-text="($store.characters.active?.weapons || []).length + ' armas'"></span>
+        </div>
+        <div class="rpg-box-body space-y-2">
+          <div class="flex items-center gap-1.5 pb-2 border-b border-[var(--wiki-border)]">
+            <input type="text" class="souls-input text-xs flex-1 !p-1.5"
+              x-model="newWeaponName"
+              @keydown.enter.prevent="addQuickWeapon()"
+              placeholder="Nombre del arma o ataque..." />
+            <button type="button" data-quick-add="weapon"
+              class="souls-btn souls-btn-primary text-sm font-bold leading-none py-1.5 px-2.5 cursor-pointer shrink-0"
+              @click="addQuickWeapon()"
+              title="Añadir arma" aria-label="Añadir arma">
+              +
+            </button>
+          </div>
+
+          <div class="space-y-1.5">
+            <template x-for="(weapon, wIdx) in ($store.characters.active?.weapons || [])" :key="weapon.id || wIdx">
+              <div class="p-2 border border-[var(--wiki-border)] bg-[var(--wiki-bg-elevated)] text-xs space-y-1">
+                <div class="flex items-center justify-between gap-1.5">
+                  <input type="text"
+                    class="souls-input font-wiki-serif font-bold text-xs text-parchment-cream !p-1 flex-1 min-w-0"
+                    x-model="weapon.name"
+                    @input="$store.characters.scheduleAutoSave()"
+                    placeholder="Nombre del arma..." />
+                  <button type="button" @click="removeWeapon(wIdx)"
+                    class="text-slate-400 hover:text-rose-400 cursor-pointer p-0.5 shrink-0" title="Eliminar arma">
+                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                  </button>
+                </div>
+                <input type="text"
+                  class="souls-input text-[10.5px] font-mono text-slate-300 !p-1 w-full"
+                  x-model="weapon.weaponType"
+                  @input="$store.characters.scheduleAutoSave()"
+                  placeholder="Tipo de arma..." />
+              </div>
+            </template>
+
+            <div x-show="!($store.characters.active?.weapons || []).length" class="text-xs italic text-slate-500 py-1">
+              Sin armas registradas.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- IV. INVENTARIO & EQUIPAMIENTO -->
       <div class="rpg-box">
         <div class="rpg-box-header">
           <span>Inventario &amp; Objetos</span>
@@ -306,13 +348,11 @@ function renderLeftColumn(): string {
         </div>
         <div class="rpg-box-body space-y-2">
           <label class="text-[10px] font-display uppercase tracking-wider text-slate-400 block">Objetos Clave y Equipamiento</label>
-          <div x-show="!$store.app.editMode" class="text-xs text-slate-300 leading-relaxed whitespace-pre-line"
-            x-text="$store.characters.active?.extras?.sentimentalItems || $store.characters.active?.powerScaling?.standardEquipment || 'Sin equipo registrado.'"></div>
-          <textarea x-show="$store.app.editMode"
+          <textarea
             class="souls-input text-xs w-full min-h-[90px]"
             x-model="$store.characters.active.extras.sentimentalItems"
             @input="$store.characters.scheduleAutoSave()"
-            placeholder="Amuletos, artefactos, equipo de viaje, suministros..."></textarea>
+            placeholder="Objetos personales, equipo habitual o pertenencias importantes..."></textarea>
         </div>
       </div>
     </div>`;
@@ -324,7 +364,7 @@ function renderCenterColumn(): string {
             <button type="button"
               class="souls-btn text-[11px] py-1.5 px-2 justify-center cursor-pointer"
               :class="{ 'souls-btn-primary': visualTab === '${tab.key}' }"
-              @click="visualTab = '${tab.key}'; showUrlInput = false;"
+              @click="visualTab = '${tab.key}'"
               title="${tab.title}">
               <span class="w-1.5 h-1.5 rounded-full shrink-0"
                 :class="$store.characters.active?.basics?.${tab.dataProp} ? 'bg-emerald-400' : 'bg-slate-500/60'"></span>
@@ -355,7 +395,8 @@ function renderCenterColumn(): string {
                 'w-44 h-44': visualTab === 'icon'
               }">
               <div class="w-full h-full relative overflow-hidden bg-black/60"
-                :style="visualTab === 'avatar' ? \`border-radius: \${$store.characters.getAvatarRadiusCss($store.characters.active)};\` : ''">
+                data-protect-radius="true"
+                :style="(visualTab === 'avatar' || visualTab === 'icon') ? \`border-radius: \${$store.characters.getAvatarRadiusCss($store.characters.active)};\` : ''">
                 <template x-if="activeData.dataUrl">
                   <img :src="$store.app.getOptimizedImageUrl(activeData.dataUrl)" :alt="activeData.title"
                     class="w-full h-full object-cover block"
@@ -377,31 +418,15 @@ function renderCenterColumn(): string {
             </div>
           </div>
 
-          <div x-show="$store.app.editMode" class="w-full space-y-2 pt-2 border-t border-[var(--wiki-border)]">
-            <div class="grid grid-cols-2 gap-1.5">
-              <label class="souls-btn souls-btn-primary text-xs py-1.5 px-2 cursor-pointer select-none text-center block">
-                <span x-text="(activeData.dataUrl ? 'Cambiar ' : 'Subir ') + activeData.shortLabel"></span>
-                <input type="file" accept="image/*" class="hidden" @change="
-                  if (visualTab === 'avatar') $store.characters.uploadAvatar($event);
-                  else if (visualTab === 'banner') $store.characters.uploadBanner($event, $store.characters.active?.id);
-                  else if (visualTab === 'icon') $store.characters.uploadIcon($event, $store.characters.active?.id);
-                " />
-              </label>
-              <button type="button" class="souls-btn text-xs py-1.5 px-2 cursor-pointer"
-                @click="showUrlInput = !showUrlInput">
-                Desde URL
-              </button>
-            </div>
-
-            <div x-show="showUrlInput" class="p-2 bg-[var(--wiki-bg-elevated)] border border-[var(--wiki-border)] text-left space-y-1">
-              <input type="url" class="souls-input text-xs w-full !p-1.5"
-                placeholder="https://..."
-                x-model="urlInput" @keydown.enter.prevent="submitUrl()" />
-              <button type="button" class="souls-btn souls-btn-primary text-[11px] py-1 px-2.5 w-full mt-1"
-                @click="submitUrl()">
-                Cargar Enlace
-              </button>
-            </div>
+          <div class="w-full space-y-2 pt-2 border-t border-[var(--wiki-border)]">
+            <label class="souls-btn souls-btn-primary text-xs py-1.5 px-2 w-full cursor-pointer select-none text-center block">
+              <span x-text="(activeData.dataUrl ? 'Cambiar ' : 'Subir ') + activeData.shortLabel"></span>
+              <input type="file" accept="image/*" class="hidden" @change="
+                if (visualTab === 'avatar') $store.characters.uploadAvatar($event);
+                else if (visualTab === 'banner') $store.characters.uploadBanner($event, $store.characters.active?.id);
+                else if (visualTab === 'icon') $store.characters.uploadIcon($event, $store.characters.active?.id);
+              " />
+            </label>
 
             <div x-show="activeData.dataUrl" class="flex items-center justify-center gap-1 pt-1 flex-wrap">
               <button type="button" class="souls-btn text-[10px] py-1 px-2"
@@ -423,6 +448,66 @@ function renderCenterColumn(): string {
             </div>
 
             <p class="text-[10px] font-mono text-slate-400 pt-0.5" x-text="activeData.recommended"></p>
+
+            <!-- Selector de Foto en el Panel de Personajes (Retrato 3:4 vs Ícono 1:1) -->
+            <div class="pt-2.5 mt-1 border-t border-[var(--wiki-border)] space-y-1.5 text-left">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Foto en panel</span>
+                <span class="text-[10px] font-mono font-semibold" style="color: var(--wiki-accent);"
+                  x-text="$store.characters.active?.basics?.useIconForPfp ? 'Ícono (1:1)' : 'Retrato (3:4)'"></span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button"
+                  @click="$store.characters.setPfpSource(false)"
+                  class="souls-btn text-[11px] py-1.5 px-2 justify-center cursor-pointer"
+                  :class="{ 'souls-btn-primary': !$store.characters.active?.basics?.useIconForPfp }"
+                  title="Mostrar la imagen principal como retrato vertical (3:4) en el panel de personajes">
+                  Retrato (3:4)
+                </button>
+                <button type="button"
+                  @click="$store.characters.setPfpSource(true)"
+                  class="souls-btn text-[11px] py-1.5 px-2 justify-center cursor-pointer"
+                  :class="{ 'souls-btn-primary': Boolean($store.characters.active?.basics?.useIconForPfp) }"
+                  title="Mostrar el ícono cuadrado (1:1) en el panel de personajes">
+                  Ícono (1:1)
+                </button>
+              </div>
+            </div>
+
+            <!-- Selector de Estilo de Marco (Recto / Suave / Círculo) -->
+            <div class="pt-2.5 mt-1 border-t border-[var(--wiki-border)] space-y-1.5 text-left">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Estilo de marco</span>
+                <span class="text-[10px] font-mono font-semibold" style="color: var(--wiki-accent);"
+                  x-text="$store.characters.getAvatarRadius($store.characters.active) === 0 ? 'Recto' : ($store.characters.getAvatarRadius($store.characters.active) >= 50 ? 'Círculo' : 'Suave')"></span>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button"
+                  @click="$store.characters.setAvatarShape('square')"
+                  class="souls-btn text-[11px] py-1.5 px-2 justify-center items-center gap-1.5 cursor-pointer"
+                  :class="{ 'souls-btn-primary': $store.characters.getAvatarRadius($store.characters.active) === 0 }"
+                  title="Marco recto con esquinas cuadradas (0%)">
+                  <span class="w-3 h-3 border-[1.5px] border-current inline-block shrink-0" data-protect-radius="true" style="border-radius: 0px;"></span>
+                  <span>Recto</span>
+                </button>
+                <button type="button"
+                  @click="$store.characters.setAvatarShape('rounded')"
+                  class="souls-btn text-[11px] py-1.5 px-2 justify-center items-center gap-1.5 cursor-pointer"
+                  :class="{ 'souls-btn-primary': $store.characters.getAvatarRadius($store.characters.active) > 0 && $store.characters.getAvatarRadius($store.characters.active) < 50 }"
+                  title="Marco suave con esquinas redondeadas (25%)">
+                  <span class="w-3 h-3 border-[1.5px] border-current inline-block shrink-0" data-protect-radius="true" style="border-radius: 3px;"></span>
+                  <span>Suave</span>
+                </button>
+                <button type="button"
+                  @click="$store.characters.setAvatarShape('circle')"
+                  class="souls-btn text-[11px] py-1.5 px-2 justify-center items-center gap-1.5 cursor-pointer"
+                  :class="{ 'souls-btn-primary': $store.characters.getAvatarRadius($store.characters.active) >= 50 }"
+                  title="Marco circular completo (50%)">
+                  <span class="w-3 h-3 border-[1.5px] border-current inline-block shrink-0" data-protect-circle="true" data-protect-radius="true" style="border-radius: 9999px;"></span>
+                  <span>Círculo</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -435,82 +520,6 @@ function renderCenterColumn(): string {
         </div>
         <div class="rpg-box-body">
           <div class="grid grid-cols-2 gap-2 text-xs">${PHYSICAL_TRAIT_FIELDS.map(renderPhysicalTraitTile).join('')}
-          </div>
-        </div>
-      </div>
-
-      <!-- III. ARMAS & EQUIPAMIENTO DE ATAQUE -->
-      <div class="rpg-box">
-        <div class="rpg-box-header">
-          <span>Armas &amp; Ataques</span>
-          <span class="text-[10px] font-mono opacity-60"
-            x-text="($store.characters.active?.weapons || []).length + ' armas'"></span>
-        </div>
-        <div class="rpg-box-body space-y-2">
-          <div x-show="$store.app.editMode" class="flex items-center gap-1.5 pb-2 border-b border-[var(--wiki-border)]">
-            <input type="text" class="souls-input text-xs flex-1 !p-1.5"
-              x-model="newWeaponName"
-              @keydown.enter.prevent="addQuickWeapon()"
-              placeholder="Nueva arma o catalizador..." />
-            <button type="button" class="souls-btn souls-btn-primary text-xs py-1.5 px-2.5 cursor-pointer"
-              @click="addQuickWeapon()">
-              + Añadir
-            </button>
-          </div>
-
-          <div class="space-y-1.5">
-            <template x-for="(weapon, wIdx) in ($store.characters.active?.weapons || [])" :key="weapon.id || wIdx">
-              <div class="p-2 border border-[var(--wiki-border)] bg-[var(--wiki-bg-elevated)] text-xs flex items-center justify-between gap-2">
-                <div class="min-w-0 flex-1">
-                  <strong class="text-parchment-cream font-wiki-serif truncate block" x-text="weapon.name || 'Sin Nombre'"></strong>
-                  <span class="text-[10px] font-mono text-slate-400" x-text="weapon.weaponType || 'Arma'"></span>
-                </div>
-                <button x-show="$store.app.editMode" type="button" @click="removeWeapon(wIdx)"
-                  class="text-slate-400 hover:text-rose-400 cursor-pointer p-0.5" title="Eliminar arma">
-                  <i data-lucide="trash-2" class="w-3 h-3"></i>
-                </button>
-              </div>
-            </template>
-
-            <div x-show="!($store.characters.active?.weapons || []).length" class="text-xs italic text-slate-500 py-1">
-              Sin armas registradas.
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- IV. CITAS CÉLEBRES & LEMAS -->
-      <div class="rpg-box">
-        <div class="rpg-box-header">
-          <span>Citas Célebres &amp; Lemas</span>
-          <i data-lucide="quote" class="w-3.5 h-3.5 text-[var(--wiki-accent)]"></i>
-        </div>
-        <div class="rpg-box-body space-y-2">
-          <div x-show="$store.app.editMode" class="flex items-center gap-1.5 pb-2 border-b border-[var(--wiki-border)]">
-            <input type="text" class="souls-input text-xs flex-1 !p-1.5"
-              x-model="newQuoteText"
-              @keydown.enter.prevent="addQuickQuote()"
-              placeholder="Escribe un lema o cita célebre..." />
-            <button type="button" class="souls-btn souls-btn-primary text-xs py-1.5 px-2.5 cursor-pointer"
-              @click="addQuickQuote()">
-              + Añadir
-            </button>
-          </div>
-
-          <div class="space-y-1.5">
-            <template x-for="(quote, qIdx) in ($store.characters.active?.basics?.quotes || [])" :key="qIdx">
-              <div class="p-2 border-l-2 border-[var(--wiki-accent)] bg-[var(--wiki-bg-elevated)] text-xs italic font-serif text-parchment-cream flex items-start justify-between gap-1">
-                <span class="flex-1">“<span x-text="quote"></span>”</span>
-                <button x-show="$store.app.editMode" type="button" @click="$store.characters.removeQuote(qIdx)"
-                  class="text-slate-400 hover:text-rose-400 cursor-pointer p-0.5 shrink-0 ml-1">
-                  <i data-lucide="trash-2" class="w-3 h-3"></i>
-                </button>
-              </div>
-            </template>
-
-            <div x-show="!($store.characters.active?.basics?.quotes || []).length" class="text-xs italic text-slate-500 py-1">
-              Sin citas célebres.
-            </div>
           </div>
         </div>
       </div>
@@ -529,9 +538,7 @@ function renderRightColumn(): string {
         <div class="rpg-box-body space-y-3 text-xs">
           <div>
             <span class="block text-[10px] font-display uppercase tracking-wider text-slate-400 mb-1">Resumen de Personalidad</span>
-            <div x-show="!$store.app.editMode" class="text-slate-300 leading-relaxed"
-              x-text="$store.characters.active?.mind?.personalitySummary || 'Sin resumen registrado.'"></div>
-            <textarea x-show="$store.app.editMode"
+            <textarea
               class="souls-input text-xs w-full min-h-[70px]"
               x-model="$store.characters.active.mind.personalitySummary"
               @input="$store.characters.scheduleAutoSave()"
@@ -540,18 +547,14 @@ function renderRightColumn(): string {
 
           <div class="pt-2 border-t border-[var(--wiki-border)]">
             <span class="block text-[10px] font-display uppercase tracking-wider text-emerald-400 mb-1">Virtudes / Ideales</span>
-            <div x-show="!$store.app.editMode" class="text-slate-300"
-              x-text="$store.characters.active?.mind?.virtues || '—'"></div>
-            <input x-show="$store.app.editMode" type="text" class="souls-input text-xs w-full !p-1.5"
+            <input type="text" class="souls-input text-xs w-full !p-1.5"
               x-model="$store.characters.active.mind.virtues" @input="$store.characters.scheduleAutoSave()"
               placeholder="Principios, valores o fortalezas de carácter..." />
           </div>
 
           <div class="pt-2 border-t border-[var(--wiki-border)]">
             <span class="block text-[10px] font-display uppercase tracking-wider text-rose-400 mb-1">Defectos / Flaws</span>
-            <div x-show="!$store.app.editMode" class="text-slate-300"
-              x-text="$store.characters.active?.mind?.flaws || '—'"></div>
-            <input x-show="$store.app.editMode" type="text" class="souls-input text-xs w-full !p-1.5"
+            <input type="text" class="souls-input text-xs w-full !p-1.5"
               x-model="$store.characters.active.mind.flaws" @input="$store.characters.scheduleAutoSave()"
               placeholder="Debilidades, compulsiones o puntos ciegos..." />
           </div>
@@ -565,32 +568,69 @@ function renderRightColumn(): string {
           <span class="text-[10px] font-mono opacity-60">Crónica Completa</span>
         </div>
         <div class="rpg-box-body p-0">
-          <div x-show="!$store.app.editMode" class="rpg-lined-area prose max-w-none text-xs sm:text-sm p-4 whitespace-pre-line leading-loose"
-            x-html="$store.app.formatRichText($store.characters.active?.beliefs?.originEvent || $store.characters.active?.body?.physicalDescription || 'Sin biografía o trasfondo histórico registrado.')"></div>
-
-          <textarea x-show="$store.app.editMode"
+          <textarea
             class="rpg-lined-area w-full p-4 border-0 focus:outline-none resize-vertical"
-            style="min-height: 280px;"
+            style="min-height: 216px;"
             x-model="$store.characters.active.beliefs.originEvent"
             @input="$store.characters.scheduleAutoSave()"
-            placeholder="Escribe la biografía, crónicas, eventos fundacionales y lore completo del personaje aquí..."></textarea>
+            placeholder="Historia personal, origen y eventos importantes del personaje..."></textarea>
         </div>
       </div>
 
-      <!-- III. CURIOSIDADES & NOTAS DE CAMPAÑA -->
+      <!-- III. CITAS CÉLEBRES & LEMAS -->
+      <div class="rpg-box">
+        <div class="rpg-box-header">
+          <span>Citas Célebres &amp; Lemas</span>
+          <i data-lucide="quote" class="w-3.5 h-3.5 text-[var(--wiki-accent)]"></i>
+        </div>
+        <div class="rpg-box-body space-y-2">
+          <div class="flex items-center gap-1.5 pb-2 border-b border-[var(--wiki-border)]">
+            <input type="text" class="souls-input text-xs flex-1 !p-1.5"
+              x-model="newQuoteText"
+              @keydown.enter.prevent="addQuickQuote()"
+              placeholder="Escribe un lema o cita célebre..." />
+            <button type="button" data-quick-add="quote"
+              class="souls-btn souls-btn-primary text-sm font-bold leading-none py-1.5 px-2.5 cursor-pointer shrink-0"
+              @click="addQuickQuote()"
+              title="Añadir cita" aria-label="Añadir cita">
+              +
+            </button>
+          </div>
+
+          <div class="space-y-1.5">
+            <template x-for="(quote, qIdx) in ($store.characters.active?.basics?.quotes || [])" :key="qIdx">
+              <div class="p-2 border-l-2 border-[var(--wiki-accent)] bg-[var(--wiki-bg-elevated)] text-xs italic font-serif text-parchment-cream flex items-center justify-between gap-1.5">
+                <input type="text"
+                  class="souls-input italic font-serif text-xs text-parchment-cream !p-1 flex-1 min-w-0"
+                  :value="quote"
+                  @input="$store.characters.updateQuote(qIdx, $event.target.value)"
+                  placeholder="Cita o lema..." />
+                <button type="button" @click="$store.characters.removeQuote(qIdx)"
+                  class="text-slate-400 hover:text-rose-400 cursor-pointer p-0.5 shrink-0">
+                  <i data-lucide="trash-2" class="w-3 h-3"></i>
+                </button>
+              </div>
+            </template>
+
+            <div x-show="!($store.characters.active?.basics?.quotes || []).length" class="text-xs italic text-slate-500 py-1">
+              Sin citas célebres.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- IV. CURIOSIDADES & NOTAS DE CAMPAÑA -->
       <div class="rpg-box">
         <div class="rpg-box-header">
           <span>Notas &amp; Curiosidades</span>
           <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[var(--wiki-accent)]"></i>
         </div>
         <div class="rpg-box-body space-y-2 text-xs">
-          <div x-show="!$store.app.editMode" class="text-slate-300 leading-relaxed whitespace-pre-line"
-            x-text="$store.characters.active?.extras?.curiosities || 'Sin notas adicionales.'"></div>
-          <textarea x-show="$store.app.editMode"
+          <textarea
             class="souls-input text-xs w-full min-h-[80px]"
             x-model="$store.characters.active.extras.curiosities"
             @input="$store.characters.scheduleAutoSave()"
-            placeholder="Trivia, actor de voz ficticio, temas musicales, notas de la mesa..."></textarea>
+            placeholder="Curiosidades, referencias, temas musicales o notas adicionales..."></textarea>
         </div>
       </div>
     </div>`;

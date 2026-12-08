@@ -69,43 +69,49 @@ export function renderTierlistHeader(): string {
     </div>
   </div>
 
-  <!-- Lado Derecho: Barra de Comandos y Acciones Globales -->
-  <div class="flex items-center gap-2 sm:gap-2.5 shrink-0 flex-wrap">
+  <!-- Lado Derecho: Barra de Comandos agrupada por función (Historial │ Lista y Estilo │ Navegación) -->
+  <div class="flex items-center gap-2 shrink-0 flex-wrap">
 
-    <!-- Botones Deshacer / Rehacer -->
-    <div class="flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10 shadow-sm">
+    <!-- Grupo 1: Historial (Deshacer / Rehacer) -->
+    <div class="inline-flex items-center h-9 rounded-xl bg-white/[0.04] border border-white/15 overflow-hidden divide-x divide-white/10">
       <button type="button" @click="$store.tierlist.undo()"
         :disabled="!$store.tierlist.undoStack || $store.tierlist.undoStack.length === 0"
-        class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-25 disabled:cursor-not-allowed transition-colors cursor-pointer"
-        title="Deshacer último cambio en la Tier List (Ctrl + Z)">
-        <i data-lucide="undo-2" class="w-4 h-4 text-cyan-300"></i>
+        class="h-full px-2.5 text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer flex items-center justify-center"
+        title="Deshacer último cambio (Ctrl + Z)" aria-label="Deshacer">
+        <i data-lucide="undo-2" class="w-4 h-4"></i>
       </button>
       <button type="button" @click="$store.tierlist.redo()"
         :disabled="!$store.tierlist.redoStack || $store.tierlist.redoStack.length === 0"
-        class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-25 disabled:cursor-not-allowed transition-colors cursor-pointer"
-        title="Rehacer cambio en la Tier List (Ctrl + Y)">
-        <i data-lucide="redo-2" class="w-4 h-4 text-cyan-300"></i>
+        class="h-full px-2.5 text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer flex items-center justify-center"
+        title="Rehacer cambio (Ctrl + Y)" aria-label="Rehacer">
+        <i data-lucide="redo-2" class="w-4 h-4"></i>
       </button>
     </div>
 
-    <!-- 1. Botón: Mis Tier Lists -->
-    <button type="button" @click="$store.tierlist.openListsModal()"
-      class="px-3.5 sm:px-4 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-400/40 text-purple-200 hover:text-white transition-all text-xs font-mono font-bold flex items-center gap-2 cursor-pointer shadow-sm hover:scale-[1.02]"
-      title="Ver, cambiar y gestionar todas mis Tier Lists guardadas">
-      <i data-lucide="folder-kanban" class="w-4 h-4 text-purple-300"></i>
-      <span class="hidden sm:inline">Mis Listas</span>
-      <span class="px-1.5 py-0.5 rounded-md bg-purple-400/30 text-purple-100 text-[10px] font-mono font-black"
-        x-text="\`\${$store.tierlist.lists.length}\`"></span>
-    </button>
+    <div class="hidden sm:block h-5 w-px bg-white/10 mx-0.5 shrink-0"></div>
 
-    <!-- 2. Menú Desplegable: Apariencia Visual -->
-    <div class="relative" x-data="{ openAppearance: false }">
-      <button type="button" @click="openAppearance = !openAppearance"
-        class="px-3 sm:px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-slate-300 hover:text-white hover:border-cyan-400/50 transition-all cursor-pointer flex items-center gap-1.5 shadow-sm text-xs font-mono font-bold"
-        title="Personalización visual del tablero (fondo, opacidad de filas, etiquetas)">
-        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-cyan-400"></i>
-        <span class="hidden md:inline">Apariencia</span>
+    <!-- Grupo 2: Gestión de Lista y Apariencia -->
+    <div class="inline-flex items-center gap-1.5">
+      <!-- 1. Botón: Mis Listas -->
+      <button type="button" @click="$store.tierlist.openListsModal()"
+        class="h-9 px-3 sm:px-3.5 rounded-xl border transition-all text-xs font-mono font-bold flex items-center gap-2 cursor-pointer hover:brightness-110"
+        style="background-color: var(--wiki-accent-dim, rgba(200,170,110,0.14)); border-color: var(--wiki-accent, var(--accent)); color: var(--text-primary, #ffffff);"
+        title="Ver, cambiar y gestionar todas mis Tier Lists guardadas">
+        <i data-lucide="folder-kanban" class="w-4 h-4 shrink-0" style="color: var(--wiki-accent, var(--accent));"></i>
+        <span class="hidden sm:inline">Mis Listas</span>
+        <span class="px-1.5 py-0.5 rounded bg-black/35 text-[10px] font-mono font-black leading-none"
+          style="color: var(--wiki-accent, var(--accent));"
+          x-text="\`\${$store.tierlist.lists.length}\`"></span>
       </button>
+
+      <!-- 2. Menú Desplegable: Apariencia Visual -->
+      <div class="relative" x-data="{ openAppearance: false, appearanceTab: 'tokens' }">
+        <button type="button" @click="openAppearance = !openAppearance"
+          class="h-9 px-3 rounded-xl bg-white/[0.04] hover:bg-white/10 border border-white/15 text-slate-200 hover:text-white transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-mono font-bold"
+          title="Ajustes visuales de fichas y tablero">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0" style="color: var(--wiki-accent);"></i>
+          <span class="hidden md:inline">Apariencia</span>
+        </button>
 
       <div x-show="openAppearance" @click.outside="openAppearance = false"
         x-transition:enter="transition ease-out duration-150"
@@ -114,238 +120,314 @@ export function renderTierlistHeader(): string {
         x-transition:leave="transition ease-in duration-100"
         x-transition:leave-start="opacity-100 scale-100 translate-y-0"
         x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-        class="tierlist-dropdown-surface absolute right-0 top-full mt-2 w-80 p-4 rounded-2xl shadow-2xl z-50 space-y-3.5 text-xs select-none max-h-[85vh] overflow-y-auto custom-scrollbar" style="background-color: #0b0f19 !important;"
+        class="tierlist-dropdown-surface absolute right-0 top-full mt-2 w-[310px] rounded-2xl border shadow-2xl z-50 overflow-hidden text-xs select-none"
+        style="background-color: var(--bg-panel, #14161e); border-color: var(--wiki-border-strong, rgba(255,255,255,0.14));"
         x-cloak>
 
-        <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold flex items-center justify-between border-b border-white/10 pb-2">
-          <span>Estilo y Visualización</span>
-          <i data-lucide="palette" class="w-3.5 h-3.5 text-cyan-400"></i>
-        </div>
-
-        <!-- Personalizar Fondo -->
-        <button type="button" @click="$store.settings.openModal('environment'); openAppearance = false"
-          class="w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-cyan-300 hover:text-white bg-cyan-500/10 hover:bg-cyan-500/20 transition-all cursor-pointer border border-cyan-500/30 font-mono font-bold">
-          <i data-lucide="image" class="w-4 h-4 text-cyan-400"></i>
-          <span>Personalizar Fondo de Tier List...</span>
-        </button>
-
-        <!-- Tamaño del Ícono (Fichas, Invitados e Importados) -->
-        <div class="px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 space-y-2">
-          <div class="flex items-center justify-between text-[11px] font-mono">
-            <span class="text-slate-300 font-bold flex items-center gap-1.5">
-              <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-cyan-400"></i>
-              Tamaño del Ícono:
-            </span>
-            <span class="text-cyan-400 font-bold px-1.5 py-0.5 rounded bg-cyan-400/15"
-              x-text="$store.tierlist.tokenSizeLabel"></span>
-          </div>
-          <input type="range" min="48" max="112" step="4" :value="$store.tierlist.tokenSize || 72"
-            @input="$store.tierlist.setTokenSize($el.value)"
-            class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-black/70 rounded-lg" />
-          <div class="grid grid-cols-4 gap-1 p-0.5 rounded-lg bg-black/60 border border-white/10 text-[10px] font-mono">
-            <button type="button" @click="$store.tierlist.setTokenSize(56)"
-              class="py-1 px-1 rounded text-center transition-colors font-bold cursor-pointer"
-              :class="($store.tierlist.tokenSize || 72) === 56 ? 'bg-cyan-500 text-black shadow font-black' : 'text-slate-400 hover:text-white'">
-              56px
+        <!-- Selector de pestaña compacto (sin scroll infinito) -->
+        <div class="p-2.5 border-b" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+          <div class="grid grid-cols-2 gap-1 p-0.5 rounded-lg border"
+            style="background: var(--wiki-bg-elevated, rgba(0,0,0,0.35)); border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+            <button type="button" @click="appearanceTab = 'tokens'"
+              class="py-1.5 px-2 rounded-md text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5"
+              :style="appearanceTab === 'tokens'
+                ? 'background: var(--wiki-accent); color: #111;'
+                : 'color: var(--wiki-text-muted);'">
+              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+              <span>Fichas</span>
             </button>
-            <button type="button" @click="$store.tierlist.setTokenSize(72)"
-              class="py-1 px-1 rounded text-center transition-colors font-bold cursor-pointer"
-              :class="($store.tierlist.tokenSize || 72) === 72 ? 'bg-cyan-500 text-black shadow font-black' : 'text-slate-400 hover:text-white'">
-              72px
+            <button type="button" @click="appearanceTab = 'board'"
+              class="py-1.5 px-2 rounded-md text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5"
+              :style="appearanceTab === 'board'
+                ? 'background: var(--wiki-accent); color: #111;'
+                : 'color: var(--wiki-text-muted);'">
+              <i data-lucide="rows-3" class="w-3.5 h-3.5"></i>
+              <span>Tablero</span>
             </button>
-            <button type="button" @click="$store.tierlist.setTokenSize(88)"
-              class="py-1 px-1 rounded text-center transition-colors font-bold cursor-pointer"
-              :class="($store.tierlist.tokenSize || 72) === 88 ? 'bg-cyan-500 text-black shadow font-black' : 'text-slate-400 hover:text-white'">
-              88px
-            </button>
-            <button type="button" @click="$store.tierlist.setTokenSize(104)"
-              class="py-1 px-1 rounded text-center transition-colors font-bold cursor-pointer"
-              :class="($store.tierlist.tokenSize || 72) === 104 ? 'bg-cyan-500 text-black shadow font-black' : 'text-slate-400 hover:text-white'">
-              104px
-            </button>
-          </div>
-          <p class="text-[8.5px] font-mono text-slate-400 leading-tight">
-            Escala los iconos de personajes, invitados e importados en tablero y banco.
-          </p>
-        </div>
-
-        <!-- Separación de Elementos (Espaciado entre fichas y herramientas) -->
-        <div class="px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 space-y-2">
-          <div class="flex items-center justify-between text-[11px] font-mono">
-            <span class="text-slate-300 font-bold flex items-center gap-1.5">
-              <i data-lucide="move-horizontal" class="w-3.5 h-3.5 text-cyan-400"></i>
-              Separación de Elementos:
-            </span>
-            <span class="text-cyan-400 font-bold px-1.5 py-0.5 rounded bg-cyan-400/15"
-              x-text="$store.tierlist.itemGapLabel"></span>
-          </div>
-          <input type="range" min="0" max="36" step="2" :value="$store.tierlist.itemGap ?? 10"
-            @input="$store.tierlist.setItemGap($el.value)"
-            class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-black/70 rounded-lg" />
-          <div class="grid grid-cols-4 gap-1 p-0.5 rounded-lg bg-black/60 border border-white/10 text-[10px] font-mono">
-            <button type="button" @click="$store.tierlist.setItemGap(0)"
-              class="py-1 px-1 rounded text-center transition-colors font-bold cursor-pointer"
-              :class="($store.tierlist.itemGap ?? 10) === 0 ? 'bg-cyan-500 text-black shadow font-black' : 'text-slate-400 hover:text-white'">
-              0px
-            </button>
-            <button type="button" @click="$store.tierlist.setItemGap(6)"
-              class="py-1 px-1 rounded text-center transition-colors font-bold cursor-pointer"
-              :class="($store.tierlist.itemGap ?? 10) === 6 ? 'bg-cyan-500 text-black shadow font-black' : 'text-slate-400 hover:text-white'">
-              6px
-            </button>
-            <button type="button" @click="$store.tierlist.setItemGap(10)"
-              class="py-1 px-1 rounded text-center transition-colors font-bold cursor-pointer"
-              :class="($store.tierlist.itemGap ?? 10) === 10 ? 'bg-cyan-500 text-black shadow font-black' : 'text-slate-400 hover:text-white'">
-              10px
-            </button>
-            <button type="button" @click="$store.tierlist.setItemGap(18)"
-              class="py-1 px-1 rounded text-center transition-colors font-bold cursor-pointer"
-              :class="($store.tierlist.itemGap ?? 10) === 18 ? 'bg-cyan-500 text-black shadow font-black' : 'text-slate-400 hover:text-white'">
-              18px
-            </button>
-          </div>
-          <p class="text-[8.5px] font-mono text-slate-400 leading-tight">
-            Distancia horizontal entre fichas, corchetes y conectores en las filas y banco.
-          </p>
-        </div>
-
-        <!-- Slider de Opacidad de Filas -->
-        <div class="px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 space-y-2">
-          <div class="flex items-center justify-between text-[11px] font-mono">
-            <span class="text-slate-300 font-bold flex items-center gap-1.5">
-              <i data-lucide="layers" class="w-3.5 h-3.5 text-cyan-400"></i>
-              Opacidad de Filas:
-            </span>
-            <span class="text-cyan-400 font-bold px-1.5 py-0.5 rounded bg-cyan-400/15"
-              x-text="\`\${$store.tierlist.rowOpacity ?? 40}%\`"></span>
-          </div>
-          <input type="range" min="0" max="100" step="5" :value="$store.tierlist.rowOpacity ?? 40"
-            @input="$store.tierlist.setRowOpacity($el.value)"
-            class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-black/70 rounded-lg" />
-          <div class="flex justify-between text-[9px] font-mono text-slate-500">
-            <span>Translúcido (0%)</span>
-            <span>Sólido (100%)</span>
           </div>
         </div>
 
-        <!-- Modo Compacto: Ocultar Rangos Vacíos -->
-        <div class="px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-between gap-2">
-          <div class="space-y-0.5">
-            <span class="text-xs font-mono font-bold text-slate-300 flex items-center gap-1.5">
-              <i data-lucide="eye-off" class="w-3.5 h-3.5 text-cyan-400"></i>
-              Ocultar Rangos Vacíos
-            </span>
-            <p class="text-[8.5px] font-mono text-slate-400 leading-tight">
-              Modo compacto: solo muestra filas que contengan operativos.
-            </p>
+        <!-- PESTAÑA 1: FICHAS -->
+        <div x-show="appearanceTab === 'tokens'" class="p-3.5 space-y-3.5 max-h-[70vh] overflow-y-auto custom-scrollbar">
+
+          <!-- Tamaño -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-medium" style="color: var(--wiki-text-main);">Tamaño</span>
+              <span class="font-mono text-[11px] font-semibold" style="color: var(--wiki-accent);"
+                x-text="$store.tierlist.tokenSizeLabel"></span>
+            </div>
+            <input type="range" min="48" max="112" step="4" :value="$store.tierlist.tokenSize || 72"
+              @input="$store.tierlist.setTokenSize($el.value)"
+              class="wiki-range w-full cursor-pointer" />
+            <div class="grid grid-cols-4 gap-1 p-0.5 rounded-lg border text-[10.5px] font-mono"
+              style="background: var(--wiki-bg-elevated, rgba(0,0,0,0.35)); border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+              <button type="button" @click="$store.tierlist.setTokenSize(56)"
+                class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="($store.tierlist.tokenSize || 72) === 56 ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                56px
+              </button>
+              <button type="button" @click="$store.tierlist.setTokenSize(72)"
+                class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="($store.tierlist.tokenSize || 72) === 72 ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                72px
+              </button>
+              <button type="button" @click="$store.tierlist.setTokenSize(88)"
+                class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="($store.tierlist.tokenSize || 72) === 88 ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                88px
+              </button>
+              <button type="button" @click="$store.tierlist.setTokenSize(104)"
+                class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="($store.tierlist.tokenSize || 72) === 104 ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                104px
+              </button>
+            </div>
           </div>
-          <button type="button" @click="$store.tierlist.toggleHideEmptyTiers()"
-            class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none"
-            :class="$store.tierlist.hideEmptyTiers ? 'bg-cyan-500' : 'bg-slate-700'"
-            role="switch" :aria-checked="$store.tierlist.hideEmptyTiers">
-            <span class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
-              :class="$store.tierlist.hideEmptyTiers ? 'translate-x-4' : 'translate-x-0'"></span>
+
+          <!-- Proporción del marco (Cuadrado, Horizontal, Vertical, Panorámico o Auto) -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-medium" style="color: var(--wiki-text-main);">Proporción</span>
+              <span class="font-mono text-[10.5px] font-semibold" style="color: var(--wiki-accent);"
+                x-text="$store.tierlist.tokenAspectRatioLabel"></span>
+            </div>
+            <div class="grid grid-cols-5 gap-1 p-0.5 rounded-lg border text-[10.5px] font-mono"
+              style="background: var(--wiki-bg-elevated, rgba(0,0,0,0.35)); border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+              <button type="button" @click="$store.tierlist.setTokenAspectRatio('auto')"
+                class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.tierlist.tokenAspectRatio === 'auto' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'"
+                title="Original: respeta automáticamente tu recorte o las dimensiones reales de cada imagen sin recortar">
+                Auto
+              </button>
+              <button type="button" @click="$store.tierlist.setTokenAspectRatio('square')"
+                class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.tierlist.tokenAspectRatio === 'square' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'"
+                title="Forzar cuadrado clásico (1:1)">
+                1:1
+              </button>
+              <button type="button" @click="$store.tierlist.setTokenAspectRatio('landscape')"
+                class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.tierlist.tokenAspectRatio === 'landscape' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'"
+                title="Forzar rectangular horizontal (4:3, ideal Battle Cats)">
+                4:3
+              </button>
+              <button type="button" @click="$store.tierlist.setTokenAspectRatio('portrait')"
+                class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.tierlist.tokenAspectRatio === 'portrait' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'"
+                title="Forzar rectangular vertical (3:4, ideal Clash Royale / cartas)">
+                3:4
+              </button>
+              <button type="button" @click="$store.tierlist.setTokenAspectRatio('wide')"
+                class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.tierlist.tokenAspectRatio === 'wide' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'"
+                title="Forzar panorámico horizontal (16:9)">
+                16:9
+              </button>
+            </div>
+          </div>
+
+          <!-- Encuadre de imagen (cuando se usa una proporción fija) -->
+          <div x-show="$store.tierlist.tokenAspectRatio !== 'auto'" class="space-y-1.5">
+            <span class="font-medium block" style="color: var(--wiki-text-main);">Encuadre de imagen</span>
+            <div class="grid grid-cols-2 gap-1 p-0.5 rounded-lg border text-[11px]"
+              style="background: var(--wiki-bg-elevated, rgba(0,0,0,0.35)); border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+              <button type="button" @click="$store.tierlist.setTokenImageFit('cover')"
+                class="py-1 px-2 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.tierlist.tokenImageFit === 'cover' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'"
+                title="Llena todo el marco (recorta bordes sobrantes)">
+                Rellenar
+              </button>
+              <button type="button" @click="$store.tierlist.setTokenImageFit('contain')"
+                class="py-1 px-2 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.tierlist.tokenImageFit === 'contain' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'"
+                title="Muestra la imagen completa sin recortar dentro del marco">
+                Sin recorte
+              </button>
+            </div>
+          </div>
+
+          <!-- Separación -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-medium" style="color: var(--wiki-text-main);">Separación</span>
+              <span class="font-mono text-[11px] font-semibold" style="color: var(--wiki-accent);"
+                x-text="$store.tierlist.itemGapLabel"></span>
+            </div>
+            <input type="range" min="0" max="36" step="2" :value="$store.tierlist.itemGap ?? 10"
+              @input="$store.tierlist.setItemGap($el.value)"
+              class="wiki-range w-full cursor-pointer" />
+            <div class="grid grid-cols-4 gap-1 p-0.5 rounded-lg border text-[10.5px] font-mono"
+              style="background: var(--wiki-bg-elevated, rgba(0,0,0,0.35)); border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+              <button type="button" @click="$store.tierlist.setItemGap(0)"
+                class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="($store.tierlist.itemGap ?? 10) === 0 ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                0px
+              </button>
+              <button type="button" @click="$store.tierlist.setItemGap(6)"
+                class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="($store.tierlist.itemGap ?? 10) === 6 ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                6px
+              </button>
+              <button type="button" @click="$store.tierlist.setItemGap(10)"
+                class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="($store.tierlist.itemGap ?? 10) === 10 ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                10px
+              </button>
+              <button type="button" @click="$store.tierlist.setItemGap(18)"
+                class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="($store.tierlist.itemGap ?? 10) === 18 ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                18px
+              </button>
+            </div>
+          </div>
+
+          <!-- Nombres -->
+          <div class="space-y-1.5">
+            <span class="font-medium block" style="color: var(--wiki-text-main);">Nombres</span>
+            <div class="grid grid-cols-3 gap-1 p-0.5 rounded-lg border text-[11px]"
+              style="background: var(--wiki-bg-elevated, rgba(0,0,0,0.35)); border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+              <button type="button" @click="$store.tierlist.setNameplateStyle('below')"
+                class="py-1 px-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="($store.tierlist.nameplateStyle || 'below') === 'below' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                Debajo
+              </button>
+              <button type="button" @click="$store.tierlist.setNameplateStyle('overlay')"
+                class="py-1 px-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.tierlist.nameplateStyle === 'overlay' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                Sobre
+              </button>
+              <button type="button" @click="$store.tierlist.setNameplateStyle('hidden')"
+                class="py-1 px-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.tierlist.nameplateStyle === 'hidden' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                Oculto
+              </button>
+            </div>
+          </div>
+
+          <!-- Mostrar marco por tipo de ficha (reubicado desde Configuración → Extras) -->
+          <div class="space-y-1.5 pt-2 border-t" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-medium" style="color: var(--wiki-text-main);">Marco de fichas</span>
+              <button type="button"
+                @click="const allOn = $store.settings.tierlistShowFrameRegistered && $store.settings.tierlistShowFrameGuest && $store.settings.tierlistShowFrameTemplate; $store.settings.tierlistShowFrameRegistered = !allOn; $store.settings.tierlistShowFrameGuest = !allOn; $store.settings.tierlistShowFrameTemplate = !allOn; $store.settings.saveGlobalSettings();"
+                class="text-[10.5px] font-mono hover:underline cursor-pointer"
+                style="color: var(--wiki-accent);"
+                x-text="($store.settings.tierlistShowFrameRegistered && $store.settings.tierlistShowFrameGuest && $store.settings.tierlistShowFrameTemplate) ? 'Quitar todos' : 'Activar todos'">
+              </button>
+            </div>
+            <div class="grid grid-cols-3 gap-1 p-0.5 rounded-lg border text-[10.5px]"
+              style="background: var(--wiki-bg-elevated, rgba(0,0,0,0.35)); border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+              <button type="button" @click="$store.settings.toggleTierlistShowFrameRegistered()"
+                class="py-1 px-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.settings.tierlistShowFrameRegistered ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'"
+                title="Mostrar u ocultar el borde alrededor de personajes con ficha">
+                Con ficha
+              </button>
+              <button type="button" @click="$store.settings.toggleTierlistShowFrameGuest()"
+                class="py-1 px-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.settings.tierlistShowFrameGuest ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'"
+                title="Mostrar u ocultar el borde alrededor de personajes invitados">
+                Invitados
+              </button>
+              <button type="button" @click="$store.settings.toggleTierlistShowFrameTemplate()"
+                class="py-1 px-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.settings.tierlistShowFrameTemplate ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'"
+                title="Mostrar u ocultar el borde alrededor de personajes importados / de plantilla">
+                Plantilla
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- PESTAÑA 2: TABLERO -->
+        <div x-show="appearanceTab === 'board'" class="p-3.5 space-y-3.5" x-cloak>
+
+          <!-- Personalizar Fondo -->
+          <button type="button" @click="$store.settings.openModal('environment', 'tierlist'); openAppearance = false"
+            class="w-full px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs font-medium transition-colors cursor-pointer hover:bg-white/[0.06]"
+            style="background: var(--wiki-bg-elevated, rgba(255,255,255,0.04)); border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-main);">
+            <span class="flex items-center gap-2">
+              <i data-lucide="image" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
+              <span>Fondo de Tier List</span>
+            </span>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-60"></i>
           </button>
+
+          <!-- Opacidad de Filas -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-medium" style="color: var(--wiki-text-main);">Opacidad de filas</span>
+              <span class="font-mono text-[11px] font-semibold" style="color: var(--wiki-accent);"
+                x-text="\`\${$store.tierlist.rowOpacity ?? 40}%\`"></span>
+            </div>
+            <input type="range" min="0" max="100" step="5" :value="$store.tierlist.rowOpacity ?? 40"
+              @input="$store.tierlist.setRowOpacity($el.value)"
+              class="wiki-range w-full cursor-pointer" />
+          </div>
+
+          <!-- Ocultar Rangos Vacíos -->
+          <div class="flex items-center justify-between gap-2 py-0.5">
+            <span class="font-medium" style="color: var(--wiki-text-main);">Ocultar rangos vacíos</span>
+            <button type="button" @click="$store.tierlist.toggleHideEmptyTiers()"
+              class="wiki-switch shrink-0"
+              :class="{ 'is-on': $store.tierlist.hideEmptyTiers }"
+              role="switch" :aria-checked="$store.tierlist.hideEmptyTiers">
+              <span class="wiki-switch-thumb"></span>
+            </button>
+          </div>
+
+          <!-- Alineación del Banco -->
+          <div class="space-y-1.5">
+            <span class="font-medium block" style="color: var(--wiki-text-main);">Alineación del banco</span>
+            <div class="grid grid-cols-2 gap-1 p-0.5 rounded-lg border text-[11px]"
+              style="background: var(--wiki-bg-elevated, rgba(0,0,0,0.35)); border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+              <button type="button" @click="$store.tierlist.setPoolAlignment('left')"
+                class="py-1 px-2 rounded text-center font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                :style="($store.tierlist.poolAlignment || 'left') === 'left' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                <i data-lucide="align-left" class="w-3 h-3"></i>
+                <span>Izquierda</span>
+              </button>
+              <button type="button" @click="$store.tierlist.setPoolAlignment('center')"
+                class="py-1 px-2 rounded text-center font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                :style="$store.tierlist.poolAlignment === 'center' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                <i data-lucide="align-center" class="w-3 h-3"></i>
+                <span>Centrado</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Operadores en Fila (solo si la Caja de Herramientas está habilitada) -->
+          <div x-show="$store.settings.enableTierlistToolbox" class="space-y-1.5 pt-2 border-t"
+            style="border-color: var(--wiki-border, rgba(255,255,255,0.08));" x-cloak>
+            <span class="font-medium block" style="color: var(--wiki-text-main);">Operadores en fila</span>
+            <div class="grid grid-cols-2 gap-1 p-0.5 rounded-lg border text-[11px]"
+              style="background: var(--wiki-bg-elevated, rgba(0,0,0,0.35)); border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+              <button type="button" @click="$store.tierlist.setOperatorDisplayMode('symbol')"
+                class="py-1 px-2 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="($store.tierlist.operatorDisplayMode || 'symbol') === 'symbol' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                Solo símbolo
+              </button>
+              <button type="button" @click="$store.tierlist.setOperatorDisplayMode('card')"
+                class="py-1 px-2 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.tierlist.operatorDisplayMode === 'card' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                Bloque y nombre
+              </button>
+            </div>
+          </div>
+
         </div>
 
-        <!-- Selector de Estilo de Etiquetas de Nombre -->
-        <div class="px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 space-y-2">
-          <div class="flex items-center justify-between text-[11px] font-mono">
-            <span class="text-slate-300 font-bold flex items-center gap-1.5">
-              <i data-lucide="tag" class="w-3.5 h-3.5 text-cyan-400"></i>
-              Nombres de Fichas:
-            </span>
-          </div>
-          <div class="grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-black/60 border border-white/10 text-[10px] font-mono">
-            <button type="button" @click="$store.tierlist.setNameplateStyle('below')"
-              class="py-1 px-1 rounded text-center transition-colors font-bold cursor-pointer"
-              :class="($store.tierlist.nameplateStyle || 'below') === 'below' ? 'bg-cyan-500 text-black shadow font-black' : 'text-slate-400 hover:text-white'">
-              Debajo
-            </button>
-            <button type="button" @click="$store.tierlist.setNameplateStyle('overlay')"
-              class="py-1 px-1 rounded text-center transition-colors font-bold cursor-pointer"
-              :class="$store.tierlist.nameplateStyle === 'overlay' ? 'bg-cyan-500 text-black shadow font-black' : 'text-slate-400 hover:text-white'">
-              Sobre Avatar
-            </button>
-            <button type="button" @click="$store.tierlist.setNameplateStyle('hidden')"
-              class="py-1 px-1 rounded text-center transition-colors font-bold cursor-pointer"
-              :class="$store.tierlist.nameplateStyle === 'hidden' ? 'bg-cyan-500 text-black shadow font-black' : 'text-slate-400 hover:text-white'">
-              Oculto
-            </button>
-          </div>
-          <p class="text-[8.5px] font-mono text-slate-400 leading-tight">
-            <span class="text-cyan-300 font-bold">'Debajo'</span> mantiene los marcos y banners de Steam 100% visibles.
-          </p>
-        </div>
-
-        <!-- Selector de Estilo de Conectores y Operadores (=, ≈, >, etc.) -->
-        <div class="px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 space-y-2">
-          <div class="flex items-center justify-between text-[11px] font-mono">
-            <span class="text-slate-300 font-bold flex items-center gap-1.5">
-              <i data-lucide="binary" class="w-3.5 h-3.5 text-cyan-400"></i>
-              Operadores en Fila:
-            </span>
-            <span class="font-bold px-1.5 py-0.5 rounded text-[10px]"
-              :style="'background-color: rgba(' + ($store.settings.rgbChannels || '0, 240, 255') + ', 0.15); color: ' + ($store.settings.accentColor || '#00f0ff') + ';'"
-              x-text="($store.tierlist.operatorDisplayMode || 'symbol') === 'symbol' ? 'Solo Símbolo' : 'Bloque Completo'"></span>
-          </div>
-          <div class="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-black/60 border border-white/10 text-[10px] font-mono">
-            <button type="button" @click="$store.tierlist.setOperatorDisplayMode('symbol')"
-              class="py-1 px-1 rounded text-center transition-colors font-bold cursor-pointer flex items-center justify-center gap-1.5"
-              :class="($store.tierlist.operatorDisplayMode || 'symbol') === 'symbol' ? 'shadow font-black' : 'text-slate-400 hover:text-white'"
-              :style="($store.tierlist.operatorDisplayMode || 'symbol') === 'symbol' ? ('background-color: ' + ($store.settings.accentColor || '#00f0ff') + '; color: #000; box-shadow: 0 0 10px ' + ($store.settings.accentColor || '#00f0ff') + '66;') : ''">
-              <i data-lucide="hash" class="w-3 h-3"></i>
-              <span>Solo Símbolo</span>
-            </button>
-            <button type="button" @click="$store.tierlist.setOperatorDisplayMode('card')"
-              class="py-1 px-1 rounded text-center transition-colors font-bold cursor-pointer flex items-center justify-center gap-1.5"
-              :class="$store.tierlist.operatorDisplayMode === 'card' ? 'shadow font-black' : 'text-slate-400 hover:text-white'"
-              :style="$store.tierlist.operatorDisplayMode === 'card' ? ('background-color: ' + ($store.settings.accentColor || '#00f0ff') + '; color: #000; box-shadow: 0 0 10px ' + ($store.settings.accentColor || '#00f0ff') + '66;') : ''">
-              <i data-lucide="layout-grid" class="w-3 h-3"></i>
-              <span>Bloque y Nombre</span>
-            </button>
-          </div>
-          <p class="text-[8.5px] font-mono text-slate-400 leading-tight">
-            <span class="text-cyan-300 font-bold">'Solo Símbolo'</span> elimina la caja azul y el texto para dejar únicamente el símbolo limpio entre operativos.
-          </p>
-        </div>
-
-        <!-- Alineación en Banco de Operativos -->
-        <div class="px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 space-y-2">
-          <div class="flex items-center justify-between text-[11px] font-mono">
-            <span class="text-slate-300 font-bold flex items-center gap-1.5">
-              <i data-lucide="align-center" class="w-3.5 h-3.5 text-cyan-400"></i>
-              Alineación en Banco:
-            </span>
-            <span class="text-cyan-400 font-bold px-1.5 py-0.5 rounded bg-cyan-400/15 text-[10px]"
-              x-text="$store.tierlist.poolAlignment === 'center' ? 'Centrado' : 'Izquierda'"></span>
-          </div>
-          <div class="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-black/60 border border-white/10 text-[10px] font-mono">
-            <button type="button" @click="$store.tierlist.setPoolAlignment('left')"
-              class="py-1 px-1 rounded text-center transition-colors font-bold cursor-pointer flex items-center justify-center gap-1.5"
-              :class="($store.tierlist.poolAlignment || 'left') === 'left' ? 'bg-cyan-500 text-black shadow font-black' : 'text-slate-400 hover:text-white'">
-              <i data-lucide="align-left" class="w-3 h-3"></i>
-              <span>Izquierda</span>
-            </button>
-            <button type="button" @click="$store.tierlist.setPoolAlignment('center')"
-              class="py-1 px-1 rounded text-center transition-colors font-bold cursor-pointer flex items-center justify-center gap-1.5"
-              :class="$store.tierlist.poolAlignment === 'center' ? 'bg-cyan-500 text-black shadow font-black' : 'text-slate-400 hover:text-white'">
-              <i data-lucide="align-center" class="w-3 h-3"></i>
-              <span>Centrado</span>
-            </button>
-          </div>
-          <p class="text-[8.5px] font-mono text-slate-400 leading-tight">
-            'Centrado' distribuye el espacio simétricamente a ambos lados para evitar vacíos al achicar.
-          </p>
-        </div>
-
-        <!-- Botón de Restablecer a Configuración Óptima Recomendada -->
-        <div class="pt-1 border-t border-white/10">
+        <!-- Pie compacto: Restablecer -->
+        <div class="px-3.5 py-2 border-t flex items-center justify-end"
+          style="border-color: var(--wiki-border, rgba(255,255,255,0.08)); background: var(--wiki-bg-elevated, rgba(0,0,0,0.2));">
           <button type="button" @click="$store.tierlist.resetAppearanceDefaults()"
-            class="w-full py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-cyan-400/40 text-slate-300 hover:text-cyan-300 text-[10.5px] font-mono font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm active:scale-98"
-            title="Restablecer tamaño a 72px y separación a 10px para un ajuste perfecto al ras">
-            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-cyan-400"></i>
-            <span>Restablecer recomendados (72px / 10px)</span>
+            class="text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer hover:text-white"
+            style="color: var(--wiki-text-muted);"
+            title="Restablecer tamaño (72px), proporción (Auto) y separación (10px)">
+            <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+            <span>Restablecer (72px / Auto)</span>
           </button>
         </div>
 
@@ -355,8 +437,8 @@ export function renderTierlistHeader(): string {
     <!-- 3. Menú de Acciones Secundarias / Limpieza (⋯) -->
     <div class="relative" x-data="{ openMore: false }">
       <button type="button" @click="openMore = !openMore"
-        class="p-2 sm:px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-slate-300 hover:text-white transition-all cursor-pointer flex items-center justify-center shadow-sm"
-        title="Más opciones (devolver al banco, restablecer niveles)">
+        class="w-9 h-9 rounded-xl bg-white/[0.04] hover:bg-white/10 border border-white/15 text-slate-300 hover:text-white transition-colors cursor-pointer flex items-center justify-center"
+        title="Más opciones (alcance, Modo Zen, exportar, limpiar)" aria-label="Más opciones de Tier List">
         <i data-lucide="more-horizontal" class="w-4 h-4"></i>
       </button>
 
@@ -435,10 +517,13 @@ export function renderTierlistHeader(): string {
         </button>
       </div>
     </div>
+    </div>
 
-    <!-- Botón Volver al Panel Principal -->
+    <div class="hidden sm:block h-5 w-px bg-white/10 mx-0.5 shrink-0"></div>
+
+    <!-- Grupo 3: Volver al Panel Principal -->
     <button type="button" @click="$store.app.openDashboardView()"
-      class="px-3 sm:px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-slate-200 hover:text-white transition-all text-xs font-mono font-bold flex items-center gap-1.5 cursor-pointer hover:border-white/40"
+      class="h-9 px-3 rounded-xl bg-transparent hover:bg-white/10 border border-white/15 hover:border-white/30 text-slate-300 hover:text-white transition-colors text-xs font-mono font-bold flex items-center gap-1.5 cursor-pointer"
       title="Regresar a la vista principal del Panel">
       <i data-lucide="arrow-left" class="w-4 h-4"></i>
       <span class="hidden sm:inline">Volver</span>

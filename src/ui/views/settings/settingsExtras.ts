@@ -69,16 +69,58 @@ export function renderSettingsExtras(): string {
           <span class="wiki-switch-thumb"></span>
         </button>
       </div>
+
+      <div class="wiki-settings-row">
+        <div>
+          <div class="text-sm font-medium text-[var(--wiki-text-main)]">Ocultar etiqueta «Plantilla»</div>
+          <div class="text-xs text-[var(--wiki-text-muted)]">Quita la etiqueta y el borde amarillo en imágenes importadas de TierMaker.</div>
+        </div>
+        <button type="button" role="switch"
+          @click="$store.settings.toggleHideTemplateBadge()"
+          :aria-checked="$store.settings.hideTemplateBadge"
+          :class="{ 'is-on': $store.settings.hideTemplateBadge }"
+          class="wiki-switch">
+          <span class="wiki-switch-thumb"></span>
+        </button>
+      </div>
+
+      <div class="wiki-settings-row">
+        <div>
+          <div class="text-sm font-medium text-[var(--wiki-text-main)]">Ocultar etiqueta «Invitado»</div>
+          <div class="text-xs text-[var(--wiki-text-muted)]">Quita la etiqueta y el borde morado en personajes sin ficha.</div>
+        </div>
+        <button type="button" role="switch"
+          @click="$store.settings.toggleHideGuestBadge()"
+          :aria-checked="$store.settings.hideGuestBadge"
+          :class="{ 'is-on': $store.settings.hideGuestBadge }"
+          class="wiki-switch">
+          <span class="wiki-switch-thumb"></span>
+        </button>
+      </div>
+
+      <div class="wiki-settings-row">
+        <div>
+          <div class="text-sm font-medium text-[var(--wiki-text-main)]">Caja de herramientas de calificación</div>
+          <div class="text-xs text-[var(--wiki-text-muted)]">Muestra conectores (=, &gt;, ≈), insignias y sellos avanzados en la Tier List.</div>
+        </div>
+        <button type="button" role="switch"
+          @click="$store.settings.toggleEnableTierlistToolbox()"
+          :aria-checked="$store.settings.enableTierlistToolbox"
+          :class="{ 'is-on': $store.settings.enableTierlistToolbox }"
+          class="wiki-switch">
+          <span class="wiki-switch-thumb"></span>
+        </button>
+      </div>
     </div>
 
-    <!-- Opciones avanzadas de Tier List (colapsado) -->
+    <!-- Redondeo de esquinas (colapsado) -->
     <div>
       <button type="button" @click="showAdvTierlist = !showAdvTierlist" class="wiki-accordion-header">
         <div class="flex items-center gap-2.5">
           <i data-lucide="shapes" class="w-4 h-4 text-[var(--wiki-accent)]"></i>
           <div>
-            <span class="text-sm font-semibold block">Estilos avanzados de Tier List</span>
-            <span class="text-xs text-[var(--wiki-text-muted)] font-normal block">Bordes redondeados, marcos por origen y etiquetas</span>
+            <span class="text-sm font-semibold block">Redondeo de esquinas de fichas</span>
+            <span class="text-xs text-[var(--wiki-text-muted)] font-normal block">Cuadrado, suave o círculo según origen</span>
           </div>
         </div>
         <i data-lucide="chevron-down" class="w-4 h-4 text-[var(--wiki-text-muted)] transition-transform shrink-0"
@@ -86,61 +128,7 @@ export function renderSettingsExtras(): string {
       </button>
 
       <div x-show="showAdvTierlist" x-collapse class="wiki-accordion-body space-y-4">
-        <div class="divide-y" style="border-color: var(--wiki-border);">
-          <div class="wiki-settings-row">
-            <div>
-              <div class="text-sm font-medium text-[var(--wiki-text-main)]">Ocultar etiqueta «Invitado»</div>
-              <div class="text-xs text-[var(--wiki-text-muted)]">Quita la insignia en personajes sin ficha.</div>
-            </div>
-            <button type="button" role="switch"
-              @click="$store.settings.toggleHideGuestBadge()"
-              :aria-checked="$store.settings.hideGuestBadge"
-              :class="{ 'is-on': $store.settings.hideGuestBadge }"
-              class="wiki-switch">
-              <span class="wiki-switch-thumb"></span>
-            </button>
-          </div>
-
-          <div class="wiki-settings-row">
-            <div>
-              <div class="text-sm font-medium text-[var(--wiki-text-main)]">Ocultar etiqueta «Plantilla»</div>
-              <div class="text-xs text-[var(--wiki-text-muted)]">Quita la insignia en imágenes importadas de TierMaker.</div>
-            </div>
-            <button type="button" role="switch"
-              @click="$store.settings.toggleHideTemplateBadge()"
-              :aria-checked="$store.settings.hideTemplateBadge"
-              :class="{ 'is-on': $store.settings.hideTemplateBadge }"
-              class="wiki-switch">
-              <span class="wiki-switch-thumb"></span>
-            </button>
-          </div>
-        </div>
-
-        <div class="space-y-2 pt-2 border-t" style="border-color: var(--wiki-border);">
-          <div class="text-xs font-semibold">Mostrar borde alrededor según tipo</div>
-          <div class="grid grid-cols-3 gap-2">
-            <button type="button" @click="$store.settings.toggleTierlistShowFrameTemplate()"
-              class="souls-btn !px-2.5 !py-1.5 text-xs justify-between"
-              :style="$store.settings.tierlistShowFrameTemplate ? 'border-color: var(--wiki-accent); background: var(--wiki-accent-dim); color: var(--wiki-accent);' : ''">
-              <span>Plantilla</span>
-              <span class="font-mono text-[10px]" x-text="$store.settings.tierlistShowFrameTemplate ? 'Sí' : 'No'"></span>
-            </button>
-            <button type="button" @click="$store.settings.toggleTierlistShowFrameRegistered()"
-              class="souls-btn !px-2.5 !py-1.5 text-xs justify-between"
-              :style="$store.settings.tierlistShowFrameRegistered ? 'border-color: var(--wiki-accent); background: var(--wiki-accent-dim); color: var(--wiki-accent);' : ''">
-              <span>Con ficha</span>
-              <span class="font-mono text-[10px]" x-text="$store.settings.tierlistShowFrameRegistered ? 'Sí' : 'No'"></span>
-            </button>
-            <button type="button" @click="$store.settings.toggleTierlistShowFrameGuest()"
-              class="souls-btn !px-2.5 !py-1.5 text-xs justify-between"
-              :style="$store.settings.tierlistShowFrameGuest ? 'border-color: var(--wiki-accent); background: var(--wiki-accent-dim); color: var(--wiki-accent);' : ''">
-              <span>Invitados</span>
-              <span class="font-mono text-[10px]" x-text="$store.settings.tierlistShowFrameGuest ? 'Sí' : 'No'"></span>
-            </button>
-          </div>
-        </div>
-
-        <div class="space-y-3 pt-2 border-t" style="border-color: var(--wiki-border);">
+        <div class="space-y-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div class="wiki-segmented">
               <button type="button" @click="activeRadiusCategory = 'registered'"
@@ -351,7 +339,7 @@ export function renderSettingsExtras(): string {
 
       <div class="wiki-settings-card flex items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-2 min-w-0">
-          <img :src="$store.settings.resolvedFaviconUrl || '/favicon.png'" alt="Favicon" class="w-4 h-4 object-contain shrink-0" @error="$event.target.src = '/favicon.png'" />
+          <img :src="$store.settings.activeFavicon || $store.settings.resolvedFaviconUrl || '/favicon.png'" alt="Favicon" class="w-4 h-4 object-contain shrink-0" @error="$event.target.src = '/favicon.png'" />
           <span class="truncate" style="color: var(--wiki-text-muted);"
             x-text="$store.settings.activeFavicon ? ($store.settings.activeFaviconName || 'Personalizado') : 'Predeterminado (/favicon.png)'"></span>
         </div>

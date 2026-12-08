@@ -16,6 +16,10 @@ import { escapeHtml, sanitizeHexColor, sanitizeImageUrl } from '@core/security/s
 export function rgbToHex(color) {
   if (!color || typeof color !== 'string') return color || '#ffffff';
   const trimmed = color.trim().toLowerCase();
+  if (/^#[0-9a-f]{3}$/.test(trimmed)) {
+    return `#${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`;
+  }
+  if (/^#[0-9a-f]{6}$/.test(trimmed)) return trimmed;
   if (trimmed.startsWith('#')) return trimmed;
   const match = trimmed.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
   if (match) {
@@ -346,25 +350,44 @@ export function serializeHtmlToMarkdown(source) {
   });
 
   // 4. Normalizar spans con estilos de color y variantes de font-weight / font-style
-  html = html.replace(/<span\b([^>]*)>([\s\S]*?)<\/span>/gi, (match, attrs, inner) => {
-    const colorMatch = attrs.match(/color:\s*([^;"']+)/i);
-    const isBold = /font-weight:\s*(bold|[6-9]\d\d)/i.test(attrs);
-    const isItalic = /font-style:\s*italic/i.test(attrs);
-    const isUnderline = /text-decoration:\s*[^;]*underline/i.test(attrs);
-    const isStrike = /text-decoration:\s*[^;]*line-through/i.test(attrs);
+  // Procesamos desde los spans más internos hacia afuera para aplanar spans anidados
+  // (ej. al repintar una palabra ya coloreada) de modo que el color interno siempre prevalezca.
+  const nestedSpans = [];
+  for (let pass = 0; pass < 8 && /<span\b/i.test(html); pass++) {
+    let changed = false;
+    html = html.replace(/<span\b([^>]*)>((?:(?!<span\b)[\s\S])*?)<\/span>/gi, (match, attrs, inner) => {
+      changed = true;
+      const colorMatch = attrs.match(/(?:^|[;\s"])color:\s*([^;"']+)/i);
+      const isBold = /font-weight:\s*(bold|[6-9]\d\d)/i.test(attrs);
+      const isItalic = /font-style:\s*italic/i.test(attrs);
+      const isUnderline = /text-decoration:\s*[^;]*underline/i.test(attrs);
+      const isStrike = /text-decoration:\s*[^;]*line-through/i.test(attrs);
 
-    let wrapped = inner;
-    if (isBold && !wrapped.startsWith('**') && !wrapped.endsWith('**')) wrapped = `**${wrapped}**`;
-    if (isItalic && !wrapped.startsWith('*') && !wrapped.endsWith('*')) wrapped = `*${wrapped}*`;
-    if (isUnderline && !wrapped.startsWith('__') && !wrapped.endsWith('__')) wrapped = `__${wrapped}__`;
-    if (isStrike && !wrapped.startsWith('~~') && !wrapped.endsWith('~~')) wrapped = `~~${wrapped}~~`;
+      let wrapped = inner;
+      if (isBold && !wrapped.startsWith('**') && !wrapped.endsWith('**')) wrapped = `**${wrapped}**`;
+      if (isItalic && !wrapped.startsWith('*') && !wrapped.endsWith('*')) wrapped = `*${wrapped}*`;
+      if (isUnderline && !wrapped.startsWith('__') && !wrapped.endsWith('__')) wrapped = `__${wrapped}__`;
+      if (isStrike && !wrapped.startsWith('~~') && !wrapped.endsWith('~~')) wrapped = `~~${wrapped}~~`;
 
-    if (colorMatch) {
-      const hex = rgbToHex(colorMatch[1].trim());
-      return `<span style="color: ${hex};">${wrapped}</span>`;
-    }
-    return wrapped;
-  });
+      if (colorMatch) {
+        const hex = rgbToHex(colorMatch[1].trim());
+        const parts = wrapped.split(/(\uE004COLORSPAN\d+\uE005)/);
+        return parts.map(part => {
+          if (!part) return '';
+          if (/^\uE004COLORSPAN\d+\uE005$/.test(part)) return part;
+          const idx = nestedSpans.length;
+          nestedSpans.push({ hex, content: part });
+          return `\uE004COLORSPAN${idx}\uE005`;
+        }).join('');
+      }
+      return wrapped;
+    });
+    if (!changed) break;
+  }
+  for (let i = nestedSpans.length - 1; i >= 0; i--) {
+    const tok = nestedSpans[i];
+    html = html.replaceAll(`\uE004COLORSPAN${i}\uE005`, `<span style="color: ${tok.hex};">${tok.content}</span>`);
+  }
 
   // Normalizar cualquier span restante que tenga formato anidado por fuera
   html = html.replace(/__<span style="color:\s*([^;"]+);?">([\s\S]*?)<\/span>__/gi, (match, color, inner) => {
@@ -470,7 +493,7 @@ class TextFormatterEngine {
     // Escanear y elevar textareas a editores enriquecidos
     this.scanAndEnhance();
 
-    // Observar mutaciones en el DOM para nuevos textareas y para auto-formato en modo lectura de forma optimizada
+    // Observar mutaciones en el DOM para nuevos textareas de forma optimizada
     if (typeof MutationObserver !== 'undefined') {
       let _formatRafId = null;
       const observer = new MutationObserver((mutations) => {
@@ -492,10 +515,6 @@ class TextFormatterEngine {
                 hasRelevantChanges = true;
                 break;
               }
-              if (node.classList?.contains('read-value') || (node.querySelector && node.querySelector('.read-value:not(.rich-formatted), .read-card p:not(.read-label):not(.rich-formatted)'))) {
-                hasRelevantChanges = true;
-                break;
-              }
             }
           }
           if (hasRelevantChanges) break;
@@ -508,7 +527,6 @@ class TextFormatterEngine {
         _formatRafId = requestAnimationFrame(() => {
           _formatRafId = null;
           this.scanAndEnhance();
-          this.formatPreviewElements();
         });
       });
       observer.observe(document.body, { childList: true, subtree: true });
@@ -522,8 +540,7 @@ class TextFormatterEngine {
       window.Alpine.effect(() => {
         const _activeId = window.Alpine.store('characters')?.activeId;
         const _currentTab = window.Alpine.store('app')?.currentTab;
-        const _editMode = window.Alpine.store('app')?.editMode;
-        
+
         const isTabSwitch = _lastTab !== null && _lastTab !== _currentTab;
         const isCharSwitch = _lastCharId !== null && _lastCharId !== _activeId;
         _lastTab = _currentTab;
@@ -536,7 +553,6 @@ class TextFormatterEngine {
         _syncTimer = setTimeout(() => {
           _syncTimer = null;
           this.syncAllEditorsFromTextareas();
-          this.formatPreviewElements();
         }, delay);
       });
     }
@@ -1285,33 +1301,6 @@ class TextFormatterEngine {
     this.syncAllEditorsToTextareas();
   }
 
-  /**
-   * Renderizado y formateo automático de elementos en Modo Lectura / Vista Previa (.read-value)
-   * Diseñado de manera no destructiva: jamás sobrescribe elementos que ya posean nodos DOM enriquecidos.
-   */
-  formatPreviewElements() {
-    const readElements = document.querySelectorAll('.read-value:not(.rich-formatted), .read-card p:not(.read-label):not(.rich-formatted)');
-    readElements.forEach(el => {
-      // Marcar de inmediato para evitar re-procesamiento redundante
-      el.classList.add('rich-formatted');
-
-      // Ignorar elementos de control, badges o títulos no descriptivos
-      if (el.classList.contains('no-rich-preview') || el.closest('button') || el.closest('nav')) return;
-
-      // Si el elemento o un contenedor ya tiene directiva x-html, Alpine gestiona el HTML directamente
-      if (el.hasAttribute('x-html') || el.closest('[x-html]')) return;
-
-      // Si ya tiene elementos HTML hijos (spans de color, negrita, etc.), ya está formateado.
-      if (el.children.length > 0) return;
-
-      const raw = el.textContent || '';
-      // Si contiene sintaxis Markdown (** o * o __ o ~~) O etiquetas de color
-      if (/(\*\*|__|\*|~~|<span|<font)/i.test(raw)) {
-        el.innerHTML = parseMarkdownToHtml(raw);
-      }
-    });
-  }
-
   // ── Gestión de Selección y Barra Flotante ──────────────────────────
   _saveCurrentSelection() {
     const sel = window.getSelection();
@@ -1439,14 +1428,137 @@ class TextFormatterEngine {
     this._setColorMode(modes[nextIdx]);
   }
 
+  _getNodeExplicitColor(node, boundaryEl) {
+    if (!node) return null;
+    let el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+    while (el && el !== boundaryEl && el !== document.body && el !== document.documentElement) {
+      if (el.style && el.style.color) {
+        const hex = rgbToHex(el.style.color);
+        if (/^#[0-9a-f]{6}$/i.test(hex)) return hex.toLowerCase();
+      }
+      if (el.tagName === 'FONT' && el.getAttribute('color')) {
+        const hex = rgbToHex(el.getAttribute('color'));
+        if (/^#[0-9a-f]{6}$/i.test(hex)) return hex.toLowerCase();
+      }
+      el = el.parentElement;
+    }
+    return null;
+  }
+
+  _detectSelectionColor(range, editor) {
+    if (!range) return null;
+    const boundary = editor || null;
+    const container = range.commonAncestorContainer;
+    if (!container) return null;
+
+    if (container.nodeType === Node.TEXT_NODE) {
+      return this._getNodeExplicitColor(container, boundary);
+    }
+
+    // Recorrer los nodos de texto con caracteres realmente seleccionados dentro del rango
+    // para detectar colores aunque el navegador coloque commonAncestorContainer fuera del <span>.
+    if (container.nodeType === Node.ELEMENT_NODE && typeof document.createTreeWalker === 'function') {
+      let firstAnyColor = null;
+      const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+      let tn = walker.nextNode();
+      while (tn) {
+        const text = tn.textContent || '';
+        const len = text.length;
+        if (len > 0) {
+          let intersects = true;
+          try {
+            const startCmp = range.comparePoint(tn, 0);
+            const endCmp = range.comparePoint(tn, len);
+            if (endCmp < 0 || startCmp > 0) intersects = false;
+          } catch (_) {
+            if (typeof range.intersectsNode === 'function' && !range.intersectsNode(tn)) {
+              intersects = false;
+            }
+          }
+
+          if (intersects) {
+            const s = tn === range.startContainer ? range.startOffset : 0;
+            const e = tn === range.endContainer ? range.endOffset : len;
+            if (e > s) {
+              const slice = text.slice(s, e);
+              const color = this._getNodeExplicitColor(tn, boundary);
+              if (color) {
+                if (slice.trim().length > 0) {
+                  return color;
+                }
+                if (!firstAnyColor) firstAnyColor = color;
+              }
+            }
+          }
+        }
+        tn = walker.nextNode();
+      }
+      if (firstAnyColor) return firstAnyColor;
+    }
+
+    return this._getNodeExplicitColor(container, boundary);
+  }
+
+  _detectInputSelectionColor(input, start, end) {
+    if (!input || typeof start !== 'number' || typeof end !== 'number' || start === end) return null;
+    const val = input.value || '';
+    const selected = val.substring(start, end);
+    const directMatch = selected.match(/<span\b[^>]*style=["'][^"']*(?:^|[;\s])color:\s*([^;"']+)/i);
+    if (directMatch) {
+      const hex = rgbToHex(directMatch[1]);
+      if (/^#[0-9a-f]{6}$/i.test(hex)) return hex.toLowerCase();
+    }
+    const before = val.substring(0, start);
+    const after = val.substring(end);
+    const lastOpenIdx = before.lastIndexOf('<span');
+    const lastCloseIdx = before.lastIndexOf('</span>');
+    if (lastOpenIdx > lastCloseIdx && after.includes('</span>')) {
+      const openTag = before.substring(lastOpenIdx);
+      const wrapMatch = openTag.match(/style=["'][^"']*(?:^|[;\s])color:\s*([^;"']+)/i);
+      if (wrapMatch) {
+        const hex = rgbToHex(wrapMatch[1]);
+        if (/^#[0-9a-f]{6}$/i.test(hex)) return hex.toLowerCase();
+      }
+    }
+    return null;
+  }
+
   _setPickerFromHex(hex) {
     if (!hex) return;
     const cleanHex = rgbToHex(hex);
     const hsv = hexToHsv(cleanHex);
     this._updatePickerColor(hsv.h, hsv.s, hsv.v, 'hex');
-    const hexInput = this.toolbarEl?.querySelector('#tf-hex-input');
-    if (hexInput) {
-      hexInput.value = cleanHex.toUpperCase();
+
+    // Preservar el código HEX/RGB/HSL exacto sin deriva de redondeo al pasar por HSV
+    if (/^#[0-9a-f]{6}$/i.test(cleanHex)) {
+      const exactHex = cleanHex.toLowerCase();
+      this._pickerHex = exactHex;
+      const popover = this.toolbarEl?.querySelector('#tf-color-popover');
+      if (popover) {
+        const preview = popover.querySelector('#tf-picker-preview');
+        if (preview) preview.style.backgroundColor = exactHex;
+        const hexInput = popover.querySelector('#tf-hex-input');
+        if (hexInput) hexInput.value = exactHex.toUpperCase();
+
+        const r = parseInt(exactHex.slice(1, 3), 16);
+        const g = parseInt(exactHex.slice(3, 5), 16);
+        const b = parseInt(exactHex.slice(5, 7), 16);
+        const hsl = rgbToHsl(r, g, b);
+
+        const rgbR = popover.querySelector('#tf-rgb-r');
+        const rgbG = popover.querySelector('#tf-rgb-g');
+        const rgbB = popover.querySelector('#tf-rgb-b');
+        if (rgbR) rgbR.value = r;
+        if (rgbG) rgbG.value = g;
+        if (rgbB) rgbB.value = b;
+
+        const hslH = popover.querySelector('#tf-hsl-h');
+        const hslS = popover.querySelector('#tf-hsl-s');
+        const hslL = popover.querySelector('#tf-hsl-l');
+        if (hslH) hslH.value = hsl.h;
+        if (hslS) hslS.value = hsl.s;
+        if (hslL) hslL.value = hsl.l;
+      }
     }
   }
 
@@ -1460,17 +1572,19 @@ class TextFormatterEngine {
     if (shouldOpen) {
       this._saveCurrentSelection();
 
-      // Sincronizar el selector con el color de la selección actual
-      let currentColor = '#ffffff';
+      // Sincronizar el selector con el color real de la selección actual
+      let currentColor = null;
       if (this.savedRange) {
-        const container = this.savedRange.commonAncestorContainer;
-        const el = container.nodeType === Node.ELEMENT_NODE ? container : container.parentElement;
-        const coloredParent = el ? el.closest('[style*="color"]') : null;
-        if (coloredParent && coloredParent.style.color) {
-          currentColor = rgbToHex(coloredParent.style.color);
-        }
+        currentColor = this._detectSelectionColor(this.savedRange, this.savedEditor || this.activeEditor);
+      } else if (this.activeInput || this.savedActiveInput) {
+        const inputEl = this.activeInput || this.savedActiveInput;
+        const start = typeof inputEl.selectionStart === 'number' ? inputEl.selectionStart : this.savedSelectionStart;
+        const end = typeof inputEl.selectionEnd === 'number' ? inputEl.selectionEnd : this.savedSelectionEnd;
+        currentColor = this._detectInputSelectionColor(inputEl, start, end);
       }
-      this._setPickerFromHex(currentColor);
+      const resolvedColor = currentColor || '#ffffff';
+      this._updateColorDot(resolvedColor);
+      this._setPickerFromHex(resolvedColor);
       this._setColorMode(this._colorMode || 'hex');
 
       // Comprobar espacio vertical para abrir arriba o abajo (el popover mide ~310px)
@@ -1518,8 +1632,16 @@ class TextFormatterEngine {
    * Copia el código del color actual al portapapeles según el modo activo (HEX, RGB o HSL)
    */
   _copyCurrentColor() {
-    let textToCopy = this._pickerHex.toUpperCase();
-    const rgb = hsvToRgb(this._pickerH, this._pickerS, this._pickerV);
+    const cleanHex = rgbToHex(this._pickerHex || '#ffffff');
+    let textToCopy = cleanHex.toUpperCase();
+    let rgb = hsvToRgb(this._pickerH, this._pickerS, this._pickerV);
+    if (/^#[0-9a-f]{6}$/i.test(cleanHex)) {
+      rgb = {
+        r: parseInt(cleanHex.slice(1, 3), 16),
+        g: parseInt(cleanHex.slice(3, 5), 16),
+        b: parseInt(cleanHex.slice(5, 7), 16)
+      };
+    }
     const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
 
     if (this._colorMode === 'rgb') {
@@ -1684,18 +1806,11 @@ class TextFormatterEngine {
     const container = range.commonAncestorContainer;
     const el = container.nodeType === Node.ELEMENT_NODE ? container : container.parentElement;
 
-    // Detectar color actual si está dentro de un elemento con color
-    const coloredParent = el ? el.closest('[style*="color"]') : null;
-    if (coloredParent && coloredParent.style.color) {
-      const currentHex = rgbToHex(coloredParent.style.color);
-      this._updateColorDot(currentHex);
-    } else {
-      this._updateColorDot('#ffffff');
-    }
-
     // Caso A: Selección dentro de un editor enriquecido
     const richEditor = el ? el.closest('.rich-text-editor') : null;
     if (richEditor) {
+      const detectedColor = this._detectSelectionColor(range, richEditor);
+      this._updateColorDot(detectedColor || '#ffffff');
       this.activeEditor = richEditor;
       this.activeInput = null;
       this._saveCurrentSelection();
@@ -1709,6 +1824,8 @@ class TextFormatterEngine {
       const start = activeDocEl.selectionStart;
       const end = activeDocEl.selectionEnd;
       if (typeof start === 'number' && typeof end === 'number' && start !== end) {
+        const detectedInputColor = this._detectInputSelectionColor(activeDocEl, start, end);
+        this._updateColorDot(detectedInputColor || '#ffffff');
         this.activeEditor = null;
         this.activeInput = activeDocEl;
         this._saveCurrentSelection();

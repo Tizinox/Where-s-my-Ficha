@@ -27,7 +27,7 @@ export function renderTabBasics(): string {
                 <div class="visual-asset-tabs">
                   <!-- Tab AVATAR -->
                   <button type="button" class="visual-asset-tab-btn" :class="{ 'is-active': visualTab === 'avatar' }"
-                    @click="visualTab = 'avatar'; showUrlInput = false;" title="Avatar / Retrato del Personaje">
+                    @click="visualTab = 'avatar'" title="Avatar / Retrato del Personaje">
                     <span class="visual-asset-dot"
                       :class="$store.characters.active?.basics?.avatarDataUrl ? 'has-image' : 'is-empty'"></span>
                     <i data-lucide="user" class="w-3.5 h-3.5"></i>
@@ -36,7 +36,7 @@ export function renderTabBasics(): string {
 
                   <!-- Tab BÁNER -->
                   <button type="button" class="visual-asset-tab-btn" :class="{ 'is-active': visualTab === 'banner' }"
-                    @click="visualTab = 'banner'; showUrlInput = false;" title="Báner Panorámico de Fondo">
+                    @click="visualTab = 'banner'" title="Báner Panorámico de Fondo">
                     <span class="visual-asset-dot"
                       :class="$store.characters.active?.basics?.bannerDataUrl ? 'has-image' : 'is-empty'"></span>
                     <i data-lucide="image" class="w-3.5 h-3.5"></i>
@@ -45,7 +45,7 @@ export function renderTabBasics(): string {
 
                   <!-- Tab ÍCONO -->
                   <button type="button" class="visual-asset-tab-btn" :class="{ 'is-active': visualTab === 'icon' }"
-                    @click="visualTab = 'icon'; showUrlInput = false;" title="Ícono Cuadrado para Tarjeta y Badges">
+                    @click="visualTab = 'icon'" title="Ícono Cuadrado para Tarjeta y Badges">
                     <span class="visual-asset-dot"
                       :class="$store.characters.active?.basics?.iconDataUrl ? 'has-image' : 'is-empty'"></span>
                     <i data-lucide="square" class="w-3.5 h-3.5"></i>
@@ -105,9 +105,8 @@ export function renderTabBasics(): string {
                     <div class="avatar-corner bl"></div>
                     <div class="avatar-corner br"></div>
 
-                    <!-- Badge de Formato Activo (solo en modo edición, con data-export-hide) -->
-                    <div class="absolute bottom-2 right-2 z-10 pointer-events-none" data-export-hide
-                      x-show="$store.app.editMode">
+                    <!-- Badge de Formato Activo (con data-export-hide) -->
+                    <div class="absolute bottom-2 right-2 z-10 pointer-events-none" data-export-hide>
                       <span
                         class="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-black/85 text-parchment-cream border border-white/20 shadow"
                         x-text="activeData.aspectLabel"></span>
@@ -116,7 +115,7 @@ export function renderTabBasics(): string {
                 </div>
 
                 <!-- 3. HERRAMIENTAS DE EDICIÓN Y OPCIONES DE CARGA -->
-                <div x-show="$store.app.editMode" class="space-y-3">
+                <div class="space-y-3">
 
                   <!-- Barra de Micro-Herramientas (solo visible si el recurso actual tiene imagen) -->
                   <div x-show="activeData.dataUrl" class="flex items-center justify-center gap-1.5 flex-wrap">
@@ -149,9 +148,8 @@ export function renderTabBasics(): string {
                     </button>
                   </div>
 
-                  <!-- Botones Principales de Carga: Archivo Local + URL Externa -->
-                  <div class="grid grid-cols-2 gap-2.5 items-center w-full my-1">
-                    <!-- Botón Subir Archivo Local -->
+                  <!-- Botón Principal de Carga: Archivo Local -->
+                  <div class="w-full my-1">
                     <label class="chamfer-btn-primary w-full cursor-pointer select-none">
                       <i data-lucide="upload" class="w-3.5 h-3.5 shrink-0"></i>
                       <span class="truncate"
@@ -162,33 +160,6 @@ export function renderTabBasics(): string {
                           else if (visualTab === 'icon') $store.characters.uploadIcon($event, $store.characters.active?.id);
                         " />
                     </label>
-
-                    <!-- Botón Alternar Carga por URL -->
-                    <button type="button" class="chamfer-btn-outline w-full cursor-pointer select-none"
-                      :class="{ 'is-active': showUrlInput }" @click="showUrlInput = !showUrlInput">
-                      <i data-lucide="link" class="w-3.5 h-3.5 shrink-0"></i>
-                      <span>DESDE URL</span>
-                    </button>
-                  </div>
-
-                  <!-- Input Desplegable de Carga por URL -->
-                  <div x-show="showUrlInput" x-transition
-                    class="p-2.5 rounded-xl bg-black/60 border border-accent-cyan/30 space-y-2">
-                    <label
-                      class="text-[10px] font-mono text-accent-cyan uppercase tracking-wider flex items-center gap-1">
-                      <i data-lucide="globe" class="w-3 h-3"></i> Enlace Web o Directo (Pinterest, ArtStation, Pixiv,
-                      DeviantArt, etc.)
-                    </label>
-                    <div class="flex items-center gap-1.5">
-                      <input type="url" class="form-input text-xs py-1.5 flex-1"
-                        placeholder="https://... (Pinterest, ArtStation, Pixiv, Imgur o enlace directo)"
-                        x-model="urlInput" @keydown.enter.prevent="submitUrl()" />
-                      <button type="button"
-                        class="px-3 py-1.5 bg-accent-cyan text-black font-hud text-xs font-bold uppercase rounded-lg hover:bg-accent-cyan/80 transition-colors cursor-pointer"
-                        @click="submitUrl()">
-                        Cargar
-                      </button>
-                    </div>
                   </div>
 
                   <!-- Avisos de Formato y Límites -->
@@ -251,7 +222,7 @@ export function renderTabBasics(): string {
                           <div
                             class="relative overflow-hidden border-2 bg-black/60 flex items-center justify-center shrink-0 shadow-md transition-all"
                             data-protect-radius data-protect-circle
-                            :class="($store.characters.getAvatarAspect($store.characters.active) === 'portrait') ? 'w-10 h-[52px] min-w-[40px] min-h-[52px]' : 'w-10 h-10 min-w-[40px] min-h-[40px]'"
+                            :class="($store.characters.getCardPfpAspect($store.characters.active) === 'portrait') ? 'w-10 h-[52px] min-w-[40px] min-h-[52px]' : 'w-10 h-10 min-w-[40px] min-h-[40px]'"
                             :style="\`border-color: \${$store.characters.getCharAccentColor($store.characters.active)}; border-radius: \${$store.characters.getAvatarRadiusCss($store.characters.active)} !important; overflow: hidden; position: relative; isolation: isolate;\`">
 
                             <template x-if="$store.characters.getActiveAvatarUrl()">
@@ -311,9 +282,10 @@ export function renderTabBasics(): string {
                   </div>
                 </template>
 
-                <!-- 5. FORMATO y GEOMETRÍA DEL PERFIL (AVATAR / PFP) -->
-                <div class="pt-3 border-t border-parchment-brown/20 space-y-3"
+                <!-- 5. MARCO Y BORDES DEL PERFIL (Desplegable compacto en formato lista) -->
+                <div class="pt-3 border-t border-parchment-brown/20"
                   x-data="{
+                    frameOpen: false,
                     sliderVal: $store.characters.getAvatarRadius($store.characters.active),
                     syncRadius() {
                       this.sliderVal = $store.characters.getAvatarRadius($store.characters.active);
@@ -325,196 +297,114 @@ export function renderTabBasics(): string {
                     $watch('$store.characters.activeId', () => syncRadius());
                   ">
 
-                  <!-- Encabezado con título e indicador interactivo -->
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      <i data-lucide="shapes" class="w-4 h-4 text-accent-cyan shrink-0"></i>
+                  <!-- Cabecera desplegable compacta (1 sola línea, sin texto cortado) -->
+                  <button type="button" @click="frameOpen = !frameOpen"
+                    class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-black/35 hover:bg-black/55 border border-white/10 transition-colors cursor-pointer text-left">
+                    <span class="flex items-center gap-2 min-w-0">
+                      <i data-lucide="shapes" class="w-3.5 h-3.5 text-accent-cyan shrink-0"></i>
                       <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-parchment-cream truncate">
-                        Formato y Bordes de Perfil
+                        Marco y Bordes
                       </span>
-                    </div>
-
-                    <!-- Badge reactivo que muestra el estado actual -->
-                    <span class="px-2 py-0.5 rounded-full text-[9.5px] font-mono font-bold uppercase tracking-wider border shrink-0 transition-all"
-                      :class="$store.characters.isAvatarSquare() 
-                        ? 'bg-amber-500/15 border-amber-500/40 text-amber-300' 
-                        : ($store.characters.isAvatarCircle() 
-                          ? 'bg-purple-500/15 border-purple-500/40 text-purple-300' 
-                          : 'bg-accent-cyan/15 border-accent-cyan/40 text-accent-cyan')"
-                      x-text="$store.characters.isAvatarSquare() ? 'Cuadrado 0%' : ($store.characters.isAvatarCircle() ? 'Circular 50%' : ($store.characters.getAvatarRadius() + '% Curva'))">
                     </span>
-                  </div>
-
-                  <!-- Selector de Proporción (1:1 Cuadrado vs 3:4 Retrato Rectangular) -->
-                  <div class="flex items-center justify-between p-2 rounded-xl bg-black/40 border border-white/10 text-xs">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      <i data-lucide="crop" class="w-3.5 h-3.5 text-parchment-cream/70 shrink-0"></i>
-                      <span class="text-[11px] font-sans text-parchment-cream/80 truncate">Proporción:</span>
-                    </div>
-                    <div class="inline-flex rounded-lg bg-black/70 p-0.5 border border-white/15 shrink-0">
-                      <button type="button" 
-                        @click="$store.characters.setAvatarAspect('square')"
-                        class="px-2.5 py-1 text-[10px] font-mono font-bold uppercase rounded transition-all cursor-pointer flex items-center gap-1.5"
-                        :class="$store.characters.getAvatarAspect() === 'square' 
-                          ? 'font-bold' 
-                          : 'text-parchment-cream/60 hover:text-white'"
-                        :style="$store.characters.getAvatarAspect() === 'square' 
-                          ? ('background-color: ' + $store.settings.accentColor + '; color: #000; box-shadow: 0 0 10px ' + ($store.settings.activeGlowColor) + '80;') 
-                          : ''"
-                        title="Formato Cuadrado 1:1 (Compatible 100% con marcos de Steam y redes)">
-                        <span class="w-2.5 h-2.5 border border-current rounded-none inline-block"></span>
-                        <span>1:1 Cuadrado</span>
-                      </button>
-                      <button type="button" 
-                        @click="$store.characters.setAvatarAspect('portrait')"
-                        class="px-2.5 py-1 text-[10px] font-mono font-bold uppercase rounded transition-all cursor-pointer flex items-center gap-1.5"
-                        :class="$store.characters.getAvatarAspect() === 'portrait' 
-                          ? 'font-bold' 
-                          : 'text-parchment-cream/60 hover:text-white'"
-                        :style="$store.characters.getAvatarAspect() === 'portrait' 
-                          ? ('background-color: ' + $store.settings.accentColor + '; color: #000; box-shadow: 0 0 10px ' + ($store.settings.activeGlowColor) + '80;') 
-                          : ''"
-                        title="Formato Retrato 3:4 (Rectangular vertical para ilustraciones de cuerpo/ficha)">
-                        <span class="w-2.5 h-3.5 border border-current rounded-none inline-block"></span>
-                        <span>3:4 Retrato</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- Botones de Preajustes Rápidos (5 Formatos Canónicos) -->
-                  <div class="space-y-1.5">
-                    <div class="flex items-center justify-between text-[10px] font-mono text-ink-slate px-0.5">
-                      <span class="flex items-center gap-1.5 text-slate-300">
-                        <i data-lucide="layout-grid" class="w-3.5 h-3.5" :style="'color: ' + $store.settings.accentColor + ';'"></i>
-                        <span>Preajustes Rápidos:</span>
+                    <span class="flex items-center gap-2 shrink-0">
+                      <span class="text-[10px] font-mono text-ink-slate"
+                        x-text="($store.characters.getAvatarAspect() === 'portrait' ? '3:4' : '1:1') + ' · ' + ($store.characters.isAvatarCircle() ? 'Círculo' : ($store.characters.getAvatarRadius() + '%'))">
                       </span>
-                      <button type="button" 
-                        @click="$store.characters.setAvatarRadius(25); sliderVal = 25;"
-                        class="text-[9.5px] hover:underline cursor-pointer flex items-center gap-1 transition-colors"
-                        :style="'color: ' + $store.settings.accentColor + ';'"
-                        title="Restablecer a curvatura estándar por defecto (25%)">
-                        <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Restablecer
-                      </button>
+                      <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-ink-slate transition-transform duration-150"
+                        :class="frameOpen ? 'rotate-180' : ''"></i>
+                    </span>
+                  </button>
+
+                  <!-- Desglose compacto en formato lista -->
+                  <div x-show="frameOpen" x-collapse x-cloak
+                    class="mt-2 rounded-lg bg-black/40 border border-white/10 divide-y divide-white/10 text-xs">
+
+                    <!-- Fila 1: Formato (1:1 vs 3:4) -->
+                    <div class="px-3 py-2.5 flex items-center justify-between gap-2">
+                      <span class="text-[11px] font-sans text-parchment-cream/85 shrink-0">Formato</span>
+                      <div class="inline-flex rounded-md bg-black/70 p-0.5 border border-white/15 shrink-0">
+                        <button type="button"
+                          @click="$store.characters.setAvatarAspect('square')"
+                          class="px-2.5 py-1 text-[10px] font-mono font-bold uppercase rounded transition-all cursor-pointer"
+                          :class="$store.characters.getAvatarAspect() === 'square' ? '' : 'text-parchment-cream/60 hover:text-white'"
+                          :style="$store.characters.getAvatarAspect() === 'square'
+                            ? ('background-color: ' + $store.settings.accentColor + '; color: #000;')
+                            : ''"
+                          title="Cuadrado 1:1 (compatible con marcos de Steam)">
+                          1:1
+                        </button>
+                        <button type="button"
+                          @click="$store.characters.setAvatarAspect('portrait')"
+                          class="px-2.5 py-1 text-[10px] font-mono font-bold uppercase rounded transition-all cursor-pointer"
+                          :class="$store.characters.getAvatarAspect() === 'portrait' ? '' : 'text-parchment-cream/60 hover:text-white'"
+                          :style="$store.characters.getAvatarAspect() === 'portrait'
+                            ? ('background-color: ' + $store.settings.accentColor + '; color: #000;')
+                            : ''"
+                          title="Retrato vertical 3:4">
+                          3:4
+                        </button>
+                      </div>
                     </div>
 
-                    <div class="grid grid-cols-5 gap-1.5">
-                      <!-- 1. Cuadrado / Recto (0%) -->
-                      <button type="button"
-                        @click="$store.characters.setAvatarShape('square'); sliderVal = 0;"
-                        class="p-1.5 rounded-lg border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer group"
-                        :class="$store.characters.getAvatarRadius() === 0 
-                          ? 'border-transparent' 
-                          : 'bg-black/40 border-white/10 hover:border-white/25 text-parchment-cream/70 hover:text-white'"
-                        :style="$store.characters.getAvatarRadius() === 0 
-                          ? ('background-color: rgba(' + $store.settings.rgbChannels + ', 0.18); border-color: ' + $store.settings.accentColor + '; color: ' + $store.settings.accentColor + '; box-shadow: 0 0 14px ' + ($store.settings.activeGlowColor) + '60;') 
-                          : ''"
-                        title="Cuadrado perfecto (0% - esquinas en ángulo recto de 90°)">
-                        <svg class="w-4 h-4 shrink-0 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                          <rect x="3.5" y="3.5" width="17" height="17" rx="0" />
-                        </svg>
-                        <span class="text-[8.5px] font-mono font-bold uppercase truncate">Recto</span>
-                      </button>
+                    <!-- Fila 2: Bordes (3 estilos esenciales + ajuste fino) -->
+                    <div class="px-3 py-2.5 space-y-2.5">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-sans text-parchment-cream/85">Bordes</span>
+                        <div class="flex items-center gap-2">
+                          <span class="font-mono text-[11px] font-bold"
+                            :style="'color: ' + $store.settings.accentColor + ';'"
+                            x-text="sliderVal + '%'"></span>
+                          <button type="button"
+                            x-show="sliderVal !== 25"
+                            @click="$store.characters.setAvatarRadius(25); sliderVal = 25;"
+                            class="text-ink-slate hover:text-white transition-colors cursor-pointer"
+                            title="Restablecer curvatura por defecto (25%)">
+                            <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                          </button>
+                        </div>
+                      </div>
 
-                      <!-- 2. Suave (12%) -->
-                      <button type="button"
-                        @click="$store.characters.setAvatarShape('smooth'); sliderVal = 12;"
-                        class="p-1.5 rounded-lg border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer group"
-                        :class="$store.characters.getAvatarRadius() === 12 
-                          ? 'border-transparent' 
-                          : 'bg-black/40 border-white/10 hover:border-white/25 text-parchment-cream/70 hover:text-white'"
-                        :style="$store.characters.getAvatarRadius() === 12 
-                          ? ('background-color: rgba(' + $store.settings.rgbChannels + ', 0.18); border-color: ' + $store.settings.accentColor + '; color: ' + $store.settings.accentColor + '; box-shadow: 0 0 14px ' + ($store.settings.activeGlowColor) + '60;') 
-                          : ''"
-                        title="Esquinas suaves (12% curvatura sutil)">
-                        <svg class="w-4 h-4 shrink-0 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                          <rect x="3.5" y="3.5" width="17" height="17" rx="3.5" />
-                        </svg>
-                        <span class="text-[8.5px] font-mono font-bold uppercase truncate">Suave</span>
-                      </button>
+                      <div class="grid grid-cols-3 gap-1 p-0.5 rounded-md bg-black/70 border border-white/15">
+                        <button type="button"
+                          @click="$store.characters.setAvatarShape('square'); sliderVal = 0;"
+                          class="py-1 text-[10px] font-mono font-bold uppercase rounded transition-all cursor-pointer text-center"
+                          :class="sliderVal === 0 ? '' : 'text-parchment-cream/60 hover:text-white'"
+                          :style="sliderVal === 0 ? ('background-color: ' + $store.settings.accentColor + '; color: #000;') : ''">
+                          Recto
+                        </button>
+                        <button type="button"
+                          @click="$store.characters.setAvatarShape('rounded'); sliderVal = 25;"
+                          class="py-1 text-[10px] font-mono font-bold uppercase rounded transition-all cursor-pointer text-center"
+                          :class="(sliderVal > 0 && sliderVal < 50) ? '' : 'text-parchment-cream/60 hover:text-white'"
+                          :style="(sliderVal > 0 && sliderVal < 50) ? ('background-color: ' + $store.settings.accentColor + '; color: #000;') : ''">
+                          Suave
+                        </button>
+                        <button type="button"
+                          @click="$store.characters.setAvatarShape('circle'); sliderVal = 50;"
+                          class="py-1 text-[10px] font-mono font-bold uppercase rounded transition-all cursor-pointer text-center"
+                          :class="sliderVal === 50 ? '' : 'text-parchment-cream/60 hover:text-white'"
+                          :style="sliderVal === 50 ? ('background-color: ' + $store.settings.accentColor + '; color: #000;') : ''">
+                          Círculo
+                        </button>
+                      </div>
 
-                      <!-- 3. Redondeado Estándar (25%) -->
-                      <button type="button"
-                        @click="$store.characters.setAvatarShape('rounded'); sliderVal = 25;"
-                        class="p-1.5 rounded-lg border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer group"
-                        :class="$store.characters.getAvatarRadius() === 25 
-                          ? 'border-transparent' 
-                          : 'bg-black/40 border-white/10 hover:border-white/25 text-parchment-cream/70 hover:text-white'"
-                        :style="$store.characters.getAvatarRadius() === 25 
-                          ? ('background-color: rgba(' + $store.settings.rgbChannels + ', 0.18); border-color: ' + $store.settings.accentColor + '; color: ' + $store.settings.accentColor + '; box-shadow: 0 0 14px ' + ($store.settings.activeGlowColor) + '60;') 
-                          : ''"
-                        title="Redondeado estándar (25% - clásico)">
-                        <svg class="w-4 h-4 shrink-0 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                          <rect x="3.5" y="3.5" width="17" height="17" rx="6.5" />
-                        </svg>
-                        <span class="text-[8.5px] font-mono font-bold uppercase truncate">Estándar</span>
-                      </button>
-
-                      <!-- 4. Squircle (38%) -->
-                      <button type="button"
-                        @click="$store.characters.setAvatarShape('squircle'); sliderVal = 38;"
-                        class="p-1.5 rounded-lg border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer group"
-                        :class="$store.characters.getAvatarRadius() === 38 
-                          ? 'border-transparent' 
-                          : 'bg-black/40 border-white/10 hover:border-white/25 text-parchment-cream/70 hover:text-white'"
-                        :style="$store.characters.getAvatarRadius() === 38 
-                          ? ('background-color: rgba(' + $store.settings.rgbChannels + ', 0.18); border-color: ' + $store.settings.accentColor + '; color: ' + $store.settings.accentColor + '; box-shadow: 0 0 14px ' + ($store.settings.activeGlowColor) + '60;') 
-                          : ''"
-                        title="Squircle superelipse (38% - curvatura moderna)">
-                        <svg class="w-4 h-4 shrink-0 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M 12 3.5 C 18.2 3.5 20.5 5.8 20.5 12 C 20.5 18.2 18.2 20.5 12 20.5 C 5.8 20.5 3.5 18.2 3.5 12 C 3.5 5.8 5.8 3.5 12 3.5 Z" />
-                        </svg>
-                        <span class="text-[8.5px] font-mono font-bold uppercase truncate">Squircle</span>
-                      </button>
-
-                      <!-- 5. Circular Perfecto (50%) -->
-                      <button type="button"
-                        @click="$store.characters.setAvatarShape('circle'); sliderVal = 50;"
-                        class="p-1.5 rounded-lg border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer group"
-                        :class="$store.characters.getAvatarRadius() === 50 
-                          ? 'border-transparent' 
-                          : 'bg-black/40 border-white/10 hover:border-white/25 text-parchment-cream/70 hover:text-white'"
-                        :style="$store.characters.getAvatarRadius() === 50 
-                          ? ('background-color: rgba(' + $store.settings.rgbChannels + ', 0.18); border-color: ' + $store.settings.accentColor + '; color: ' + $store.settings.accentColor + '; box-shadow: 0 0 14px ' + ($store.settings.activeGlowColor) + '60;') 
-                          : ''"
-                        title="Circular perfecto (50% - totalmente redondo)">
-                        <svg class="w-4 h-4 shrink-0 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                          <circle cx="12" cy="12" r="8.5" />
-                        </svg>
-                        <span class="text-[8.5px] font-mono font-bold uppercase truncate">Círculo</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- Slider Continuo de Redondez (0% a 50%) -->
-                  <div class="p-2.5 rounded-xl bg-black/50 border border-white/10 space-y-2">
-                    <div class="flex items-center justify-between text-xs">
-                      <span class="text-[11px] font-sans text-parchment-cream/80 flex items-center gap-1.5">
-                        <i data-lucide="sliders" class="w-3.5 h-3.5" :style="'color: ' + $store.settings.accentColor + ';'"></i>
-                        Curvatura de Bordes:
-                      </span>
-                      <span class="font-mono text-xs font-bold" :style="'color: ' + $store.settings.accentColor + ';'" x-text="sliderVal + '%'"></span>
-                    </div>
-
-                    <div class="flex items-center gap-2.5">
-                      <span class="text-[9px] font-mono text-ink-slate shrink-0 uppercase">0% Recto</span>
                       <input type="range" min="0" max="50" step="1"
                         x-model.number="sliderVal"
                         @input="$store.characters.setAvatarRadius(sliderVal)"
                         @change="$store.characters.pushUndoSnapshot('Ajustar curvatura de avatar'); $store.characters.scheduleAutoSave();"
                         class="w-full h-1.5 bg-black/80 rounded-lg appearance-none cursor-pointer"
-                        :style="'accent-color: ' + $store.settings.accentColor + ';'" />
-                      <span class="text-[9px] font-mono text-ink-slate shrink-0 uppercase">50% Círculo</span>
+                        :style="'accent-color: ' + $store.settings.accentColor + ';'"
+                        aria-label="Curvatura de bordes del perfil" />
                     </div>
+
+                    <!-- Nota contextual solo si hay marco de Steam -->
+                    <template x-if="$store.characters.active?.basics?.avatarFrame?.url">
+                      <div class="px-3 py-2 text-[10px] text-accent-cyan/80 font-sans flex items-start gap-1.5 leading-snug">
+                        <i data-lucide="info" class="w-3.5 h-3.5 text-accent-cyan shrink-0 mt-0.5"></i>
+                        <span>Marco de Steam activo: encaja mejor en formato <strong>1:1</strong>.</span>
+                      </div>
+                    </template>
                   </div>
-
-                  <!-- Nota contextual si hay marco de Steam -->
-                  <template x-if="$store.characters.active?.basics?.avatarFrame?.url">
-                    <p class="text-[10px] text-accent-cyan/80 font-sans flex items-start gap-1.5 px-1 leading-tight">
-                      <i data-lucide="info" class="w-3.5 h-3.5 text-accent-cyan shrink-0 mt-0.5"></i>
-                      <span>Marco de Steam activo: Los marcos se adaptan sobre cualquier silueta, y encajan al 100% en formato <strong>Cuadrado 1:1</strong>.</span>
-                    </p>
-                  </template>
-
                 </div>
 
               </div>
@@ -525,55 +415,54 @@ export function renderTabBasics(): string {
                   <i data-lucide="id-card" class="w-5 h-5"></i> IDENTIDAD Y ROL
                 </h3>
 
-                <!-- MODO EDICIA“N -->
-                <div x-show="$store.app.editMode" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label class="form-label">Nombre Completo</label>
                     <input type="text" class="form-input" x-model="$store.characters.active.basics.fullName"
                       @input="$store.characters.active.name = $store.characters.active.basics.fullName; $store.characters.scheduleAutoSave()"
-                      placeholder="Ej: Arthur Pendelton" />
+                      placeholder="Nombre y apellido..." />
                   </div>
 
                   <div>
                     <label class="form-label">Apodo / Alias / Títulos</label>
                     <input type="text" class="form-input" x-model="$store.characters.active.basics.nickname"
-                      @input="$store.characters.scheduleAutoSave()" placeholder="Ej: El Halcón del Norte" />
+                      @input="$store.characters.scheduleAutoSave()" placeholder="Apodo o título conocido..." />
                   </div>
 
                   <div>
                     <label class="form-label">Edad Real</label>
                     <input type="text" class="form-input" x-model="$store.characters.active.basics.realAge"
-                      @input="$store.characters.scheduleAutoSave()" placeholder="Ej: 34 años" />
+                      @input="$store.characters.scheduleAutoSave()" placeholder="Ej. 28 años" />
                   </div>
 
                   <div>
                     <label class="form-label">Edad Aparente</label>
                     <input type="text" class="form-input" x-model="$store.characters.active.basics.apparentAge"
-                      @input="$store.characters.scheduleAutoSave()" placeholder="Ej: Aparenta 25 años" />
+                      @input="$store.characters.scheduleAutoSave()" placeholder="Ej. Aparenta unos 25" />
                   </div>
 
                   <div>
                     <label class="form-label">Género y Pronombres</label>
                     <input type="text" class="form-input" x-model="$store.characters.active.basics.genderPronouns"
-                      @input="$store.characters.scheduleAutoSave()" placeholder="Ej: Masculino (Él/Him)" />
+                      @input="$store.characters.scheduleAutoSave()" placeholder="Ej. Masculino (él), Femenino (ella)..." />
                   </div>
 
                   <div>
                     <label class="form-label">Raza / Especie</label>
                     <input type="text" class="form-input" x-model="$store.characters.active.basics.race"
-                      @input="$store.characters.scheduleAutoSave()" placeholder="Ej: Humano / Androide / Cyborg" />
+                      @input="$store.characters.scheduleAutoSave()" placeholder="Ej. Humano, Mestizo..." />
                   </div>
 
                   <div>
                     <label class="form-label">Orientación</label>
                     <input type="text" class="form-input" x-model="$store.characters.active.basics.orientation"
-                      @input="$store.characters.scheduleAutoSave()" placeholder="Ej: Heterosexual / Bisexual" />
+                      @input="$store.characters.scheduleAutoSave()" placeholder="Orientación o preferencias..." />
                   </div>
 
                   <div>
                     <label class="form-label">Ocupación / Rol</label>
                     <input type="text" class="form-input" x-model="$store.characters.active.basics.role"
-                      @input="$store.characters.scheduleAutoSave()" placeholder="Ej: Operativo / Hacker / Navegante" />
+                      @input="$store.characters.scheduleAutoSave()" placeholder="Ej. Médico, Investigador, Mercenario..." />
                   </div>
 
                   <div class="sm:col-span-2">
@@ -607,7 +496,7 @@ export function renderTabBasics(): string {
                         <input type="text" class="form-input text-sm"
                           x-model="$store.characters.active.basics.alignment"
                           @input="$store.characters.scheduleAutoSave()"
-                          placeholder="Ej: Anarquista Pragmático, Rebelde sin Causa, Nihilista Moral..." />
+                          placeholder="Describe su postura moral o filosofía propia..." />
                       </div>
                     </div>
 
@@ -684,7 +573,7 @@ export function renderTabBasics(): string {
                               $store.characters.addQuote(newQuoteText.trim());
                               newQuoteText = '';
                             }
-                          " placeholder="Ej: “El destino no está escrito, lo forjamos nosotros.”" />
+                          " placeholder="Frase, lema o cita representativa del personaje..." />
                         <button type="button" @click="
                             if (newQuoteText.trim()) {
                               $store.characters.addQuote(newQuoteText.trim());
@@ -717,90 +606,6 @@ export function renderTabBasics(): string {
                           </div>
                         </template>
                       </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- MODO LECTURA -->
-                <div x-show="!$store.app.editMode" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div class="read-card">
-                    <span class="read-label"><i data-lucide="user" class="w-3.5 h-3.5"></i> Nombre Completo</span>
-                    <p class="read-value font-title text-lg" style="color:var(--accent);"
-                      x-html="$store.app.formatRichText($store.characters.active?.basics.fullName || 'No especificado')"></p>
-                  </div>
-
-                  <div class="read-card">
-                    <span class="read-label"><i data-lucide="award" class="w-3.5 h-3.5"></i> Apodo / Alias / Títulos</span>
-                    <p class="read-value" x-html="$store.app.formatRichText($store.characters.active?.basics.nickname || 'Sin alias')"></p>
-                  </div>
-
-                  <div class="read-card">
-                    <span class="read-label"><i data-lucide="hourglass" class="w-3.5 h-3.5"></i> Edad Real /
-                      Aparente</span>
-                    <p class="read-value"
-                      x-text="($store.characters.active?.basics.realAge || '-') + ($store.characters.active?.basics.apparentAge ? ' (Aparenta ' + $store.characters.active.basics.apparentAge + ')' : '')">
-                    </p>
-                  </div>
-
-                  <div class="read-card">
-                    <span class="read-label"><i data-lucide="user" class="w-3.5 h-3.5"></i> Género y
-                      Pronombres</span>
-                    <p class="read-value" x-text="$store.characters.active?.basics.genderPronouns || 'No especificado'">
-                    </p>
-                  </div>
-
-                  <div class="read-card">
-                    <span class="read-label"><i data-lucide="dna" class="w-3.5 h-3.5"></i> Raza / Especie</span>
-                    <p class="read-value" x-html="$store.app.formatRichText($store.characters.active?.basics.race || 'No especificada')"></p>
-                  </div>
-
-                  <div class="read-card">
-                    <span class="read-label"><i data-lucide="heart" class="w-3.5 h-3.5"></i> Orientación</span>
-                    <p class="read-value" x-text="$store.characters.active?.basics.orientation || 'No especificada'">
-                    </p>
-                  </div>
-
-                  <div class="read-card sm:col-span-2">
-                    <span class="read-label"><i data-lucide="briefcase" class="w-3.5 h-3.5"></i> Ocupación / Rol</span>
-                    <p class="read-value" x-html="$store.app.formatRichText($store.characters.active?.basics.role || 'Sin ocupación')"></p>
-                  </div>
-
-                  <div class="read-card sm:col-span-2">
-                    <span class="read-label"><i data-lucide="scale" class="w-3.5 h-3.5"></i> Alineación Moral</span>
-                    <div class="flex items-center flex-wrap gap-2 mt-1.5">
-                      <span
-                        class="inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-medium leading-normal border border-accent-gold/40 text-accent-gold bg-accent-gold/10"
-                        x-text="$store.characters.active?.basics.alignment"></span>
-                      <span class="text-xs text-ink-slate italic leading-normal"
-                        x-text="$store.app.alignments[$store.characters.active?.basics.alignment]?.english ? '(' + $store.app.alignments[$store.characters.active?.basics.alignment]?.english + ')' : ''"></span>
-                    </div>
-                    <div
-                      x-show="$store.characters.active?.basics.alignment && $store.app.alignments[$store.characters.active?.basics.alignment]"
-                      class="mt-2.5 text-xs text-ink-sage space-y-1 border-t border-parchment-brown/20 pt-2">
-                      <p class="text-parchment-cream/80 leading-relaxed"
-                        x-text="$store.app.alignments[$store.characters.active?.basics.alignment]?.description"></p>
-                      <p class="text-[11px] text-ink-sage/90">
-                        <strong class="text-accent-gold/70 font-medium">Ejemplos:</strong>
-                        <span
-                          x-text="$store.app.alignments[$store.characters.active?.basics.alignment]?.examples.join(', ')"></span>
-                      </p>
-                    </div>
-                  </div>
-
-                  <!-- Frases en Modo Lectura -->
-                  <div class="read-card sm:col-span-2"
-                    x-show="($store.characters.active?.basics?.quotes || []).length > 0">
-                    <span class="read-label"><i data-lucide="quote" class="w-3.5 h-3.5 text-accent-gold"></i> Frases
-                      Célebres y Citas</span>
-                    <div class="space-y-2 mt-2">
-                      <template x-for="(quote, qIdx) in ($store.characters.active?.basics?.quotes || [])" :key="qIdx">
-                        <p
-                          class="text-xs italic text-parchment-cream/95 font-serif leading-relaxed pl-1 flex items-start gap-1">
-                          <span class="text-accent-gold/80 font-bold select-none text-sm leading-none shrink-0">“</span>
-                          <span class="flex-1" x-html="$store.app.formatRichText(quote)"></span>
-                          <span class="text-accent-gold/80 font-bold select-none text-sm leading-none shrink-0">”</span>
-                        </p>
-                      </template>
                     </div>
                   </div>
                 </div>

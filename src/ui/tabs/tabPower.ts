@@ -25,7 +25,6 @@ export function renderTabPower(): string {
                   </p>
                 </div>
               </div>
-              <template x-if="$store.app.editMode">
                 <label class="flex items-center gap-2.5 cursor-pointer group select-none">
                   <span class="text-xs font-mono font-bold tracking-wider uppercase transition-colors"
                     :class="ps.enabled ? 'text-accent-cyan font-extrabold' : 'text-ink-slate opacity-70'"
@@ -36,14 +35,6 @@ export function renderTabPower(): string {
                     <div class="tactical-switch-knob" :class="ps.enabled ? 'is-active' : 'is-inactive'"></div>
                   </div>
                 </label>
-              </template>
-              <template x-if="!$store.app.editMode">
-                <span class="mode-badge mode-badge-preview transition-colors"
-                  :class="ps.enabled ? 'border-accent-cyan/50 text-accent-cyan bg-accent-cyan/10' : 'border-white/10 text-ink-slate bg-black/40'">
-                  <i :data-lucide="ps.enabled ? 'check-circle-2' : 'circle-slashed'" class="w-3.5 h-3.5"></i>
-                  <span x-text="ps.enabled ? 'MÓDULO ACTIVO' : 'MÓDULO INACTIVO'"></span>
-                </span>
-              </template>
             </div>
 
             <!-- Contenido del Módulo -->
@@ -79,7 +70,6 @@ export function renderTabPower(): string {
 
                   <!-- Selector / Preview de Tier General -->
                   <div class="w-full lg:w-96 space-y-2" x-data="{ open: false }">
-                    <template x-if="$store.app.editMode">
                       <div class="space-y-2 relative custom-dropdown-wrapper" :class="{ 'is-open z-[99999]': open }"
                         @click.outside="open = false">
                         <button type="button" @click="open = !open"
@@ -125,68 +115,11 @@ export function renderTabPower(): string {
                         </div>
                         <input type="text" class="form-input text-xs border-accent-cyan/30 focus:border-accent-cyan"
                           x-model="ps.overallTierCustom" @input="$store.characters.scheduleAutoSave()"
-                          placeholder="" />
+                          placeholder="Ej. 8-C, 7-A o clasificación propia..." />
                       </div>
-                    </template>
-                    <template x-if="!$store.app.editMode">
-                      <div
-                        class="p-3 rounded-xl bg-black/40 border border-accent-cyan/30 flex items-center justify-between gap-3">
-                        <div>
-                          <p class="text-[10px] uppercase font-mono text-ink-slate tracking-wider">Tier Definitivo</p>
-                          <p class="text-sm font-bold text-accent-cyan font-mono"
-                            x-text="(ps.overallTier ? ($store.app.powerScalingLabels[ps.overallTier] || ps.overallTier) : 'Sin Nivel Global Asignado') + (ps.overallTierCustom ? \` [\${ps.overallTierCustom}]\` : '')">
-                          </p>
-                        </div>
-                        <div class="flex items-center gap-2">
-                          <template x-if="ps.overallTier">
-                            <span class="text-[10px] px-2 py-0.5 rounded-md font-mono font-bold shrink-0"
-                              :style="'color: ' + $store.characters.getPowerScalingRarity(ps.overallTier).color + '; background: ' + $store.characters.getPowerScalingRarity(ps.overallTier).color + '15; border: 1px solid ' + $store.characters.getPowerScalingRarity(ps.overallTier).color + '35;'"
-                              x-text="$store.characters.getPowerScalingRarity(ps.overallTier).badge"></span>
-                          </template>
-                          <span
-                            class="text-xs px-2.5 py-1 rounded-lg bg-accent-cyan/15 text-accent-cyan border border-accent-cyan/40 font-mono font-black"
-                            x-text="ps.overallTier || 'N/A'"></span>
-                        </div>
-                      </div>
-                    </template>
                   </div>
                 </div>
 
-                <!-- Resumen Rápido de Estadísticas Clave en Modo Lectura -->
-                <div
-                  x-show="!$store.app.editMode && (ps.tier || ps.dc || ps.speedCombat || ps.speed || ps.durability || ps.iq || ps.biq)"
-                  class="mt-4 pt-3 border-t border-accent-cyan/20 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
-                  <div class="p-2 rounded-lg bg-black/30 border border-white/5 text-center">
-                    <span class="text-[9px] uppercase font-mono text-ink-slate block">AP</span>
-                    <span class="text-xs font-bold text-accent-cyan font-mono truncate block"
-                      x-text="ps.tier || '—'"></span>
-                  </div>
-                  <div class="p-2 rounded-lg bg-black/30 border border-white/5 text-center">
-                    <span class="text-[9px] uppercase font-mono text-ink-slate block">DC</span>
-                    <span class="text-xs font-bold text-amber-300 font-mono truncate block"
-                      x-text="ps.dc || '—'"></span>
-                  </div>
-                  <div class="p-2 rounded-lg bg-black/30 border border-white/5 text-center">
-                    <span class="text-[9px] uppercase font-mono text-ink-slate block">Velocidad</span>
-                    <span class="text-xs font-bold text-emerald-300 font-mono truncate block"
-                      x-text="ps.speedCombat || ps.speed || '—'"></span>
-                  </div>
-                  <div class="p-2 rounded-lg bg-black/30 border border-white/5 text-center">
-                    <span class="text-[9px] uppercase font-mono text-ink-slate block">Resistencia</span>
-                    <span class="text-xs font-bold text-sky-300 font-mono truncate block"
-                      x-text="ps.durability || '—'"></span>
-                  </div>
-                  <div class="p-2 rounded-lg bg-black/30 border border-white/5 text-center">
-                    <span class="text-[9px] uppercase font-mono text-ink-slate block">IQ</span>
-                    <span class="text-xs font-bold text-purple-300 font-mono truncate block"
-                      x-text="ps.iq || ps.intelligence || '—'"></span>
-                  </div>
-                  <div class="p-2 rounded-lg bg-black/30 border border-white/5 text-center">
-                    <span class="text-[9px] uppercase font-mono text-ink-slate block">BIQ</span>
-                    <span class="text-xs font-bold text-rose-300 font-mono truncate block"
-                      x-text="ps.biq || '—'"></span>
-                  </div>
-                </div>
               </div>
 
               <!-- MÓDULO A: Matriz de Atributos Ofensivos, Físicos y Destructivos -->
@@ -198,7 +131,6 @@ export function renderTabPower(): string {
                     <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
                     Matriz de Atributos Físicos y Destructivos
                   </h3>
-                  <template x-if="$store.app.editMode">
                     <div class="flex items-center gap-2 relative" x-data="{ showProbModal: false }">
                       <!-- Botón de Información de Probabilidades -->
                       <button type="button" @click="showProbModal = !showProbModal; if (showProbModal) $nextTick(() => window.lucide?.createIcons?.())"
@@ -281,7 +213,6 @@ export function renderTabPower(): string {
                         </div>
                       </div>
                     </div>
-                  </template>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2 overflow-visible">
@@ -294,7 +225,6 @@ export function renderTabPower(): string {
                       <i data-lucide="flame" class="w-3.5 h-3.5 text-accent-cyan"></i>
                       <span>Potencia de Ataque (AP)</span>
                     </label>
-                    <template x-if="$store.app.editMode">
                       <div class="space-y-2 relative custom-dropdown-wrapper" :class="{ 'is-open z-[99999]': open }"
                         @click.outside="open = false">
                         <button type="button" @click="open = !open"
@@ -331,14 +261,8 @@ export function renderTabPower(): string {
                         </div>
                         <input type="text" class="form-input text-xs" x-model="ps.tierCustom"
                           @input="$store.characters.scheduleAutoSave()"
-                          placeholder="" />
+                          placeholder="Nivel de potencia de ataque..." />
                       </div>
-                    </template>
-                    <template x-if="!$store.app.editMode">
-                      <p class="read-value font-sans font-medium text-parchment-cream"
-                        x-text="($store.app.powerScalingLabels[ps.tier] || ps.tier || 'N/A') + (ps.tierCustom ? \` (\${ps.tierCustom})\` : '')">
-                      </p>
-                    </template>
                     <p x-show="ps.tier && $store.app.powerScalingDict[ps.tier]"
                       class="text-[11px] text-ink-slate font-sans italic pt-1 border-t border-parchment-brown/10"
                       x-text="$store.app.powerScalingDict[ps.tier]"></p>
@@ -352,7 +276,6 @@ export function renderTabPower(): string {
                       <i data-lucide="bomb" class="w-3.5 h-3.5 text-accent-cyan"></i>
                       <span>Destrucción Ambiental (DC)</span>
                     </label>
-                    <template x-if="$store.app.editMode">
                       <div class="space-y-2 relative custom-dropdown-wrapper" :class="{ 'is-open z-[99999]': open }"
                         @click.outside="open = false">
                         <button type="button" @click="open = !open"
@@ -389,14 +312,8 @@ export function renderTabPower(): string {
                         </div>
                         <input type="text" class="form-input text-xs" x-model="ps.dcCustom"
                           @input="$store.characters.scheduleAutoSave()"
-                          placeholder="" />
+                          placeholder="Escala de destrucción (ej. pared, edificio)..." />
                       </div>
-                    </template>
-                    <template x-if="!$store.app.editMode">
-                      <p class="read-value font-sans font-medium text-parchment-cream"
-                        x-text="($store.app.powerScalingLabels[ps.dc] || ps.dc || 'N/A') + (ps.dcCustom ? \` (\${ps.dcCustom})\` : '')">
-                      </p>
-                    </template>
                     <p x-show="ps.dc && $store.app.powerScalingDict[ps.dc]"
                       class="text-[11px] text-ink-slate font-sans italic pt-1 border-t border-parchment-brown/10"
                       x-text="$store.app.powerScalingDict[ps.dc]"></p>
@@ -410,7 +327,6 @@ export function renderTabPower(): string {
                       <i data-lucide="sword" class="w-3.5 h-3.5 text-accent-cyan"></i>
                       <span>Fuerza de Impacto</span>
                     </label>
-                    <template x-if="$store.app.editMode">
                       <div class="space-y-2 relative custom-dropdown-wrapper" :class="{ 'is-open z-[99999]': open }"
                         @click.outside="open = false">
                         <button type="button" @click="open = !open"
@@ -448,14 +364,8 @@ export function renderTabPower(): string {
                         </div>
                         <input type="text" class="form-input text-xs" x-model="ps.strikingStrengthCustom"
                           @input="$store.characters.scheduleAutoSave()"
-                          placeholder="" />
+                          placeholder="Fuerza de golpeo físico..." />
                       </div>
-                    </template>
-                    <template x-if="!$store.app.editMode">
-                      <p class="read-value font-sans font-medium text-parchment-cream"
-                        x-text="($store.app.powerScalingLabels[ps.strikingStrength] || ps.strikingStrength || 'N/A') + (ps.strikingStrengthCustom ? \` (\${ps.strikingStrengthCustom})\` : '')">
-                      </p>
-                    </template>
                     <p x-show="ps.strikingStrength && $store.app.powerScalingDict[ps.strikingStrength]"
                       class="text-[11px] text-ink-slate font-sans italic pt-1 border-t border-parchment-brown/10"
                       x-text="$store.app.powerScalingDict[ps.strikingStrength]"></p>
@@ -469,7 +379,6 @@ export function renderTabPower(): string {
                       <i data-lucide="shield" class="w-3.5 h-3.5 text-accent-cyan"></i>
                       <span>Durabilidad / Resistencia</span>
                     </label>
-                    <template x-if="$store.app.editMode">
                       <div class="space-y-2 relative custom-dropdown-wrapper" :class="{ 'is-open z-[99999]': open }"
                         @click.outside="open = false">
                         <button type="button" @click="open = !open"
@@ -507,14 +416,8 @@ export function renderTabPower(): string {
                         </div>
                         <input type="text" class="form-input text-xs" x-model="ps.durabilityCustom"
                           @input="$store.characters.scheduleAutoSave()"
-                          placeholder="" />
+                          placeholder="Nivel de resistencia física..." />
                       </div>
-                    </template>
-                    <template x-if="!$store.app.editMode">
-                      <p class="read-value font-sans font-medium text-parchment-cream"
-                        x-text="($store.app.powerScalingLabels[ps.durability] || ps.durability || 'N/A') + (ps.durabilityCustom ? \` (\${ps.durabilityCustom})\` : '')">
-                      </p>
-                    </template>
                     <p x-show="ps.durability && $store.app.powerScalingDict[ps.durability]"
                       class="text-[11px] text-ink-slate font-sans italic pt-1 border-t border-parchment-brown/10"
                       x-text="$store.app.powerScalingDict[ps.durability]"></p>
@@ -528,7 +431,6 @@ export function renderTabPower(): string {
                       <i data-lucide="dumbbell" class="w-3.5 h-3.5 text-accent-cyan"></i>
                       <span>Fuerza de Levantamiento</span>
                     </label>
-                    <template x-if="$store.app.editMode">
                       <div class="space-y-2 relative custom-dropdown-wrapper" :class="{ 'is-open z-[99999]': open }"
                         @click.outside="open = false">
                         <button type="button" @click="open = !open"
@@ -566,14 +468,8 @@ export function renderTabPower(): string {
                         </div>
                         <input type="text" class="form-input text-xs" x-model="ps.liftingStrengthCustom"
                           @input="$store.characters.scheduleAutoSave()"
-                          placeholder="" />
+                          placeholder="Peso máximo que puede levantar..." />
                       </div>
-                    </template>
-                    <template x-if="!$store.app.editMode">
-                      <p class="read-value font-sans font-medium text-parchment-cream"
-                        x-text="($store.app.powerScalingLabels[ps.liftingStrength] || ps.liftingStrength || 'N/A') + (ps.liftingStrengthCustom ? \` (\${ps.liftingStrengthCustom})\` : '')">
-                      </p>
-                    </template>
                     <p x-show="ps.liftingStrength && $store.app.powerScalingDict[ps.liftingStrength]"
                       class="text-[11px] text-ink-slate font-sans italic pt-1 border-t border-parchment-brown/10"
                       x-text="$store.app.powerScalingDict[ps.liftingStrength]"></p>
@@ -587,7 +483,6 @@ export function renderTabPower(): string {
                       <i data-lucide="target" class="w-3.5 h-3.5 text-accent-cyan"></i>
                       <span>Alcance (Range)</span>
                     </label>
-                    <template x-if="$store.app.editMode">
                       <div class="space-y-2 relative custom-dropdown-wrapper" :class="{ 'is-open z-[99999]': open }"
                         @click.outside="open = false">
                         <button type="button" @click="open = !open"
@@ -624,14 +519,8 @@ export function renderTabPower(): string {
                         </div>
                         <input type="text" class="form-input text-xs" x-model="ps.rangeCustom"
                           @input="$store.characters.scheduleAutoSave()"
-                          placeholder="" />
+                          placeholder="Alcance efectivo (ej. cuerpo a cuerpo, 50 m)..." />
                       </div>
-                    </template>
-                    <template x-if="!$store.app.editMode">
-                      <p class="read-value font-sans font-medium text-parchment-cream"
-                        x-text="($store.app.powerScalingLabels[ps.range] || ps.range || 'N/A') + (ps.rangeCustom ? \` (\${ps.rangeCustom})\` : '')">
-                      </p>
-                    </template>
                     <p x-show="ps.range && $store.app.powerScalingDict[ps.range]"
                       class="text-[11px] text-ink-slate font-sans italic pt-1 border-t border-parchment-brown/10"
                       x-text="$store.app.powerScalingDict[ps.range]"></p>
@@ -669,7 +558,6 @@ export function renderTabPower(): string {
                       <i data-lucide="wind" class="w-3.5 h-3.5 text-emerald-400"></i>
                       <span>Desplazamiento</span>
                     </label>
-                    <template x-if="$store.app.editMode">
                       <div class="space-y-2 relative custom-dropdown-wrapper" :class="{ 'is-open z-[99999]': open }"
                         @click.outside="open = false">
                         <button type="button" @click="open = !open"
@@ -707,14 +595,8 @@ export function renderTabPower(): string {
                         </div>
                         <input type="text" class="form-input text-xs" x-model="ps.speedTravelCustom"
                           @input="$store.characters.scheduleAutoSave()"
-                          placeholder="" />
+                          placeholder="Velocidad de desplazamiento..." />
                       </div>
-                    </template>
-                    <template x-if="!$store.app.editMode">
-                      <p class="read-value font-sans font-medium text-parchment-cream text-xs"
-                        x-text="($store.app.powerScalingLabels[ps.speedTravel] || ps.speedTravel || 'N/A') + (ps.speedTravelCustom ? \` (\${ps.speedTravelCustom})\` : '')">
-                      </p>
-                    </template>
                   </div>
 
                   <!-- 2. Velocidad de Combate (Combat Speed) -->
@@ -725,7 +607,6 @@ export function renderTabPower(): string {
                       <i data-lucide="swords" class="w-3.5 h-3.5 text-emerald-400"></i>
                       <span>Combate</span>
                     </label>
-                    <template x-if="$store.app.editMode">
                       <div class="space-y-2 relative custom-dropdown-wrapper" :class="{ 'is-open z-[99999]': open }"
                         @click.outside="open = false">
                         <button type="button" @click="open = !open"
@@ -763,14 +644,8 @@ export function renderTabPower(): string {
                         </div>
                         <input type="text" class="form-input text-xs" x-model="ps.speedCombatCustom"
                           @input="$store.characters.scheduleAutoSave()"
-                          placeholder="" />
+                          placeholder="Velocidad en combate..." />
                       </div>
-                    </template>
-                    <template x-if="!$store.app.editMode">
-                      <p class="read-value font-sans font-medium text-parchment-cream text-xs"
-                        x-text="($store.app.powerScalingLabels[ps.speedCombat] || ps.speedCombat || 'N/A') + (ps.speedCombatCustom ? \` (\${ps.speedCombatCustom})\` : '')">
-                      </p>
-                    </template>
                   </div>
 
                   <!-- 3. Velocidad de Reacción (Reaction Speed) -->
@@ -781,7 +656,6 @@ export function renderTabPower(): string {
                       <i data-lucide="eye" class="w-3.5 h-3.5 text-emerald-400"></i>
                       <span>Reacción</span>
                     </label>
-                    <template x-if="$store.app.editMode">
                       <div class="space-y-2 relative custom-dropdown-wrapper" :class="{ 'is-open z-[99999]': open }"
                         @click.outside="open = false">
                         <button type="button" @click="open = !open"
@@ -819,14 +693,8 @@ export function renderTabPower(): string {
                         </div>
                         <input type="text" class="form-input text-xs" x-model="ps.speedReactionCustom"
                           @input="$store.characters.scheduleAutoSave()"
-                          placeholder="" />
+                          placeholder="Velocidad de reacción..." />
                       </div>
-                    </template>
-                    <template x-if="!$store.app.editMode">
-                      <p class="read-value font-sans font-medium text-parchment-cream text-xs"
-                        x-text="($store.app.powerScalingLabels[ps.speedReaction] || ps.speedReaction || 'N/A') + (ps.speedReactionCustom ? \` (\${ps.speedReactionCustom})\` : '')">
-                      </p>
-                    </template>
                   </div>
 
                   <!-- 4. Velocidad de Ataque (Attack Speed) -->
@@ -837,7 +705,6 @@ export function renderTabPower(): string {
                       <i data-lucide="crosshair" class="w-3.5 h-3.5 text-emerald-400"></i>
                       <span>Ataque</span>
                     </label>
-                    <template x-if="$store.app.editMode">
                       <div class="space-y-2 relative custom-dropdown-wrapper" :class="{ 'is-open z-[99999]': open }"
                         @click.outside="open = false">
                         <button type="button" @click="open = !open"
@@ -875,14 +742,8 @@ export function renderTabPower(): string {
                         </div>
                         <input type="text" class="form-input text-xs" x-model="ps.speedAttackCustom"
                           @input="$store.characters.scheduleAutoSave()"
-                          placeholder="" />
+                          placeholder="Velocidad de ataque o proyectiles..." />
                       </div>
-                    </template>
-                    <template x-if="!$store.app.editMode">
-                      <p class="read-value font-sans font-medium text-parchment-cream text-xs"
-                        x-text="($store.app.powerScalingLabels[ps.speedAttack] || ps.speedAttack || 'N/A') + (ps.speedAttackCustom ? \` (\${ps.speedAttackCustom})\` : '')">
-                      </p>
-                    </template>
                   </div>
 
                 </div>
@@ -917,7 +778,6 @@ export function renderTabPower(): string {
                       <i data-lucide="brain" class="w-3.5 h-3.5 text-purple-400"></i>
                       <span>IQ (Inteligencia General)</span>
                     </label>
-                    <template x-if="$store.app.editMode">
                       <div class="space-y-2 relative custom-dropdown-wrapper" :class="{ 'is-open z-[99999]': open }"
                         @click.outside="open = false">
                         <button type="button" @click="open = !open"
@@ -955,14 +815,8 @@ export function renderTabPower(): string {
                         </div>
                         <input type="text" class="form-input text-xs" x-model="ps.iqCustom"
                           @input="$store.characters.scheduleAutoSave()"
-                          placeholder="" />
+                          placeholder="Nivel intelectual o áreas de conocimiento..." />
                       </div>
-                    </template>
-                    <template x-if="!$store.app.editMode">
-                      <p class="read-value font-sans font-medium text-parchment-cream"
-                        x-text="($store.app.powerScalingLabels[ps.iq || ps.intelligence] || ps.iq || ps.intelligence || 'N/A') + (ps.iqCustom ? \` (\${ps.iqCustom})\` : '')">
-                      </p>
-                    </template>
                     <p x-show="(ps.iq || ps.intelligence) && $store.app.powerScalingDict[ps.iq || ps.intelligence]"
                       class="text-[11px] text-ink-slate font-sans italic pt-1 border-t border-parchment-brown/10"
                       x-text="$store.app.powerScalingDict[ps.iq || ps.intelligence]"></p>
@@ -976,7 +830,6 @@ export function renderTabPower(): string {
                       <i data-lucide="swords" class="w-3.5 h-3.5 text-purple-400"></i>
                       <span>BIQ (Inteligencia en Combate)</span>
                     </label>
-                    <template x-if="$store.app.editMode">
                       <div class="space-y-2 relative custom-dropdown-wrapper" :class="{ 'is-open z-[99999]': open }"
                         @click.outside="open = false">
                         <button type="button" @click="open = !open"
@@ -1013,14 +866,8 @@ export function renderTabPower(): string {
                         </div>
                         <input type="text" class="form-input text-xs" x-model="ps.biqCustom"
                           @input="$store.characters.scheduleAutoSave()"
-                          placeholder="" />
+                          placeholder="Experiencia táctica y lectura de combate..." />
                       </div>
-                    </template>
-                    <template x-if="!$store.app.editMode">
-                      <p class="read-value font-sans font-medium text-parchment-cream"
-                        x-text="($store.app.powerScalingLabels[ps.biq] || ps.biq || 'N/A') + (ps.biqCustom ? \` (\${ps.biqCustom})\` : '')">
-                      </p>
-                    </template>
                     <p x-show="ps.biq && $store.app.powerScalingDict[ps.biq]"
                       class="text-[11px] text-ink-slate font-sans italic pt-1 border-t border-parchment-brown/10"
                       x-text="$store.app.powerScalingDict[ps.biq]"></p>
@@ -1034,7 +881,6 @@ export function renderTabPower(): string {
                       <i data-lucide="battery-charging" class="w-3.5 h-3.5 text-purple-400"></i>
                       <span>Resistencia Energética (Stamina)</span>
                     </label>
-                    <template x-if="$store.app.editMode">
                       <div class="space-y-2 relative custom-dropdown-wrapper" :class="{ 'is-open z-[99999]': open }"
                         @click.outside="open = false">
                         <button type="button" @click="open = !open"
@@ -1071,14 +917,8 @@ export function renderTabPower(): string {
                         </div>
                         <input type="text" class="form-input text-xs" x-model="ps.staminaCustom"
                           @input="$store.characters.scheduleAutoSave()"
-                          placeholder="" />
+                          placeholder="Resistencia al cansancio o duración peleando..." />
                       </div>
-                    </template>
-                    <template x-if="!$store.app.editMode">
-                      <p class="read-value font-sans font-medium text-parchment-cream"
-                        x-text="($store.app.powerScalingLabels[ps.stamina] || ps.stamina || 'N/A') + (ps.staminaCustom ? \` (\${ps.staminaCustom})\` : '')">
-                      </p>
-                    </template>
                     <p x-show="ps.stamina && $store.app.powerScalingDict[ps.stamina]"
                       class="text-[11px] text-ink-slate font-sans italic pt-1 border-t border-parchment-brown/10"
                       x-text="$store.app.powerScalingDict[ps.stamina]"></p>
@@ -1106,7 +946,6 @@ export function renderTabPower(): string {
                 </div>
 
                 <!-- Modo Edición: Presets Rápidos por Categoría + Input Custom -->
-                <template x-if="$store.app.editMode">
                   <div class="space-y-4">
                     <!-- Presets Organizados Colapsables -->
                     <div class="p-3.5 rounded-xl bg-black/50 border border-white/10 space-y-3"
@@ -1151,7 +990,7 @@ export function renderTabPower(): string {
                     <div class="flex items-center gap-2">
                       <input type="text" class="form-input text-xs flex-1" x-model="ps.resistancesInput"
                         @keydown.enter.prevent="$store.characters.addResistanceTag()"
-                        placeholder="" />
+                        placeholder="Ej. Veneno, fuego, control mental (Enter)..." />
                       <button type="button" @click="$store.characters.addResistanceTag()"
                         class="btn-tactical text-xs px-3.5 py-2 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/30 font-mono font-bold">
                         Añadir Tag
@@ -1183,32 +1022,10 @@ export function renderTabPower(): string {
                       <label class="form-label text-cyan-400 text-xs">Explicación y Mecánicas de Resistencia</label>
                       <textarea class="form-textarea min-h-[70px] text-xs" x-model="ps.resistancesNotes"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Detalles o condiciones sobre sus resistencias e inmunidades..."></textarea>
                     </div>
                   </div>
-                </template>
 
-                <!-- Modo Lectura -->
-                <template x-if="!$store.app.editMode">
-                  <div class="space-y-3">
-                    <div class="flex flex-wrap gap-2">
-                      <template x-for="res in (ps.resistancesList || [])" :key="res">
-                        <span
-                          class="text-xs px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 font-mono font-medium">
-                          🛡️ <span x-text="res"></span>
-                        </span>
-                      </template>
-                      <span x-show="!ps.resistancesList || ps.resistancesList.length === 0"
-                        class="text-xs text-ink-slate italic">
-                        Sin resistencias específicas catalogadas
-                      </span>
-                    </div>
-                    <div x-show="ps.resistancesNotes && ps.resistancesNotes.trim()"
-                      class="p-3 rounded-xl bg-black/40 border border-cyan-500/20 text-xs text-parchment-cream/90 leading-relaxed italic"
-                      x-html="$store.app.formatRichText(ps.resistancesNotes)">
-                    </div>
-                  </div>
-                </template>
               </div>
 
               <!-- MÓDULO F: Debilidades Críticas y Vulnerabilidades -->
@@ -1229,16 +1046,10 @@ export function renderTabPower(): string {
                 </div>
 
                 <div class="p-4 rounded-xl border border-accent-ruby/30 bg-accent-ruby/5 space-y-2">
-                  <template x-if="$store.app.editMode">
                     <textarea
                       class="form-textarea min-h-[120px] border-accent-ruby/30 focus:border-accent-ruby text-sm leading-relaxed"
                       x-model="ps.weaknesses" @input="$store.characters.scheduleAutoSave()"
-                      placeholder=""></textarea>
-                  </template>
-                  <template x-if="!$store.app.editMode">
-                    <p class="read-value text-accent-ruby/90 font-medium leading-relaxed whitespace-pre-wrap"
-                      x-html="$store.app.formatRichText(ps.weaknesses || 'Sin debilidades críticas registradas')"></p>
-                  </template>
+                      placeholder="Puntos débiles, vulnerabilidades, límites físicos o condiciones adversas..."></textarea>
                 </div>
               </div>
 
@@ -1258,19 +1069,16 @@ export function renderTabPower(): string {
                         de combate.</p>
                     </div>
                   </div>
-                  <template x-if="$store.app.editMode">
                     <button class="header-btn-accent" style="--btn-color: #00F0FF; color: black; font-weight: bold;"
                       @click="$store.characters.addFeat()">
                       <i data-lucide="plus" class="w-4 h-4 text-black"></i> Añadir Hazaña
                     </button>
-                  </template>
                 </div>
 
                 <div class="space-y-4">
                   <template x-for="(feat, index) in ps.feats" :key="feat.id">
 
-                    <!-- Modo Edición -->
-                    <div x-show="$store.app.editMode"
+                    <div
                       class="p-4 rounded-xl border border-accent-cyan/30 bg-black/60 relative space-y-4">
                       <button type="button" @click="$store.characters.removeFeat(feat.id)"
                         class="absolute -top-2.5 -right-2.5 w-7 h-7 rounded-full bg-red-600/90 text-white border-2 border-parchment-dark shadow-md flex items-center justify-center hover:bg-red-500 hover:scale-110 transition-all z-10 cursor-pointer"
@@ -1291,7 +1099,7 @@ export function renderTabPower(): string {
                           <label class="form-label text-accent-cyan">Título del Evento / Hazaña</label>
                           <input type="text" class="form-input" x-model="feat.title"
                             @input="$store.characters.scheduleAutoSave()"
-                            placeholder="" />
+                            placeholder="Título breve de la hazaña..." />
                         </div>
                         <div>
                           <label class="form-label text-accent-cyan">Stat Vinculada</label>
@@ -1314,7 +1122,7 @@ export function renderTabPower(): string {
                         <div>
                           <label class="form-label text-accent-cyan">Tier / Nivel Justificado</label>
                           <input type="text" class="form-input" x-model="feat.tier"
-                            @input="$store.characters.scheduleAutoSave()" placeholder="" />
+                            @input="$store.characters.scheduleAutoSave()" placeholder="Ej. 8-C, Supersónico..." />
                         </div>
                         <div>
                           <label class="form-label text-accent-cyan">Etiqueta de Validez (Auditoría)</label>
@@ -1332,56 +1140,13 @@ export function renderTabPower(): string {
                           <label class="form-label text-accent-cyan">Contexto Narrativo y Evidencia</label>
                           <textarea class="form-textarea min-h-[80px]" x-model="feat.context"
                             @input="$store.characters.scheduleAutoSave()"
-                            placeholder=""></textarea>
+                            placeholder="Qué ocurrió, en qué contexto y por qué demuestra este nivel..."></textarea>
                         </div>
                         <div>
                           <label class="form-label text-accent-cyan">Link de Referencia / Clip / Escaneo</label>
                           <input type="text" class="form-input" x-model="feat.link"
                             @input="$store.characters.scheduleAutoSave()" placeholder="https://..." />
                         </div>
-                      </div>
-                    </div>
-                  </template>
-
-                  <!-- Modo Lectura -->
-                  <template x-for="(feat, index) in ps.feats" :key="feat.id">
-                    <div x-show="!$store.app.editMode" class="read-card space-y-3 print-exact border-l-4 pl-4" :class="{
-                        'border-emerald-400': (feat.auditState || 'consistent') === 'consistent',
-                        'border-amber-400': feat.auditState === 'outlier',
-                        'border-rose-500': feat.auditState === 'anti-feat'
-                      }">
-                      <div class="flex items-center justify-between flex-wrap gap-2">
-                        <h4 class="font-title text-xl text-accent-cyan" x-text="feat.title || 'Hazaña sin nombre'"></h4>
-                        <div class="flex flex-wrap items-center gap-2">
-                          <!-- Badge Auditoría -->
-                          <span
-                            class="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider border print-exact"
-                            :class="{
-                              'bg-emerald-500/20 text-emerald-300 border-emerald-500/40': (feat.auditState || 'consistent') === 'consistent',
-                              'bg-amber-500/20 text-amber-300 border-amber-500/40': feat.auditState === 'outlier',
-                              'bg-rose-500/20 text-rose-300 border-rose-500/40': feat.auditState === 'anti-feat'
-                            }"
-                            x-text="feat.auditState === 'outlier' ? ' OUTLIER' : feat.auditState === 'anti-feat' ? ' ANTI-FEAT' : ' CONSISTENTE'"></span>
-
-                          <!-- Stat Vinculada -->
-                          <span x-show="feat.targetStat"
-                            class="text-[10px] px-2 py-0.5 border border-ink-teal/30 bg-ink-teal/10 text-ink-teal rounded-full font-bold uppercase tracking-wider"
-                            x-text="feat.targetStat"></span>
-
-                          <!-- Tier -->
-                          <span x-show="feat.tier"
-                            class="text-[10px] px-2 py-0.5 border border-accent-cyan/30 bg-accent-cyan/10 text-accent-cyan rounded-full font-bold uppercase tracking-wider"
-                            x-text="feat.tier"></span>
-                        </div>
-                      </div>
-                      <div x-show="feat.context?.trim()"
-                        class="text-sm font-sans text-parchment-cream/80 leading-relaxed italic" x-html="$store.app.formatRichText(feat.context)">
-                      </div>
-                      <div x-show="feat.link?.trim()" class="text-xs pt-2">
-                        <a :href="feat.link" target="_blank"
-                          class="text-accent-cyan hover:underline inline-flex items-center gap-1" rel="noopener">
-                          <i data-lucide="external-link" class="w-3.5 h-3.5"></i> <span x-text="feat.link"></span>
-                        </a>
                       </div>
                     </div>
                   </template>

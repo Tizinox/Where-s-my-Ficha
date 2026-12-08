@@ -197,8 +197,6 @@ export function charToDiscordText(char, options = {}) {
     txt += field('Raza / Especie', b.race);
     txt += field('Orientación', b.orientation);
     txt += field('Ocupación / Rol', b.role);
-    txt += field('Clase / Arquetipo RPG', ex.class || ex.charClass);
-    txt += field('Arquetipo / Estilo FGC', ex.fgcStyle);
     txt += field('Alineamiento', b.alignment);
     if (Array.isArray(b.quotes) && b.quotes.length > 0) {
       txt += `**Frases Célebres / Citas:**\n`;
@@ -251,7 +249,6 @@ export function charToDiscordText(char, options = {}) {
   if (sections.includes('mind')) {
     txt += `## 🧠 **MENTE Y PERSONALIDAD**\n`;
     if (m.personalitySummary) txt += `**Personalidad:**\n${cleanHtmlToDiscord(m.personalitySummary)}\n`;
-    txt += field('MBTI / Arquetipo', m.mbti);
     txt += field('Estado de sanidad / Estabilidad emocional', m.sanityStatus);
     if (m.sanityNotes) txt += `**Notas de sanidad:**\n${cleanHtmlToDiscord(m.sanityNotes)}\n`;
     txt += field('Anclaje de cordura / Refugio emocional', m.sanityAnchor || p.sanityAnchor);
@@ -507,25 +504,9 @@ export function charToDiscordText(char, options = {}) {
 
   // ── EXTRAS ───────────────────────────────────────────────────────
   if (sections.includes('extras')) {
-    const rpgClassName = ex.class || ex.charClass;
-    const rpgClassDesc = ex.charClassCustomDesc;
-    const fgcStyleName = ex.fgcStyle;
-    const fgcStyleDesc = ex.fgcStyleCustomDesc;
-    const hasExtras = rpgClassName || fgcStyleName || ex.voiceActor || ex.voiceUrl || ex.curiosities || ex.playlist || ex.secondaryLikes || ex.roleNotes || ex.conceptInspirations || ex.narrativeRoleTropes || ex.sentimentalItems || ex.aestheticMoodboard || ex.rpDynamicsShips || ex.dialogueFormattingStyle;
+    const hasExtras = ex.voiceActor || ex.voiceUrl || ex.curiosities || ex.playlist || ex.secondaryLikes || ex.roleNotes || ex.conceptInspirations || ex.narrativeRoleTropes || ex.sentimentalItems || ex.aestheticMoodboard || ex.rpDynamicsShips || ex.dialogueFormattingStyle;
     if (hasExtras) {
       txt += `## 📦 **EXTRAS, INSPIRACIÓN y RECURSOS NARRATIVOS**\n`;
-      if (rpgClassName) {
-        txt += field('Clase RPG', rpgClassName);
-        if (rpgClassDesc) {
-          txt += `• Descripción de Clase: ${cleanHtmlToDiscord(rpgClassDesc)}\n`;
-        }
-      }
-      if (fgcStyleName) {
-        txt += field('Arquetipo de Combate (FGC)', fgcStyleName);
-        if (fgcStyleDesc) {
-          txt += `• Telemetría FGC: ${cleanHtmlToDiscord(fgcStyleDesc)}\n`;
-        }
-      }
       txt += field('Fuentes de Inspiración / Concepto', ex.conceptInspirations);
       txt += field('Rol Narrativo / Tropo', ex.narrativeRoleTropes);
       txt += field('Objetos Sentimentales / Reliquias', ex.sentimentalItems);

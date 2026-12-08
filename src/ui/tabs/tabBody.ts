@@ -28,8 +28,7 @@ export function renderTabBody(): string {
                   y Fenotipo</span>
               </div>
 
-              <!-- MODO EDICIÓN -->
-              <div x-show="$store.app.editMode" class="space-y-6">
+              <div class="space-y-6">
 
                 <!-- ──── MÓDULO 1: BIOMETRÍA y PALETA CROMÁTICA (Cian y Oro) ──── -->
                 <div class="p-4 rounded-xl border border-accent-cyan/25 bg-black/40 space-y-4">
@@ -69,7 +68,7 @@ export function renderTabBody(): string {
                       </label>
                       <input type="text" class="form-input text-xs mt-auto" x-model="$store.characters.active.body.height"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder="" />
+                        placeholder="Ej. 1,78 m" />
                     </div>
 
                     <div class="flex flex-col justify-end">
@@ -89,7 +88,7 @@ export function renderTabBody(): string {
                       </label>
                       <input type="text" class="form-input text-xs mt-auto" x-model="$store.characters.active.body.weight"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder="" />
+                        placeholder="Ej. 72 kg" />
                     </div>
 
                     <div class="flex flex-col justify-end">
@@ -103,7 +102,7 @@ export function renderTabBody(): string {
                       </label>
                       <input type="text" class="form-input text-xs mt-auto" x-model="$store.characters.active.body.build"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder="" />
+                        placeholder="Ej. Atlético, delgado, robusto..." />
                     </div>
                   </div>
 
@@ -127,7 +126,7 @@ export function renderTabBody(): string {
                         <input type="text" class="form-input flex-1 text-xs"
                           x-model="$store.characters.active.body.eyeColor"
                           @input="$store.characters.onColorTextInput('eyeColor')"
-                          placeholder="" />
+                          placeholder="Ej. Marrones, verdes..." />
 
                         <!-- Popover Flotante Cyber HUD del Selector de Color Profesional -->
                         <div x-show="isOpen"
@@ -291,7 +290,7 @@ export function renderTabBody(): string {
                         <input type="text" class="form-input flex-1 text-xs"
                           x-model="$store.characters.active.body.hairColor"
                           @input="$store.characters.onColorTextInput('hairColor')"
-                          placeholder="" />
+                          placeholder="Ej. Castaño corto, negro..." />
 
                         <!-- Popover Flotante Cyber HUD del Selector de Color Profesional -->
                         <div x-show="isOpen"
@@ -455,7 +454,7 @@ export function renderTabBody(): string {
                         <input type="text" class="form-input flex-1 text-xs"
                           x-model="$store.characters.active.body.skinColor"
                           @input="$store.characters.onColorTextInput('skinColor')"
-                          placeholder="" />
+                          placeholder="Ej. Clara, trigueña, morena..." />
 
                         <!-- Popover Flotante Cyber HUD del Selector de Color Profesional -->
                         <div x-show="isOpen"
@@ -619,7 +618,7 @@ export function renderTabBody(): string {
                       <textarea class="form-textarea text-xs" rows="2"
                         x-model="$store.characters.active.body.postureBodyLanguage"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Cómo camina, se sienta o gesticula al hablar..."></textarea>
                     </div>
 
                     <div>
@@ -629,7 +628,7 @@ export function renderTabBody(): string {
                       <textarea class="form-textarea text-xs" rows="2"
                         x-model="$store.characters.active.body.facialExpression"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Mirada seria, sonrisa contenida, gesto relajado..."></textarea>
                     </div>
 
                     <div>
@@ -638,7 +637,7 @@ export function renderTabBody(): string {
                       </label>
                       <textarea class="form-textarea text-xs" rows="2" x-model="$store.characters.active.body.voice"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Tono de voz, ritmo al hablar o acento..."></textarea>
                     </div>
 
                     <div>
@@ -647,7 +646,7 @@ export function renderTabBody(): string {
                       </label>
                       <textarea class="form-textarea text-xs" rows="2" x-model="$store.characters.active.body.scentAroma"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Perfume, lluvia, tabaco, madera o ninguno notable..."></textarea>
                     </div>
                   </div>
                 </div>
@@ -668,7 +667,7 @@ export function renderTabBody(): string {
                       <textarea class="form-textarea text-xs" rows="3"
                         x-model="$store.characters.active.body.speciesPhenotype"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Rasgos propios de su especie o particularidades físicas..."></textarea>
                     </div>
 
                     <div>
@@ -678,7 +677,7 @@ export function renderTabBody(): string {
                       <textarea class="form-textarea text-xs" rows="3"
                         x-model="$store.characters.active.body.physicalCondition"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Estado físico general, lesiones antiguas o dolencias..."></textarea>
                     </div>
 
                     <div>
@@ -688,7 +687,7 @@ export function renderTabBody(): string {
                       <textarea class="form-textarea text-xs" rows="3"
                         x-model="$store.characters.active.body.presenceAura"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Primera impresión que provoca al entrar a una habitación..."></textarea>
                     </div>
                   </div>
                 </div>
@@ -709,7 +708,7 @@ export function renderTabBody(): string {
                       <textarea class="form-textarea text-xs" rows="2"
                         x-model="$store.characters.active.body.bodyModifications"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Cicatrices, tatuajes, piercings o prótesis..."></textarea>
                     </div>
 
                     <div>
@@ -719,7 +718,7 @@ export function renderTabBody(): string {
                       <textarea class="form-textarea text-xs" rows="2"
                         x-model="$store.characters.active.body.notableAccessories"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Lentes, reloj, anillos, colgantes o detalles frecuentes..."></textarea>
                     </div>
 
                     <div class="sm:col-span-2">
@@ -729,7 +728,7 @@ export function renderTabBody(): string {
                       <textarea class="form-textarea text-xs" rows="2"
                         x-model="$store.characters.active.body.clothingStyle"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Prendas habituales, colores que prefiere y nivel de formalidad..."></textarea>
                     </div>
 
                     <div class="sm:col-span-2">
@@ -740,215 +739,12 @@ export function renderTabBody(): string {
                       <textarea class="form-textarea text-xs min-h-[90px]"
                         x-model="$store.characters.active.body.physicalDescription"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Descripción general del aspecto físico del personaje..."></textarea>
                     </div>
                   </div>
                 </div>
 
               </div>
-
-              <!-- MODO LECTURA / VISTA PREVIA -->
-              <div x-show="!$store.app.editMode" class="space-y-6">
-
-                <!-- ──── MÓDULO 1: BIOMETRÍA y CROMÁTICA (LECTURA) ──── -->
-                <div class="space-y-3">
-                  <div class="flex items-center gap-2 border-b border-parchment-brown/20 pb-1.5">
-                    <i data-lucide="ruler" class="w-4 h-4 text-accent-cyan"></i>
-                    <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-accent-cyan">Biometría y
-                      Paleta Cromática</h4>
-                  </div>
-
-                  <!-- Métricas -->
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="read-card border-l-4 border-l-accent-cyan"
-                      x-show="$store.characters.active?.body.height?.trim()">
-                      <span class="read-label text-accent-cyan flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5 shrink-0 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/>
-                          <path d="m14.5 12.5 2-2"/>
-                          <path d="m11.5 9.5 2-2"/>
-                          <path d="m8.5 6.5 2-2"/>
-                          <path d="m17.5 15.5 2-2"/>
-                        </svg>
-                        Estatura
-                      </span>
-                      <p class="read-value font-semibold text-accent-gold"
-                        x-text="$store.characters.active?.body.height"></p>
-                    </div>
-                    <div class="read-card border-l-4 border-l-accent-cyan"
-                      x-show="$store.characters.active?.body.weight?.trim()">
-                      <span class="read-label text-accent-cyan flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5 shrink-0 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                          <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/>
-                          <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/>
-                          <path d="M7 21h10"/>
-                          <path d="M12 3v18"/>
-                          <path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>
-                        </svg>
-                        Peso
-                      </span>
-                      <p class="read-value font-semibold text-accent-gold"
-                        x-text="$store.characters.active?.body.weight"></p>
-                    </div>
-                    <div class="read-card border-l-4 border-l-accent-cyan"
-                      x-show="$store.characters.active?.body.build?.trim()">
-                      <span class="read-label text-accent-cyan flex items-center gap-1.5">
-                        <svg class="w-3.5 h-3.5 shrink-0 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>
-                        </svg>
-                        Complexión
-                      </span>
-                      <p class="read-value font-semibold text-accent-gold"
-                        x-text="$store.characters.active?.body.build"></p>
-                    </div>
-                  </div>
-
-                  <!-- Paleta Cromática -->
-                  <div class="grid grid-cols-1 md:grid-cols-3 gap-4"
-                    x-show="($store.characters.active?.body.eyeColor?.trim() || $store.characters.active?.body.hairColor?.trim() || $store.characters.active?.body.skinColor?.trim())">
-                    <div class="read-card" x-show="$store.characters.active?.body.eyeColor?.trim()">
-                      <span class="read-label"><i data-lucide="eye" class="w-3.5 h-3.5"></i> Color de Ojos</span>
-                      <div class="flex items-center gap-2 mt-1">
-                        <svg class="w-4 h-4 inline-block shrink-0 drop-shadow-sm" viewBox="0 0 24 24">
-                          <circle cx="12" cy="12" r="10" :fill="$store.characters.active?.body.eyeColorHex || '#3b82f6'"
-                            stroke="rgba(201, 185, 154, 0.6)" stroke-width="2" />
-                        </svg>
-                        <p class="read-value font-medium" x-text="$store.characters.active?.body.eyeColor"></p>
-                      </div>
-                    </div>
-
-                    <div class="read-card" x-show="$store.characters.active?.body.hairColor?.trim()">
-                      <span class="read-label"><i data-lucide="scissors" class="w-3.5 h-3.5"></i> Cabello</span>
-                      <div class="flex items-center gap-2 mt-1">
-                        <svg class="w-4 h-4 inline-block shrink-0 drop-shadow-sm" viewBox="0 0 24 24">
-                          <circle cx="12" cy="12" r="10"
-                            :fill="$store.characters.active?.body.hairColorHex || '#1e293b'"
-                            stroke="rgba(201, 185, 154, 0.6)" stroke-width="2" />
-                        </svg>
-                        <p class="read-value font-medium" x-text="$store.characters.active?.body.hairColor"></p>
-                      </div>
-                    </div>
-
-                    <div class="read-card" x-show="$store.characters.active?.body.skinColor?.trim()">
-                      <span class="read-label"><i data-lucide="palette" class="w-3.5 h-3.5"></i> Tono de Piel</span>
-                      <div class="flex items-center gap-2 mt-1">
-                        <svg class="w-4 h-4 inline-block shrink-0 drop-shadow-sm" viewBox="0 0 24 24">
-                          <circle cx="12" cy="12" r="10"
-                            :fill="$store.characters.active?.body.skinColorHex || '#d1d5db'"
-                            stroke="rgba(201, 185, 154, 0.6)" stroke-width="2" />
-                        </svg>
-                        <p class="read-value font-medium" x-text="$store.characters.active?.body.skinColor"></p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- ──── MÓDULO 2: PORTE y EXPRESIÓN (LECTURA) ──── -->
-                <div class="space-y-3"
-                  x-show="$store.characters.active?.body.postureBodyLanguage?.trim() || $store.characters.active?.body.facialExpression?.trim() || $store.characters.active?.body.voice?.trim() || $store.characters.active?.body.scentAroma?.trim()">
-                  <div class="flex items-center gap-2 border-b border-parchment-brown/20 pb-1.5">
-                    <i data-lucide="footprints" class="w-4 h-4 text-accent-copper"></i>
-                    <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-accent-copper">Porte, Rostro
-                      y Expresión Sensorial</h4>
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="read-card border-l-4 border-l-amber-500"
-                      x-show="$store.characters.active?.body.postureBodyLanguage?.trim()">
-                      <span class="read-label text-amber-300"><i data-lucide="footprints" class="w-3.5 h-3.5"></i>
-                        Postura y Lenguaje Corporal</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.body.postureBodyLanguage)"></p>
-                    </div>
-                    <div class="read-card border-l-4 border-l-amber-500"
-                      x-show="$store.characters.active?.body.facialExpression?.trim()">
-                      <span class="read-label text-amber-300"><i data-lucide="smile" class="w-3.5 h-3.5"></i> Expresión
-                        Facial Habitual</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.body.facialExpression)"></p>
-                    </div>
-                    <div class="read-card border-l-4 border-l-accent-gold"
-                      x-show="$store.characters.active?.body.voice?.trim()">
-                      <span class="read-label text-accent-gold"><i data-lucide="mic" class="w-3.5 h-3.5"></i> Voz y
-                        Registro Vocal</span>
-                      <p class="read-value text-xs font-medium text-parchment-cream"
-                        x-html="$store.app.formatRichText($store.characters.active?.body.voice)"></p>
-                    </div>
-                    <div class="read-card border-l-4 border-l-accent-copper"
-                      x-show="$store.characters.active?.body.scentAroma?.trim()">
-                      <span class="read-label text-accent-copper"><i data-lucide="wind" class="w-3.5 h-3.5"></i> Olor /
-                        Aroma Característico</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.body.scentAroma)"></p>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- ──── MÓDULO 3: FENOTIPO, SALUD y AURA (LECTURA) ──── -->
-                <div class="space-y-3"
-                  x-show="$store.characters.active?.body.speciesPhenotype?.trim() || $store.characters.active?.body.physicalCondition?.trim() || $store.characters.active?.body.presenceAura?.trim()">
-                  <div class="flex items-center gap-2 border-b border-parchment-brown/20 pb-1.5">
-                    <i data-lucide="heart-pulse" class="w-4 h-4 text-accent-ruby"></i>
-                    <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-accent-ruby">Fenotipo de
-                      Especie, Salud Crónica y Aura</h4>
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="read-card border-l-4 border-l-purple-500"
-                      x-show="$store.characters.active?.body.speciesPhenotype?.trim()">
-                      <span class="read-label text-purple-300"><i data-lucide="dna" class="w-3.5 h-3.5"></i> Rasgos
-                        Fisiológicos Distintivos</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.body.speciesPhenotype)"></p>
-                    </div>
-                    <div class="read-card border-l-4 border-l-accent-ruby"
-                      x-show="$store.characters.active?.body.physicalCondition?.trim()">
-                      <span class="read-label text-accent-ruby"><i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
-                        Condición Física y Salud</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.body.physicalCondition)"></p>
-                    </div>
-                    <div class="read-card border-l-4 border-l-rose-400"
-                      x-show="$store.characters.active?.body.presenceAura?.trim()">
-                      <span class="read-label text-rose-300"><i data-lucide="flame" class="w-3.5 h-3.5"></i> Presencia e
-                        Impacto Visual</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.body.presenceAura)"></p>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- ──── MÓDULO 4: INDUMENTARIA y DESCRIPCIÓN (LECTURA) ──── -->
-                <div class="space-y-3"
-                  x-show="$store.characters.active?.body.bodyModifications?.trim() || $store.characters.active?.body.notableAccessories?.trim() || $store.characters.active?.body.clothingStyle?.trim() || $store.characters.active?.body.physicalDescription?.trim()">
-                  <div class="flex items-center gap-2 border-b border-parchment-brown/20 pb-1.5">
-                    <i data-lucide="shirt" class="w-4 h-4 text-accent-gold"></i>
-                    <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-accent-gold">Indumentaria y
-                      Descripción Narrativa</h4>
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="read-card border-l-4 border-l-emerald-500"
-                      x-show="$store.characters.active?.body.bodyModifications?.trim()">
-                      <span class="read-label text-emerald-400"><i data-lucide="scissors" class="w-3.5 h-3.5"></i>
-                        Modificaciones Corporales</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.body.bodyModifications)"></p>
-                    </div>
-                    <div class="read-card border-l-4 border-l-emerald-500"
-                      x-show="$store.characters.active?.body.notableAccessories?.trim()">
-                      <span class="read-label text-emerald-400"><i data-lucide="glasses" class="w-3.5 h-3.5"></i>
-                        Accesorios Cotidianos</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.body.notableAccessories)"></p>
-                    </div>
-                    <div class="read-card sm:col-span-2 border-l-4 border-l-accent-gold"
-                      x-show="$store.characters.active?.body.clothingStyle?.trim()">
-                      <span class="read-label text-accent-gold"><i data-lucide="shirt" class="w-3.5 h-3.5"></i> Estilo
-                        de Vestir / Indumentaria</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.body.clothingStyle)"></p>
-                    </div>
-                    <div class="read-card sm:col-span-2 border-l-4 border-l-accent-cyan"
-                      x-show="$store.characters.active?.body.physicalDescription?.trim()">
-                      <span class="read-label text-accent-cyan"><i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                        Descripción Física Narrativa</span>
-                      <p class="read-value text-xs leading-relaxed"
-                        x-html="$store.app.formatRichText($store.characters.active?.body.physicalDescription)"></p>
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-
             </div>
           </div>
 `;

@@ -919,3 +919,284 @@
   border-color: #ef4444;
   color: #ef4444;
 }
+
+/* ══════════════════════════════════════════════════════════
+   REWORK DE CARPETAS, COLECCIONES TIPO MAZO Y APILADO DE TARJETAS
+   ══════════════════════════════════════════════════════════ */
+.fandom-subnav-tab.is-folder-tab {
+  position: relative;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.16s ease,
+              border-color 0.16s ease,
+              color 0.16s ease,
+              box-shadow 0.18s ease;
+}
+
+.fandom-subnav-tab.is-folder-tab.is-active {
+  color: var(--folder-color, var(--wiki-accent));
+  border-bottom-color: var(--folder-color, var(--wiki-accent));
+}
+
+.fandom-subnav-tab.is-folder-dragging {
+  opacity: 0.45;
+  transform: scale(0.95);
+}
+
+.fandom-subnav-tab.is-folder-reorder-target {
+  box-shadow: inset 2px 0 0 var(--folder-color, var(--wiki-accent));
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.fandom-subnav-tab.is-drop-ready {
+  background-color: color-mix(in srgb, var(--folder-color, var(--wiki-accent)) 18%, transparent) !important;
+  color: #ffffff !important;
+  border-bottom-color: var(--folder-color, var(--wiki-accent)) !important;
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 0 0 1px var(--folder-color, var(--wiki-accent)),
+              0 6px 18px color-mix(in srgb, var(--folder-color, var(--wiki-accent)) 35%, transparent);
+}
+
+@keyframes wimsf-folder-drop-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+.fandom-subnav-tab.is-just-dropped,
+.folder-deck-card.is-just-dropped {
+  animation: wimsf-folder-drop-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 0 0 1.5px var(--folder-color, var(--wiki-accent)),
+              0 0 22px color-mix(in srgb, var(--folder-color, var(--wiki-accent)) 45%, transparent) !important;
+}
+
+/* ── Tarjetas-Mazo de Colecciones (Folder Deck compacto) ── */
+.folder-deck-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.folder-deck-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.folder-deck-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.45rem 0.7rem 0.45rem 0.8rem;
+  min-height: 54px;
+  background: var(--wiki-bg-canvas, rgba(12, 14, 20, 0.9));
+  border: 1px solid var(--wiki-border-strong, rgba(255, 255, 255, 0.14));
+  border-radius: var(--wiki-radius-md, 0px);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.18s ease,
+              box-shadow 0.2s ease,
+              background-color 0.18s ease;
+}
+
+.folder-deck-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background-color: var(--folder-color, var(--wiki-accent));
+  opacity: 0.85;
+  transition: width 0.18s ease, opacity 0.18s ease;
+}
+
+.folder-deck-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--folder-color, var(--wiki-accent));
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42),
+              0 0 16px color-mix(in srgb, var(--folder-color, var(--wiki-accent)) 22%, transparent);
+}
+
+.folder-deck-card:hover::before {
+  width: 4px;
+  opacity: 1;
+}
+
+.folder-deck-card.is-folder-dragging {
+  opacity: 0.45;
+  transform: scale(0.97);
+}
+
+.folder-deck-card.is-folder-reorder-target {
+  border-color: var(--folder-color, var(--wiki-accent));
+  box-shadow: inset 3px 0 0 var(--folder-color, var(--wiki-accent));
+}
+
+.folder-deck-card.is-drop-ready {
+  transform: translateY(-4px) scale(1.025);
+  border-color: var(--folder-color, var(--wiki-accent)) !important;
+  border-style: dashed;
+  background: color-mix(in srgb, var(--folder-color, var(--wiki-accent)) 14%, var(--wiki-bg-canvas, #0c0e14));
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55),
+              0 0 24px color-mix(in srgb, var(--folder-color, var(--wiki-accent)) 40%, transparent);
+}
+
+/* Abanico en miniatura de cartas dentro de cada carpeta */
+.folder-deck-fan {
+  position: relative;
+  width: 56px;
+  height: 38px;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.folder-deck-mini-card {
+  position: absolute;
+  top: 2px;
+  left: 14px;
+  width: 26px;
+  height: 34px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgba(15, 18, 26, 0.95);
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6);
+  transform-origin: bottom center;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+}
+
+.folder-deck-mini-card[data-fan="0"] {
+  transform: translateX(-7px) rotate(-7deg);
+  z-index: 1;
+}
+
+.folder-deck-mini-card[data-fan="1"] {
+  transform: translateX(0px) translateY(-1px) rotate(0deg);
+  z-index: 2;
+}
+
+.folder-deck-mini-card[data-fan="2"] {
+  transform: translateX(7px) rotate(7deg);
+  z-index: 3;
+}
+
+/* Si solo hay 1 ficha en la carpeta, centrar la carta */
+.folder-deck-fan[data-count="1"] .folder-deck-mini-card[data-fan="0"] {
+  transform: translateX(0px) rotate(-2deg);
+}
+
+/* Al pasar el mouse o arrastrar una ficha sobre la carpeta, el abanico se despliega */
+.folder-deck-card:hover .folder-deck-mini-card[data-fan="0"],
+.folder-deck-card.is-drop-ready .folder-deck-mini-card[data-fan="0"] {
+  transform: translateX(-12px) translateY(-2px) rotate(-13deg);
+  border-color: var(--folder-color, var(--wiki-accent));
+}
+
+.folder-deck-card:hover .folder-deck-mini-card[data-fan="1"],
+.folder-deck-card.is-drop-ready .folder-deck-mini-card[data-fan="1"] {
+  transform: translateX(0px) translateY(-4px) rotate(0deg) scale(1.04);
+  border-color: var(--folder-color, var(--wiki-accent));
+}
+
+.folder-deck-card:hover .folder-deck-mini-card[data-fan="2"],
+.folder-deck-card.is-drop-ready .folder-deck-mini-card[data-fan="2"] {
+  transform: translateX(12px) translateY(-2px) rotate(13deg);
+  border-color: var(--folder-color, var(--wiki-accent));
+}
+
+.folder-deck-empty-slot {
+  width: 34px;
+  height: 34px;
+  margin-left: auto;
+  border-radius: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.25);
+  transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.folder-deck-card.is-drop-ready .folder-deck-empty-slot {
+  transform: scale(1.1) rotate(-4deg);
+  border-color: var(--folder-color, var(--wiki-accent));
+  color: var(--folder-color, var(--wiki-accent));
+}
+
+/* ── Animación estilo Carta al Arrastrar Ficha sobre Ficha ── */
+.fandom-card.is-card-dragging {
+  opacity: 0.42;
+  transform: scale(0.96) rotate(-1deg);
+  border-style: dashed !important;
+  border-color: var(--wiki-accent) !important;
+}
+
+.fandom-card.is-card-stack-target {
+  transform: translateY(-5px) scale(1.02) rotate(0.6deg) !important;
+  border-color: var(--wiki-accent) !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65),
+              0 0 0 2px var(--wiki-accent),
+              0 0 28px color-mix(in srgb, var(--wiki-accent) 42%, transparent) !important;
+  z-index: 35 !important;
+}
+
+/* Carta trasera inclinada (efecto mazo apilado) visible cuando el modo de esquinas no recorta con clip-path */
+[data-corner-style="rounded"] .fandom-card.is-card-stack-target,
+[data-corner-style="sharp"] .fandom-card.is-card-stack-target,
+.fandom-card.is-card-stack-target {
+  overflow: visible;
+}
+
+.fandom-card.is-card-stack-target::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1.5px solid var(--wiki-accent);
+  background: color-mix(in srgb, var(--wiki-accent) 12%, #090b10);
+  transform: translate(-6px, 6px) rotate(-2.5deg);
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.92;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+@keyframes wimsf-stack-pill-in {
+  0% { opacity: 0; transform: translateY(6px) scale(0.94); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.card-stack-drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: radial-gradient(circle at center, rgba(6, 9, 14, 0.78) 0%, rgba(6, 9, 14, 0.45) 100%);
+  border-radius: inherit;
+}
+
+.card-stack-drop-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 9999px;
+  background: rgba(8, 11, 18, 0.96);
+  border: 1.5px solid var(--wiki-accent);
+  color: #ffffff;
+  font-family: var(--font-hud, var(--font-sans));
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.8),
+              0 0 18px color-mix(in srgb, var(--wiki-accent) 45%, transparent);
+  animation: wimsf-stack-pill-in 0.16s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

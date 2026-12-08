@@ -47,23 +47,6 @@ export function renderSettingsIdentity(): string {
         presets: ['Chakra Petch', 'Rajdhani', 'Titillium Web', 'Exo 2', 'Share Tech Mono', 'Inter Tight']
       },
       {
-        id: 'body',
-        tabLabel: 'Lectura',
-        title: 'Texto general y descripciones',
-        desc: 'Párrafos largos, trasfondo, historia y textos explicativos.',
-        prop: 'fontBody',
-        weightProp: 'fontWeightBody',
-        resetFn: 'resetFontBody',
-        placeholder: 'Ej: Inter Tight, Inter, EB Garamond...',
-        weights: [
-          { val: '300', label: '300 Fina' },
-          { val: '400', label: '400 Normal' },
-          { val: '600', label: '600 Semi' },
-          { val: '700', label: '700 Negrita' }
-        ],
-        presets: ['Inter Tight', 'Inter', 'Roboto', 'Open Sans', 'EB Garamond']
-      },
-      {
         id: 'input',
         tabLabel: 'Campos',
         title: 'Campos de escritura y datos',
@@ -102,7 +85,7 @@ export function renderSettingsIdentity(): string {
       { prop: 'hidePowerScalingTierBadge', toggle: 'toggleHidePowerScalingTierBadge', title: 'Ocultar etiqueta de Tier de Poder', desc: 'Esconde el rango en las tarjetas y cabecera de cada ficha.' },
       { prop: 'hideCompletenessBar', toggle: 'toggleHideCompletenessBar', title: 'Ocultar barra de completitud', desc: 'Esconde el porcentaje de progreso dentro de las fichas.' },
       { prop: 'hideRecentSheetButton', toggle: 'toggleHideRecentSheetButton', title: 'Ocultar botón de última ficha abierta', desc: 'Quita el acceso rápido a la ficha editada recientemente.' },
-      { prop: 'hideTabFieldCounters', toggle: 'toggleHideTabFieldCounters', title: 'Ocultar contadores en pestañas', desc: 'Quita el número de campos llenos en las pestañas de ficha clásica.' },
+      { prop: 'hideTabFieldCounters', toggle: 'toggleHideTabFieldCounters', title: 'Ocultar contadores de secciones (0/8, 1/6)', desc: 'Esconde el conteo de campos llenos junto a cada sección en la barra lateral de Ficha B.' },
       { prop: 'disableSettingsInteractiveGrid', toggle: 'toggleDisableSettingsInteractiveGrid', title: 'Desactivar grilla interactiva (temas clásicos)', desc: 'Mantiene fijo el fondo en estilos clásicos.' }
     ]
   }">
@@ -261,31 +244,16 @@ export function renderSettingsIdentity(): string {
           x-text="$store.settings.fontStatusMessage || ''"></span>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="space-y-2">
-          <label class="text-xs font-medium text-[var(--wiki-text-muted)] block">Fuente de títulos</label>
-          <input type="text" x-model="$store.settings.fontDisplay" class="souls-input text-xs" placeholder="Barlow Condensed">
-          <div class="flex flex-wrap gap-1">
-            <template x-for="f in ['Barlow Condensed', 'Cinzel', 'Orbitron', 'Montserrat']" :key="'qf-d-' + f">
-              <button type="button" @click="$store.settings.fontDisplay = f"
-                class="souls-btn !px-2 !py-0.5 text-[11px]"
-                :style="$store.settings.fontDisplay === f ? 'border-color: var(--wiki-accent); color: var(--wiki-accent);' : ''"
-                x-text="f"></button>
-            </template>
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <label class="text-xs font-medium text-[var(--wiki-text-muted)] block">Fuente de lectura</label>
-          <input type="text" x-model="$store.settings.fontBody" class="souls-input text-xs" placeholder="Inter Tight">
-          <div class="flex flex-wrap gap-1">
-            <template x-for="f in ['Inter Tight', 'Inter', 'EB Garamond', 'Roboto']" :key="'qf-b-' + f">
-              <button type="button" @click="$store.settings.fontBody = f"
-                class="souls-btn !px-2 !py-0.5 text-[11px]"
-                :style="$store.settings.fontBody === f ? 'border-color: var(--wiki-accent); color: var(--wiki-accent);' : ''"
-                x-text="f"></button>
-            </template>
-          </div>
+      <div class="space-y-2">
+        <label class="text-xs font-medium text-[var(--wiki-text-muted)] block">Fuente de títulos</label>
+        <input type="text" x-model="$store.settings.fontDisplay" class="souls-input text-xs" placeholder="Barlow Condensed">
+        <div class="flex flex-wrap gap-1">
+          <template x-for="f in ['Barlow Condensed', 'Cinzel', 'Orbitron', 'Montserrat']" :key="'qf-d-' + f">
+            <button type="button" @click="$store.settings.fontDisplay = f"
+              class="souls-btn !px-2 !py-0.5 text-[11px]"
+              :style="$store.settings.fontDisplay === f ? 'border-color: var(--wiki-accent); color: var(--wiki-accent);' : ''"
+              x-text="f"></button>
+          </template>
         </div>
       </div>
     </div>
@@ -300,18 +268,6 @@ export function renderSettingsIdentity(): string {
         <button type="button" role="switch" :aria-checked="$store.settings.disableGlowEffects"
           class="wiki-switch" :class="$store.settings.disableGlowEffects ? 'is-on' : ''"
           @click="$store.settings.toggleDisableGlowEffects()">
-          <span class="wiki-switch-thumb"></span>
-        </button>
-      </div>
-
-      <div class="wiki-settings-row">
-        <div>
-          <div class="text-sm font-medium text-[var(--wiki-text-main)]">Mostrar textos de ejemplo en campos vacíos</div>
-          <div class="text-xs text-[var(--wiki-text-muted)]">Muestra sugerencias dentro de las casillas vacías de las fichas.</div>
-        </div>
-        <button type="button" role="switch" :aria-checked="$store.settings.showPlaceholders"
-          class="wiki-switch" :class="$store.settings.showPlaceholders ? 'is-on' : ''"
-          @click="$store.settings.toggleShowPlaceholders()">
           <span class="wiki-switch-thumb"></span>
         </button>
       </div>
@@ -500,7 +456,7 @@ export function renderSettingsIdentity(): string {
             <template x-for="rf in $store.settings.recentCustomFonts" :key="rf">
               <div class="inline-flex items-center border border-[var(--wiki-border)] bg-[var(--wiki-bg-canvas)]">
                 <button type="button"
-                  @click="fontCategory === 'display' ? ($store.settings.fontDisplay = rf) : (fontCategory === 'hud' ? ($store.settings.fontHud = rf) : (fontCategory === 'body' ? ($store.settings.fontBody = rf) : (fontCategory === 'tierlist' ? ($store.settings.fontTierlist = rf) : ($store.settings.fontInput = rf))))"
+                  @click="fontCategory === 'display' ? ($store.settings.fontDisplay = rf) : (fontCategory === 'hud' ? ($store.settings.fontHud = rf) : (fontCategory === 'tierlist' ? ($store.settings.fontTierlist = rf) : ($store.settings.fontInput = rf)))"
                   class="px-2 py-0.5 text-[11px] hover:text-[var(--wiki-accent)] cursor-pointer" x-text="rf"></button>
                 <button type="button" @click="$store.settings.removeRecentCustomFont(rf)"
                   class="px-1.5 py-0.5 text-[10px] text-[var(--wiki-text-muted)] hover:text-rose-400 cursor-pointer">&times;</button>
@@ -552,6 +508,18 @@ export function renderSettingsIdentity(): string {
       <!-- Visibilidad detallada de íconos y barras -->
       <div class="pt-4 border-t" style="border-color: var(--wiki-border);">
         <div class="text-xs font-semibold uppercase tracking-wider text-[var(--wiki-accent)] mb-2">Visibilidad de elementos</div>
+
+        <div class="wiki-settings-row">
+          <div>
+            <div class="text-sm font-medium text-[var(--wiki-text-main)]">Mostrar textos de ejemplo (Placeholders)</div>
+            <div class="text-xs text-[var(--wiki-text-muted)]">Muestra sugerencias breves dentro de los campos vacíos en Ficha A y Ficha B.</div>
+          </div>
+          <button type="button" role="switch" :aria-checked="$store.settings.showPlaceholders"
+            class="wiki-switch" :class="$store.settings.showPlaceholders ? 'is-on' : ''"
+            @click="$store.settings.toggleShowPlaceholders()">
+            <span class="wiki-switch-thumb"></span>
+          </button>
+        </div>
 
         <div class="wiki-settings-row">
           <div>

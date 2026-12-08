@@ -13,9 +13,7 @@ export function renderTabCustom(): string {
       return $store.characters.active?.customTabs?.find(ct => ct.id === $store.app.currentTab) || null;
     },
     confirmDeleteSection: false,
-    isDraggingCustomImg: null,
-    customUrlInputId: null,
-    customUrlValue: ''
+    isDraggingCustomImg: null
   }">
 
   <template x-if="currentTabObj">
@@ -35,8 +33,8 @@ export function renderTabCustom(): string {
           </div>
         </div>
 
-        <!-- MODO EDICIÓN: ACCIONES DE GESTIÓN -->
-        <div x-show="$store.app.editMode" class="flex items-center gap-2 shrink-0">
+        <!-- ACCIONES DE GESTIÓN -->
+        <div class="flex items-center gap-2 shrink-0">
           <!-- Botón Único: [+ Crear Bloque] (Abre la Caja de Herramientas para diseñar sub-secciones) -->
           <button type="button"
             @click="$store.characters.openBlockBuilder(currentTabObj.id)"
@@ -80,17 +78,12 @@ export function renderTabCustom(): string {
           </div>
         </div>
 
-        <!-- MODO LECTURA: BADGE DESCRIPTIVO -->
-        <div x-show="!$store.app.editMode" class="shrink-0">
-          <span class="text-[11px] font-mono text-ink-slate/80 uppercase tracking-widest px-2.5 py-1 rounded-md bg-white/[0.03] border border-white/5 hidden sm:inline-block"
-            x-text="(currentTabObj.blocks?.length || 0) + ' Sub-secciones'"></span>
-        </div>
       </div>
 
       <!-- ══════════════════════════════════════════════════════════
            MODO EDICIÓN: FORMULARIO, INPUTS Y CONTROLES INTERACTIVOS
            ══════════════════════════════════════════════════════════ -->
-      <div x-show="$store.app.editMode" class="space-y-6">
+      <div class="space-y-6">
 
         <!-- ESTADO VACÍO EN MODO EDICIÓN -->
         <template x-if="!currentTabObj.blocks || currentTabObj.blocks.length === 0">
@@ -139,7 +132,7 @@ export function renderTabCustom(): string {
                 
                 <input type="text" x-model="block.title"
                   @change="$store.characters.scheduleAutoSave()"
-                  placeholder=""
+                  placeholder="Título del bloque..."
                   class="text-xs font-mono font-bold uppercase tracking-wider bg-transparent border-b border-transparent hover:border-white/20 focus:border-accent-primary focus:outline-none w-full transition-colors"
                   :style="\`color: \${block.accentColor || currentTabObj.accentColor || '#eab308'};\`">
 
@@ -223,7 +216,7 @@ export function renderTabCustom(): string {
                     <template x-if="field?.type === 'textarea'">
                       <textarea x-model="field.value"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""
+                        placeholder="Escribe el contenido de este campo..."
                         class="form-textarea text-xs w-full"
                         :rows="field?.width === 'full' ? 4 : 3"></textarea>
                     </template>
@@ -232,7 +225,7 @@ export function renderTabCustom(): string {
                     <template x-if="field?.type === 'input'">
                       <input type="text" x-model="field.value"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""
+                        placeholder="Valor o texto..."
                         class="form-input text-xs font-mono font-bold w-full bg-black/50"
                         :style="\`color: \${field?.color || block?.accentColor || currentTabObj?.accentColor || '#00f0ff'};\`">
                     </template>
@@ -248,12 +241,12 @@ export function renderTabCustom(): string {
                             <span class="text-slate-500">/</span>
                             <input type="number" x-model.number="field.max"
                               @change="$store.characters.scheduleAutoSave()"
-                              placeholder=""
+                              placeholder="Máx."
                               class="w-12 text-center text-slate-400 bg-white/5 rounded border border-white/10 py-0.5 focus:outline-none focus:border-accent-primary">
                           </div>
                           <input type="text" x-model="field.unit"
                             @input="$store.characters.scheduleAutoSave()"
-                            placeholder=""
+                            placeholder="Ej. pts, %, kg..."
                             class="w-12 text-right text-[11px] text-slate-400 bg-transparent focus:outline-none">
                         </div>
 
@@ -395,38 +388,14 @@ export function renderTabCustom(): string {
                               </button>
                             </div>
 
-                            <!-- Botones Principales de Carga: Archivo Local + URL Externa -->
-                            <div class="grid gap-2 w-full"
-                              :class="(field?.width === 'third' || field?.width === 'quarter') ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'">
-                              <!-- Subir / Cambiar Archivo -->
+                            <!-- Botón Principal de Carga: Archivo Local -->
+                            <div class="w-full">
                               <label class="chamfer-btn-primary w-full cursor-pointer select-none text-xs py-1.5 flex items-center justify-center gap-1.5 text-center">
                                 <i data-lucide="upload" class="w-3.5 h-3.5 shrink-0"></i>
                                 <span class="truncate" x-text="field.value ? 'CAMBIAR' : 'SUBIR ARCHIVO'"></span>
                                 <input type="file" accept="image/*,image/gif" class="hidden"
                                   @change="$store.characters.uploadCustomFieldImage($event, currentTabObj.id, field.id)" />
                               </label>
-
-                              <!-- Botón Cargar por URL -->
-                              <button type="button" class="chamfer-btn-outline w-full cursor-pointer select-none text-xs py-1.5 flex items-center justify-center gap-1.5 text-center"
-                                :class="{ 'is-active': customUrlInputId === field.id }"
-                                @click="customUrlInputId = customUrlInputId === field.id ? null : field.id; customUrlValue = '';">
-                                <i data-lucide="link" class="w-3.5 h-3.5 shrink-0"></i>
-                                <span>DESDE URL</span>
-                              </button>
-                            </div>
-
-                            <!-- Mini-Formulario expandible para Carga por URL -->
-                            <div x-show="customUrlInputId === field.id" x-cloak class="p-2.5 rounded-lg border border-parchment-brown/30 bg-black/60 space-y-2 w-full">
-                              <label class="text-[10px] font-hud text-parchment-cream/80 uppercase block">Enlace directo a Imagen o GIF</label>
-                              <div class="flex items-center gap-2">
-                                <input type="url" x-model="customUrlValue" placeholder="https://ejemplo.com/media.gif"
-                                  class="form-input text-xs flex-1 !py-1 min-w-0"
-                                  @keydown.enter.prevent="$store.characters.setCustomFieldImageUrl(currentTabObj.id, field.id, customUrlValue); customUrlInputId = null;" />
-                                <button type="button" class="btn-primary-action text-xs px-2.5 py-1 shrink-0"
-                                  @click="$store.characters.setCustomFieldImageUrl(currentTabObj.id, field.id, customUrlValue); customUrlInputId = null;">
-                                  Cargar
-                                </button>
-                              </div>
                             </div>
                           </div>
                         </div>
@@ -454,21 +423,21 @@ export function renderTabCustom(): string {
                             <i data-lucide="timer" class="w-3 h-3"></i> TD (Duración)
                           </label>
                           <input type="text" x-model="field.td" @input="$store.characters.scheduleAutoSave()"
-                            placeholder="" class="form-input text-xs font-mono font-bold w-full bg-black/60" />
+                            placeholder="Duración..." class="form-input text-xs font-mono font-bold w-full bg-black/60" />
                         </div>
                         <div>
                           <label class="text-[10px] font-mono uppercase text-amber-400 font-bold block mb-1 flex items-center gap-1">
                             <i data-lucide="rotate-ccw" class="w-3 h-3"></i> CD (Enfriamiento)
                           </label>
                           <input type="text" x-model="field.cd" @input="$store.characters.scheduleAutoSave()"
-                            placeholder="" class="form-input text-xs font-mono font-bold w-full bg-black/60" />
+                            placeholder="Enfriamiento..." class="form-input text-xs font-mono font-bold w-full bg-black/60" />
                         </div>
                         <div>
                           <label class="text-[10px] font-mono uppercase text-rose-400 font-bold block mb-1 flex items-center gap-1">
                             <i data-lucide="zap" class="w-3 h-3"></i> Coste / Recurso
                           </label>
                           <input type="text" x-model="field.cost" @input="$store.characters.scheduleAutoSave()"
-                            placeholder="" class="form-input text-xs font-mono font-bold w-full bg-black/60" />
+                            placeholder="Coste..." class="form-input text-xs font-mono font-bold w-full bg-black/60" />
                         </div>
                       </div>
                     </template>
@@ -517,7 +486,7 @@ export function renderTabCustom(): string {
                         <div class="h-px bg-white/20 flex-1"></div>
                         <input type="text" x-model="field.label"
                           @input="$store.characters.scheduleAutoSave()"
-                          placeholder=""
+                          placeholder="Nombre del campo..."
                           class="text-xs font-mono font-bold uppercase tracking-wider text-white bg-transparent border-b border-dashed border-white/30 hover:border-white/60 text-center focus:outline-none focus:border-accent-cyan px-3 py-1 transition-colors" />
                         <div class="h-px bg-white/20 flex-1"></div>
                         <button type="button" @click="$store.characters.removeCustomFieldFromBlock(currentTabObj.id, bIndex, fIndex)"
@@ -575,8 +544,8 @@ export function renderTabCustom(): string {
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <template x-for="(card, cIndex) in (block.items || [])" :key="card.id || cIndex">
                         <div class="p-3.5 rounded-lg border border-white/10 bg-black/40 space-y-2">
-                          <input type="text" x-model="card.title" @input="$store.characters.scheduleAutoSave()" placeholder="" class="font-mono text-xs font-bold text-parchment-cream bg-transparent border-b border-white/10 w-full">
-                          <textarea x-model="card.description" @input="$store.characters.scheduleAutoSave()" placeholder="" rows="2" class="form-textarea text-xs w-full"></textarea>
+                          <input type="text" x-model="card.title" @input="$store.characters.scheduleAutoSave()" placeholder="Título de la tarjeta..." class="font-mono text-xs font-bold text-parchment-cream bg-transparent border-b border-white/10 w-full">
+                          <textarea x-model="card.description" @input="$store.characters.scheduleAutoSave()" placeholder="Descripción breve..." rows="2" class="form-textarea text-xs w-full"></textarea>
                         </div>
                       </template>
                     </div>
@@ -584,231 +553,7 @@ export function renderTabCustom(): string {
                 </template>
 
                 <template x-if="block.type === 'text'">
-                  <textarea x-model="block.content" @input="$store.characters.scheduleAutoSave()" rows="4" placeholder="" class="form-textarea text-xs w-full"></textarea>
-                </template>
-              </div>
-            </template>
-            </div>
-
-          </div>
-        </template>
-      </div>
-
-      <!-- ══════════════════════════════════════════════════════════
-           MODO LECTURA / VISTA PREVIA (Estilo idéntico a Mente, Extras, Cuerpo)
-           ══════════════════════════════════════════════════════════ -->
-      <div x-show="!$store.app.editMode" class="space-y-6">
-
-        <!-- ESTADO VACÍO EN MODO LECTURA -->
-        <template x-if="!currentTabObj.blocks || currentTabObj.blocks.length === 0">
-          <div class="p-8 text-center text-xs font-mono text-text-muted italic border border-white/5 rounded-xl bg-black/20">
-            Esta sección no contiene información registrada aún.
-          </div>
-        </template>
-
-        <!-- RENDERIZADO DE LECTURA DE CADA SUB-SECCIÓN -->
-        <template x-for="block in (currentTabObj.blocks || [])" :key="block.id">
-          <div class="space-y-3">
-            
-            <!-- Encabezado de la Sub-sección en Lectura (Con botón de colapsar / expandir) -->
-            <div class="flex items-center justify-between border-b border-parchment-brown/20 pb-1.5 gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <button type="button"
-                  @click="block.isCollapsed = !block.isCollapsed; $store.characters.scheduleAutoSave()"
-                  class="p-1 rounded text-slate-400 hover:text-white transition-transform duration-200 cursor-pointer shrink-0"
-                  :class="{ '-rotate-90': block.isCollapsed }"
-                  :title="block.isCollapsed ? 'Expandir sub-sección' : 'Colapsar sub-sección'">
-                  <i data-lucide="chevron-down" class="w-4 h-4"></i>
-                </button>
-                <i :data-lucide="block.icon || 'layers'" class="w-4 h-4 shrink-0"
-                  :style="\`color: \${block.accentColor || currentTabObj.accentColor || '#eab308'};\`"></i>
-                <h4 class="text-xs font-mono font-bold uppercase tracking-wider truncate"
-                  :style="\`color: \${block.accentColor || currentTabObj.accentColor || '#eab308'};\`"
-                  x-text="block.title || 'Sub-sección'"></h4>
-              </div>
-              <span x-show="block.isCollapsed" class="text-[9px] font-mono text-slate-400 px-2 py-0.5 rounded bg-white/5 border border-white/10 shrink-0"
-                x-text="\`\${(block.fields || []).length} campos\`"></span>
-            </div>
-
-            <!-- CUERPO EXPANDIBLE EN MODO LECTURA -->
-            <div x-show="!block.isCollapsed" x-collapse x-cloak class="space-y-3">
-
-            <!-- CUADRÍCULA DE LECTURA MODULAR (12 COLUMNAS) -->
-            <template x-if="block.fields && block.fields.length > 0">
-              <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
-                <template x-for="(field, fIndex) in (block.fields || []).filter(Boolean)" :key="field?.id || fIndex">
-                  <div class="space-y-1.5"
-                    :class="(field?.type === 'divider' || field?.type === 'spacer') ? 'col-span-12' : (field?.width === 'half') ? 'col-span-12 md:col-span-6' : (field?.width === 'third') ? 'col-span-12 md:col-span-4' : (field?.width === 'quarter') ? 'col-span-12 sm:col-span-6 md:col-span-3' : (field?.width === 'two-thirds') ? 'col-span-12 md:col-span-8' : 'col-span-12'">
-                    
-                    <!-- 8. Vista de Separador en Lectura (Limpio y natural, sin recuadro ni etiqueta amarilla) -->
-                    <template x-if="field?.type === 'divider'">
-                      <div class="py-3.5 flex items-center gap-4 w-full my-1">
-                        <div class="h-px bg-white/20 flex-1"></div>
-                        <span x-show="field?.label && field.label.trim()"
-                          class="text-xs font-mono font-bold uppercase tracking-widest text-white px-3 py-0.5 select-none"
-                          x-text="field.label"></span>
-                        <div class="h-px bg-white/20 flex-1"></div>
-                      </div>
-                    </template>
-
-                    <!-- 9. Vista de Espacio de Separación en Lectura -->
-                    <template x-if="field?.type === 'spacer'">
-                      <div class="py-2"></div>
-                    </template>
-
-                    <!-- Tarjeta de Lectura Estándar (.read-card con borde de color) para campos normales -->
-                    <template x-if="field?.type !== 'divider' && field?.type !== 'spacer'">
-                      <div class="read-card border-l-4 h-full flex flex-col justify-between"
-                        :style="\`border-left-color: \${field?.color || block?.accentColor || currentTabObj?.accentColor || '#eab308'};\`">
-                        
-                        <!-- Etiqueta con Ícono -->
-                        <div>
-                          <span class="read-label"
-                            :style="\`color: \${field?.color || block?.accentColor || currentTabObj?.accentColor || '#eab308'};\`">
-                            <i :data-lucide="field?.icon || (field?.type === 'stat' ? 'gauge' : field?.type === 'input' ? 'tag' : 'file-text')" class="w-3.5 h-3.5"></i>
-                            <span x-text="field?.label || 'Campo'"></span>
-                          </span>
-
-                          <!-- Contenido en Lectura -->
-                          <template x-if="field?.type === 'textarea'">
-                            <div class="read-value text-xs leading-relaxed pt-1"
-                              x-html="$store.app.formatRichText(field?.value) || '<span class=\\'text-text-muted italic\\'>Sin información registrada</span>'"></div>
-                          </template>
-
-                          <template x-if="field?.type === 'input'">
-                            <p class="read-value text-xs font-mono font-bold pt-1"
-                              :style="\`color: \${field?.color || block?.accentColor || currentTabObj?.accentColor || '#00f0ff'};\`"
-                              x-text="field?.value?.trim() || 'Sin registrar'"></p>
-                          </template>
-                        </div>
-
-                        <!-- Parámetro Numérico con Barra de Progreso en Lectura -->
-                        <template x-if="field?.type === 'stat'">
-                          <div class="space-y-1.5 pt-1">
-                            <div class="flex items-center justify-between text-xs font-mono font-bold">
-                              <span class="text-parchment-cream">
-                                <span x-text="field?.current || 0"></span>
-                                <span class="text-slate-500"> / </span>
-                                <span x-text="field?.max || 100"></span>
-                                <span class="text-[10px] text-slate-400 font-normal ml-0.5" x-text="field?.unit || 'pts'"></span>
-                              </span>
-                            </div>
-                            <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
-                              <div class="h-full rounded-full transition-all duration-300"
-                                :style="\`width: \${Math.min(100, Math.max(0, field?.max ? (field.current / field.max) * 100 : 100))}%; background-color: \${field?.color || block?.accentColor || '#a855f7'};\`"></div>
-                            </div>
-                          </div>
-                        </template>
-
-                        <!-- 4. Vista de Imagen / GIF en Lectura (Responsive) -->
-                        <template x-if="field?.type === 'image'">
-                          <div class="pt-2">
-                            <div x-show="field?.value"
-                              class="skill-thumb-box group cursor-pointer relative overflow-hidden transition-all duration-200"
-                              :class="{
-                                'is-fluid !w-full !max-w-full aspect-video': field?.width === 'third' || field?.width === 'quarter',
-                                'is-fluid !w-full xl:!w-72 aspect-video': field?.width === 'half',
-                                'is-fluid !w-full md:!w-80 aspect-video': !field?.width || field?.width === 'full' || field?.width === 'two-thirds'
-                              }"
-                              @click="$store.app.openLightbox(field.value)"
-                              title="Clic para ampliar a pantalla completa">
-                              <img :src="field.value" class="thumb-blur-backdrop" alt="" />
-                              <img :src="field.value" :alt="field.label || 'Imagen'"
-                                class="relative z-10 w-full h-full object-center transition-transform duration-200"
-                                :style="field.imageTransform || ''"
-                                :class="(field.imageFit || 'cover') === 'contain' ? 'fit-contain' : 'fit-cover'" />
-                              <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity z-10 flex items-center justify-center pointer-events-none">
-                                <span class="px-2 py-0.5 rounded bg-black/75 border border-white/20 text-white font-hud text-[10px] tracking-wider uppercase flex items-center gap-1 shadow-lg">
-                                  <i data-lucide="zoom-in" class="w-3 h-3 text-accent-gold"></i>
-                                  <span>Lightbox</span>
-                                </span>
-                              </div>
-                            </div>
-                            <div x-show="!field?.value" class="text-xs text-text-muted italic py-1">
-                              Sin imagen asignada
-                            </div>
-                          </div>
-                        </template>
-
-                        <!-- 5. Vista de Categoría / Tipo en Lectura -->
-                        <template x-if="field?.type === 'badge_select'">
-                          <div class="pt-1.5">
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold border"
-                              :style="\`background-color: \${(field?.color || block?.accentColor || '#10b981') + '20'}; border-color: \${(field?.color || block?.accentColor || '#10b981') + '50'}; color: \${field?.color || block?.accentColor || '#10b981'};\`"
-                              x-text="field?.value || 'Sin categoría'"></span>
-                          </div>
-                        </template>
-
-                        <!-- 6. Vista de Tiempos y Recursos en Lectura -->
-                        <template x-if="field?.type === 'time_cost'">
-                          <div class="pt-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            <div class="p-2 rounded-lg bg-black/40 border border-white/10 flex items-center gap-2">
-                              <i data-lucide="timer" class="w-3.5 h-3.5 text-sky-400"></i>
-                              <div>
-                                <span class="text-[9px] font-mono text-slate-500 uppercase block leading-none">TD</span>
-                                <span class="text-xs font-mono font-bold text-sky-300" x-text="field?.td || '—'"></span>
-                              </div>
-                            </div>
-                            <div class="p-2 rounded-lg bg-black/40 border border-white/10 flex items-center gap-2">
-                              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-amber-400"></i>
-                              <div>
-                                <span class="text-[9px] font-mono text-slate-500 uppercase block leading-none">CD</span>
-                                <span class="text-xs font-mono font-bold text-amber-300" x-text="field?.cd || '—'"></span>
-                              </div>
-                            </div>
-                            <div class="p-2 rounded-lg bg-black/40 border border-white/10 flex items-center gap-2">
-                              <i data-lucide="zap" class="w-3.5 h-3.5 text-rose-400"></i>
-                              <div>
-                                <span class="text-[9px] font-mono text-slate-500 uppercase block leading-none">Coste</span>
-                                <span class="text-xs font-mono font-bold text-rose-300" x-text="field?.cost || '—'"></span>
-                              </div>
-                            </div>
-                          </div>
-                        </template>
-
-                        <!-- 7. Vista de Calidad / Rareza en Lectura -->
-                        <template x-if="field?.type === 'rarity'">
-                          <div class="pt-1.5">
-                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-mono font-bold border uppercase tracking-wider"
-                              :class="{
-                                'bg-slate-500/20 border-slate-400 text-slate-200': field?.value === 'comun',
-                                'bg-emerald-500/20 border-emerald-400 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.25)]': field?.value === 'poco_comun',
-                                'bg-blue-500/20 border-blue-400 text-blue-300 shadow-[0_0_10px_rgba(59,130,246,0.25)]': field?.value === 'raro',
-                                'bg-purple-500/20 border-purple-400 text-purple-300 shadow-[0_0_10px_rgba(168,85,247,0.25)]': field?.value === 'epico',
-                                'bg-amber-500/20 border-amber-400 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.3)]': field?.value === 'legendario',
-                                'bg-rose-500/20 border-rose-400 text-rose-300 shadow-[0_0_12px_rgba(244,63,94,0.35)]': field?.value === 'mitico'
-                              }">
-                              <i data-lucide="gem" class="w-3.5 h-3.5"></i>
-                              <span x-text="field?.value === 'comun' ? 'Común' : field?.value === 'poco_comun' ? 'Poco Común' : field?.value === 'raro' ? 'Raro' : field?.value === 'epico' ? 'Épico' : field?.value === 'legendario' ? 'Legendario' : field?.value === 'mitico' ? 'Mítico' : 'Común'"></span>
-                            </span>
-                          </div>
-                        </template>
-
-                      </div>
-                    </template>
-                  </div>
-                </template>
-              </div>
-            </template>
-
-            <!-- Retrocompatibilidad en Lectura con bloques antiguos -->
-            <template x-if="!block.fields || block.fields.length === 0">
-              <div>
-                <template x-if="block.type === 'text'">
-                  <div class="read-card border-l-4 border-l-accent-cyan">
-                    <div class="read-value text-xs leading-relaxed" x-html="$store.app.formatRichText(block.content) || '<span class=\\'text-text-muted italic\\'>Sin notas registradas</span>'"></div>
-                  </div>
-                </template>
-
-                <template x-if="block.type === 'cards'">
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <template x-for="card in (block.items || [])" :key="card.id">
-                      <div class="read-card border-l-4 border-l-accent-gold space-y-1">
-                        <span class="font-title text-base text-parchment-cream font-bold" x-text="card.title"></span>
-                        <div class="read-value text-xs" x-html="$store.app.formatRichText(card.description)"></div>
-                      </div>
-                    </template>
-                  </div>
+                  <textarea x-model="block.content" @input="$store.characters.scheduleAutoSave()" rows="4" placeholder="Escribe texto libre para esta sección..." class="form-textarea text-xs w-full"></textarea>
                 </template>
               </div>
             </template>

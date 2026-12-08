@@ -1231,7 +1231,7 @@ export function renderModalCustomBlock(): string {
                     <template x-if="field?.type === 'image'">
                       <div class="text-[10px] font-mono text-rose-300/80 flex items-center gap-1.5 py-0.5">
                         <i data-lucide="info" class="w-3.5 h-3.5 shrink-0"></i>
-                        <span>Visualizador 16:9 con soporte de recorte, encuadre, reproducción de GIFs animados, lightbox y carga desde URL externa.</span>
+                        <span>Visualizador 16:9 con soporte de recorte, encuadre, reproducción de GIFs animados y lightbox.</span>
                       </div>
                     </template>
                     <template x-if="field?.type === 'time_cost'">

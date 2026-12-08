@@ -212,34 +212,10 @@ export function renderModalThemeDesigner(): string {
               </div>
             </div>
 
-            <!-- 3. Fuentes Body -->
+            <!-- 3. Fuentes Input -->
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-2">
-                <label class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider font-mono">3. Texto de Cuerpo / Body</label>
-                <div class="flex items-center gap-2">
-                  <span class="text-[10px] text-ink-slate font-normal">Descripciones y párrafos</span>
-                  <select x-model="$store.settings.designerForm.fontWeightBody" aria-label="Peso tipográfico Body"
-                    class="bg-black/80 border border-white/15 rounded px-1.5 py-0.5 text-[10px] font-mono text-white cursor-pointer">
-                    <option value="300">300</option><option value="400">400</option><option value="500">500</option><option value="600">600</option><option value="700">700</option><option value="800">800</option>
-                  </select>
-                </div>
-              </div>
-              <input type="text" x-model="$store.settings.designerForm.fontBody" placeholder="Ej: Inter Tight"
-                class="form-input text-xs w-full bg-black/70 border-white/15 focus:border-emerald-500 rounded-lg p-2 font-mono text-white" />
-              <div class="flex flex-wrap gap-1 pt-0.5">
-                <template x-for="f in ['Inter Tight', 'Inter', 'EB Garamond', 'Roboto', 'Montserrat', 'Open Sans']" :key="f">
-                  <button type="button" @click="$store.settings.designerForm.fontBody = f"
-                    class="text-[9px] px-2 py-0.5 rounded bg-white/5 hover:bg-emerald-500/20 hover:text-emerald-400 border border-white/10 text-ink-slate transition-all cursor-pointer">
-                    <span x-text="f"></span>
-                  </button>
-                </template>
-              </div>
-            </div>
-
-            <!-- 4. Fuentes Input -->
-            <div class="space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <label class="text-[11px] font-bold text-amber-400 uppercase tracking-wider font-mono">4. Campos de Entrada / Monospace</label>
+                <label class="text-[11px] font-bold text-amber-400 uppercase tracking-wider font-mono">3. Campos de Entrada / Monospace</label>
                 <div class="flex items-center gap-2">
                   <span class="text-[10px] text-ink-slate font-normal">Inputs numéricos y código</span>
                   <select x-model="$store.settings.designerForm.fontWeightInput" aria-label="Peso tipográfico Inputs"
@@ -260,10 +236,10 @@ export function renderModalThemeDesigner(): string {
               </div>
             </div>
 
-            <!-- 5. Fuentes Tier List -->
+            <!-- 4. Fuentes Tier List -->
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-2">
-                <label class="text-[11px] font-bold text-rose-400 uppercase tracking-wider font-mono">5. Tier List / Insignias</label>
+                <label class="text-[11px] font-bold text-rose-400 uppercase tracking-wider font-mono">4. Tier List / Insignias</label>
                 <div class="flex items-center gap-2">
                   <span class="text-[10px] text-ink-slate font-normal">Filas S/A/B/C/D</span>
                   <select x-model="$store.settings.designerForm.fontWeightTierlist" aria-label="Peso tipográfico Tier List"
@@ -468,15 +444,6 @@ export function renderModalThemeDesigner(): string {
                     TIER S
                   </span>
                 </div>
-              </div>
-
-              <!-- Body Paragraph -->
-              <div>
-                <span class="text-[9px] text-ink-slate font-mono uppercase">Texto de Cuerpo / Body:</span>
-                <p class="text-xs leading-relaxed mt-0.5"
-                  :style="'font-family: \\'' + ($store.settings.designerForm.fontBody || 'Inter Tight') + '\\', sans-serif; font-weight: ' + ($store.settings.designerForm.fontWeightBody || '400') + '; color: ' + (contrast.surfaceIsLight ? '#181b20' : '#f3efe6')">
-                  Especialista en combate y exploración. Este kit temático define la identidad visual para fichas y tarjetas.
-                </p>
               </div>
 
               <!-- Input Monospace Sample -->

@@ -171,7 +171,7 @@ export function getSheetConversionSummary(
   }
 
   const mindExtendedCount = countPopulatedKeys(safeChar.mind, [
-    'mbti', 'fobiasTraumas', 'defenseMechanisms', 'triggers', 'habitsCompulsions', 'sanityNotes', 'sanityAnchor',
+    'fobiasTraumas', 'defenseMechanisms', 'triggers', 'habitsCompulsions', 'sanityNotes', 'sanityAnchor',
   ]);
   const nonNeutralAxes = Array.isArray(safeChar.mind?.axes)
     ? safeChar.mind.axes.filter((axis: any) => typeof axis?.value === 'number' && axis.value !== 50).length

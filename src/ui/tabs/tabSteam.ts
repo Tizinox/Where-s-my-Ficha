@@ -9,14 +9,10 @@ export function renderTabSteam(): string {
                ========================================================= -->
           <div x-show="$store.app.currentTab === 'steam'" class="space-y-6" data-tab-section="steam" x-data="{ 
               activeSubTab: 'frames', // 'frames' | 'avatars' | 'badges' | 'emojis'
-              showManualUrlInput: false, 
-              manualUrl: '', 
               inlineQuery: '', 
               get inlineMatches() { 
                 return $store.steamFrames.searchQuick(this.inlineQuery, 12); 
               },
-              showManualAvatarUrlInput: false,
-              manualAvatarUrl: '',
               inlineAvatarQuery: '',
               get inlineAvatarMatches() {
                 return $store.steamAvatars.searchQuick(this.inlineAvatarQuery, 12);
@@ -239,35 +235,6 @@ export function renderTabSteam(): string {
                           <span>Quitar</span>
                         </button>
                       </template>
-                    </div>
-                  </div>
-
-                  <!-- Entrada de URL Personalizada Directa -->
-                  <div class="p-3 rounded-xl bg-black/40 border border-white/10 space-y-2">
-                    <div class="flex items-center justify-between text-xs">
-                      <span class="font-sans text-parchment-cream/80 flex items-center gap-1.5">
-                        <i data-lucide="link" class="w-3.5 h-3.5 text-accent-gold"></i>
-                        URL de Marco Directa / Externa
-                      </span>
-                      <button type="button" @click="showManualUrlInput = !showManualUrlInput"
-                        class="text-[11px] text-accent-gold hover:underline font-mono cursor-pointer"
-                        x-text="showManualUrlInput ? 'Cerrar' : 'Pegar URL'"></button>
-                    </div>
-
-                    <div x-show="showManualUrlInput" x-collapse class="space-y-2 pt-1">
-                      <div class="flex items-center gap-2">
-                        <input type="text" class="form-input text-xs flex-1 py-1.5 px-3 bg-black/60"
-                          placeholder="https://... (APNG, PNG o WebP)" x-model="manualUrl"
-                          @keydown.enter.prevent="if(manualUrl.trim()){ $store.characters.setAvatarFrame({ name: 'Marco Personalizado', url: manualUrl.trim(), animated: true }); manualUrl = ''; showManualUrlInput = false; }" />
-                        <button type="button"
-                          class="px-3 py-1.5 bg-accent-cyan text-black font-hud text-xs font-bold uppercase rounded-xl hover:bg-accent-cyan/80 transition-colors cursor-pointer shrink-0"
-                          @click="if(manualUrl.trim()){ $store.characters.setAvatarFrame({ name: 'Marco Personalizado', url: manualUrl.trim(), animated: true }); manualUrl = ''; showManualUrlInput = false; }">
-                          Aplicar
-                        </button>
-                      </div>
-                      <p class="text-[10px] text-ink-slate">
-                        Puedes pegar la URL de cualquier marco de Steam Community Market o CDN de Valve.
-                      </p>
                     </div>
                   </div>
                 </div>
@@ -564,36 +531,6 @@ export function renderTabSteam(): string {
                       </template>
                     </div>
                   </div>
-
-                  <!-- Entrada de URL Manual Directa (para cualquier avatar animado WebP/APNG/GIF) -->
-                  <div class="p-3 rounded-xl bg-black/40 border border-white/10 space-y-2">
-                    <div class="flex items-center justify-between text-xs">
-                      <span class="font-sans text-parchment-cream/80 flex items-center gap-1.5">
-                        <i data-lucide="link" class="w-3.5 h-3.5 text-accent-gold"></i>
-                        URL de Avatar Directa / Externa
-                      </span>
-                      <button type="button" @click="showManualAvatarUrlInput = !showManualAvatarUrlInput"
-                        class="text-[11px] text-accent-gold hover:underline font-mono cursor-pointer"
-                        x-text="showManualAvatarUrlInput ? 'Cerrar' : 'Pegar URL'"></button>
-                    </div>
-
-                    <div x-show="showManualAvatarUrlInput" x-collapse class="space-y-2 pt-1">
-                      <div class="flex items-center gap-2">
-                        <input type="text" class="form-input text-xs flex-1 py-1.5 px-3 bg-black/60"
-                          placeholder="https://... (WebP, GIF o APNG animado)" x-model="manualAvatarUrl"
-                          @keydown.enter.prevent="if(manualAvatarUrl.trim()){ $store.steamAvatars.promptEquip({ name: 'Avatar Personalizado', url: manualAvatarUrl.trim(), game: 'Enlace Directo', animated: true }); manualAvatarUrl = ''; showManualAvatarUrlInput = false; }" />
-                        <button type="button"
-                          class="px-3 py-1.5 bg-accent-cyan text-black font-hud text-xs font-bold uppercase rounded-xl hover:bg-accent-cyan/80 transition-colors cursor-pointer shrink-0"
-                          @click="if(manualAvatarUrl.trim()){ $store.steamAvatars.promptEquip({ name: 'Avatar Personalizado', url: manualAvatarUrl.trim(), game: 'Enlace Directo', animated: true }); manualAvatarUrl = ''; showManualAvatarUrlInput = false; }">
-                          Aplicar
-                        </button>
-                      </div>
-                      <p class="text-[10px] text-ink-slate">
-                        Puedes pegar la URL directa de cualquier avatar animado de Steam Community Market o CDN de
-                        Valve.
-                      </p>
-                    </div>
-                  </div>
                 </div>
 
                 <!-- COLUMNA DERECHA (7 COLS): BUSCADOR RÁPIDO y CATÁLOGO EN VIVO -->
@@ -755,14 +692,6 @@ export function renderTabSteam(): string {
                       Explora más de <strong class="text-white">+2,200 insignias oficiales y reflectantes (Foil)</strong> de más de 360 juegos de Steam, o busca en vivo en SteamCardExchange. Equipa hasta 3 insignias con tamaño balanceado al lado de la fecha en la tarjeta de personaje.
                     </p>
                   </div>
-                </div>
-
-                <div class="flex items-center gap-2 shrink-0 self-start md:self-center">
-                  <button type="button" @click="$store.steamBadges.showCustomModal = true"
-                    class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 hover:border-amber-400/50 text-parchment-cream hover:text-white font-hud text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer shadow-sm">
-                    <i data-lucide="plus" class="w-3.5 h-3.5 text-amber-400"></i>
-                    <span>Insignia Externa (URL)</span>
-                  </button>
                 </div>
               </div>
 
@@ -1176,80 +1105,6 @@ export function renderTabSteam(): string {
                   </div>
                 </div>
 
-              </div>
-
-              <!-- MODAL / DIÁLOGO DE INSIGNIA PERSONALIZADA EXTERNA -->
-              <div x-show="$store.steamBadges.showCustomModal" x-cloak
-                class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-                <div @click.outside="$store.steamBadges.showCustomModal = false"
-                  class="w-full max-w-md form-card space-y-4 bg-[#0d131a] border border-amber-500/30 shadow-[0_0_30px_rgba(245,158,11,0.2)]">
-                  
-                  <div class="flex items-center justify-between border-b border-white/10 pb-3">
-                    <div class="flex items-center gap-2">
-                      <i data-lucide="plus" class="w-4 h-4 text-amber-400"></i>
-                      <h4 class="font-title font-bold text-sm text-white uppercase tracking-wider">Añadir Insignia por Enlace Directo</h4>
-                    </div>
-                    <button type="button" @click="$store.steamBadges.showCustomModal = false"
-                      class="p-1 rounded-lg text-white/40 hover:text-white transition-colors">
-                      <i data-lucide="x" class="w-4 h-4"></i>
-                    </button>
-                  </div>
-
-                  <div class="space-y-3 text-xs">
-                    <div class="space-y-1">
-                      <label class="font-mono text-ink-slate">URL Directa de la Imagen (PNG/WEBP/GIF):</label>
-                      <input type="text" x-model="$store.steamBadges.customUrl"
-                        placeholder="https://community.cloudflare.steamstatic.com/economy/image/..."
-                        class="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2 font-mono text-white placeholder:text-white/30 focus:border-amber-400 focus:outline-none" />
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                      <div class="space-y-1">
-                        <label class="font-mono text-ink-slate">Nombre de la Insignia:</label>
-                        <input type="text" x-model="$store.steamBadges.customName"
-                          placeholder=""
-                          class="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2 font-sans text-white placeholder:text-white/30 focus:border-amber-400 focus:outline-none" />
-                      </div>
-                      <div class="space-y-1">
-                        <label class="font-mono text-ink-slate">Juego:</label>
-                        <input type="text" x-model="$store.steamBadges.customGame"
-                          placeholder=""
-                          class="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2 font-sans text-white placeholder:text-white/30 focus:border-amber-400 focus:outline-none" />
-                      </div>
-                    </div>
-
-                    <!-- Toggle Foil -->
-                    <label class="flex items-center gap-2.5 p-2 rounded-xl bg-white/[0.03] border border-white/10 cursor-pointer">
-                      <input type="checkbox" x-model="$store.steamBadges.customIsFoil" class="rounded accent-amber-400 w-4 h-4" />
-                      <div class="space-y-0.5">
-                        <span class="font-title font-bold text-amber-300">Activar Efecto Foil Reflectante</span>
-                        <p class="text-[10px] text-parchment-cream/60">Añade el brillo holográfico animado y la etiqueta dorada.</p>
-                      </div>
-                    </label>
-
-                    <!-- Previsualización -->
-                    <div x-show="$store.steamBadges.customUrl" class="p-3 rounded-xl bg-black/50 border border-white/10 flex items-center gap-3">
-                      <img :src="$store.steamBadges.customUrl" class="w-12 h-12 object-contain" :class="$store.steamBadges.customIsFoil ? 'steam-foil-badge' : ''" />
-                      <div class="min-w-0">
-                        <p class="font-title font-bold text-white text-xs truncate" x-text="$store.steamBadges.customName || 'Insignia Personalizada'"></p>
-                        <p class="text-[10px] text-ink-slate truncate" x-text="$store.steamBadges.customGame || 'Juego Externa'"></p>
-                        <span x-show="$store.steamBadges.customIsFoil" class="text-[9px] font-mono text-amber-300">★ Foil Habilitado</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="pt-2 flex items-center justify-end gap-2 border-t border-white/10">
-                    <button type="button" @click="$store.steamBadges.showCustomModal = false"
-                      class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white font-mono text-xs uppercase cursor-pointer">
-                      Cancelar
-                    </button>
-                    <button type="button" @click="$store.steamBadges.equipCustomBadge()"
-                      class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-300 text-black font-title font-bold text-xs uppercase tracking-wider hover:brightness-110 transition-all cursor-pointer">
-                      Guardar y Equipar
-                    </button>
-                  </div>
-
-                </div>
               </div>
 
             </div>

@@ -1,5 +1,4 @@
 import { compressImageWithStats } from '@core/media/imageCompressor.js';
-import { fetchImageAsFileFromUrl } from '@core/media/mediaUrlEngine.js';
 
 export function createCustomTabMethods() {
   return {
@@ -125,19 +124,9 @@ export function createCustomTabMethods() {
                 label: 'Defectos / Rasgos Negativos',
                 icon: 'alert-circle',
                 type: 'textarea',
-                width: 'third',
-                placeholder: 'Ej: Orgulloso, impulsivo, rencoroso, desconfiado...',
+                width: 'half',
+                placeholder: 'Debilidades de carácter o errores frecuentes...',
                 color: '#f43f5e',
-                value: ''
-              },
-              {
-                id: `fld_${crypto.randomUUID().slice(0, 8)}`,
-                label: 'MBTI / Arquetipo Psicológico',
-                icon: 'cpu',
-                type: 'input',
-                width: 'third',
-                placeholder: 'Ej: INTJ / El Estratega / El Rebelde Trágico',
-                color: '#00f0ff',
                 value: ''
               }
             ]
@@ -390,19 +379,9 @@ export function createCustomTabMethods() {
             label: 'Defectos / Rasgos Negativos',
             icon: 'alert-circle',
             type: 'textarea',
-            width: 'third',
-            placeholder: 'Ej: Orgulloso, impulsivo, rencoroso, desconfiado...',
+            width: 'half',
+            placeholder: 'Debilidades de carácter o errores frecuentes...',
             color: '#f43f5e',
-            value: ''
-          },
-          {
-            id: `fld_${crypto.randomUUID().slice(0, 8)}`,
-            label: 'MBTI / Arquetipo Psicológico',
-            icon: 'cpu',
-            type: 'input',
-            width: 'third',
-            placeholder: 'Ej: INTJ / El Estratega / El Rebelde Trágico',
-            color: '#00f0ff',
             value: ''
           }
         ];
@@ -1036,27 +1015,6 @@ export function createCustomTabMethods() {
       found.field.imageIsGif = false;
       this.scheduleAutoSave();
       window.Alpine?.store('app')?.toast('Imagen eliminada del campo.', 'info');
-    },
-
-    async setCustomFieldImageUrl(tabId, fieldId, url) {
-      if (!url || !url.trim()) return;
-      const found = this._findCustomField(tabId, fieldId);
-      if (!found) return;
-
-      const cleanUrl = url.trim();
-      const isGif = cleanUrl.toLowerCase().includes('.gif');
-
-      if (isGif) {
-        found.field.value = cleanUrl;
-        found.field.imageTransform = '';
-        found.field.imageIsGif = true;
-        found.field.imageFit = 'cover';
-        this.scheduleAutoSave();
-        window.Alpine?.store('app')?.toast('GIF animado vinculado por URL.', 'success');
-        return;
-      }
-
-      await window.Alpine?.store('app')?.openMediaUrl(cleanUrl, 'custom_field', `${tabId}:${fieldId}`);
     },
 
     // ── RETROCOMPATIBILIDAD CON BLOQUES ANTIGUOS ─────────────────────

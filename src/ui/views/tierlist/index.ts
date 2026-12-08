@@ -163,7 +163,10 @@ export function renderTierlistView(): string {
       :class="$store.tierlist.poolPosition === 'top' ? 'flex-col-reverse' : 'flex-col'">
       ${renderTierlistBoard()}
 
-      <div x-show="!$store.tierlist.isZenMode || $store.tierlist.zenShowPool" x-transition>
+      <div x-show="!$store.tierlist.isZenMode || $store.tierlist.zenShowPool" x-transition
+        :class="$store.tierlist.isPoolDocked
+          ? ($store.tierlist.poolPosition === 'top' ? 'sticky top-2 z-30' : 'sticky bottom-2 z-30')
+          : ''">
         ${renderTierlistPool()}
       </div>
     </div>

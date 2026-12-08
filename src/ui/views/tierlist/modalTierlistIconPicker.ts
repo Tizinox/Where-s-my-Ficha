@@ -74,42 +74,18 @@ export function renderModalTierlistIconPicker(): string {
       <!-- ════ PESTAÑA 1: SUBIR IMAGEN PROPIA Y AJUSTAR ════ -->
       <div x-show="$store.tierlist.iconPickerTab === 'upload'" class="space-y-5">
 
-        <!-- Sección de Carga: Archivo Local o URL -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <!-- Opción A: Archivo Local -->
-          <label
-            class="flex flex-col items-center justify-center p-4 rounded-xl border border-dashed border-amber-400/30 bg-black/50 hover:bg-amber-950/20 hover:border-amber-400/60 cursor-pointer transition-all text-center group">
-            <div
-              class="w-10 h-10 rounded-full bg-amber-400/10 text-amber-300 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-              <i data-lucide="upload-cloud" class="w-5 h-5"></i>
-            </div>
-            <span class="text-xs font-mono font-bold text-white">Subir Archivo Local</span>
-            <span class="text-[10px] text-slate-400 mt-0.5">PNG, JPG, WebP o GIF Animado</span>
-            <input type="file" accept="image/*,.gif,.webp" class="hidden"
-              @change="$store.tierlist.handleCustomIconUpload($event)" />
-          </label>
-
-          <!-- Opción B: Pegar Enlace / URL Web -->
-          <div class="flex flex-col justify-between p-3.5 rounded-xl border border-white/10 bg-black/50 space-y-2">
-            <div>
-              <span class="text-xs font-mono font-bold text-slate-300 flex items-center gap-1.5 mb-1">
-                <i data-lucide="link" class="w-3.5 h-3.5 text-cyan-400"></i>
-                O usar Enlace Web Directo
-              </span>
-              <p class="text-[10px] text-slate-500 font-mono">Pega cualquier enlace público de imagen o GIF</p>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <input type="text" x-model="$store.tierlist.customIconUrlInput"
-                @keydown.enter.prevent="$store.tierlist.setCustomIconFromUrl($store.tierlist.customIconUrlInput)"
-                placeholder="Pega enlace de Pinterest, ArtStation, Pixiv, Are.na o imagen directa"
-                class="flex-1 px-3 py-1.5 rounded-lg bg-black/80 border border-white/20 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-amber-400 transition-colors" />
-              <button type="button" @click="$store.tierlist.setCustomIconFromUrl($store.tierlist.customIconUrlInput)"
-                class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/40 text-amber-200 border border-amber-400/40 text-xs font-mono font-bold cursor-pointer transition-all">
-                Cargar
-              </button>
-            </div>
+        <!-- Sección de Carga: Archivo Local -->
+        <label
+          class="flex flex-col items-center justify-center p-5 rounded-xl border border-dashed border-amber-400/30 bg-black/50 hover:bg-amber-950/20 hover:border-amber-400/60 cursor-pointer transition-all text-center group">
+          <div
+            class="w-10 h-10 rounded-full bg-amber-400/10 text-amber-300 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+            <i data-lucide="upload-cloud" class="w-5 h-5"></i>
           </div>
-        </div>
+          <span class="text-xs font-mono font-bold text-white">Subir Archivo Local</span>
+          <span class="text-[10px] text-slate-400 mt-0.5">PNG, JPG, WebP o GIF Animado</span>
+          <input type="file" accept="image/*,.gif,.webp" class="hidden"
+            @change="$store.tierlist.handleCustomIconUpload($event)" />
+        </label>
 
         <!-- Si YA hay imagen cargada: Panel de Encuadre Visual Libre (Cropper) -->
         <template x-if="$store.tierlist.customIconUrl">
@@ -186,8 +162,7 @@ export function renderModalTierlistIconPicker(): string {
           <div
             class="p-4 rounded-xl bg-white/[0.02] border border-white/10 text-center text-xs font-mono text-slate-400 space-y-1">
             <p class="font-bold text-slate-300">No tienes una imagen personalizada cargada.</p>
-            <p>Sube un archivo de imagen o pega un enlace para usar tu propio logo, escudo o GIF animado en la Tier
-              List.</p>
+            <p>Sube un archivo de imagen para usar tu propio logo, escudo o GIF animado en la Tier List.</p>
           </div>
         </template>
       </div>

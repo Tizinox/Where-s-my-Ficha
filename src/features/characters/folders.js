@@ -33,12 +33,73 @@ export function createFolderMethods() {
       '#EC4899', '#3B82F6', '#8B5CF6', '#F97316', '#64748B'
     ],
 
-    // Estado Drag and Drop
+    // Estado Drag and Drop (Fichas, Apilado entre Fichas y Reorden de Carpetas)
     draggingCharId: null,
+    dragOverCharId: null,
     dragOverFolderId: null,
+    draggingFolderId: null,
+    dragOverFolderOrderId: null,
+    recentlyUpdatedFolderId: null,
+    _folderPulseTimer: null,
+    pendingStackCharIds: [],
+    showFolderDeck: ls.get('superficha_show_folder_deck', 'true') !== 'false',
 
     // Estado Confirmación de Eliminación de Carpeta (Modal dedicado sin confirm nativo)
     deleteFolderTarget: null,
+
+    toggleFolderDeck() {
+      this.showFolderDeck = !this.showFolderDeck;
+      ls.set('superficha_show_folder_deck', this.showFolderDeck ? 'true' : 'false');
+    },
+
+    getFolderById(folderId) {
+      if (!folderId) return null;
+      return (this.folders || []).find(f => f.id === folderId) || null;
+    },
+
+    isDraggingAssignedChar() {
+      if (!this.draggingCharId) return false;
+      const c = (this.list || []).find(ch => ch.id === this.draggingCharId);
+      return Boolean(c && c.folderId && this.getFolderById(c.folderId));
+    },
+
+    getCharCardThumbUrl(char) {
+      if (!char) return '';
+      const pfp = char.basics?.useIconForPfp
+        ? (char.basics?.iconDataUrl || char.basics?.avatarDataUrl)
+        : (char.basics?.avatarDataUrl || char.basics?.iconDataUrl);
+      return pfp || char.basics?.bannerDataUrl || char.visualSettings?.backgroundUrl || '';
+    },
+
+    getFolderPreviewChars(folderId, limit = 3) {
+      if (!folderId) return [];
+      const inFolder = (this.list || []).filter(c => c.folderId === folderId);
+      const sorted = [...inFolder].sort((a, b) => {
+        const aHas = this.getCharCardThumbUrl(a) ? 1 : 0;
+        const bHas = this.getCharCardThumbUrl(b) ? 1 : 0;
+        if (aHas !== bHas) return bHas - aHas;
+        return (b.updatedAt || 0) - (a.updatedAt || 0);
+      });
+      return sorted.slice(0, limit);
+    },
+
+    getPendingStackChars() {
+      if (!Array.isArray(this.pendingStackCharIds) || this.pendingStackCharIds.length === 0) return [];
+      return this.pendingStackCharIds
+        .map(id => (this.list || []).find(c => c.id === id))
+        .filter(Boolean);
+    },
+
+    pulseFolderBadge(folderId) {
+      if (!folderId) return;
+      this.recentlyUpdatedFolderId = folderId;
+      if (this._folderPulseTimer) clearTimeout(this._folderPulseTimer);
+      this._folderPulseTimer = setTimeout(() => {
+        if (this.recentlyUpdatedFolderId === folderId) {
+          this.recentlyUpdatedFolderId = null;
+        }
+      }, 950);
+    },
 
     confirmDeleteFolder(folder) {
       if (!folder) return;
@@ -155,9 +216,12 @@ export function createFolderMethods() {
       }
     },
 
-    openCreateFolderModal() {
+    openCreateFolderModal(preassignCharIds = []) {
       this.folderModalMode = 'create';
       const defaultColor = window.Alpine?.store('settings')?.accentColor || '#00F0FF';
+      this.pendingStackCharIds = Array.isArray(preassignCharIds)
+        ? [...new Set(preassignCharIds.filter(Boolean))]
+        : [];
       this.folderForm = {
         id: null,
         name: '',
@@ -168,11 +232,20 @@ export function createFolderMethods() {
         color: defaultColor
       };
       this.folderModalOpen = true;
+      setTimeout(() => {
+        const el = document.getElementById('folder-name-input');
+        if (el) el.focus();
+      }, 80);
+    },
+
+    openCreateFolderForChars(charIds) {
+      this.openCreateFolderModal(Array.isArray(charIds) ? charIds : [charIds]);
     },
 
     openEditFolderModal(folder) {
       if (!folder) return;
       this.folderModalMode = 'edit';
+      this.pendingStackCharIds = [];
       this.folderForm = {
         id: folder.id,
         name: folder.name || '',
@@ -187,6 +260,7 @@ export function createFolderMethods() {
 
     closeFolderModal() {
       this.folderModalOpen = false;
+      this.pendingStackCharIds = [];
     },
 
     uploadFolderLogo(event) {
@@ -228,8 +302,30 @@ export function createFolderMethods() {
         };
         this.folders.push(newFolder);
         await this.saveFolders();
+
+        // Si se creó apilando fichas entre sí o desde una ficha, asignarlas automáticamente
+        const toAssign = Array.isArray(this.pendingStackCharIds) ? [...this.pendingStackCharIds] : [];
+        this.pendingStackCharIds = [];
+        let assignedCount = 0;
+        for (const charId of toAssign) {
+          const char = (this.list || []).find(c => c.id === charId);
+          if (char) {
+            char.folderId = newFolder.id;
+            char.updatedAt = Date.now();
+            await this._persist(char);
+            assignedCount++;
+          }
+        }
+        if (assignedCount > 0 && this.selectedIds?.length) {
+          this.clearSelection?.();
+        }
+
         this.activeFolderId = newFolder.id;
-        window.Alpine?.store('app')?.toast(`Carpeta «${name}» creada ✓`, 'success');
+        this.pulseFolderBadge(newFolder.id);
+        const toastMsg = assignedCount > 0
+          ? `Carpeta «${name}» creada con ${assignedCount} ${assignedCount === 1 ? 'ficha' : 'fichas'} ✓`
+          : `Carpeta «${name}» creada ✓`;
+        window.Alpine?.store('app')?.toast(toastMsg, 'success');
       } else {
         const folder = this.folders.find(f => f.id === this.folderForm.id);
         if (folder) {
@@ -291,8 +387,10 @@ export function createFolderMethods() {
       return f ? f.name : 'Sin Carpeta';
     },
 
-    // ── Drag y Drop Handlers ────────────────────────────────────
+    // ── Drag y Drop Handlers (Fichas, Apilado entre Fichas y Reorden de Carpetas) ──
     startCharDrag(e, charId) {
+      this.draggingFolderId = null;
+      this.dragOverFolderOrderId = null;
       this.draggingCharId = charId;
       const isMulti = this.selectedIds && this.selectedIds.includes(charId) && this.selectedIds.length > 1;
       if (e?.dataTransfer) {
@@ -306,10 +404,125 @@ export function createFolderMethods() {
 
     endCharDrag() {
       this.draggingCharId = null;
+      this.dragOverCharId = null;
       this.dragOverFolderId = null;
     },
 
+    getCharStackDropLabel(targetChar) {
+      if (!targetChar) return 'Agrupar en carpeta';
+      const targetFolder = targetChar.folderId ? this.getFolderById(targetChar.folderId) : null;
+      if (targetFolder) {
+        return `Añadir a «${targetFolder.name}»`;
+      }
+      return 'Crear carpeta juntas';
+    },
+
+    handleDragOverChar(e, targetCharId) {
+      if (this.draggingFolderId || !this.draggingCharId || this.draggingCharId === targetCharId) return;
+      if (e) {
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      }
+      this.dragOverCharId = targetCharId;
+    },
+
+    handleDragLeaveChar(e, targetCharId) {
+      if (e?.currentTarget && e?.relatedTarget && e.currentTarget.contains(e.relatedTarget)) {
+        return;
+      }
+      if (this.dragOverCharId === targetCharId) {
+        this.dragOverCharId = null;
+      }
+    },
+
+    async handleDropOnChar(e, targetCharId) {
+      if (this.draggingFolderId) return;
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      const rawData = e?.dataTransfer?.getData('text/plain') || '';
+      const charId = (rawData && !rawData.startsWith('folder:')) ? rawData : this.draggingCharId;
+      const multiData = e?.dataTransfer?.getData('application/characters-multiselect');
+
+      this.dragOverCharId = null;
+      this.dragOverFolderId = null;
+      this.draggingCharId = null;
+
+      let idsToMove = [];
+      if (multiData) {
+        try {
+          idsToMove = JSON.parse(multiData);
+        } catch (_) {}
+      }
+      if (!idsToMove.length && charId) {
+        if (this.selectedIds && this.selectedIds.includes(charId) && this.selectedIds.length > 1) {
+          idsToMove = [...this.selectedIds];
+        } else {
+          idsToMove = [charId];
+        }
+      }
+      idsToMove = idsToMove.filter(id => id && id !== targetCharId);
+      if (!idsToMove.length) return;
+
+      const targetChar = (this.list || []).find(c => c.id === targetCharId);
+      if (!targetChar) return;
+
+      const targetFolder = targetChar.folderId ? this.getFolderById(targetChar.folderId) : null;
+      if (targetFolder) {
+        if (idsToMove.length === 1) {
+          await this.moveCharacterToFolder(idsToMove[0], targetFolder.id);
+        } else {
+          await this.moveMultipleCharactersToFolder(idsToMove, targetFolder.id);
+        }
+      } else {
+        // Ninguna carpeta en destino: abrir modal de Nueva Carpeta agrupando ambas fichas juntas
+        const groupIds = [...new Set([...idsToMove, targetCharId])];
+        this.openCreateFolderModal(groupIds);
+      }
+    },
+
+    startFolderDrag(e, folderId) {
+      if (!folderId) return;
+      this.draggingCharId = null;
+      this.dragOverCharId = null;
+      this.draggingFolderId = folderId;
+      if (e?.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('application/wimsf-folder-id', folderId);
+        e.dataTransfer.setData('text/plain', 'folder:' + folderId);
+      }
+    },
+
+    endFolderDrag() {
+      this.draggingFolderId = null;
+      this.dragOverFolderOrderId = null;
+    },
+
+    async reorderFoldersById(sourceId, targetId) {
+      if (!sourceId || !targetId || sourceId === targetId) return false;
+      const list = this.folders || [];
+      const fromIdx = list.findIndex(f => f.id === sourceId);
+      const toIdx = list.findIndex(f => f.id === targetId);
+      if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return false;
+
+      const [moved] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, moved);
+      list.forEach((f, idx) => { f.order = idx; });
+      await this.saveFolders();
+      return true;
+    },
+
     handleDragOverFolder(e, folderId) {
+      if (this.draggingFolderId) {
+        if (folderId === 'unassigned' || folderId === 'all' || folderId === this.draggingFolderId) return;
+        if (e) {
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        }
+        this.dragOverFolderOrderId = folderId;
+        return;
+      }
       if (e) {
         e.preventDefault();
         if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
@@ -318,16 +531,34 @@ export function createFolderMethods() {
     },
 
     handleDragLeaveFolder(e, folderId) {
+      if (e?.currentTarget && e?.relatedTarget && e.currentTarget.contains(e.relatedTarget)) {
+        return;
+      }
       if (this.dragOverFolderId === folderId) {
         this.dragOverFolderId = null;
+      }
+      if (this.dragOverFolderOrderId === folderId) {
+        this.dragOverFolderOrderId = null;
       }
     },
 
     async handleDropOnFolder(e, targetFolderId) {
       if (e) e.preventDefault();
-      const charId = e?.dataTransfer?.getData('text/plain') || this.draggingCharId;
+      const draggedFolderId = e?.dataTransfer?.getData('application/wimsf-folder-id') || this.draggingFolderId;
+      if (draggedFolderId) {
+        this.dragOverFolderOrderId = null;
+        this.draggingFolderId = null;
+        if (targetFolderId && targetFolderId !== 'all' && targetFolderId !== 'unassigned' && draggedFolderId !== targetFolderId) {
+          await this.reorderFoldersById(draggedFolderId, targetFolderId);
+        }
+        return;
+      }
+
+      const rawData = e?.dataTransfer?.getData('text/plain') || '';
+      const charId = (rawData && !rawData.startsWith('folder:')) ? rawData : this.draggingCharId;
       const multiData = e?.dataTransfer?.getData('application/characters-multiselect');
       this.dragOverFolderId = null;
+      this.dragOverCharId = null;
       this.draggingCharId = null;
 
       let idsToMove = [];
@@ -371,6 +602,7 @@ export function createFolderMethods() {
         const f = this.folders.find(fold => fold.id === normalizedTarget);
         if (f) destName = f.name;
       }
+      this.pulseFolderBadge(normalizedTarget || 'unassigned');
       window.Alpine?.store('app')?.toast(`"${char.name || 'Personaje'}" movido a «${destName}» ✓`, 'success');
     },
 
@@ -397,6 +629,7 @@ export function createFolderMethods() {
       this.clearSelection();
 
       if (movedCount > 0) {
+        this.pulseFolderBadge(normalizedTarget || 'unassigned');
         window.Alpine?.store('app')?.toast(`${movedCount} ${movedCount === 1 ? 'ficha movida' : 'fichas movidas'} a «${destName}» ✓`, 'success');
       }
     },

@@ -2,12 +2,14 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import Alpine from 'alpinejs';
+import collapse from '@alpinejs/collapse';
 import {
   renderAppShellHtml,
   renderModalsRootHtml,
   mountAppUi,
 } from '@ui/mountAppUi';
 import { renderHeader } from '@ui/layout/header';
+import { renderModalTierlistLists } from '@ui/views/tierlist/modalTierlistLists';
 import { registerUiControllers } from '@ui/controllers/uiControllers';
 
 const EXPECTED_UI_IDS = [
@@ -24,9 +26,6 @@ const EXPECTED_UI_IDS = [
   'btn-delete-batch-confirm',
   'btn-delete-confirm',
   'btn-dev-console',
-  'btn-mode-edit',
-  'btn-mode-preview',
-  'btn-new-character',
   'btn-rename-confirm',
   'btn-reset-confirm',
   'btn-settings',
@@ -147,9 +146,9 @@ describe('Modular TS UI mounting and parity', () => {
     expect(combinedHtml).toContain('id="btn-classic-convert-sheet"');
     expect(combinedHtml).toContain('id="sheet-converter-modal"');
 
-    // cyber-color-popover debe expandirse tanto en Ajustes como en Tier List
+    // cyber-color-popover debe expandirse en Ajustes, Tier List y Arsenal
     const popoverMatches = combinedHtml.match(/class="cyber-color-popover/g) || [];
-    expect(popoverMatches.length).toBe(7);
+    expect(popoverMatches.length).toBe(8);
   });
 
   it('mounts #app and #modals-root synchronously into the DOM', () => {
@@ -244,6 +243,21 @@ describe('Modular TS UI mounting and parity', () => {
     ctrl.addQuickQuote();
     expect(mockChar.basics.quotes).toEqual(['Que la llama guíe tu senda.']);
     expect(saveCalls).toBe(2);
+
+    // Clicking '+' with empty inputs still adds editable skill/weapon/quote items
+    ctrl.newSkillName = '';
+    ctrl.addQuickSkill();
+    expect(mockChar.skills).toHaveLength(2);
+    expect(mockChar.skills[1].title).toBe('');
+
+    ctrl.newWeaponName = '';
+    ctrl.addQuickWeapon();
+    expect(mockChar.weapons).toHaveLength(2);
+    expect(mockChar.weapons[1].name).toBe('');
+
+    ctrl.newQuoteText = '';
+    ctrl.addQuickQuote();
+    expect(mockChar.basics.quotes).toEqual(['Que la llama guíe tu senda.', '']);
   });
 
   it('prevents topbar navigation and editor buttons from overflowing or overlapping in character creation/editor', () => {
@@ -268,12 +282,140 @@ describe('Modular TS UI mounting and parity', () => {
     expect(headerHtml).toContain("$store.app.activeView === 'editor' ? 'hidden 2xl:flex' : 'flex'");
     expect(headerHtml).toContain('truncate min-w-0 flex-1 max-w-[180px]');
     expect(headerHtml).toContain('id="btn-export-sheet"');
-    expect(headerHtml).toContain('id="btn-new-character"');
+    expect(headerHtml).not.toContain('id="btn-new-character"');
 
     const css = readFileSync(resolve(process.cwd(), 'src/ui/styles/wiki-souls.css'), 'utf8');
     expect(css).toContain('#app-header .souls-btn');
     expect(css).toContain('white-space: nowrap;');
     expect(css).toContain('#app-header #main-nav-tabs .souls-btn');
+  });
+
+  it('positions the Tier List "Mis Listas" 3-dots menu outside overflow/clip containers without clipping or squashing', async () => {
+    Alpine.plugin(collapse);
+    const lists = [
+      { id: 'list-1', title: 'Primera Lista', icon: 'trophy', includeRegistered: true, includeGuests: false, tiers: [] },
+      { id: 'list-2', title: 'Última Lista', icon: 'swords', includeRegistered: true, includeGuests: true, tiers: [] },
+    ];
+
+    Alpine.store('tierlist', {
+      showListsModal: true,
+      activeListId: 'list-1',
+      editingListId: null,
+      editingListTitleInput: '',
+      lists,
+      availableIcons: [{ id: 'trophy', label: 'Trofeo' }],
+      newListForm: { title: '', icon: 'trophy', includeRegistered: true, includeGuests: false },
+      closeListsModal() {
+        this.showListsModal = false;
+      },
+      switchTierList(id: string) {
+        this.activeListId = id;
+      },
+      toggleListIncludeRegistered(id: string) {
+        const target = this.lists.find((l: { id: string }) => l.id === id);
+        if (target) target.includeRegistered = target.includeRegistered === false;
+      },
+      toggleListIncludeGuests(id: string) {
+        const target = this.lists.find((l: { id: string }) => l.id === id);
+        if (target) target.includeGuests = target.includeGuests === false;
+      },
+      duplicateTierList() {},
+      exportTierListAsJson() {},
+      deleteTierList() {},
+      startRenameList() {},
+      refreshIcons() {},
+      getCustomIconStyle() {
+        return '';
+      },
+    });
+
+    Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true });
+    Object.defineProperty(window, 'innerHeight', { value: 720, configurable: true });
+
+    document.body.innerHTML = renderModalTierlistLists();
+    const modal = document.getElementById('tierlist-lists-modal') as HTMLElement;
+    expect(modal).not.toBeNull();
+
+    Alpine.initTree(modal);
+    await new Promise((r) => setTimeout(r, 0));
+
+    const modalCard = modal.querySelector(':scope > div') as HTMLElement;
+    const floatingMenu = modal.querySelector(':scope > menu[role="menu"]') as HTMLElement;
+    expect(floatingMenu).not.toBeNull();
+    // Must NOT sit inside the overflow-hidden / chamfer clip-path modal card
+    expect(modalCard.contains(floatingMenu)).toBe(false);
+    // Must stay hidden before any 3-dots button is clicked (ensures :style does not wipe x-show display:none)
+    expect(floatingMenu.style.display).toBe('none');
+
+    Object.defineProperty(floatingMenu, 'offsetWidth', { value: 208, configurable: true });
+    Object.defineProperty(floatingMenu, 'offsetHeight', { value: 200, configurable: true });
+
+    const menuButtons = Array.from(modal.querySelectorAll('button[aria-label="Más opciones de lista"]')) as HTMLElement[];
+    expect(menuButtons).toHaveLength(2);
+
+    // 1. First item near top-right of modal -> opens downwards, right-aligned to trigger (never cut off on right)
+    menuButtons[0].getBoundingClientRect = () =>
+      ({ top: 180, bottom: 208, left: 900, right: 928, width: 28, height: 28, x: 900, y: 180, toJSON() {} }) as DOMRect;
+    menuButtons[0].click();
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(floatingMenu.style.position).toBe('fixed');
+    expect(floatingMenu.style.right).toBe('auto');
+    expect(floatingMenu.style.bottom).toBe('auto');
+    expect(parseInt(floatingMenu.style.left, 10)).toBe(720); // 928 - 208
+    expect(parseInt(floatingMenu.style.top, 10)).toBe(214); // 208 + 6
+
+    // Toggling an option inside the floating menu updates state without closing the modal
+    const toggleRegBtn = floatingMenu.querySelectorAll('button[role="menuitem"]')[0] as HTMLButtonElement;
+    toggleRegBtn.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect((Alpine.store('tierlist') as { showListsModal: boolean; lists: typeof lists }).showListsModal).toBe(true);
+    expect(lists[0].includeRegistered).toBe(false);
+
+    // 2. Last item near bottom of viewport -> flips upwards cleanly without top+bottom squashing
+    menuButtons[1].getBoundingClientRect = () =>
+      ({ top: 610, bottom: 638, left: 900, right: 928, width: 28, height: 28, x: 900, y: 610, toJSON() {} }) as DOMRect;
+    menuButtons[1].click();
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(floatingMenu.style.position).toBe('fixed');
+    expect(floatingMenu.style.right).toBe('auto');
+    expect(floatingMenu.style.bottom).toBe('auto');
+    expect(parseInt(floatingMenu.style.left, 10)).toBe(720); // 928 - 208
+    expect(parseInt(floatingMenu.style.top, 10)).toBe(404); // 610 - 200 - 6
+
+    // Clicking backdrop closes menu first, then second backdrop click closes the modal
+    modal.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(floatingMenu.style.display).toBe('none');
+    expect((Alpine.store('tierlist') as { showListsModal: boolean }).showListsModal).toBe(true);
+
+    modal.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 30));
+    expect((Alpine.store('tierlist') as { showListsModal: boolean }).showListsModal).toBe(false);
+  });
+
+  it('removes image-from-URL controls across the app while keeping TierMaker / TierBuddy importers intact', () => {
+    const shellHtml = renderAppShellHtml();
+
+    // Image-from-URL inputs & handlers are removed everywhere (sheets, settings, emblem, guest)
+    expect(shellHtml).not.toContain('DESDE URL');
+    expect(shellHtml).not.toContain('Desde URL');
+    expect(shellHtml).not.toContain('submitUrl(');
+    expect(shellHtml).not.toContain('loadSkillImageFromUrl');
+    expect(shellHtml).not.toContain('loadWeaponImageFromUrl');
+    expect(shellHtml).not.toContain('setCustomFieldImageUrl');
+    expect(shellHtml).not.toContain('handleUrlInput');
+    expect(shellHtml).not.toContain('equipCustomBadge');
+    expect(shellHtml).not.toContain('setCustomIconFromUrl');
+    expect(shellHtml).not.toContain('openCropperForGuestUrl');
+    expect(shellHtml).not.toContain('Pegar URL / GIF Web');
+    expect(shellHtml).not.toContain('openMediaUrl(');
+
+    // TierMaker / TierBuddy URL importers remain intact
+    expect(shellHtml).toContain('TierMaker / TierBuddy');
+    expect(shellHtml).toContain('tierlist-tiermaker-modal');
+    expect(shellHtml).toContain('tierMakerUrlInput');
   });
 });
 

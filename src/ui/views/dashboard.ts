@@ -33,7 +33,9 @@ function renderCommunityBanner(): string {
         <!-- Blasón y Título de la Wiki -->
         <div class="fandom-community-brand-block">
           <div class="fandom-community-avatar">
-            <img src="/favicon.png" alt="Wiki Crest" />
+            <img :src="$store.settings.activeFavicon || '/favicon.png'" src="/favicon.png"
+              @error="$event.target.src = '/favicon.png'"
+              alt="Wiki Crest" />
           </div>
           <div class="fandom-community-meta">
             <span class="fandom-community-badge">
@@ -61,7 +63,7 @@ function renderCommunityBanner(): string {
           <button type="button" class="souls-btn souls-btn-primary py-2 px-4 text-xs font-semibold"
             @click="$store.characters.createNew()" title="Crear nueva ficha de personaje">
             <i data-lucide="plus" class="w-4 h-4"></i>
-            <span>+ Crear Ficha</span>
+            <span>Crear Ficha</span>
           </button>
         </div>
 
@@ -79,6 +81,8 @@ function renderCommunityBanner(): string {
           </button>
 
           <button type="button" class="fandom-subnav-tab"
+            x-show="$store.characters.list.some(c => c.isFavorite) || $store.characters.filterFavorite"
+            x-cloak
             :class="{ 'is-active': $store.characters.filterFavorite }"
             @click="$store.characters.filterFavorite = !$store.characters.filterFavorite; $store.characters.currentPage = 1">
             <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400"></i>
@@ -86,15 +90,17 @@ function renderCommunityBanner(): string {
             <span class="opacity-60 text-xs" x-text="\`(\${$store.characters.list.filter(c => c.isFavorite).length})\`"></span>
           </button>
 
-          <button type="button" class="fandom-subnav-tab"
-            x-show="$store.characters.folders.length > 0"
+          <button type="button" class="fandom-subnav-tab is-folder-tab"
+            x-show="$store.characters.folders.length > 0 && ($store.characters.unassignedCharCount > 0 || $store.characters.activeFolderId === 'unassigned' || $store.characters.isDraggingAssignedChar())"
+            x-cloak
             :class="{
               'is-active': $store.characters.activeFolderId === 'unassigned' && !$store.characters.filterFavorite,
-              '!border-dashed !border-[var(--wiki-accent)] !bg-[var(--wiki-accent-dim)]': $store.characters.dragOverFolderId === 'unassigned'
+              'is-drop-ready': $store.characters.dragOverFolderId === 'unassigned',
+              'is-just-dropped': $store.characters.recentlyUpdatedFolderId === 'unassigned'
             }"
             @click="$store.characters.filterFavorite = false; $store.characters.setActiveFolder('unassigned')"
             @dragover.prevent="$store.characters.handleDragOverFolder($event, 'unassigned')"
-            @dragleave.prevent="$store.characters.handleDragLeaveFolder($event, 'unassigned')"
+            @dragleave="$store.characters.handleDragLeaveFolder($event, 'unassigned')"
             @drop.stop.prevent="$store.characters.handleDropOnFolder($event, 'unassigned')"
             title="Fichas sin carpeta (suelta una ficha aquí para sacarla de su carpeta)">
             <i data-lucide="folder" class="w-3.5 h-3.5 opacity-70"></i>
@@ -102,19 +108,36 @@ function renderCommunityBanner(): string {
             <span class="opacity-60 text-xs" x-text="\`(\${$store.characters.unassignedCharCount})\`"></span>
           </button>
 
-          <!-- Carpetas y Universos Dinámicos -->
+          <!-- Carpetas y Universos Dinámicos (con Logo/Ícono real y Drag-to-Reorder) -->
           <template x-for="folder in $store.characters.folders" :key="folder.id">
-            <button type="button" class="fandom-subnav-tab"
+            <button type="button" class="fandom-subnav-tab is-folder-tab"
+              draggable="true"
+              :style="\`--folder-color: \${folder.color || 'var(--wiki-accent)'};\`"
               :class="{
                 'is-active': $store.characters.activeFolderId === folder.id && !$store.characters.filterFavorite,
-                '!border-dashed !border-[var(--wiki-accent)] !bg-[var(--wiki-accent-dim)]': $store.characters.dragOverFolderId === folder.id
+                'is-drop-ready': $store.characters.dragOverFolderId === folder.id,
+                'is-folder-reorder-target': $store.characters.dragOverFolderOrderId === folder.id,
+                'is-folder-dragging': $store.characters.draggingFolderId === folder.id,
+                'is-just-dropped': $store.characters.recentlyUpdatedFolderId === folder.id
               }"
               @click="$store.characters.filterFavorite = false; $store.characters.setActiveFolder(folder.id)"
+              @dragstart="$store.characters.startFolderDrag($event, folder.id)"
+              @dragend="$store.characters.endFolderDrag()"
               @dragover.prevent="$store.characters.handleDragOverFolder($event, folder.id)"
-              @dragleave.prevent="$store.characters.handleDragLeaveFolder($event, folder.id)"
+              @dragleave="$store.characters.handleDragLeaveFolder($event, folder.id)"
               @drop.stop.prevent="$store.characters.handleDropOnFolder($event, folder.id)"
-              :title="\`Abrir carpeta «\${folder.name}» (también puedes soltar tarjetas aquí)\`">
-              <span class="w-2 h-2 rounded-full inline-block shrink-0" :style="\`background-color: \${folder.color || 'var(--wiki-accent)'};\`"></span>
+              :title="\`Abrir carpeta «\${folder.name}» · Arrastra fichas aquí o arrastra la pestaña para reordenar\`">
+              <template x-if="folder.customLogo">
+                <span class="w-4 h-4 rounded overflow-hidden inline-flex items-center justify-center shrink-0 border"
+                  :style="\`border-color: \${folder.color || 'var(--wiki-accent)'};\`">
+                  <img :src="folder.customLogo" class="w-full h-full object-cover"
+                    :style="$store.characters.getFolderLogoStyle(folder)" draggable="false" alt="" />
+                </span>
+              </template>
+              <template x-if="!folder.customLogo">
+                <span class="w-3.5 h-3.5 inline-flex items-center justify-center shrink-0 pointer-events-none"
+                  x-html="$store.characters.renderFolderIconSvg(folder.icon, 'w-3.5 h-3.5', folder.color || 'var(--wiki-accent)')"></span>
+              </template>
               <span x-text="folder.name"></span>
               <span class="opacity-60 text-xs" x-text="\`(\${$store.characters.getFolderCharCount(folder.id)})\`"></span>
             </button>
@@ -128,62 +151,82 @@ function renderCommunityBanner(): string {
           </button>
         </div>
       </div>
+    </div>
 
-      <!-- Barra Contextual de Carpeta Activa -->
-      <template x-if="$store.characters.activeFolder && !$store.characters.filterFavorite">
-        <div class="mt-2 px-3 py-2 bg-[var(--wiki-bg-elevated)] border border-[var(--wiki-border-strong)] flex flex-wrap items-center justify-between gap-2 text-xs"
-          x-data="{ openAddChars: false }">
-          <div class="flex items-center gap-2 min-w-0">
+    <!-- Barra Contextual de Carpeta Activa (FUERA del banner para que su menú desplegable nunca se recorte) -->
+    <template x-if="$store.characters.activeFolder && !$store.characters.filterFavorite">
+      <div class="relative z-30 -mt-1.5 px-3 py-2 bg-[var(--wiki-bg-elevated)] border border-[var(--wiki-border-strong)] flex flex-wrap items-center justify-between gap-2 text-xs overflow-visible"
+        x-data="{ openAddChars: false }">
+        <div class="flex items-center gap-2 min-w-0">
+          <template x-if="$store.characters.activeFolder.customLogo">
+            <span class="w-5 h-5 rounded overflow-hidden inline-flex items-center justify-center shrink-0 border"
+              :style="\`border-color: \${$store.characters.activeFolder.color || 'var(--wiki-accent)'};\`">
+              <img :src="$store.characters.activeFolder.customLogo" class="w-full h-full object-cover"
+                :style="$store.characters.getFolderLogoStyle($store.characters.activeFolder)" alt="" />
+            </span>
+          </template>
+          <template x-if="!$store.characters.activeFolder.customLogo">
             <span class="w-4 h-4 inline-flex items-center justify-center shrink-0"
               x-html="$store.characters.renderFolderIconSvg($store.characters.activeFolder.icon, 'w-4 h-4', $store.characters.activeFolder.color || 'var(--wiki-accent)')"></span>
-            <span class="font-semibold text-white truncate" x-text="$store.characters.activeFolder.name"></span>
-            <span class="text-slate-400 font-mono text-[11px]"
-              x-text="\`· \${$store.characters.getFolderCharCount($store.characters.activeFolder.id)} ficha(s)\`"></span>
-          </div>
+          </template>
+          <span class="font-semibold text-white truncate" x-text="$store.characters.activeFolder.name"></span>
+          <span class="text-slate-400 font-mono text-[11px]"
+            x-text="\`· \${$store.characters.getFolderCharCount($store.characters.activeFolder.id)} ficha(s)\`"></span>
+        </div>
 
-          <div class="flex items-center gap-1.5 flex-wrap relative">
-            <div class="relative" @click.outside="openAddChars = false">
-              <button type="button" class="souls-btn souls-btn-primary text-[11px] py-1 px-2.5 cursor-pointer flex items-center gap-1"
-                @click="openAddChars = !openAddChars">
-                <i data-lucide="plus" class="w-3 h-3"></i>
-                <span>Meter Fichas</span>
-              </button>
+        <div class="flex items-center gap-1.5 flex-wrap relative">
+          <div class="relative" @click.outside="openAddChars = false">
+            <button type="button" class="souls-btn souls-btn-primary text-[11px] py-1 px-2.5 cursor-pointer flex items-center gap-1"
+              @click="openAddChars = !openAddChars"
+              title="Seleccionar fichas existentes para añadirlas a esta carpeta">
+              <i data-lucide="plus" class="w-3 h-3"></i>
+              <span>Meter Fichas</span>
+            </button>
 
-              <div x-show="openAddChars" x-cloak
-                class="absolute right-0 top-full mt-1 w-64 max-h-64 overflow-y-auto p-1.5 bg-[var(--wiki-bg-elevated)] border border-[var(--wiki-border-strong)] z-40 shadow-xl space-y-0.5">
-                <div class="px-2 py-1 text-[10px] font-mono uppercase text-slate-400 border-b border-white/10">
-                  Añadir a «<span x-text="$store.characters.activeFolder.name"></span>»
-                </div>
-                <template x-for="cand in $store.characters.list.filter(c => c.folderId !== $store.characters.activeFolderId)" :key="cand.id">
-                  <button type="button"
-                    @click="$store.characters.moveCharacterToFolder(cand.id, $store.characters.activeFolderId)"
-                    class="w-full text-left px-2 py-1.5 hover:bg-white/10 flex items-center justify-between gap-2 text-slate-200 cursor-pointer">
+            <div x-show="openAddChars" x-cloak
+              class="absolute right-0 top-full mt-1.5 w-64 max-h-64 overflow-y-auto p-1.5 bg-[var(--wiki-bg-elevated)] border border-[var(--wiki-border-strong)] z-[60] shadow-2xl space-y-0.5">
+              <div class="px-2 py-1 text-[10px] font-mono uppercase text-slate-400 border-b border-white/10">
+                Añadir a «<span x-text="$store.characters.activeFolder.name"></span>»
+              </div>
+              <template x-for="cand in $store.characters.list.filter(c => c.folderId !== $store.characters.activeFolderId)" :key="cand.id">
+                <button type="button"
+                  @click="$store.characters.moveCharacterToFolder(cand.id, $store.characters.activeFolderId)"
+                  class="w-full text-left px-2 py-1.5 hover:bg-white/10 flex items-center justify-between gap-2 text-slate-200 cursor-pointer">
+                  <span class="flex items-center gap-2 min-w-0">
+                    <template x-if="$store.characters.getCharCardThumbUrl(cand)">
+                      <img :src="$store.app.getOptimizedImageUrl($store.characters.getCharCardThumbUrl(cand))"
+                        class="w-5 h-5 rounded object-cover shrink-0 border border-white/15" alt="" />
+                    </template>
+                    <template x-if="!$store.characters.getCharCardThumbUrl(cand)">
+                      <span class="w-5 h-5 rounded bg-white/10 flex items-center justify-center text-[10px] font-bold text-slate-300 shrink-0"
+                        x-text="(cand.name || '?').slice(0, 1).toUpperCase()"></span>
+                    </template>
                     <span class="truncate" x-text="cand.name || cand.basics?.fullName || 'Sin Nombre'"></span>
-                    <span class="text-[10px] font-mono text-[var(--wiki-accent)] shrink-0">+ Meter</span>
-                  </button>
-                </template>
-                <div x-show="$store.characters.list.filter(c => c.folderId !== $store.characters.activeFolderId).length === 0"
-                  class="px-2 py-2 text-[11px] text-slate-400 italic text-center">
-                  Todas las fichas ya están en esta carpeta.
-                </div>
+                  </span>
+                  <span class="text-[10px] font-mono text-[var(--wiki-accent)] shrink-0">+ Meter</span>
+                </button>
+              </template>
+              <div x-show="$store.characters.list.filter(c => c.folderId !== $store.characters.activeFolderId).length === 0"
+                class="px-2 py-2 text-[11px] text-slate-400 italic text-center">
+                Todas las fichas ya están en esta carpeta.
               </div>
             </div>
-
-            <button type="button" class="souls-btn text-[11px] py-1 px-2 cursor-pointer flex items-center gap-1"
-              @click="$store.characters.openEditFolderModal($store.characters.activeFolder)" title="Editar carpeta">
-              <i data-lucide="pencil" class="w-3 h-3"></i>
-              <span>Editar</span>
-            </button>
-
-            <button type="button" class="souls-btn text-[11px] py-1 px-2 cursor-pointer !text-rose-400 flex items-center gap-1"
-              @click="$store.characters.confirmDeleteFolder($store.characters.activeFolder)" title="Eliminar carpeta">
-              <i data-lucide="trash-2" class="w-3 h-3"></i>
-              <span>Eliminar</span>
-            </button>
           </div>
+
+          <button type="button" class="souls-btn text-[11px] py-1 px-2 cursor-pointer flex items-center gap-1"
+            @click="$store.characters.openEditFolderModal($store.characters.activeFolder)" title="Editar carpeta">
+            <i data-lucide="pencil" class="w-3 h-3"></i>
+            <span>Editar</span>
+          </button>
+
+          <button type="button" class="souls-btn text-[11px] py-1 px-2 cursor-pointer !text-rose-400 flex items-center gap-1"
+            @click="$store.characters.confirmDeleteFolder($store.characters.activeFolder)" title="Eliminar carpeta">
+            <i data-lucide="trash-2" class="w-3 h-3"></i>
+            <span>Eliminar</span>
+          </button>
         </div>
-      </template>
-    </div>`;
+      </div>
+    </template>`;
 }
 
 function renderSearchAndSortBar(): string {
@@ -301,6 +344,130 @@ function renderSkeletonAndEmpty(): string {
       </template>`;
 }
 
+function renderFolderCollectionDeck(): string {
+  return `
+    <!-- 2B. TARJETAS-MAZO DE COLECCIONES (SOLO EN VISTA TODAS LAS FICHAS SI HAY CARPETAS) -->
+    <section
+      class="folder-deck-section"
+      x-show="!$store.characters.loading && $store.characters.activeFolderId === 'all' && !$store.characters.filterFavorite && $store.characters.folders.length > 0"
+      x-cloak
+      aria-label="Colecciones y Carpetas">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-slate-400">
+          <i data-lucide="folder" class="w-3 h-3 text-[var(--wiki-accent)]"></i>
+          <span>Colecciones</span>
+          <span class="opacity-60" x-text="\`(\${$store.characters.folders.length})\`"></span>
+        </div>
+        <button type="button"
+          class="text-[11px] font-mono text-slate-400 hover:text-white flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-white/5 transition-colors cursor-pointer"
+          @click="$store.characters.toggleFolderDeck()"
+          :title="$store.characters.showFolderDeck ? 'Ocultar tarjetas de colección' : 'Mostrar tarjetas de colección'">
+          <span x-show="$store.characters.showFolderDeck" class="inline-flex items-center">
+            <i data-lucide="chevron-up" class="w-3 h-3"></i>
+          </span>
+          <span x-show="!$store.characters.showFolderDeck" x-cloak class="inline-flex items-center">
+            <i data-lucide="chevron-down" class="w-3 h-3"></i>
+          </span>
+          <span x-text="$store.characters.showFolderDeck ? 'Ocultar' : 'Mostrar'"></span>
+        </button>
+      </div>
+
+      <div class="folder-deck-grid" x-show="$store.characters.showFolderDeck">
+        <template x-for="folder in $store.characters.folders" :key="\`deck-\${folder.id}\`">
+          <div class="folder-deck-card group"
+            draggable="true"
+            :style="\`--folder-color: \${folder.color || 'var(--wiki-accent)'};\`"
+            :class="{
+              'is-drop-ready': $store.characters.dragOverFolderId === folder.id,
+              'is-folder-reorder-target': $store.characters.dragOverFolderOrderId === folder.id,
+              'is-folder-dragging': $store.characters.draggingFolderId === folder.id,
+              'is-just-dropped': $store.characters.recentlyUpdatedFolderId === folder.id
+            }"
+            @click="$store.characters.filterFavorite = false; $store.characters.setActiveFolder(folder.id)"
+            @dragstart="$store.characters.startFolderDrag($event, folder.id)"
+            @dragend="$store.characters.endFolderDrag()"
+            @dragover.prevent="$store.characters.handleDragOverFolder($event, folder.id)"
+            @dragleave="$store.characters.handleDragLeaveFolder($event, folder.id)"
+            @drop.stop.prevent="$store.characters.handleDropOnFolder($event, folder.id)"
+            :title="\`Abrir colección «\${folder.name}» (suelta fichas aquí para guardarlas)\`">
+
+            <!-- Izquierda: Logo/Ícono + Nombre + Contador + Acciones rápidas -->
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+              <div class="w-8 h-8 rounded-md overflow-hidden flex items-center justify-center shrink-0 border"
+                :style="\`background-color: \${$store.app.hexToRgba(folder.color || '#00F0FF', 0.14)}; border-color: \${$store.app.hexToRgba(folder.color || '#00F0FF', 0.45)};\`">
+                <template x-if="folder.customLogo">
+                  <img :src="folder.customLogo" class="w-full h-full object-cover"
+                    :style="$store.characters.getFolderLogoStyle(folder)" draggable="false" alt="" />
+                </template>
+                <template x-if="!folder.customLogo">
+                  <span class="w-4 h-4 flex items-center justify-center pointer-events-none"
+                    x-html="$store.characters.renderFolderIconSvg(folder.icon, 'w-4 h-4', folder.color || 'var(--wiki-accent)')"></span>
+                </template>
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <h4 class="text-xs font-semibold text-white truncate leading-tight" x-text="folder.name"></h4>
+                </div>
+                <div class="flex items-center gap-1.5 mt-0.5">
+                  <span class="text-[10.5px] font-mono text-slate-400 leading-none"
+                    x-text="\`\${$store.characters.getFolderCharCount(folder.id)} \${$store.characters.getFolderCharCount(folder.id) === 1 ? 'ficha' : 'fichas'}\`"></span>
+                  <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity" @click.stop>
+                    <button type="button"
+                      @click.stop="$store.characters.openEditFolderModal(folder)"
+                      class="p-0.5 rounded text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                      title="Editar carpeta">
+                      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                      </svg>
+                    </button>
+                    <button type="button"
+                      @click.stop="$store.characters.confirmDeleteFolder(folder)"
+                      class="p-0.5 rounded text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 cursor-pointer"
+                      title="Eliminar carpeta">
+                      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 6h18" />
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Derecha: Abanico en miniatura de las fichas dentro de esta colección -->
+            <template x-if="$store.characters.getFolderPreviewChars(folder.id, 3).length > 0">
+              <div class="folder-deck-fan"
+                :data-count="$store.characters.getFolderPreviewChars(folder.id, 3).length">
+                <template x-for="(pChar, pIdx) in $store.characters.getFolderPreviewChars(folder.id, 3)" :key="pChar.id">
+                  <div class="folder-deck-mini-card" :data-fan="pIdx">
+                    <template x-if="$store.characters.getCharCardThumbUrl(pChar)">
+                      <img :src="$store.app.getOptimizedImageUrl($store.characters.getCharCardThumbUrl(pChar))"
+                        class="w-full h-full object-cover" loading="lazy" draggable="false" alt="" />
+                    </template>
+                    <template x-if="!$store.characters.getCharCardThumbUrl(pChar)">
+                      <div class="w-full h-full flex items-center justify-center text-[11px] font-bold text-slate-300 bg-white/5"
+                        x-text="(pChar.name || '?').slice(0, 1).toUpperCase()"></div>
+                    </template>
+                  </div>
+                </template>
+              </div>
+            </template>
+
+            <template x-if="$store.characters.getFolderPreviewChars(folder.id, 3).length === 0">
+              <div class="folder-deck-empty-slot shrink-0" title="Suelta una ficha aquí">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14" /><path d="M12 5v14" />
+                </svg>
+              </div>
+            </template>
+          </div>
+        </template>
+      </div>
+    </section>`;
+}
+
 function renderBannerCharacterCards(): string {
   return `
       <!-- Vista Panorámica Horizontal 16:5 (Banner Mode) -->
@@ -311,13 +478,29 @@ function renderBannerCharacterCards(): string {
             draggable="true"
             :class="{
               'has-banner': Boolean(char.basics?.bannerDataUrl || char.visualSettings?.backgroundUrl),
-              'is-menu-open': isMenuOpen
+              'is-menu-open': isMenuOpen,
+              'is-card-dragging': $store.characters.draggingCharId === char.id,
+              'is-card-stack-target': $store.characters.dragOverCharId === char.id
             }"
             :style="\`--char-accent: \${$store.characters.getCharAccentColor(char)};\${isMenuOpen ? ' overflow: visible !important; z-index: 40 !important;' : ''}\`"
             @dragstart="$store.characters.startCharDrag($event, char.id)"
             @dragend="$store.characters.endCharDrag()"
+            @dragover="$store.characters.handleDragOverChar($event, char.id)"
+            @dragleave="$store.characters.handleDragLeaveChar($event, char.id)"
+            @drop="$store.characters.handleDropOnChar($event, char.id)"
             @click="$store.characters.openCharacterSheet(char.id)"
-            :title="\`Abrir ficha: \${char.name || 'Sin Nombre'} (arrástrala a una carpeta para guardarla)\`">
+            :title="\`Abrir ficha: \${char.name || 'Sin Nombre'} (arrástrala a una carpeta o sobre otra ficha para agrupar)\`">
+
+            <!-- Overlay táctil al apilar otra ficha encima -->
+            <div x-show="$store.characters.dragOverCharId === char.id" x-cloak class="card-stack-drop-overlay">
+              <div class="card-stack-drop-pill">
+                <svg class="w-4 h-4 text-[var(--wiki-accent)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                </svg>
+                <span x-text="$store.characters.getCharStackDropLabel(char)"></span>
+              </div>
+            </div>
 
             <div class="fandom-banner-accent-rail"></div>
 
@@ -461,6 +644,54 @@ function renderBannerCharacterCards(): string {
 
                   <div class="my-1 border-t" style="border-color: var(--wiki-border);"></div>
 
+                  <!-- Guardar en Carpeta (paridad con vista Cuadrícula) -->
+                  <div class="space-y-0.5 max-h-40 overflow-y-auto">
+                    <div class="px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                      Guardar en carpeta
+                    </div>
+                    <template x-for="f in $store.characters.folders" :key="\`bm-\${f.id}\`">
+                      <button
+                        type="button"
+                        @click.stop="$store.characters.moveCharacterToFolder(char.id, f.id); isMenuOpen = false"
+                        class="w-full text-left px-2.5 py-1.5 flex items-center justify-between gap-2 hover:bg-white/10 cursor-pointer"
+                        style="color: var(--wiki-text-main);"
+                      >
+                        <span class="flex items-center gap-2 min-w-0">
+                          <span class="w-2 h-2 rounded-full shrink-0" :style="\`background-color: \${f.color || 'var(--wiki-accent)'};\`"></span>
+                          <span class="truncate" x-text="f.name"></span>
+                        </span>
+                        <svg x-show="char.folderId === f.id" class="w-3.5 h-3.5 shrink-0" style="color: var(--wiki-accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      </button>
+                    </template>
+                    <button
+                      x-show="char.folderId"
+                      type="button"
+                      @click.stop="$store.characters.moveCharacterToFolder(char.id, 'unassigned'); isMenuOpen = false"
+                      class="w-full text-left px-2.5 py-1.5 flex items-center gap-2 hover:bg-white/10 text-slate-300 cursor-pointer"
+                    >
+                      <svg class="w-3.5 h-3.5 shrink-0 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+                      </svg>
+                      <span>Quitar de carpeta</span>
+                    </button>
+                    <button
+                      type="button"
+                      @click.stop="isMenuOpen = false; $store.characters.openCreateFolderForChars([char.id])"
+                      class="w-full text-left px-2.5 py-1.5 flex items-center gap-2 hover:bg-white/10 cursor-pointer"
+                      style="color: var(--wiki-accent);"
+                    >
+                      <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 10v6" /><path d="M9 13h6" />
+                        <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+                      </svg>
+                      <span>+ Nueva Carpeta</span>
+                    </button>
+                  </div>
+
+                  <div class="my-1 border-t" style="border-color: var(--wiki-border);"></div>
+
                   <button
                     type="button"
                     @click.stop="$store.characters.confirmDelete(char.id); isMenuOpen = false"
@@ -485,7 +716,7 @@ function renderBannerCharacterCards(): string {
                     data-avatar-container="true"
                     data-protect-radius="true"
                     class="fandom-banner-avatar"
-                    :class="$store.characters.getAvatarAspect(char) === 'portrait' ? 'w-14 h-[74px]' : 'w-16 h-16'"
+                    :class="$store.characters.getCardPfpAspect(char) === 'portrait' ? 'w-14 h-[74px]' : 'w-16 h-16'"
                     :style="\`border-color: \${char.isFavorite ? 'var(--wiki-accent)' : $store.characters.getCharAccentColor(char)}; border-radius: \${$store.characters.getAvatarRadiusCss(char)};\`"
                   >
                     <template x-if="char.basics?.useIconForPfp ? Boolean(char.basics?.iconDataUrl || char.basics?.avatarDataUrl) : Boolean(char.basics?.avatarDataUrl || char.basics?.iconDataUrl)">
@@ -545,11 +776,11 @@ function renderBannerCharacterCards(): string {
                     <template x-if="char.basics?.race && char.basics.race.trim()">
                       <span class="fandom-banner-meta-pill" x-text="char.basics.race.trim()"></span>
                     </template>
-                    <template x-if="(char.extras?.fgcStyle || char.extras?.charClass || char.basics?.role) && (char.extras?.fgcStyle || char.extras?.charClass || char.basics?.role).trim()">
+                    <template x-if="char.basics?.role && char.basics.role.trim()">
                       <span
                         class="fandom-banner-meta-pill"
                         style="border-color: var(--wiki-border-strong);"
-                        x-text="(char.extras?.fgcStyle || char.extras?.charClass || char.basics?.role).trim()"
+                        x-text="char.basics.role.trim()"
                       ></span>
                     </template>
                     <template x-if="!$store.settings.hidePowerScalingTierBadge && char.powerScaling?.tier && char.powerScaling.tier.trim()">
@@ -558,6 +789,18 @@ function renderBannerCharacterCards(): string {
                         style="border-color: var(--wiki-accent); color: var(--wiki-accent);"
                         x-text="char.powerScaling.tier.trim()"
                       ></span>
+                    </template>
+                    <template x-if="char.folderId && $store.characters.getFolderById(char.folderId)">
+                      <button
+                        type="button"
+                        @click.stop="$store.characters.filterFavorite = false; $store.characters.setActiveFolder(char.folderId)"
+                        class="fandom-banner-meta-pill font-mono inline-flex items-center gap-1.5 hover:brightness-125 transition-all cursor-pointer"
+                        :style="\`border-color: \${$store.app.hexToRgba($store.characters.getFolderById(char.folderId)?.color || '#00F0FF', 0.55)}; color: \${$store.characters.getFolderById(char.folderId)?.color || 'var(--wiki-accent)'};\`"
+                        :title="\`Abrir carpeta «\${$store.characters.getFolderName(char.folderId)}»\`"
+                      >
+                        <span class="w-1.5 h-1.5 rounded-full shrink-0" :style="\`background-color: \${$store.characters.getFolderById(char.folderId)?.color || 'var(--wiki-accent)'};\`"></span>
+                        <span class="truncate max-w-[140px]" x-text="$store.characters.getFolderName(char.folderId)"></span>
+                      </button>
                     </template>
                   </div>
                 </div>
@@ -625,12 +868,30 @@ function renderCharacterCard(): string {
           <div class="fandom-card group"
             x-data="{ isMenuOpen: false }"
             draggable="true"
-            :class="{ 'is-menu-open': isMenuOpen }"
+            :class="{
+              'is-menu-open': isMenuOpen,
+              'is-card-dragging': $store.characters.draggingCharId === char.id,
+              'is-card-stack-target': $store.characters.dragOverCharId === char.id
+            }"
             :style="isMenuOpen ? 'overflow: visible !important; z-index: 40 !important;' : ''"
             @dragstart="$store.characters.startCharDrag($event, char.id)"
             @dragend="$store.characters.endCharDrag()"
+            @dragover="$store.characters.handleDragOverChar($event, char.id)"
+            @dragleave="$store.characters.handleDragLeaveChar($event, char.id)"
+            @drop="$store.characters.handleDropOnChar($event, char.id)"
             @click="$store.characters.openCharacterSheet(char.id)"
-            :title="\`Abrir ficha: \${char.name || 'Sin Nombre'} (arrástrala a una carpeta para guardarla)\`">
+            :title="\`Abrir ficha: \${char.name || 'Sin Nombre'} (arrástrala a una carpeta o sobre otra ficha para agrupar)\`">
+
+            <!-- Overlay táctil al apilar otra ficha encima -->
+            <div x-show="$store.characters.dragOverCharId === char.id" x-cloak class="card-stack-drop-overlay">
+              <div class="card-stack-drop-pill">
+                <svg class="w-4 h-4 text-[var(--wiki-accent)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                </svg>
+                <span x-text="$store.characters.getCharStackDropLabel(char)"></span>
+              </div>
+            </div>
 
             <!-- Portada / Báner + Retrato del Personaje -->
             <div class="fandom-card-thumb" :style="isMenuOpen ? 'overflow: visible !important;' : ''">
@@ -645,15 +906,17 @@ function renderCharacterCard(): string {
                     loading="lazy" />
                   <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/15 pointer-events-none"></div>
 
-                  <template x-if="char.basics?.avatarDataUrl">
-                    <div class="absolute bottom-2.5 left-2.5 z-10 w-20 h-24">
-                      <div class="w-full h-full border-2 border-[var(--wiki-accent)] bg-black/75 overflow-hidden"
+                  <template x-if="char.basics?.useIconForPfp ? Boolean(char.basics?.iconDataUrl || char.basics?.avatarDataUrl) : Boolean(char.basics?.avatarDataUrl || char.basics?.iconDataUrl)">
+                    <div class="absolute bottom-2.5 left-2.5 z-10 transition-all"
+                      :class="$store.characters.getCardPfpAspect(char) === 'portrait' ? 'w-[72px] h-24' : 'w-16 h-16'">
+                      <div class="relative w-full h-full border-2 border-[var(--wiki-accent)] bg-black/75 overflow-hidden"
+                        data-protect-radius="true"
                         :style="\`border-radius: \${$store.characters.getAvatarRadiusCss(char)};\`">
-                        <img :src="$store.app.getOptimizedImageUrl(char.basics.avatarDataUrl)"
+                        <img :src="$store.app.getOptimizedImageUrl(char.basics?.useIconForPfp ? (char.basics?.iconDataUrl || char.basics?.avatarDataUrl) : (char.basics?.avatarDataUrl || char.basics?.iconDataUrl))"
                           :alt="char.name"
                           draggable="false"
                           class="w-full h-full object-cover block"
-                          :style="char.basics?.avatarTransform || ''"
+                          :style="char.basics?.useIconForPfp ? (char.basics?.iconTransform || char.basics?.avatarTransform || '') : (char.basics?.avatarTransform || char.basics?.iconTransform || '')"
                           loading="lazy" />
                       </div>
                       <template x-if="char.basics?.avatarFrame?.url">
@@ -664,23 +927,38 @@ function renderCharacterCard(): string {
                 </div>
               </template>
 
-              <!-- Caso 2: Solo Imagen/Avatar -->
-              <template x-if="!(char.basics?.bannerDataUrl || char.visualSettings?.backgroundUrl) && char.basics?.avatarDataUrl">
-                <div class="w-full h-full relative overflow-hidden">
-                  <img :src="$store.app.getOptimizedImageUrl(char.basics.avatarDataUrl)"
-                    :alt="char.name"
+              <!-- Caso 2: Solo Imagen/Retrato o Ícono (sin Báner) -->
+              <template x-if="!(char.basics?.bannerDataUrl || char.visualSettings?.backgroundUrl) && (char.basics?.useIconForPfp ? Boolean(char.basics?.iconDataUrl || char.basics?.avatarDataUrl) : Boolean(char.basics?.avatarDataUrl || char.basics?.iconDataUrl))">
+                <div class="w-full h-full relative overflow-hidden flex items-center justify-center bg-[var(--wiki-bg-elevated)]">
+                  <!-- Fondo ambiental desenfocado -->
+                  <img :src="$store.app.getOptimizedImageUrl(char.basics?.useIconForPfp ? (char.basics?.iconDataUrl || char.basics?.avatarDataUrl) : (char.basics?.avatarDataUrl || char.basics?.iconDataUrl))"
+                    alt=""
+                    aria-hidden="true"
                     draggable="false"
-                    class="w-full h-full object-cover block"
-                    :style="char.basics?.avatarTransform || ''"
+                    class="absolute inset-0 w-full h-full object-cover scale-110 blur-md opacity-25 pointer-events-none"
                     loading="lazy" />
-                  <template x-if="char.basics?.avatarFrame?.url">
-                    <img :src="char.basics.avatarFrame.url" class="steam-avatar-frame-overlay pointer-events-none" alt="" />
-                  </template>
+                  <!-- Marco en forma de Retrato (3:4 minimizado) o Ícono (cuadrado 1:1) -->
+                  <div class="relative z-10 transition-all"
+                    :class="$store.characters.getCardPfpAspect(char) === 'portrait' ? 'w-[138px] h-[184px]' : 'w-24 h-24'">
+                    <div class="relative w-full h-full border-2 bg-black/60 overflow-hidden shadow-lg"
+                      data-protect-radius="true"
+                      :style="\`border-color: \${char.isFavorite ? 'var(--wiki-accent)' : $store.characters.getCharAccentColor(char)}; border-radius: \${$store.characters.getAvatarRadiusCss(char)};\`">
+                      <img :src="$store.app.getOptimizedImageUrl(char.basics?.useIconForPfp ? (char.basics?.iconDataUrl || char.basics?.avatarDataUrl) : (char.basics?.avatarDataUrl || char.basics?.iconDataUrl))"
+                        :alt="char.name"
+                        draggable="false"
+                        class="w-full h-full object-cover block"
+                        :style="char.basics?.useIconForPfp ? (char.basics?.iconTransform || char.basics?.avatarTransform || '') : (char.basics?.avatarTransform || char.basics?.iconTransform || '')"
+                        loading="lazy" />
+                    </div>
+                    <template x-if="char.basics?.avatarFrame?.url">
+                      <img :src="char.basics.avatarFrame.url" class="steam-avatar-frame-overlay pointer-events-none" alt="" />
+                    </template>
+                  </div>
                 </div>
               </template>
 
-              <!-- Caso 3: Sin Báner ni Imagen/Avatar -->
-              <template x-if="!char.basics?.avatarDataUrl && !char.basics?.bannerDataUrl && !char.visualSettings?.backgroundUrl">
+              <!-- Caso 3: Sin Báner ni Imagen/Avatar/Ícono -->
+              <template x-if="!char.basics?.avatarDataUrl && !char.basics?.iconDataUrl && !char.basics?.bannerDataUrl && !char.visualSettings?.backgroundUrl">
                 <div class="w-full h-full flex flex-col items-center justify-center text-slate-400 bg-[var(--wiki-bg-elevated)]">
                   <i data-lucide="user" class="w-12 h-12 mb-1 opacity-50"></i>
                   <span class="text-[10px] uppercase font-mono tracking-wider">Sin Ilustración</span>
@@ -755,7 +1033,7 @@ function renderCharacterCard(): string {
                       <span>Quitar de carpeta</span>
                     </button>
                     <button type="button"
-                      @click.stop="isMenuOpen = false; $store.characters.openCreateFolderModal()"
+                      @click.stop="isMenuOpen = false; $store.characters.openCreateFolderForChars([char.id])"
                       class="w-full text-left px-2.5 py-1.5 hover:bg-white/10 flex items-center gap-2 text-[var(--wiki-accent)] cursor-pointer">
                       <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
                       <span>+ Nueva Carpeta</span>
@@ -780,11 +1058,13 @@ function renderCharacterCard(): string {
             <!-- Cuerpo del Card -->
             <div class="fandom-card-body">
               <div class="flex items-start gap-2.5">
-                <template x-if="char.basics?.iconDataUrl">
-                  <img :src="$store.app.getOptimizedImageUrl(char.basics.iconDataUrl)"
-                    :alt="char.name"
-                    class="w-9 h-9 object-cover border border-[var(--wiki-border-strong)] shrink-0 mt-0.5"
-                    :style="char.basics.iconTransform || ''" />
+                <template x-if="!char.basics?.useIconForPfp && char.basics?.iconDataUrl">
+                  <div class="relative w-9 h-9 overflow-hidden border border-[var(--wiki-border-strong)] bg-black/40 shrink-0 mt-0.5">
+                    <img :src="$store.app.getOptimizedImageUrl(char.basics.iconDataUrl)"
+                      :alt="char.name"
+                      class="w-full h-full object-cover block"
+                      :style="char.basics.iconTransform || ''" />
+                  </div>
                 </template>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center justify-between gap-1.5">
@@ -804,12 +1084,23 @@ function renderCharacterCard(): string {
                 </p>
               </template>
 
-              <template x-if="char.folderId && $store.characters.folders.some(f => f.id === char.folderId)">
-                <div class="mt-2 pt-1.5 border-t border-[var(--wiki-border)] flex items-center gap-1.5 text-[10px] font-mono text-slate-400">
-                  <span class="w-2 h-2 rounded-full shrink-0"
-                    :style="\`background-color: \${$store.characters.folders.find(f => f.id === char.folderId)?.color || 'var(--wiki-accent)'};\`"></span>
+              <template x-if="char.folderId && $store.characters.getFolderById(char.folderId)">
+                <button type="button"
+                  @click.stop="$store.characters.filterFavorite = false; $store.characters.setActiveFolder(char.folderId)"
+                  class="mt-2 pt-1.5 border-t border-[var(--wiki-border)] flex items-center gap-1.5 text-[10px] font-mono text-slate-400 hover:text-white transition-colors cursor-pointer w-full text-left"
+                  :title="\`Abrir carpeta «\${$store.characters.getFolderName(char.folderId)}»\`">
+                  <template x-if="$store.characters.getFolderById(char.folderId)?.customLogo">
+                    <span class="w-3.5 h-3.5 rounded overflow-hidden inline-flex items-center justify-center shrink-0">
+                      <img :src="$store.characters.getFolderById(char.folderId).customLogo" class="w-full h-full object-cover"
+                        :style="$store.characters.getFolderLogoStyle($store.characters.getFolderById(char.folderId))" alt="" />
+                    </span>
+                  </template>
+                  <template x-if="!$store.characters.getFolderById(char.folderId)?.customLogo">
+                    <span class="w-2 h-2 rounded-full shrink-0"
+                      :style="\`background-color: \${$store.characters.getFolderById(char.folderId)?.color || 'var(--wiki-accent)'};\`"></span>
+                  </template>
                   <span class="truncate" x-text="$store.characters.getFolderName(char.folderId)"></span>
-                </div>
+                </button>
               </template>
             </div>
 
@@ -851,18 +1142,19 @@ export function renderDashboardView(): string {
 <main id="main-dashboard-view" role="main" aria-label="Archivo Central de Fichas"
   x-data="{ isDraggingFiles: false }"
   @keydown.escape.window="if ($store.app.activeView === 'dashboard' && $store.characters.selectedCount > 0) $store.characters.clearSelection()"
-  @dragenter.prevent="if (!$store.characters.draggingCharId && $event.dataTransfer?.types?.includes('Files')) isDraggingFiles = true"
-  @dragover.prevent="if (!$store.characters.draggingCharId && $event.dataTransfer?.types?.includes('Files')) isDraggingFiles = true"
+  @dragenter.prevent="if (!$store.characters.draggingCharId && !$store.characters.draggingFolderId && $event.dataTransfer?.types?.includes('Files')) isDraggingFiles = true"
+  @dragover.prevent="if (!$store.characters.draggingCharId && !$store.characters.draggingFolderId && $event.dataTransfer?.types?.includes('Files')) isDraggingFiles = true"
   @dragleave.prevent="if ($event.relatedTarget === null || $event.target === $el) isDraggingFiles = false"
-  @drop.prevent="isDraggingFiles = false; if (!$store.characters.draggingCharId && $event.dataTransfer?.files?.length) $store.characters.handleJSONDrop($event)"
+  @drop.prevent="isDraggingFiles = false; if (!$store.characters.draggingCharId && !$store.characters.draggingFolderId && $event.dataTransfer?.files?.length) $store.characters.handleJSONDrop($event)"
   class="w-full pb-24 relative"
   :style="($store.settings.dashboardBgMode !== 'pattern') ? 'background-color: transparent;' : 'background-color: var(--wiki-bg-outer);'"
   x-show="$store.app.activeView === 'dashboard'">
   ${renderDropOverlay()}
 
-  <div class="w-full max-w-[1240px] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+  <div class="w-full max-w-[1240px] mx-auto px-4 sm:px-6 py-4 flex flex-col gap-3.5">
     ${renderCommunityBanner()}
     ${renderSearchAndSortBar()}
+    ${renderFolderCollectionDeck()}
 
     <!-- 3. CUADRÍCULA DE FICHAS ESTILO FANDOM WIKI -->
     <div class="w-full">

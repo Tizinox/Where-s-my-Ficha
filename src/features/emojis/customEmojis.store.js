@@ -421,38 +421,9 @@ export function registerCustomEmojisStore(Alpine) {
       }
     },
 
-    handleUrlInput() {
-      const url = (this.formUrl || '').trim();
-      if (!url) {
-        this.formPreview = '';
-        return;
-      }
-      this.formPreview = url;
-
-      // Autoderivar código y nombre a partir de la URL si están vacíos
-      if (!this.formShortcode) {
-        try {
-          const pathname = new URL(url).pathname;
-          const filename = pathname.split('/').filter(Boolean).pop() || '';
-          const cleanName = filename.split('.')[0];
-          if (cleanName && cleanName.length >= 2 && !/^\d+$/.test(cleanName)) {
-            this.formShortcode = this.sanitizeShortcode(cleanName);
-            if (!this.formName) {
-              this.formName = cleanName.replace(/[-_]+/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-            }
-          }
-        } catch {
-          const match = url.match(/\/([^/?#]+?)(?:\.[a-zA-Z0-9]+)?(?:\?|#|$)/);
-          if (match && match[1] && !/^\d+$/.test(match[1])) {
-            this.formShortcode = this.sanitizeShortcode(match[1]);
-          }
-        }
-      }
-    },
-
     handlePreviewError() {
       if (this.formPreview) {
-        Alpine.store('app')?.toast('No se pudo cargar la imagen desde ese enlace. Asegúrate de que sea un enlace directo a la imagen o GIF.', 'warning');
+        Alpine.store('app')?.toast('No se pudo cargar la imagen del emoji.', 'warning');
       }
     },
 
@@ -502,7 +473,7 @@ export function registerCustomEmojisStore(Alpine) {
         return;
       }
       if (!url) {
-        Alpine.store('app')?.toast('Sube una imagen o introduce una URL para el emoji.', 'warning');
+        Alpine.store('app')?.toast('Sube una imagen local para el emoji.', 'warning');
         return;
       }
 
@@ -767,11 +738,7 @@ export function registerCustomEmojisStore(Alpine) {
     async openCropperForCurrentEmoji() {
       const src = (this.formPreview || this.formUrl || '').trim();
       if (!src) {
-        Alpine.store('app')?.toast('Primero debes subir una imagen o pegar una URL.', 'info');
-        return;
-      }
-      if (src.startsWith('http://') || src.startsWith('https://')) {
-        await window.Alpine?.store('app')?.openMediaUrl(src, 'custom_emoji');
+        Alpine.store('app')?.toast('Primero debes subir una imagen.', 'info');
         return;
       }
       window.Alpine?.store('app')?.openCropper(src, 'custom_emoji');

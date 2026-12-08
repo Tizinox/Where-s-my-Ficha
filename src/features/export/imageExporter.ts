@@ -192,7 +192,7 @@ export function buildCharacterExportSheetModel(
       : 'rounded';
 
   const badges: string[] = [];
-  const roleVal = cleanFieldText(b.role || ex.charClass || ex.class || ex.fgcStyle);
+  const roleVal = cleanFieldText(b.role);
   const raceVal = cleanFieldText(b.race);
   const ageVal = cleanFieldText(b.realAge || b.apparentAge);
   const genderVal = cleanFieldText(b.genderPronouns);

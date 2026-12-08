@@ -12,17 +12,84 @@ export function renderTabSkills(): string {
               tagFilter: null,
               collapsedMap: {},
               confirmDeleteId: null,
-              draggedIndex: null,
-              dragOverIndex: null,
+              highlightedSkillId: null,
+              _highlightTimer: null,
+              _focusListener: null,
+              draggedId: null,
+              dragOverId: null,
               isDraggingSkillImg: null,
-              skillUrlInputId: null,
-              skillUrlValue: '',
 
               init() {
                 this.loadCollapsedState();
                 this.$watch('$store.characters.activeId', () => {
                   this.loadCollapsedState();
                 });
+                this._focusListener = (e) => {
+                  const id = e?.detail?.id;
+                  if (id) this.focusSkillCard(id);
+                };
+                window.addEventListener('wimsf-focus-skill', this._focusListener);
+                this.$watch('$store.app.currentTab', (tab) => {
+                  if (tab === 'skills') {
+                    const pending = Alpine.store('app')?.pendingFocusSkillId;
+                    if (pending) this.focusSkillCard(pending);
+                  }
+                });
+                const initialPending = Alpine.store('app')?.pendingFocusSkillId;
+                if (Alpine.store('app')?.currentTab === 'skills' && initialPending) {
+                  this.focusSkillCard(initialPending);
+                }
+              },
+
+              destroy() {
+                if (this._focusListener) {
+                  window.removeEventListener('wimsf-focus-skill', this._focusListener);
+                  this._focusListener = null;
+                }
+                if (this._highlightTimer) {
+                  clearTimeout(this._highlightTimer);
+                  this._highlightTimer = null;
+                }
+              },
+
+              focusSkillCard(skillId) {
+                if (!skillId) return;
+                const appStore = Alpine.store('app');
+                if (appStore && appStore.pendingFocusSkillId === skillId) {
+                  appStore.pendingFocusSkillId = null;
+                }
+                const list = Alpine.store('characters')?.active?.skills || [];
+                if (!list.some(s => s.id === skillId)) return;
+                if (!this.filteredSkills.some(s => s.id === skillId)) {
+                  this.searchQuery = '';
+                  this.typeFilter = 'all';
+                  this.tagFilter = null;
+                }
+                this.collapsedMap = { ...this.collapsedMap, [skillId]: false };
+                this.saveCollapsedState();
+                this.highlightedSkillId = skillId;
+                if (this._highlightTimer) clearTimeout(this._highlightTimer);
+                this._highlightTimer = setTimeout(() => {
+                  if (this.highlightedSkillId === skillId) this.highlightedSkillId = null;
+                }, 1400);
+                this.$nextTick(() => {
+                  setTimeout(() => {
+                    if (typeof document === 'undefined') return;
+                    const el = document.getElementById('skill-card-' + skillId);
+                    if (el && typeof el.scrollIntoView === 'function') {
+                      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                  }, 60);
+                });
+              },
+
+              getLinkedWeapons(skillId) {
+                if (!skillId) return [];
+                return (Alpine.store('characters')?.active?.weapons || []).filter(w => w.linkedSkillId === skillId);
+              },
+
+              countSkillsByType(type) {
+                return (Alpine.store('characters')?.active?.skills ?? []).filter(s => (s.type || 'active') === type).length;
               },
 
               loadCollapsedState() {
@@ -93,15 +160,16 @@ export function renderTabSkills(): string {
                 }
               },
 
-              onDragStart(e, index) {
-                if (!Alpine.store('app').editMode) {
-                  e.preventDefault();
-                  return;
-                }
-                this.draggedIndex = index;
+              getSkillRealIndex(skillId) {
+                const list = Alpine.store('characters')?.active?.skills || [];
+                return list.findIndex(s => s.id === skillId);
+              },
+
+              onDragStart(e, skillId) {
+                this.draggedId = skillId;
                 this.isDraggingCard = true;
                 e.dataTransfer.effectAllowed = 'move';
-                e.dataTransfer.setData('text/plain', String(index));
+                e.dataTransfer.setData('text/plain', String(skillId));
                 const card = e.currentTarget.closest('.skill-card');
                 if (card && e.dataTransfer.setDragImage) {
                   const rect = card.getBoundingClientRect();
@@ -109,26 +177,26 @@ export function renderTabSkills(): string {
                 }
               },
 
-              onDragOver(e, index) {
-                if (!Alpine.store('app').editMode || this.draggedIndex === null) return;
+              onDragOver(e, skillId) {
+                if (!this.draggedId) return;
                 e.preventDefault();
                 e.dataTransfer.dropEffect = 'move';
-                this.dragOverIndex = index;
+                this.dragOverId = skillId;
               },
 
-              onDrop(e, targetIndex) {
-                if (!Alpine.store('app').editMode || this.draggedIndex === null) return;
+              onDrop(e, targetId) {
+                if (!this.draggedId) return;
                 e.preventDefault();
-                if (this.draggedIndex !== targetIndex) {
-                  Alpine.store('characters').reorderSkills(this.draggedIndex, targetIndex);
+                if (this.draggedId !== targetId) {
+                  Alpine.store('characters').reorderSkillsById(this.draggedId, targetId);
                 }
-                this.draggedIndex = null;
-                this.dragOverIndex = null;
+                this.draggedId = null;
+                this.dragOverId = null;
               },
 
               onDragEnd() {
-                this.draggedIndex = null;
-                this.dragOverIndex = null;
+                this.draggedId = null;
+                this.dragOverId = null;
                 setTimeout(() => {
                   this.isDraggingCard = false;
                 }, 100);
@@ -138,7 +206,7 @@ export function renderTabSkills(): string {
                 const val = event.target.value?.trim();
                 if (!val) return;
                 if (!Array.isArray(skill.tags)) skill.tags = [];
-                const parts = val.split(',').map(p => p.trim()).filter(Boolean);
+                const parts = val.split(',').map(p => p.trim().replace(/^#+/, '')).filter(Boolean);
                 parts.forEach(p => {
                   if (!skill.tags.includes(p)) {
                     skill.tags.push(p);
@@ -188,7 +256,7 @@ export function renderTabSkills(): string {
                 }
                 return list;
               }
-            }" class="space-y-6">
+            }">
 
             <!-- Toolbar Superior: Encabezado, Contador y Acciones Globales -->
             <div class="flex items-center justify-between flex-wrap gap-3">
@@ -199,7 +267,11 @@ export function renderTabSkills(): string {
                   <i data-lucide="zap" class="w-4.5 h-4.5"></i>
                 </div>
                 <div>
-                  <h3 class="category-header-title">Habilidades del Personaje</h3>
+                  <div class="flex items-center gap-2">
+                    <h3 class="category-header-title">Habilidades del Personaje</h3>
+                    <span class="text-xs px-2 py-0.5 rounded bg-accent-cyan/10 border border-accent-cyan/30 text-accent-cyan font-mono font-bold"
+                      x-text="\`\${$store.characters.active?.skills?.length || 0} \${($store.characters.active?.skills?.length === 1) ? 'habilidad' : 'habilidades'}\`"></span>
+                  </div>
                   <p class="category-header-desc">Gestiona las habilidades activas, pasivas, técnicas y dones de combate.</p>
                 </div>
               </div>
@@ -224,13 +296,11 @@ export function renderTabSkills(): string {
                 </div>
 
                 <!-- Añadir Pasiva / Activa -->
-                <button type="button" class="header-btn-secondary text-xs gap-1.5" @click="onAddSkill('passive')"
-                  x-show="$store.app.editMode">
+                <button type="button" class="header-btn-secondary text-xs gap-1.5" @click="onAddSkill('passive')">
                   <i data-lucide="shield" class="w-3.5 h-3.5"></i>
                   + Pasiva
                 </button>
-                <button type="button" class="header-btn-accent text-xs gap-1.5" @click="onAddSkill('active')"
-                  x-show="$store.app.editMode">
+                <button type="button" class="header-btn-accent text-xs gap-1.5" @click="onAddSkill('active')">
                   <i data-lucide="zap" class="w-3.5 h-3.5"></i>
                   + Activa
                 </button>
@@ -257,7 +327,7 @@ export function renderTabSkills(): string {
 
                 <!-- Filtro por Tipo -->
                 <div
-                  class="flex items-center gap-1 bg-black/50 p-1 rounded-xl border border-white/10 text-xs">
+                  class="flex items-center flex-wrap gap-1 bg-black/50 p-1 rounded-xl border border-white/10 text-xs">
                   <button type="button" class="px-2.5 py-1 rounded-lg font-mono font-bold transition-all cursor-pointer"
                     :class="typeFilter === 'all' ? 'shadow-sm' : 'text-slate-400 hover:text-white hover:bg-white/5'"
                     :style="typeFilter === 'all' ? \`background-color: \${$store.settings.accentColor || '#00F0FF'}; color: #000000; box-shadow: 0 0 12px \${$store.app.hexToRgba($store.settings.accentColor || '#00F0FF', 0.45)};\` : ''"
@@ -269,16 +339,38 @@ export function renderTabSkills(): string {
                     :style="typeFilter === 'active' ? \`background-color: \${$store.settings.accentColor || '#00F0FF'}; color: #000000; box-shadow: 0 0 12px \${$store.app.hexToRgba($store.settings.accentColor || '#00F0FF', 0.45)};\` : ''"
                     @click="typeFilter = 'active'">
                     <i data-lucide="zap" class="w-3 h-3"></i>
-                    Activas (<span
-                      x-text="($store.characters.active?.skills ?? []).filter(s => s.type === 'active').length"></span>)
+                    Activas (<span x-text="countSkillsByType('active')"></span>)
                   </button>
                   <button type="button" class="px-2.5 py-1 rounded-lg font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                     :class="typeFilter === 'passive' ? 'shadow-sm' : 'text-slate-400 hover:text-white hover:bg-white/5'"
                     :style="typeFilter === 'passive' ? \`background-color: \${$store.settings.secondaryColor || '#FF0077'}; color: #000000; box-shadow: 0 0 12px \${$store.app.hexToRgba($store.settings.secondaryColor || '#FF0077', 0.45)};\` : ''"
                     @click="typeFilter = 'passive'">
                     <i data-lucide="shield" class="w-3 h-3"></i>
-                    Pasivas (<span
-                      x-text="($store.characters.active?.skills ?? []).filter(s => s.type === 'passive').length"></span>)
+                    Pasivas (<span x-text="countSkillsByType('passive')"></span>)
+                  </button>
+                  <button type="button" x-show="countSkillsByType('ultimate') > 0" x-cloak
+                    class="px-2.5 py-1 rounded-lg font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                    :class="typeFilter === 'ultimate' ? 'shadow-sm' : 'text-rose-300/80 hover:text-white hover:bg-white/5'"
+                    :style="typeFilter === 'ultimate' ? 'background-color: #f43f5e; color: #ffffff; box-shadow: 0 0 12px rgba(244, 63, 94, 0.45);' : ''"
+                    @click="typeFilter = (typeFilter === 'ultimate' ? 'all' : 'ultimate')">
+                    <i data-lucide="flame" class="w-3 h-3"></i>
+                    Definitivas (<span x-text="countSkillsByType('ultimate')"></span>)
+                  </button>
+                  <button type="button" x-show="countSkillsByType('reaction') > 0" x-cloak
+                    class="px-2.5 py-1 rounded-lg font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                    :class="typeFilter === 'reaction' ? 'shadow-sm' : 'text-sky-300/80 hover:text-white hover:bg-white/5'"
+                    :style="typeFilter === 'reaction' ? 'background-color: #38bdf8; color: #000000; box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);' : ''"
+                    @click="typeFilter = (typeFilter === 'reaction' ? 'all' : 'reaction')">
+                    <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                    Reacciones (<span x-text="countSkillsByType('reaction')"></span>)
+                  </button>
+                  <button type="button" x-show="countSkillsByType('transformation') > 0" x-cloak
+                    class="px-2.5 py-1 rounded-lg font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                    :class="typeFilter === 'transformation' ? 'shadow-sm' : 'text-purple-300/80 hover:text-white hover:bg-white/5'"
+                    :style="typeFilter === 'transformation' ? 'background-color: #a855f7; color: #ffffff; box-shadow: 0 0 12px rgba(168, 85, 247, 0.45);' : ''"
+                    @click="typeFilter = (typeFilter === 'transformation' ? 'all' : 'transformation')">
+                    <i data-lucide="sparkles" class="w-3 h-3"></i>
+                    Transformaciones (<span x-text="countSkillsByType('transformation')"></span>)
                   </button>
                 </div>
               </div>
@@ -308,17 +400,9 @@ export function renderTabSkills(): string {
               <i data-lucide="zap" class="w-14 h-14 opacity-20 text-accent-gold"></i>
               <div class="text-center space-y-1">
                 <p class="font-title text-xl text-parchment-peach/60">Sin habilidades registradas</p>
-                <p class="text-sm" x-show="$store.app.editMode">
+                <p class="text-sm">
                   Usa los botones superiores para añadir una habilidad activa o pasiva a este personaje.
                 </p>
-              </div>
-              <div class="flex gap-2" x-show="$store.app.editMode">
-                <button type="button" class="header-btn-secondary text-xs gap-1.5" @click="onAddSkill('passive')">
-                  <i data-lucide="shield" class="w-3.5 h-3.5"></i> + Pasiva
-                </button>
-                <button type="button" class="header-btn-accent text-xs gap-1.5" @click="onAddSkill('active')">
-                  <i data-lucide="zap" class="w-3.5 h-3.5"></i> + Activa
-                </button>
               </div>
             </div>
 
@@ -336,25 +420,28 @@ export function renderTabSkills(): string {
 
             <!-- Lista de Cards de Habilidades -->
             <div class="space-y-4" x-show="filteredSkills.length > 0">
-              <template x-for="(skill, sIndex) in filteredSkills" :key="skill.id">
-                <div class="skill-card group transition-all" :class="[
-                    skill.type === 'active' ? 'is-active' : 'is-passive',
+              <template x-for="skill in filteredSkills" :key="skill.id">
+                <div class="skill-card group transition-all"
+                  :id="'skill-card-' + skill.id"
+                  :class="[
+                    'is-' + (skill.type || 'active'),
                     isSkillCollapsed(skill) ? 'is-collapsed' : 'is-expanded',
-                    draggedIndex === sIndex ? 'is-dragging' : '',
-                    dragOverIndex === sIndex ? 'is-drag-over' : ''
+                    draggedId === skill.id ? 'is-dragging' : '',
+                    dragOverId === skill.id ? 'is-drag-over' : '',
+                    highlightedSkillId === skill.id ? 'card-focus-flash' : ''
                   ]"
-                  @dragover="onDragOver($event, sIndex)" @drop="onDrop($event, sIndex)" @dragend="onDragEnd()">
+                  @dragover="onDragOver($event, skill.id)" @drop="onDrop($event, skill.id)" @dragend="onDragEnd()">
 
                   <!-- ════ CABECERA DE LA TARJETA (ZONA EXCLUSIVA DE ARRASTRE) ════ -->
                   <div class="skill-card-header flex items-center justify-between gap-3 select-none cursor-pointer"
-                    :draggable="$store.app.editMode"
-                    @dragstart="onDragStart($event, sIndex)"
+                    draggable="true"
+                    @dragstart="onDragStart($event, skill.id)"
                     @click="toggleSkill(skill.id)">
 
                     <!-- Lado Izquierdo: Handle drag + Thumbnail + Título + Resumen preview -->
                     <div class="flex items-center gap-3 min-w-0 flex-1">
-                      <!-- Handle Drag y Drop (Modo Edición) -->
-                      <div x-show="$store.app.editMode" class="skill-drag-handle p-1 shrink-0 cursor-grab active:cursor-grabbing"
+                      <!-- Handle Drag y Drop -->
+                      <div class="skill-drag-handle p-1 shrink-0 cursor-grab active:cursor-grabbing"
                         title="Arrastrar para reordenar" @click.stop>
                         <svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                           <circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/>
@@ -382,6 +469,18 @@ export function renderTabSkills(): string {
                           <h4 class="font-title text-base font-bold text-parchment-peach truncate"
                             x-text="skill.title || 'Nueva Habilidad (Sin título)'"></h4>
 
+                          <!-- Badge de Tipo Especial (Definitiva / Reacción / Transformación) -->
+                          <template x-if="['ultimate', 'reaction', 'transformation'].includes(skill.type)">
+                            <span
+                              class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold border shrink-0"
+                              :class="{
+                                'bg-rose-500/15 border-rose-500/40 text-rose-300': skill.type === 'ultimate',
+                                'bg-sky-500/15 border-sky-500/40 text-sky-300': skill.type === 'reaction',
+                                'bg-purple-500/15 border-purple-500/40 text-purple-300': skill.type === 'transformation'
+                              }"
+                              x-text="$store.app.getSkillTypeLabel(skill.type)"></span>
+                          </template>
+
                           <!-- Badge de Rango en Header si existe -->
                           <template x-if="skill.tier && String(skill.tier).trim()">
                             <span
@@ -404,11 +503,57 @@ export function renderTabSkills(): string {
                               <span x-text="skill.elementType"></span>
                             </span>
                           </template>
+
+                          <!-- Badges Bidireccionales de Armas / Artefactos Vinculados -->
+                          <template x-for="lw in getLinkedWeapons(skill.id)" :key="lw.id">
+                            <button type="button"
+                              @click.stop="$store.app.focusWeaponById(lw.id)"
+                              class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold border shrink-0 max-w-[190px] transition-all hover:brightness-125 cursor-pointer"
+                              :style="'color: ' + $store.app.getWeaponRarityColor(lw) + '; border-color: ' + $store.app.hexToRgba($store.app.getWeaponRarityColor(lw), 0.55) + '; background-color: ' + $store.app.hexToRgba($store.app.getWeaponRarityColor(lw), 0.14)"
+                              :title="'Ver arma vinculada en Arsenal: ' + (lw.name || 'Arma / Artefacto')">
+                              <svg class="w-3 h-3 pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/>
+                                <line x1="13" x2="19" y1="19" y2="13"/>
+                                <line x1="16" x2="20" y1="16" y2="20"/>
+                                <line x1="19" x2="21" y1="21" y2="19"/>
+                              </svg>
+                              <span class="truncate" x-text="lw.name || 'Arma vinculada'"></span>
+                            </button>
+                          </template>
                         </div>
 
                         <!-- Resumen corto cuando está colapsada -->
                         <p x-show="isSkillCollapsed(skill)" class="text-xs text-ink-slate truncate italic font-sans"
                           x-text="skill.summary || skill.effect || 'Sin descripción detallada...'"></p>
+
+                        <!-- Mini resumen de stats (Coste, CD, TD, Alcance) en vista colapsada -->
+                        <div x-show="isSkillCollapsed(skill) && ((skill.cost && String(skill.cost).trim()) || (skill.cd && String(skill.cd).trim()) || (skill.td && String(skill.td).trim()) || (skill.range && String(skill.range).trim()))"
+                          class="flex items-center flex-wrap gap-1.5 pt-0.5">
+                          <template x-if="skill.cost && String(skill.cost).trim()">
+                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/12 border border-amber-500/30 text-amber-300 text-[10px] font-mono">
+                              <span class="opacity-70">Coste:</span>
+                              <span x-text="skill.cost"></span>
+                            </span>
+                          </template>
+                          <template x-if="skill.cd && String(skill.cd).trim()">
+                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-500/12 border border-sky-500/30 text-sky-300 text-[10px] font-mono">
+                              <span class="opacity-70">CD:</span>
+                              <span x-text="skill.cd"></span>
+                            </span>
+                          </template>
+                          <template x-if="skill.td && String(skill.td).trim()">
+                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-purple-500/12 border border-purple-500/30 text-purple-300 text-[10px] font-mono">
+                              <span class="opacity-70">TD:</span>
+                              <span x-text="skill.td"></span>
+                            </span>
+                          </template>
+                          <template x-if="skill.range && String(skill.range).trim()">
+                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-cyan-500/12 border border-cyan-500/30 text-cyan-300 text-[10px] font-mono">
+                              <span class="opacity-70">Alcance:</span>
+                              <span x-text="skill.range"></span>
+                            </span>
+                          </template>
+                        </div>
 
                         <!-- Chips de Tags en Header Colapsado -->
                         <div x-show="isSkillCollapsed(skill) && Array.isArray(skill.tags) && skill.tags.length > 0"
@@ -422,35 +567,44 @@ export function renderTabSkills(): string {
                       </div>
                     </div>
 
-                    <!-- Lado Derecho: Selector Tipo Unificado + Duplicar + Borrar + Chevron Colapso -->
-                    <div class="flex items-center gap-2 shrink-0" @click.stop draggable="false">
-                      <!-- Selector Unificado Activa / Pasiva -->
-                      <template x-if="$store.app.editMode">
-                        <select class="skill-type-select" x-model="skill.type"
-                          @change="$store.characters.scheduleAutoSave()">
-                          <option value="active">Activa</option>
-                          <option value="passive">Pasiva</option>
-                        </select>
-                      </template>
-                      <template x-if="!$store.app.editMode">
-                        <span class="skill-type-badge"
-                          :class="skill.type === 'active' ? 'active-badge' : 'passive-badge'">
-                          <template x-if="skill.type === 'active'">
-                            <svg class="w-3 h-3 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                    <!-- Lado Derecho: Selector Tipo + Reordenar + Duplicar + Borrar + Chevron Colapso -->
+                    <div class="flex items-center gap-1.5 shrink-0" @click.stop draggable="false">
+                      <!-- Selector Unificado de Tipo de Habilidad -->
+                      <select class="skill-type-select" x-model="skill.type"
+                        @change="$store.characters.scheduleAutoSave()">
+                        <option value="active">Activa</option>
+                        <option value="passive">Pasiva</option>
+                        <option value="ultimate">Definitiva</option>
+                        <option value="reaction">Reacción</option>
+                        <option value="transformation">Transformación</option>
+                      </select>
+
+                      <!-- Flechas de Reordenamiento Rápido (usa índice real en active.skills) -->
+                      <template x-if="($store.characters.active?.skills?.length || 0) > 1">
+                        <div class="flex items-center gap-0.5 bg-black/40 border border-white/10 rounded p-0.5 no-print">
+                          <button type="button"
+                            class="p-1 rounded text-ink-slate hover:text-accent-gold hover:bg-white/10 transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                            :disabled="getSkillRealIndex(skill.id) <= 0"
+                            @click.stop="$store.characters.moveSkillById(skill.id, -1)"
+                            title="Mover arriba">
+                            <svg class="w-3.5 h-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>
                             </svg>
-                          </template>
-                          <template x-if="skill.type !== 'active'">
-                            <svg class="w-3 h-3 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                          </button>
+                          <button type="button"
+                            class="p-1 rounded text-ink-slate hover:text-accent-gold hover:bg-white/10 transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                            :disabled="getSkillRealIndex(skill.id) >= ($store.characters.active?.skills?.length || 1) - 1"
+                            @click.stop="$store.characters.moveSkillById(skill.id, 1)"
+                            title="Mover abajo">
+                            <svg class="w-3.5 h-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>
                             </svg>
-                          </template>
-                          <span x-text="skill.type === 'active' ? 'Activa' : 'Pasiva'"></span>
-                        </span>
+                          </button>
+                        </div>
                       </template>
 
-                      <!-- Botón Duplicar Habilidad (Modo Edición) -->
-                      <button x-show="$store.app.editMode" type="button"
+                      <!-- Botón Duplicar Habilidad -->
+                      <button type="button"
                         class="header-btn-ghost p-1.5 rounded hover:text-accent-gold transition-colors cursor-pointer"
                         @click.stop="onDuplicateSkill(skill.id)" title="Duplicar habilidad">
                         <svg class="w-3.5 h-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -460,7 +614,7 @@ export function renderTabSkills(): string {
                       </button>
 
                       <!-- Botón Eliminar con Confirmación Visible -->
-                      <div x-show="$store.app.editMode" class="relative">
+                      <div class="relative">
                         <template x-if="confirmDeleteId !== skill.id">
                           <button type="button"
                             class="header-btn-ghost p-1.5 rounded text-ink-slate hover:text-accent-ruby hover:bg-accent-ruby/15 transition-colors cursor-pointer"
@@ -511,15 +665,15 @@ export function renderTabSkills(): string {
                   <div x-show="!isSkillCollapsed(skill)" x-collapse x-cloak
                     class="mt-2.5 pt-2.5 border-t border-parchment-brown/25">
 
-                    <!-- MODO EDICIÓN: Formulario completo aplanado -->
-                    <div x-show="$store.app.editMode" class="space-y-4">
+                    <!-- Formulario completo aplanado -->
+                    <div class="space-y-4">
 
                       <!-- Fila 1: Título y Resumen corto (1 línea) -->
                       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                           <label class="form-label">Título de la Habilidad</label>
                           <input type="text" class="form-input"
-                            placeholder="" x-model="skill.title"
+                            placeholder="Nombre de la habilidad o técnica..." x-model="skill.title"
                             @input="$store.characters.scheduleAutoSave()" />
                         </div>
                         <div>
@@ -527,38 +681,38 @@ export function renderTabSkills(): string {
                             Resumen corto <span class="normal-case opacity-60">(1 línea para vista rápida)</span>
                           </label>
                           <input type="text" class="form-input"
-                            placeholder="" x-model="skill.summary"
+                            placeholder="Resumen breve en una línea..." x-model="skill.summary"
                             @input="$store.characters.scheduleAutoSave()" />
                         </div>
                       </div>
 
                       <!-- Fila 2: Explicación / Efecto y Condición de Activación -->
-                      <div class="grid grid-cols-1 gap-4" :class="skill.type === 'passive' ? 'md:grid-cols-2' : ''">
+                      <div class="grid grid-cols-1 gap-4" :class="['passive', 'reaction', 'transformation'].includes(skill.type) ? 'md:grid-cols-2' : ''">
                         <div>
                           <label class="form-label">Explicación / Efecto</label>
                           <textarea class="form-textarea" rows="3"
-                            placeholder=""
+                            placeholder="Describe qué hace la habilidad, cómo se usa y sus efectos..."
                             x-model="skill.effect" @input="$store.characters.scheduleAutoSave()"></textarea>
                         </div>
 
-                        <!-- Condición de activación (Solo Pasivas) -->
-                        <div x-show="skill.type === 'passive'">
+                        <!-- Condición de activación (Pasivas, Reacciones y Transformaciones) -->
+                        <div x-show="['passive', 'reaction', 'transformation'].includes(skill.type)">
                           <label class="form-label flex items-center gap-1">
                             <svg class="w-3 h-3 text-accent-gold pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                               <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
                               <path d="M12 8v4"/>
                               <path d="M12 16h.01"/>
                             </svg>
-                            Condición de Activación <span class="normal-case opacity-60">(Solo Pasivas)</span>
+                            Condición de Activación <span class="normal-case opacity-60">(Opcional)</span>
                           </label>
-                          <input type="text" class="form-input"
-                            placeholder=""
-                            x-model="skill.condicion" @input="$store.characters.scheduleAutoSave()" />
+                          <textarea class="form-textarea text-xs" rows="3"
+                            placeholder="Cuándo o bajo qué circunstancia se activa..."
+                            x-model="skill.condicion" @input="$store.characters.scheduleAutoSave()"></textarea>
                         </div>
                       </div>
 
-                      <!-- Fila 3: TD, CD, Coste/Recurso (3 Columnas compartidas - Solo Activas) -->
-                      <div x-show="skill.type === 'active'" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <!-- Fila 3: TD, CD, Coste/Recurso (3 Columnas compartidas - Todas excepto Pasivas) -->
+                      <div x-show="skill.type !== 'passive'" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <!-- TD: Duración -->
                         <div>
                           <label class="form-label flex items-center gap-1">
@@ -568,7 +722,7 @@ export function renderTabSkills(): string {
                             </svg> TD (Duración)
                             <span class="normal-case ml-1 opacity-60">[Opcional]</span>
                           </label>
-                          <input type="text" class="form-input" placeholder=""
+                          <input type="text" class="form-input" placeholder="Ej. 3 turnos, 10 s..."
                             x-model="skill.td" @input="$store.characters.scheduleAutoSave()" />
                         </div>
 
@@ -583,7 +737,7 @@ export function renderTabSkills(): string {
                             </svg> CD (Enfriamiento)
                             <span class="normal-case ml-1 opacity-60">[Opcional]</span>
                           </label>
-                          <input type="text" class="form-input" placeholder=""
+                          <input type="text" class="form-input" placeholder="Ej. 2 turnos, 1 uso por combate..."
                             x-model="skill.cd" @input="$store.characters.scheduleAutoSave()" />
                         </div>
 
@@ -597,7 +751,7 @@ export function renderTabSkills(): string {
                             </svg> Coste / Recurso
                             <span class="normal-case ml-1 opacity-60">[Opcional]</span>
                           </label>
-                          <input type="text" class="form-input" placeholder=""
+                          <input type="text" class="form-input" placeholder="Ej. Energía, maná, aguante..."
                             x-model="skill.cost" @input="$store.characters.scheduleAutoSave()" />
                         </div>
                       </div>
@@ -614,7 +768,7 @@ export function renderTabSkills(): string {
                             Rango de la Habilidad <span class="normal-case opacity-60">(Opcional)</span>
                           </label>
                           <input type="text" class="form-input text-xs"
-                            placeholder="" x-model="skill.tier"
+                            placeholder="Ej. Básico, Avanzado, Rango A..." x-model="skill.tier"
                             @input="$store.characters.scheduleAutoSave()" />
                         </div>
 
@@ -629,7 +783,7 @@ export function renderTabSkills(): string {
                             Alcance / Rango <span class="normal-case opacity-60">(Opcional)</span>
                           </label>
                           <input type="text" class="form-input text-xs"
-                            placeholder="" x-model="skill.range"
+                            placeholder="Ej. Cuerpo a cuerpo, 15 m..." x-model="skill.range"
                             @input="$store.characters.scheduleAutoSave()" />
                         </div>
 
@@ -642,7 +796,7 @@ export function renderTabSkills(): string {
                             Elemento / Daño <span class="normal-case opacity-60">(Opcional)</span>
                           </label>
                           <input type="text" class="form-input text-xs"
-                            placeholder="" x-model="skill.elementType"
+                            placeholder="Ej. Físico, fuego, mental..." x-model="skill.elementType"
                             @input="$store.characters.scheduleAutoSave()" />
                         </div>
                       </div>
@@ -675,7 +829,7 @@ export function renderTabSkills(): string {
                             </template>
 
                             <!-- Input inline para añadir tag -->
-                            <input type="text" class="skill-tag-input" placeholder=""
+                            <input type="text" class="skill-tag-input" placeholder="Añadir etiqueta..."
                               @keydown.enter.prevent="addTag(skill, $event)" @blur="addTag(skill, $event)" />
                           </div>
                         </div>
@@ -690,9 +844,9 @@ export function renderTabSkills(): string {
                             </svg>
                             Repercusión / Desventaja <span class="normal-case opacity-60">(Opcional)</span>
                           </label>
-                          <input type="text" class="form-input text-xs"
-                            placeholder=""
-                            x-model="skill.drawback" @input="$store.characters.scheduleAutoSave()" />
+                          <textarea class="form-textarea text-xs" rows="2"
+                            placeholder="Agotamiento, riesgo o límite de uso..."
+                            x-model="skill.drawback" @input="$store.characters.scheduleAutoSave()"></textarea>
                         </div>
                       </div>
 
@@ -769,35 +923,25 @@ export function renderTabSkills(): string {
 
                           <!-- Controles de la Suite Universal de Manipulación -->
                           <div class="space-y-2.5 flex-1 min-w-[220px]">
-                            <!-- Barra de Micro-Herramientas (si tiene imagen) -->
+                            <!-- Barra compacta de herramientas (Encuadrar incluye recorte, rotación y espejo) -->
                             <div x-show="skill.imageDataUrl" class="flex items-center gap-1.5 flex-wrap">
-                              <!-- Recortar / Re-encuadrar -->
+                              <!-- Encuadrar / Editar en Cropper -->
                               <button type="button" class="visual-tool-btn" @click="$store.characters.reCropSkillImage(skill.id)"
-                                title="Ajustar recorte y encuadre (16:9)">
+                                title="Recortar, rotar o espejar imagen en el editor">
                                 <i data-lucide="crop" class="w-3.5 h-3.5"></i>
-                                <span>Recortar</span>
+                                <span>Encuadrar</span>
                               </button>
 
-                              <!-- Rotar 90° -->
-                              <button type="button" class="visual-tool-btn" @click="$store.characters.rotateSkillImage(skill.id)"
-                                title="Rotar 90 grados en sentido horario">
-                                <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
-                                <span>Rotar</span>
-                              </button>
-
-                              <!-- Efecto Espejo -->
-                              <button type="button" class="visual-tool-btn" @click="$store.characters.flipSkillImage(skill.id)"
-                                title="Voltear horizontalmente (Efecto Espejo)">
-                                <i data-lucide="flip-horizontal" class="w-3.5 h-3.5"></i>
-                                <span>Espejo</span>
-                              </button>
-
-                              <!-- Toggle Modo de Ajuste (Encajar vs Rellenar) -->
+                              <!-- Toggle Modo de Ajuste (Encajar vs Rellenar) con íconos estáticos -->
                               <button type="button" class="visual-tool-btn"
                                 @click="$store.characters.toggleSkillImageFit(skill.id)"
                                 :title="(skill.imageFit || 'cover') === 'cover' ? 'Modo actual: Rellenar (Cover). Clic para Encajar (Contain)' : 'Modo actual: Encajar (Contain). Clic para Rellenar (Cover)'">
-                                <i :data-lucide="(skill.imageFit || 'cover') === 'cover' ? 'minimize-2' : 'maximize-2'"
-                                  class="w-3.5 h-3.5"></i>
+                                <span x-show="(skill.imageFit || 'cover') === 'cover'" class="inline-flex items-center justify-center shrink-0">
+                                  <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <span x-show="(skill.imageFit || 'cover') !== 'cover'" x-cloak class="inline-flex items-center justify-center shrink-0">
+                                  <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                                </span>
                                 <span
                                   x-text="(skill.imageFit || 'cover') === 'cover' ? 'Encajar' : 'Rellenar'"></span>
                               </button>
@@ -810,9 +954,8 @@ export function renderTabSkills(): string {
                               </button>
                             </div>
 
-                            <!-- Botones Principales de Carga: Archivo Local + URL Externa -->
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full">
-                              <!-- Subir / Cambiar Archivo -->
+                            <!-- Botón Principal de Carga: Archivo Local -->
+                            <div class="w-full">
                               <label class="chamfer-btn-primary w-full cursor-pointer select-none text-xs py-1.5">
                                 <i data-lucide="upload" class="w-3.5 h-3.5 shrink-0"></i>
                                 <span class="truncate"
@@ -820,234 +963,12 @@ export function renderTabSkills(): string {
                                 <input type="file" accept="image/*,image/gif" class="hidden"
                                   @change="$store.characters.uploadSkillImage($event, skill.id)" />
                               </label>
-
-                              <!-- Botón Cargar por URL -->
-                              <button type="button" class="chamfer-btn-outline w-full cursor-pointer select-none text-xs py-1.5"
-                                :class="{ 'is-active': skillUrlInputId === skill.id }"
-                                @click="skillUrlInputId = skillUrlInputId === skill.id ? null : skill.id; skillUrlValue = '';">
-                                <i data-lucide="link" class="w-3.5 h-3.5 shrink-0"></i>
-                                <span>DESDE URL</span>
-                              </button>
-                            </div>
-
-                            <!-- Input Desplegable de Carga por URL -->
-                            <div x-show="skillUrlInputId === skill.id" x-transition
-                              class="p-2.5 rounded-xl bg-black/85 border border-accent-gold/40 space-y-2">
-                              <label class="text-[10px] font-mono text-accent-gold uppercase tracking-wider flex items-center gap-1">
-                                <i data-lucide="globe" class="w-3 h-3"></i> Enlace Web (Pinterest, ArtStation, Imgur, Pixiv, etc.)
-                              </label>
-                              <div class="flex items-center gap-1.5">
-                                <input type="url" class="form-input text-xs py-1.5 flex-1"
-                                  placeholder="https://... (enlace directo o galería)"
-                                  x-model="skillUrlValue"
-                                  @keydown.enter.prevent="
-                                    if (skillUrlValue.trim()) {
-                                      $store.characters.loadSkillImageFromUrl(skillUrlValue.trim(), skill.id);
-                                      skillUrlValue = '';
-                                      skillUrlInputId = null;
-                                    }
-                                  " />
-                                <button type="button"
-                                  class="px-3 py-1.5 bg-accent-gold text-black font-hud text-xs font-bold uppercase rounded-lg hover:bg-accent-gold/80 transition-colors cursor-pointer"
-                                  @click="
-                                    if (skillUrlValue.trim()) {
-                                      $store.characters.loadSkillImageFromUrl(skillUrlValue.trim(), skill.id);
-                                      skillUrlValue = '';
-                                      skillUrlInputId = null;
-                                    }
-                                  ">
-                                  Cargar
-                                </button>
-                                <button type="button" class="p-1.5 text-ink-slate hover:text-white cursor-pointer"
-                                  @click="skillUrlInputId = null">
-                                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                                </button>
-                              </div>
                             </div>
 
                             
                           </div>
                         </div>
                       </div>
-                    </div>
-
-                    <!-- MODO LECTURA: Presentación enriquecida -->
-                    <div x-show="!$store.app.editMode" class="space-y-3 font-sans">
-                      <!-- Resumen corto -->
-                      <template x-if="skill.summary && String(skill.summary).trim()">
-                        <div
-                          class="py-2 px-2.5 rounded-lg bg-parchment-brown/15 border-l-2 border-accent-gold text-xs text-parchment-cream font-medium italic">
-                          <p x-html="$store.app.formatRichText(skill.summary)"></p>
-                        </div>
-                      </template>
-
-                      <!-- Badges de Datos Cortos: Rango, Alcance, Elemento, TD, CD, Coste -->
-                      <div class="flex flex-wrap items-center gap-2">
-                        <!-- Rango de la habilidad -->
-                        <template x-if="skill.tier && String(skill.tier).trim()">
-                          <span
-                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-accent-gold/15 border border-accent-gold/30 text-accent-gold"
-                            title="Rango de la Habilidad">
-                            <svg class="w-3.5 h-3.5 text-accent-gold pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                              <circle cx="12" cy="8" r="6"/>
-                              <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
-                            </svg>
-                            <span x-text="'Rango: ' + skill.tier"></span>
-                          </span>
-                        </template>
-
-                        <!-- Alcance / Rango -->
-                        <template x-if="skill.range && String(skill.range).trim()">
-                          <span
-                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-ink-teal/15 border border-ink-teal/30 text-ink-teal"
-                            title="Alcance">
-                            <svg class="w-3.5 h-3.5 text-ink-teal pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                              <circle cx="12" cy="12" r="10"/>
-                              <circle cx="12" cy="12" r="6"/>
-                              <circle cx="12" cy="12" r="2"/>
-                            </svg>
-                            <span x-text="skill.range"></span>
-                          </span>
-                        </template>
-
-                        <!-- Elemento / Tipo de Daño -->
-                        <template x-if="skill.elementType && String(skill.elementType).trim()">
-                          <span
-                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-accent-copper/15 border border-accent-copper/30 text-accent-copper"
-                            title="Elemento">
-                            <svg class="w-3.5 h-3.5 text-accent-copper pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                              <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
-                            </svg>
-                            <span x-text="skill.elementType"></span>
-                          </span>
-                        </template>
-
-                        <!-- TD (Activas) -->
-                        <template x-if="skill.type === 'active' && skill.td && String(skill.td).trim()">
-                          <span
-                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-parchment-brown/20 border border-parchment-brown/35 text-parchment-cream"
-                            title="Duración (TD)">
-                            <svg class="w-3.5 h-3.5 text-ink-slate pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                              <circle cx="12" cy="12" r="10"/>
-                              <polyline points="12 6 12 12 16 14"/>
-                            </svg>
-                            <span x-text="'TD: ' + skill.td"></span>
-                          </span>
-                        </template>
-
-                        <!-- CD (Activas) -->
-                        <template x-if="skill.type === 'active' && skill.cd && String(skill.cd).trim()">
-                          <span
-                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-parchment-brown/20 border border-parchment-brown/35 text-parchment-cream"
-                            title="Enfriamiento (CD)">
-                            <svg class="w-3.5 h-3.5 text-ink-slate pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-                              <path d="M3 3v5h5"/>
-                              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
-                              <path d="M16 21h5v-5"/>
-                            </svg>
-                            <span x-text="'CD: ' + skill.cd"></span>
-                          </span>
-                        </template>
-
-                        <!-- Coste (Activas) -->
-                        <template x-if="skill.type === 'active' && skill.cost && String(skill.cost).trim()">
-                          <span
-                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-accent-gold/10 border border-accent-gold/25 text-accent-gold"
-                            title="Coste / Recurso">
-                            <svg class="w-3.5 h-3.5 text-accent-gold pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                              <path d="M6 3h12l4 6-10 13L2 9Z"/>
-                              <path d="M11 3 8 9l4 13 4-13-3-6"/>
-                              <path d="M2 9h20"/>
-                            </svg>
-                            <span x-text="skill.cost"></span>
-                          </span>
-                        </template>
-
-                        <!-- Pasiva: Permanente -->
-                        <template x-if="skill.type === 'passive'">
-                          <span
-                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-accent-gold/10 border border-accent-gold/25 text-accent-gold">
-                            <svg class="w-3.5 h-3.5 text-accent-gold pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                              <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
-                            </svg>
-                            <span>Permanente</span>
-                          </span>
-                        </template>
-                      </div>
-
-                      <!-- Condición de activación en lectura (Pasivas) -->
-                      <template x-if="skill.type === 'passive' && skill.condicion && String(skill.condicion).trim()">
-                        <div
-                          class="p-2 rounded-lg bg-accent-gold/10 border border-accent-gold/25 text-xs text-parchment-cream flex items-center gap-2">
-                          <svg class="w-4 h-4 text-accent-gold shrink-0 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
-                            <path d="M12 8v4"/>
-                            <path d="M12 16h.01"/>
-                          </svg>
-                          <span><strong>Activación:</strong> <span x-html="$store.app.formatRichText(skill.condicion)"></span></span>
-                        </div>
-                      </template>
-
-                      <!-- Explicación / Efecto en lectura -->
-                      <div class="text-sm text-parchment-cream/90 leading-relaxed whitespace-pre-line py-1">
-                        <div x-html="$store.app.formatRichText(skill.effect || 'Sin descripción detallada.')"></div>
-                      </div>
-
-                      <!-- Repercusión / Desventaja en lectura -->
-                      <template x-if="skill.drawback && String(skill.drawback).trim()">
-                        <div
-                          class="flex items-start gap-2 p-2.5 rounded-xl bg-accent-copper/10 border border-accent-copper/25 text-xs text-parchment-cream/90">
-                          <svg class="w-4 h-4 text-accent-copper shrink-0 mt-0.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
-                            <line x1="12" y1="9" x2="12" y2="13"/>
-                            <line x1="12" y1="17" x2="12.01" y2="17"/>
-                          </svg>
-                          <div class="space-y-0.5">
-                            <span class="text-accent-copper font-semibold block">Repercusión / Desventaja:</span>
-                            <div x-html="$store.app.formatRichText(skill.drawback)"
-                              class="leading-relaxed whitespace-pre-line text-parchment-cream/80"></div>
-                          </div>
-                        </div>
-                      </template>
-
-                      <!-- Tags Chips en lectura -->
-                      <template x-if="Array.isArray(skill.tags) && skill.tags.length > 0">
-                        <div class="flex items-center flex-wrap gap-1.5 pt-1">
-                          <template x-for="t in skill.tags" :key="t">
-                            <span class="skill-tag-chip" :class="skill.type === 'passive' ? 'passive-tag' : ''"
-                              x-text="'#' + t"></span>
-                          </template>
-                        </div>
-                      </template>
-
-                      <!-- Imagen / GIF en lectura con Blur Backdrop -->
-                      <template x-if="skill.imageDataUrl">
-                        <div class="pt-2 flex items-start gap-4">
-                          <div class="skill-thumb-box cursor-pointer relative overflow-hidden"
-                            @click="$store.app.openLightbox(skill.imageDataUrl)"
-                            title="Clic para ampliar a pantalla completa">
-                            <img :src="skill.imageDataUrl" class="thumb-blur-backdrop" alt="" />
-                            <img :src="skill.imageDataUrl" :alt="skill.title || 'Imagen de habilidad'"
-                              class="relative z-10 w-full h-full object-center"
-                              :style="skill.imageTransform || ''"
-                              :class="(skill.imageFit || 'cover') === 'contain' ? 'fit-contain' : 'fit-cover'" />
-                          </div>
-                          <div class="space-y-1 text-xs text-ink-slate font-sans py-1">
-                            <span class="text-accent-gold font-semibold flex items-center gap-1.5">
-                              <svg class="w-3.5 h-3.5 text-accent-gold pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
-                                <path d="M5 3v4"/>
-                                <path d="M19 17v4"/>
-                                <path d="M3 5h4"/>
-                                <path d="M17 19h4"/>
-                              </svg> Demostración visual
-                            </span>
-                            <p class="text-parchment-cream/70">Haz clic sobre la imagen o GIF para ampliar a pantalla
-                              completa.</p>
-                          </div>
-                        </div>
-                      </template>
                     </div>
 
                   </div>

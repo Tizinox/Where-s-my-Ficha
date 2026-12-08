@@ -36,6 +36,7 @@ export const BODY_COLOR_SWATCHES = [
 export function registerCyberColorPicker(Alpine) {
   Alpine.data('cyberColorPicker', ({ field, hexField, label, defaultColor = '#3b82f6', placement = 'left', value, onSelect, swatches, liveUpdate = false } = {}) => ({
     isOpen: false,
+    isPickingEyeDropper: false,
     field,
     hexField,
     label: label || 'Selector de Color',
@@ -109,8 +110,10 @@ export function registerCyberColorPicker(Alpine) {
       this.setFromHex(val, true);
     },
 
-    open() {
-      this.syncFromStore();
+    open(skipSync = false) {
+      if (!skipSync) {
+        this.syncFromStore();
+      }
       this.isOpen = true;
       if (!window._activeCyberColorPickers) window._activeCyberColorPickers = new Set();
       window._activeCyberColorPickers.add(this);
@@ -175,9 +178,33 @@ export function registerCyberColorPicker(Alpine) {
       }
       if (!/^#[0-9a-fA-F]{6}$/.test(clean)) return;
 
-      const hsv = hexToHsv(clean);
-      this.currentHex = clean.toLowerCase();
-      this.updateFromHsv(hsv.h, hsv.s, hsv.v, updateAll ? 'all' : 'hex');
+      const exactHex = clean.toLowerCase();
+      const hsv = hexToHsv(exactHex);
+      this.h = Math.max(0, Math.min(360, Math.round(hsv.h))) % 360;
+      this.s = Math.max(0, Math.min(100, Math.round(hsv.s)));
+      this.v = Math.max(0, Math.min(100, Math.round(hsv.v)));
+      this.currentHex = exactHex;
+
+      const r = parseInt(exactHex.slice(1, 3), 16);
+      const g = parseInt(exactHex.slice(3, 5), 16);
+      const b = parseInt(exactHex.slice(5, 7), 16);
+      const hsl = rgbToHsl(r, g, b);
+
+      if (updateAll) {
+        this.hexInput = exactHex.toUpperCase();
+      }
+      this.rgbR = r;
+      this.rgbG = g;
+      this.rgbB = b;
+      this.hslH = hsl.h;
+      this.hslS = hsl.s;
+      this.hslL = hsl.l;
+
+      if (this.liveUpdate && typeof onSelect === 'function') {
+        try {
+          onSelect(this.currentHex);
+        } catch (_) {}
+      }
     },
 
     onHexInput(e) {
@@ -220,16 +247,32 @@ export function registerCyberColorPicker(Alpine) {
     },
 
     async pickWithEyeDropper() {
-      if (typeof window !== 'undefined' && 'EyeDropper' in window) {
+      const modalBackdrop = this.$el?.closest?.('#weapon-color-picker-modal');
+      const setBackdropHidden = (hidden) => {
+        if (!modalBackdrop) return;
+        modalBackdrop.style.visibility = hidden ? 'hidden' : '';
+        modalBackdrop.style.pointerEvents = hidden ? 'none' : '';
+      };
+
+      if (typeof window !== 'undefined' && 'EyeDropper' in window && window.isSecureContext !== false) {
+        this.isPickingEyeDropper = true;
+        window._wimsfEyeDropperActive = true;
+        setBackdropHidden(true);
         try {
           const eyeDropper = new window.EyeDropper();
           const result = await eyeDropper.open();
+          setBackdropHidden(false);
+          this.isPickingEyeDropper = false;
+          setTimeout(() => { if (typeof window !== 'undefined') window._wimsfEyeDropperActive = false; }, 120);
           if (result && result.sRGBHex) {
             this.setFromHex(result.sRGBHex, true);
             Alpine.store('app')?.toast?.(`Color capturado: ${result.sRGBHex.toUpperCase()}`, 'success');
           }
           return;
         } catch (err) {
+          setBackdropHidden(false);
+          this.isPickingEyeDropper = false;
+          setTimeout(() => { if (typeof window !== 'undefined') window._wimsfEyeDropperActive = false; }, 120);
           // Si el usuario canceló deliberadamente con Escape
           if (err && (err.name === 'AbortError' || String(err).includes('AbortError'))) {
             return;
@@ -237,7 +280,7 @@ export function registerCyberColorPicker(Alpine) {
         }
       }
 
-      // Si el navegador no soporta EyeDropper (ej. Firefox) o falló, activar la pipeta interactiva HUD en pantalla
+      // Si el navegador no soporta EyeDropper (ej. Firefox / contexto no seguro) o falló, activar pipeta HUD en pantalla
       this.startInAppPipette();
     },
 
@@ -245,9 +288,19 @@ export function registerCyberColorPicker(Alpine) {
       if (typeof document === 'undefined') return;
       if (document.getElementById('hud-pipette-loupe')) return;
 
+      const modalBackdrop = this.$el?.closest?.('#weapon-color-picker-modal');
+      const setBackdropHidden = (hidden) => {
+        if (!modalBackdrop) return;
+        modalBackdrop.style.visibility = hidden ? 'hidden' : '';
+        modalBackdrop.style.pointerEvents = hidden ? 'none' : '';
+      };
+
       const wasOpen = this.isOpen;
-      // Cerrar temporalmente el popover para despejar completamente la pantalla y la ficha
-      this.close();
+      this.isPickingEyeDropper = true;
+      window._wimsfEyeDropperActive = true;
+      setBackdropHidden(true);
+      // Ocultar temporalmente el popover sin resetear su estado ni disparar syncFromStore al volver
+      this.isOpen = false;
 
       // Inyectar cursor de retícula crosshair global
       const styleEl = document.createElement('style');
@@ -303,59 +356,100 @@ export function registerCyberColorPicker(Alpine) {
 
       let currentHoverHex = this.currentHex;
 
+      const sampleImgPixel = (el, clientX, clientY) => {
+        if (!el || el.tagName !== 'IMG' || !el.complete || el.naturalWidth <= 0 || el.naturalHeight <= 0) return null;
+        try {
+          const rect = el.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return null;
+          const style = window.getComputedStyle(el);
+          const fit = style.objectFit || 'fill';
+          const natRatio = el.naturalWidth / el.naturalHeight;
+          const boxRatio = rect.width / rect.height;
+
+          let drawW = rect.width;
+          let drawH = rect.height;
+          let offsetX = 0;
+          let offsetY = 0;
+
+          if (fit === 'cover') {
+            if (natRatio > boxRatio) {
+              drawH = rect.height;
+              drawW = rect.height * natRatio;
+              offsetX = (rect.width - drawW) / 2;
+            } else {
+              drawW = rect.width;
+              drawH = rect.width / natRatio;
+              offsetY = (rect.height - drawH) / 2;
+            }
+          } else if (fit === 'contain') {
+            if (natRatio > boxRatio) {
+              drawW = rect.width;
+              drawH = rect.width / natRatio;
+              offsetY = (rect.height - drawH) / 2;
+            } else {
+              drawH = rect.height;
+              drawW = rect.height * natRatio;
+              offsetX = (rect.width - drawW) / 2;
+            }
+          }
+
+          const relX = (clientX - rect.left - offsetX) / drawW;
+          const relY = (clientY - rect.top - offsetY) / drawH;
+          if (relX < 0 || relX > 1 || relY < 0 || relY > 1) return null;
+
+          const imgX = Math.max(0, Math.min(el.naturalWidth - 1, Math.floor(relX * el.naturalWidth)));
+          const imgY = Math.max(0, Math.min(el.naturalHeight - 1, Math.floor(relY * el.naturalHeight)));
+
+          const canvas = document.createElement('canvas');
+          canvas.width = 1;
+          canvas.height = 1;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (ctx) {
+            ctx.drawImage(el, imgX, imgY, 1, 1, 0, 0, 1, 1);
+            const pixel = ctx.getImageData(0, 0, 1, 1).data;
+            if (pixel[3] > 0) {
+              return rgbValuesToHex(pixel[0], pixel[1], pixel[2]);
+            }
+          }
+        } catch (_) {}
+        return null;
+      };
+
       const sampleColorAt = (clientX, clientY) => {
-        const el = document.elementFromPoint(clientX, clientY);
-        if (!el || el === loupe || loupe.contains(el)) return currentHoverHex;
+        const stack = typeof document.elementsFromPoint === 'function'
+          ? document.elementsFromPoint(clientX, clientY)
+          : [document.elementFromPoint(clientX, clientY)].filter(Boolean);
 
-        // 1. Imagen (Avatar, Retratos, Banners, Fotografías de referencia)
-        if (el.tagName === 'IMG' && el.complete && el.naturalWidth > 0) {
-          try {
-            const rect = el.getBoundingClientRect();
-            if (rect.width > 0 && rect.height > 0) {
-              const scaleX = el.naturalWidth / rect.width;
-              const scaleY = el.naturalHeight / rect.height;
-              const imgX = Math.max(0, Math.min(el.naturalWidth - 1, Math.floor((clientX - rect.left) * scaleX)));
-              const imgY = Math.max(0, Math.min(el.naturalHeight - 1, Math.floor((clientY - rect.top) * scaleY)));
-
-              const canvas = document.createElement('canvas');
-              canvas.width = 1;
-              canvas.height = 1;
-              const ctx = canvas.getContext('2d', { willReadFrequently: true });
-              if (ctx) {
-                ctx.drawImage(el, imgX, imgY, 1, 1, 0, 0, 1, 1);
-                const pixel = ctx.getImageData(0, 0, 1, 1).data;
-                if (pixel[3] > 0) {
-                  return rgbValuesToHex(pixel[0], pixel[1], pixel[2]);
+        // 1. Revisar imágenes y canvas en la pila bajo el cursor (incluso bajo capas transparentes)
+        for (const el of stack) {
+          if (!el || el === loupe || loupe.contains(el)) continue;
+          if (el.tagName === 'IMG') {
+            const imgHex = sampleImgPixel(el, clientX, clientY);
+            if (imgHex) return imgHex;
+          }
+          if (el.tagName === 'CANVAS') {
+            try {
+              const rect = el.getBoundingClientRect();
+              if (rect.width > 0 && rect.height > 0) {
+                const scaleX = el.width / rect.width;
+                const scaleY = el.height / rect.height;
+                const cx = Math.max(0, Math.min(el.width - 1, Math.floor((clientX - rect.left) * scaleX)));
+                const cy = Math.max(0, Math.min(el.height - 1, Math.floor((clientY - rect.top) * scaleY)));
+                const ctx = el.getContext('2d', { willReadFrequently: true });
+                if (ctx) {
+                  const pixel = ctx.getImageData(cx, cy, 1, 1).data;
+                  if (pixel[3] > 0) {
+                    return rgbValuesToHex(pixel[0], pixel[1], pixel[2]);
+                  }
                 }
               }
-            }
-          } catch (_) {
-            // Continuar a inspección por estilos en caso de restricción externa
+            } catch (_) {}
           }
         }
 
-        // 2. Canvas
-        if (el.tagName === 'CANVAS') {
-          try {
-            const rect = el.getBoundingClientRect();
-            if (rect.width > 0 && rect.height > 0) {
-              const scaleX = el.width / rect.width;
-              const scaleY = el.height / rect.height;
-              const cx = Math.max(0, Math.min(el.width - 1, Math.floor((clientX - rect.left) * scaleX)));
-              const cy = Math.max(0, Math.min(el.height - 1, Math.floor((clientY - rect.top) * scaleY)));
-              const ctx = el.getContext('2d', { willReadFrequently: true });
-              if (ctx) {
-                const pixel = ctx.getImageData(cx, cy, 1, 1).data;
-                if (pixel[3] > 0) {
-                  return rgbValuesToHex(pixel[0], pixel[1], pixel[2]);
-                }
-              }
-            }
-          } catch (_) {}
-        }
-
-        // 3. Estilos de fondo y texto en la jerarquía DOM
-        let curr = el;
+        // 2. Estilos de fondo y texto en la jerarquía DOM
+        const topEl = stack.find(el => el && el !== loupe && !loupe.contains(el));
+        let curr = topEl;
         while (curr && curr !== document.body && curr !== document.documentElement) {
           const style = window.getComputedStyle(curr);
           const bg = style.backgroundColor;
@@ -397,8 +491,16 @@ export function registerCyberColorPicker(Alpine) {
         loupe.style.transform = `translate3d(${posX}px, ${posY}px, 0)`;
       };
 
+      const suppressDown = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+      };
+
       const cleanup = () => {
         window.removeEventListener('pointermove', onPointerMove, true);
+        window.removeEventListener('pointerdown', suppressDown, true);
+        window.removeEventListener('mousedown', suppressDown, true);
         window.removeEventListener('click', onClick, true);
         window.removeEventListener('keydown', onKeyDown, true);
         window.removeEventListener('contextmenu', onContextMenu, true);
@@ -406,41 +508,53 @@ export function registerCyberColorPicker(Alpine) {
         if (loupe && loupe.parentNode) loupe.parentNode.removeChild(loupe);
       };
 
+      const finish = (capturedHex = null) => {
+        cleanup();
+        setBackdropHidden(false);
+        this.isPickingEyeDropper = false;
+        setTimeout(() => { if (typeof window !== 'undefined') window._wimsfEyeDropperActive = false; }, 120);
+        if (wasOpen) {
+          this.isOpen = true;
+        }
+        if (capturedHex) {
+          this.setFromHex(capturedHex, true);
+          Alpine.store('app')?.toast?.(`Color capturado: ${capturedHex.toUpperCase()}`, 'success');
+        }
+      };
+
       const onClick = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        cleanup();
+        e.stopImmediatePropagation();
         const hex = sampleColorAt(e.clientX, e.clientY) || currentHoverHex;
-        this.setFromHex(hex, true);
-        if (wasOpen) {
-          this.open();
-        }
-        Alpine.store('app')?.toast?.(`Color capturado: ${hex.toUpperCase()}`, 'success');
+        finish(hex);
       };
 
       const onKeyDown = (e) => {
         if (e.key === 'Escape') {
           e.preventDefault();
-          cleanup();
-          if (wasOpen) {
-            this.open();
-          }
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+          finish(null);
           Alpine.store('app')?.toast?.('Modo Pipeta cancelado.', 'info');
         }
       };
 
       const onContextMenu = (e) => {
         e.preventDefault();
-        cleanup();
-        if (wasOpen) {
-          this.open();
-        }
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        finish(null);
       };
 
-      window.addEventListener('pointermove', onPointerMove, true);
-      window.addEventListener('click', onClick, true);
-      window.addEventListener('keydown', onKeyDown, true);
-      window.addEventListener('contextmenu', onContextMenu, true);
+      setTimeout(() => {
+        window.addEventListener('pointermove', onPointerMove, true);
+        window.addEventListener('pointerdown', suppressDown, true);
+        window.addEventListener('mousedown', suppressDown, true);
+        window.addEventListener('click', onClick, true);
+        window.addEventListener('keydown', onKeyDown, true);
+        window.addEventListener('contextmenu', onContextMenu, true);
+      }, 0);
 
       Alpine.store('app')?.toast?.('Modo Pipeta activo: Haz clic sobre cualquier elemento o imagen para capturar su color (Esc para cancelar).', 'info');
     },

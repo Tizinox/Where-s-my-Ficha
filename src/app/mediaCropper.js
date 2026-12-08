@@ -207,6 +207,14 @@ export function createCropperMethods() {
             } else if (imgProbe.naturalHeight > imgProbe.naturalWidth * 1.15) {
               initialOrientation = 'vertical';
             }
+          } else if (targetType === 'tierlist_guest') {
+            const tierlistStore = window.Alpine?.store('tierlist');
+            const activeRatio = tierlistStore?.tokenAspectRatio || 'square';
+            if (activeRatio === 'landscape') initialOrientation = 'standard';
+            else if (activeRatio === 'portrait') initialOrientation = 'vertical';
+            else if (activeRatio === 'wide') initialOrientation = 'horizontal';
+            else if (activeRatio === 'auto') initialOrientation = 'free';
+            else initialOrientation = 'square';
           }
           this.cropperAspectRatioMode = initialOrientation;
 
@@ -222,8 +230,14 @@ export function createCropperMethods() {
               let aspectRatio = NaN;
               if (targetType === 'avatar') {
                 aspectRatio = 3 / 4; // 3:4 Vertical Retrato para Avatar
-              } else if (targetType === 'icon' || targetType === 'tierlist_guest' || targetType === 'tierlist_icon' || targetType === 'folder_icon' || targetType === 'custom_emoji') {
-                aspectRatio = 1; // 1:1 Cuadrado para Ícono, Token Tierlist, Emblema, Carpetas y Emoticonos
+              } else if (targetType === 'icon' || targetType === 'tierlist_icon' || targetType === 'folder_icon' || targetType === 'custom_emoji') {
+                aspectRatio = 1; // 1:1 Cuadrado para Ícono, Emblema, Carpetas y Emoticonos
+              } else if (targetType === 'tierlist_guest') {
+                if (this.cropperAspectRatioMode === 'standard') aspectRatio = 4 / 3;
+                else if (this.cropperAspectRatioMode === 'vertical') aspectRatio = 3 / 4;
+                else if (this.cropperAspectRatioMode === 'horizontal') aspectRatio = 16 / 9;
+                else if (this.cropperAspectRatioMode === 'free') aspectRatio = NaN;
+                else aspectRatio = 1;
               } else if (targetType === 'banner') {
                 aspectRatio = 16 / 5; // 16:5 Banner Panorámico Horizontal
               } else if (targetType === 'bg_dashboard' || targetType === 'bg_tierlist' || targetType === 'bg_character') {
@@ -260,7 +274,7 @@ export function createCropperMethods() {
                   viewMode: 1,
                   dragMode: 'move',
                   aspectRatio: aspectRatio,
-                  autoCropArea: 0.9,
+                  autoCropArea: (targetType === 'tierlist_guest' && this.cropperAspectRatioMode === 'free') ? 1 : 0.9,
                   restore: false,
                   guides: true,
                   center: true,
@@ -378,7 +392,10 @@ export function createCropperMethods() {
         } else if (this.cropperTargetType === 'tierlist_guest') {
           const tierlistStore = window.Alpine?.store('tierlist');
           if (tierlistStore) {
-            await tierlistStore.processCroppedGuestGif(this.cropperRawDataUrl, cssTransform);
+            const cropRatio = (data && data.width > 0 && data.height > 0)
+              ? Number((data.width / data.height).toFixed(4))
+              : null;
+            await tierlistStore.processCroppedGuestGif(this.cropperRawDataUrl, cssTransform, cropRatio);
           }
         } else if (this.cropperTargetType === 'tierlist_icon') {
           const tierlistStore = window.Alpine?.store('tierlist');
@@ -444,7 +461,10 @@ export function createCropperMethods() {
         } else if (this.cropperTargetType === 'tierlist_guest') {
           const tierlistStore = window.Alpine?.store('tierlist');
           if (tierlistStore) {
-            await tierlistStore.processCroppedGuest(file);
+            const cropRatio = (canvas.width > 0 && canvas.height > 0)
+              ? Number((canvas.width / canvas.height).toFixed(4))
+              : null;
+            await tierlistStore.processCroppedGuest(file, cropRatio);
           }
         } else if (this.cropperTargetType === 'tierlist_icon') {
           const tierlistStore = window.Alpine?.store('tierlist');

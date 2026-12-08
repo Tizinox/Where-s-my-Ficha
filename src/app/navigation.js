@@ -66,6 +66,38 @@ export function createNavigationMethods() {
       return DEFAULT_RARITY_COLORS[r] || '#38bdf8';
     },
 
+    getSkillTypeLabel(type) {
+      const map = {
+        active: 'Activa',
+        passive: 'Pasiva',
+        ultimate: 'Definitiva',
+        reaction: 'Reacción',
+        transformation: 'Transformación'
+      };
+      return map[type] || 'Activa';
+    },
+
+    pendingFocusSkillId: null,
+    pendingFocusWeaponId: null,
+
+    focusSkillById(skillId) {
+      if (!skillId) return;
+      this.pendingFocusSkillId = skillId;
+      this.currentTab = 'skills';
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('wimsf-focus-skill', { detail: { id: skillId } }));
+      }
+    },
+
+    focusWeaponById(weaponId) {
+      if (!weaponId) return;
+      this.pendingFocusWeaponId = weaponId;
+      this.currentTab = 'weapons';
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('wimsf-focus-weapon', { detail: { id: weaponId } }));
+      }
+    },
+
     hexToRgba(hex, alpha = 0.2) {
       if (!hex || typeof hex !== 'string') return `rgba(156, 163, 175, ${alpha})`;
       let cleanHex = hex.trim().replace(/^#/, '');
@@ -142,24 +174,6 @@ export function createNavigationMethods() {
 
     clearTelemetry() {
       this.activeTelemetry = null;
-    },
-
-    // ── Modo edición / vista previa ─────────────────────────
-    editMode: true,
-
-    toggleEditMode() {
-      window.globalTextFormatter?.syncAllEditorsToTextareas?.();
-      window.Alpine?.store('characters')?.saveIfPending?.();
-      this.editMode = !this.editMode;
-      this.saveNavigationState();
-      this.toast(
-        this.editMode ? 'Modo edición activado' : 'Modo vista previa activado',
-        this.editMode ? 'info' : 'success'
-      );
-      setTimeout(() => {
-        window.globalTextFormatter?.syncAllEditorsFromTextareas?.();
-        window.globalTextFormatter?.formatPreviewElements?.();
-      }, 30);
     },
 
     // ── Dimensiones del Sidebar y Redimensión (Arrastrar para Expandir) ──
@@ -358,7 +372,7 @@ export function createNavigationMethods() {
     },
 
     onSidebarDrop(e) {
-      if (!this.editMode || this.draggedTabIndex === null) return;
+      if (this.draggedTabIndex === null) return;
       if (!e.target.closest('.tab-btn')) {
         const fromIndex = this.draggedTabIndex;
         const toIndex = (this.activeTabs || []).length - 1;
@@ -370,7 +384,6 @@ export function createNavigationMethods() {
     },
 
     startTabDrag(e, index) {
-      if (!this.editMode) return;
       this.draggedTabIndex = index;
       this._isDraggingTab = true;
       e.dataTransfer.effectAllowed = 'move';
@@ -381,7 +394,7 @@ export function createNavigationMethods() {
     },
 
     onTabDragOver(e, index) {
-      if (!this.editMode || this.draggedTabIndex === null) return;
+      if (this.draggedTabIndex === null) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
 
@@ -404,7 +417,7 @@ export function createNavigationMethods() {
     },
 
     onTabDrop(e, targetIndex) {
-      if (!this.editMode || this.draggedTabIndex === null) return;
+      if (this.draggedTabIndex === null) return;
       e.preventDefault();
 
       const fromIndex = this.draggedTabIndex;
@@ -597,7 +610,6 @@ export function createNavigationMethods() {
         previousView: this.previousView || 'dashboard',
         activeCharId: charStore?.activeId || null,
         currentTab: this.currentTab || 'basics',
-        editMode: typeof this.editMode === 'boolean' ? this.editMode : true,
         activeSubTab: settingsStore?.activeSubTab || 'identity'
       };
       ls.setJSON('superficha_last_nav_location', state);
@@ -626,12 +638,7 @@ export function createNavigationMethods() {
         }
       }
 
-      // 3. Restaurar modo de edición / lectura
-      if (typeof nav.editMode === 'boolean') {
-        this.editMode = nav.editMode;
-      }
-
-      // 4. Restaurar subpestaña de configuración
+      // 3. Restaurar subpestaña de configuración
       if (nav.activeSubTab && settingsStore) {
         settingsStore.activeSubTab = nav.activeSubTab;
       }

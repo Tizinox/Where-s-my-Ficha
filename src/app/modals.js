@@ -123,7 +123,6 @@ export function createModalMethods() {
           const charStore = window.Alpine?.store('characters');
           const steamFramesStore = window.Alpine?.store('steamFrames');
           const steamAvatarsStore = window.Alpine?.store('steamAvatars');
-          const steamBadgesStore = window.Alpine?.store('steamBadges');
           const steamEmojisStore = window.Alpine?.store('steamEmojis');
           const customEmojisStore = window.Alpine?.store('customEmojis');
           const devConsoleStore = window.Alpine?.store('devConsole');
@@ -152,7 +151,6 @@ export function createModalMethods() {
             { isOpen: () => Boolean(steamFramesStore?.isOpen), close: () => steamFramesStore.close() },
             { isOpen: () => Boolean(steamAvatarsStore?.isOpen), close: () => steamAvatarsStore.close() },
             { isOpen: () => Boolean(steamAvatarsStore?.promptTarget), close: () => steamAvatarsStore.cancelEquip() },
-            { isOpen: () => Boolean(steamBadgesStore?.showCustomModal), close: () => { steamBadgesStore.showCustomModal = false; } },
             { isOpen: () => Boolean(devConsoleStore?.showModal), close: () => devConsoleStore.closeModal() },
             { isOpen: () => Boolean(tierlistStore?.showTierMakerModal), close: () => tierlistStore.closeTierMakerModal() },
             { isOpen: () => Boolean(tierlistStore?.showListsModal), close: () => tierlistStore.closeListsModal() },

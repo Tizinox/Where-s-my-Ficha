@@ -16,8 +16,6 @@ export type SheetVisualVariant = 'unified' | 'classic';
 export function registerUiControllers(Alpine: AlpineRegistry): void {
   Alpine.data('sheetVisualMedia', (variant: SheetVisualVariant = 'unified') => ({
     visualTab: 'avatar' as 'avatar' | 'banner' | 'icon',
-    urlInput: '',
-    showUrlInput: false,
     isDragging: false,
     newSkillName: '',
     newWeaponName: '',
@@ -89,21 +87,17 @@ export function registerUiControllers(Alpine: AlpineRegistry): void {
       }
     },
 
-    submitUrl() {
-      const trimmed = this.urlInput.trim();
-      if (!trimmed) return;
-      Alpine.store('characters').loadAssetFromUrl(trimmed, this.visualTab);
-      this.urlInput = '';
-      this.showUrlInput = false;
-    },
-
     addQuickSkill() {
-      const title = this.newSkillName.trim();
-      if (!title) return;
       const charStore = Alpine.store('characters');
+      if (!charStore?.active) return;
+      if (charStore.active.isLocked) {
+        Alpine.store('app')?.toast?.('Ficha protegida contra edición.', 'warning');
+        return;
+      }
+      const title = String(this.newSkillName || '').trim();
       if (!Array.isArray(charStore.active.skills)) charStore.active.skills = [];
       charStore.active.skills.push({
-        id: 'sk_' + Date.now(),
+        id: 'sk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         type: 'active',
         title,
         summary: '',
@@ -123,22 +117,33 @@ export function registerUiControllers(Alpine: AlpineRegistry): void {
         imageTransform: '',
       });
       this.newSkillName = '';
-      charStore.scheduleAutoSave();
+      charStore.scheduleAutoSave?.();
+      charStore.updateOverallCompletion?.();
     },
 
     removeSkill(idx: number) {
       const charStore = Alpine.store('characters');
+      if (!charStore?.active || !Array.isArray(charStore.active.skills)) return;
+      if (charStore.active.isLocked) {
+        Alpine.store('app')?.toast?.('Ficha protegida contra edición.', 'warning');
+        return;
+      }
       charStore.active.skills.splice(idx, 1);
-      charStore.scheduleAutoSave();
+      charStore.scheduleAutoSave?.();
+      charStore.updateOverallCompletion?.();
     },
 
     addQuickWeapon() {
-      const name = this.newWeaponName.trim();
-      if (!name) return;
       const charStore = Alpine.store('characters');
+      if (!charStore?.active) return;
+      if (charStore.active.isLocked) {
+        Alpine.store('app')?.toast?.('Ficha protegida contra edición.', 'warning');
+        return;
+      }
+      const name = String(this.newWeaponName || '').trim();
       if (!Array.isArray(charStore.active.weapons)) charStore.active.weapons = [];
       charStore.active.weapons.push({
-        id: 'wp_' + Date.now(),
+        id: 'wp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         name,
         weaponType: 'Principal',
         rarity: 'Común',
@@ -158,19 +163,38 @@ export function registerUiControllers(Alpine: AlpineRegistry): void {
         imageOrientation: 'horizontal',
       });
       this.newWeaponName = '';
-      charStore.scheduleAutoSave();
+      charStore.scheduleAutoSave?.();
+      charStore.updateOverallCompletion?.();
     },
 
     removeWeapon(idx: number) {
       const charStore = Alpine.store('characters');
+      if (!charStore?.active || !Array.isArray(charStore.active.weapons)) return;
+      if (charStore.active.isLocked) {
+        Alpine.store('app')?.toast?.('Ficha protegida contra edición.', 'warning');
+        return;
+      }
       charStore.active.weapons.splice(idx, 1);
-      charStore.scheduleAutoSave();
+      charStore.scheduleAutoSave?.();
+      charStore.updateOverallCompletion?.();
     },
 
     addQuickQuote() {
-      const quote = this.newQuoteText.trim();
-      if (!quote) return;
-      Alpine.store('characters').addQuote(quote);
+      const charStore = Alpine.store('characters');
+      if (!charStore?.active) return;
+      if (charStore.active.isLocked) {
+        Alpine.store('app')?.toast?.('Ficha protegida contra edición.', 'warning');
+        return;
+      }
+      const quote = String(this.newQuoteText || '').trim();
+      if (typeof charStore.addQuote === 'function') {
+        charStore.addQuote(quote, true);
+      } else {
+        if (!charStore.active.basics) charStore.active.basics = {};
+        if (!Array.isArray(charStore.active.basics.quotes)) charStore.active.basics.quotes = [];
+        charStore.active.basics.quotes.push(quote);
+        charStore.scheduleAutoSave?.();
+      }
       this.newQuoteText = '';
     },
   }));

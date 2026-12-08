@@ -4,36 +4,38 @@
 
 export function renderTierlistPool(): string {
   return `<!-- ──── BANCO DE OPERATIVOS (Unassigned Operatives Pool) ──── -->
-<div class="tierlist-cyber-panel relative z-20 w-full p-4 sm:p-6 rounded-2xl flex flex-col gap-4 shadow-2xl transition-all"
+<div id="tierlist-pool-panel" class="tierlist-cyber-panel relative z-20 w-full rounded-2xl flex flex-col shadow-2xl"
+  :class="$store.tierlist.isPoolDocked
+    ? 'p-3 sm:p-4 gap-2.5 !bg-[#090c14]/98 border border-white/15 shadow-[0_-12px_40px_rgba(0,0,0,0.85)]'
+    : 'p-4 sm:p-6 gap-4'"
   @dragover.prevent="$store.tierlist.handleDragOverPool($event)"
   @dragenter.prevent="$store.tierlist.handleDragEnterPool($event)"
   @dragleave.prevent="$store.tierlist.handleDragLeavePool($event)"
   @drop.prevent.stop="$store.tierlist.handleDropOnPool($event)">
 
   <!-- Overlay Visual de Dropzone para Importación en Lote de Archivos -->
-  <div x-show="$store.tierlist.isExternalFileDragOverPool"
+  <div x-show="$store.tierlist.isExternalFileDragOverPool" x-cloak
     x-transition:enter="transition ease-out duration-150"
     x-transition:enter-start="opacity-0 scale-98"
     x-transition:enter-end="opacity-100 scale-100"
     x-transition:leave="transition ease-in duration-100"
     x-transition:leave-start="opacity-100 scale-100"
     x-transition:leave-end="opacity-0 scale-98"
-    class="absolute inset-0 z-50 rounded-2xl flex flex-col items-center justify-center p-6 text-center backdrop-blur-md pointer-events-none border-2 border-dashed"
-    :style="\`background-color: rgba(7, 9, 13, 0.94); border-color: \${$store.settings.accentColor || '#00f0ff'}; box-shadow: inset 0 0 45px rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.25), 0 0 35px rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.35);\`">
-    <div class="w-16 h-16 rounded-2xl flex items-center justify-center mb-3 shadow-lg animate-bounce"
-      :style="\`background: rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.2); border: 1px solid \${$store.settings.accentColor || '#00f0ff'}; color: \${$store.settings.accentColor || '#00f0ff'};\`">
-      <i data-lucide="image-plus" class="w-8 h-8"></i>
+    class="absolute inset-0 z-50 rounded-2xl pointer-events-none">
+    <div class="w-full h-full rounded-2xl flex flex-col items-center justify-center p-6 text-center backdrop-blur-md border-2 border-dashed"
+      :style="\`background-color: rgba(7, 9, 13, 0.94); border-color: \${$store.settings.accentColor || '#00f0ff'}; box-shadow: inset 0 0 45px rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.25), 0 0 35px rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.35);\`">
+      <div class="w-16 h-16 rounded-2xl flex items-center justify-center mb-3 shadow-lg animate-bounce"
+        :style="\`background: rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.2); border: 1px solid \${$store.settings.accentColor || '#00f0ff'}; color: \${$store.settings.accentColor || '#00f0ff'};\`">
+        <i data-lucide="image-plus" class="w-8 h-8"></i>
+      </div>
+      <h3 class="font-title text-xl sm:text-2xl font-bold uppercase tracking-wider text-white"
+        :style="\`color: \${$store.settings.accentColor || '#00f0ff'}; text-shadow: 0 0 12px rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.5);\`">
+        Suelta aquí tus imágenes o GIFs
+      </h3>
+      <p class="font-mono text-xs text-slate-300 mt-1 max-w-md">
+        Se importarán automáticamente como operativos invitados individuales con sus nombres de archivo.
+      </p>
     </div>
-    <h3 class="font-title text-xl sm:text-2xl font-bold uppercase tracking-wider text-white"
-      :style="\`color: \${$store.settings.accentColor || '#00f0ff'}; text-shadow: 0 0 12px rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.5);\`">
-      Suelta aquí tus imágenes o GIFs
-    </h3>
-    <p class="font-mono text-xs text-slate-300 mt-1 max-w-md">
-      Se importarán automáticamente como operativos invitados individuales con sus nombres de archivo.
-    </p>
-    <span class="mt-3 px-3 py-1 rounded-full text-[10px] font-mono font-bold tracking-widest uppercase bg-white/10 border border-white/20 text-white">
-      // Drag y Drop MULTI-ARCHIVO ACTIVO
-    </span>
   </div>
 
   <!-- Top del Banco: Identidad y Barra de Herramientas -->
@@ -55,7 +57,7 @@ export function renderTierlistPool(): string {
             :style="\`background-color: rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.2); color: \${$store.settings.accentColor || '#00f0ff'}; border: 1px solid \${$store.settings.accentColor || '#00f0ff'}66;\`"
             x-text="\`\${$store.tierlist.totalUnassignedCount} EN RESERVA\`"></span>
         </div>
-        <p class="text-[11px] font-mono text-slate-400">Arrastra los personajes a cualquier fila o haz clic para asignación rápida.</p>
+        <p x-show="!$store.tierlist.isPoolDocked" class="text-[11px] font-mono text-slate-400">Arrastra los personajes a cualquier fila o haz clic para asignación rápida.</p>
       </div>
     </div>
 
@@ -192,6 +194,25 @@ export function renderTierlistPool(): string {
         <i data-lucide="arrow-up-down" class="w-4 h-4" :style="'color: ' + ($store.settings.accentColor || '#00f0ff')"></i>
       </button>
 
+      <!-- Botón compacto: Anclar Banco con scroll interno (ver tablero y banco al mismo tiempo) -->
+      <button type="button" @click="$store.tierlist.togglePoolDocked()"
+        class="px-2.5 py-2 rounded-xl border text-xs font-mono font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm shrink-0"
+        :class="$store.tierlist.isPoolDocked
+          ? 'text-white'
+          : 'bg-white/5 hover:bg-white/10 border-white/15 text-slate-300 hover:text-white'"
+        :style="$store.tierlist.isPoolDocked
+          ? ('background-color: rgba(' + ($store.settings.rgbChannels || '0, 240, 255') + ', 0.22); border-color: ' + ($store.settings.accentColor || '#00f0ff') + '; color: ' + ($store.settings.accentColor || '#00f0ff') + ';')
+          : ''"
+        :title="$store.tierlist.isPoolDocked ? 'Desanclar banco (vista expandida completa)' : 'Anclar banco fijo en pantalla con scroll interno para arrastrar sin perder el tablero'">
+        <span x-show="!$store.tierlist.isPoolDocked" class="inline-flex items-center justify-center shrink-0">
+          <i data-lucide="pin" class="w-3.5 h-3.5" :style="'color: ' + ($store.settings.accentColor || '#00f0ff')"></i>
+        </span>
+        <span x-show="$store.tierlist.isPoolDocked" x-cloak class="inline-flex items-center justify-center shrink-0">
+          <i data-lucide="pin-off" class="w-3.5 h-3.5" :style="'color: ' + ($store.settings.accentColor || '#00f0ff')"></i>
+        </span>
+        <span class="hidden sm:inline" x-text="$store.tierlist.isPoolDocked ? 'Anclado' : 'Anclar'"></span>
+      </button>
+
       <!-- Separador visual sutil -->
       <div class="h-5 w-px bg-white/10 shrink-0 mx-0.5"></div>
 
@@ -217,31 +238,17 @@ export function renderTierlistPool(): string {
             Añadir a la Reserva
           </div>
 
-          <!-- Opción: Nuevo Invitado Manual -->
+          <!-- Opción Unificada: Añadir Invitado(s) (Individual o Lote Automático) -->
           <button type="button" @click="$store.tierlist.openAddGuestModal(); openAddMenu = false"
             class="w-full text-left px-2.5 py-2 rounded-lg bg-violet-600/15 hover:bg-violet-600/30 border border-violet-500/30 text-violet-200 hover:text-white flex items-center gap-2.5 transition-all cursor-pointer">
             <div class="w-6 h-6 rounded-md bg-violet-500/20 flex items-center justify-center shrink-0">
               <i data-lucide="user-plus" class="w-3.5 h-3.5 text-violet-300"></i>
             </div>
             <div class="min-w-0">
-              <p class="font-bold leading-tight">Nuevo Invitado</p>
-              <p class="text-[9.5px] text-slate-400 font-normal truncate">Personaje individual sin ficha</p>
+              <p class="font-bold leading-tight">Añadir Invitado(s)</p>
+              <p class="text-[9.5px] text-slate-400 font-normal truncate">1 imagen o varias en lote</p>
             </div>
           </button>
-
-          <!-- Opción: Importar Imágenes / GIFs en Lote -->
-          <button type="button" @click="$refs.batchGuestFileInput.click(); openAddMenu = false"
-            class="w-full text-left px-2.5 py-2 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/30 border border-cyan-500/30 text-cyan-200 hover:text-white flex items-center gap-2.5 transition-all cursor-pointer">
-            <div class="w-6 h-6 rounded-md bg-cyan-500/20 flex items-center justify-center shrink-0">
-              <i data-lucide="images" class="w-3.5 h-3.5 text-cyan-300"></i>
-            </div>
-            <div class="min-w-0">
-              <p class="font-bold leading-tight">Importar en Lote</p>
-              <p class="text-[9.5px] text-slate-400 font-normal truncate">Múltiples imágenes o GIFs</p>
-            </div>
-          </button>
-          <input type="file" x-ref="batchGuestFileInput" multiple accept="image/*,.gif" class="hidden"
-            @change="$store.tierlist.handleBatchFileInputChange($event)" />
 
           <!-- Opción: Importar desde TierMaker / TierBuddy -->
           <button type="button" @click="$store.tierlist.openTierMakerModal(); openAddMenu = false"
@@ -328,7 +335,7 @@ export function renderTierlistPool(): string {
       </button>
 
       <!-- Botones Rápidos de Pack cuando se está en pestaña Invitados -->
-      <template x-if="$store.tierlist.poolTab === 'guests' && ($store.tierlist.guestCharacters || []).length > 0">
+      <template x-if="$store.tierlist.poolTab === 'guests' && $store.tierlist.currentManualGuestCharacters.length > 0">
         <div class="flex items-center gap-1.5 pl-1.5 border-l border-white/10 shrink-0">
           <button type="button" @click="$store.tierlist.exportGuestsPack()"
             class="px-2.5 py-1 rounded-md bg-emerald-600/20 hover:bg-emerald-600/40 border border-emerald-500/40 text-emerald-300 hover:text-white text-[10.5px] font-bold flex items-center gap-1 transition-all cursor-pointer shadow-sm"
@@ -346,7 +353,7 @@ export function renderTierlistPool(): string {
       </template>
     </div>
 
-    <div class="flex items-center gap-2 text-[11px] text-slate-400 font-mono">
+    <div x-show="!$store.tierlist.isPoolDocked" class="flex items-center gap-2 text-[11px] text-slate-400 font-mono">
       <i data-lucide="info" class="w-3.5 h-3.5 shrink-0" :style="\`color: \${$store.tierlist.getMultiselectAccentColor()};\`"></i>
       <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 font-bold text-[10px]" :style="\`color: \${$store.tierlist.getMultiselectAccentColor()};\`">W A S D</kbd> desplazarse en banco · <kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 font-bold text-[10px]" :style="\`color: \${$store.tierlist.getMultiselectAccentColor()};\`">1-9</kbd> clasificar a fila · <kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 font-bold text-[10px]">0 / Backspace</kbd> devolver · <kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 font-bold text-[10px]">Shift / Ctrl</kbd> selección múltiple.</span>
     </div>
@@ -375,9 +382,12 @@ export function renderTierlistPool(): string {
   </div>
 
   <!-- Cuadrícula de Fichas Disponibles -->
-  <div
-    class="tier-dropzone-grid flex items-center flex-wrap min-h-[95px] p-3.5 rounded-xl bg-black/40 border border-white/5 transition-all"
-    :class="$store.tierlist.poolAlignment === 'center' ? 'justify-center' : 'justify-start'"
+  <div id="tierlist-pool-scroll-grid"
+    class="tier-dropzone-grid flex items-center flex-wrap min-h-[95px] p-3.5 rounded-xl bg-black/40 border border-white/5"
+    :class="[
+      $store.tierlist.poolAlignment === 'center' ? 'justify-center' : 'justify-start',
+      $store.tierlist.isPoolDocked ? 'max-h-[34vh] overflow-y-auto custom-scrollbar content-start' : ''
+    ]"
     :style="\`gap: \${$store.tierlist.itemGap ?? 10}px;\`"
     @dragover.prevent="$store.tierlist.handlePoolGridDragOver($event)"
     @drop.prevent.stop="$store.tierlist.handleDropOnPool($event)"
@@ -415,11 +425,11 @@ export function renderTierlistPool(): string {
       <template x-if="$store.tierlist.poolTab === 'all'">
         <div>
           <p
-            x-show="!$store.tierlist.searchQuery && $store.characters.list.length === 0 && $store.tierlist.guestCharacters.length === 0 && $store.tierlist.currentTemplateCharacters.length === 0">
+            x-show="!$store.tierlist.searchQuery && $store.characters.list.length === 0 && $store.tierlist.currentManualGuestCharacters.length === 0 && $store.tierlist.currentTemplateCharacters.length === 0">
             No hay personajes disponibles. ¡Crea fichas en el panel, importa una plantilla o añade invitados!
           </p>
           <p
-            x-show="!$store.tierlist.searchQuery && ($store.characters.list.length > 0 || $store.tierlist.guestCharacters.length > 0 || $store.tierlist.currentTemplateCharacters.length > 0)">
+            x-show="!$store.tierlist.searchQuery && ($store.characters.list.length > 0 || $store.tierlist.currentManualGuestCharacters.length > 0 || $store.tierlist.currentTemplateCharacters.length > 0)">
             ¡Excelente trabajo! Todos los operativos disponibles están clasificados en el tablero.
           </p>
           <p x-show="$store.tierlist.searchQuery">Ningún operativo coincide con el filtro de búsqueda.</p>
@@ -449,12 +459,11 @@ export function renderTierlistPool(): string {
           :style="\`--indicator-accent: \${$store.settings.accentColor || '#00f0ff'}; --indicator-glow: \${$store.settings.disableGlowEffects ? 'transparent' : ($store.settings.glowColor || $store.settings.accentColor || '#00f0ff')};\`"
           x-cloak></div>
 
-        <div class="tier-operative-token relative select-none flex flex-col items-center cursor-pointer transition-all" draggable="true"
+        <div class="tier-operative-token relative select-none flex flex-col items-center cursor-pointer" draggable="false"
           @mouseenter="$store.tierlist.hoveredCharId = char.id"
           @mouseleave="if ($store.tierlist.hoveredCharId === char.id) $store.tierlist.hoveredCharId = null"
-          @dragstart="$store.tierlist.startDrag($event, char.id, { type: 'pool' })"
-          @dragend="$store.tierlist.endDrag()"
-          @click.stop="$store.tierlist.handleTokenClick($event, char.id, () => $store.tierlist.toggleSelectCharacter(char.id), 'pool')"
+          @pointerdown="$store.tierlist.beginPointerDrag($event, char.id, { type: 'pool' })"
+          @click.stop="$store.tierlist.handleTokenClick($event, char.id, null, 'pool')"
           @contextmenu.prevent="showQuickMenu = !showQuickMenu; if (showQuickMenu) { const rect = $el.getBoundingClientRect(); openUpwards = rect.top > 270; }"
           :class="[
             $store.tierlist.isItemDimmedOnDrag(char.id) ? 'opacity-35 scale-95' : '',
@@ -463,8 +472,8 @@ export function renderTierlistPool(): string {
           :title="\`\${char.name || 'Sin Nombre'}\${char.role || char.basics?.role ? ' • ' + (char.role || char.basics?.role) : ''} (Arrastrar: reposicionar en banco o clasificar · Clic: seleccionar · Ctrl+Clic: múltiple · Shift+Clic: rango · Clic derecho: menú)\`">
 
           <!-- Avatar Wrapper -->
-          <div class="relative shrink-0 flex items-center justify-center transition-all"
-            :style="\`width: \${$store.tierlist.tokenSize || 72}px; height: \${$store.tierlist.tokenSize || 72}px;\`">
+          <div class="relative shrink-0 flex items-center justify-center"
+            :style="$store.tierlist.getTokenWrapperStyle(char)">
 
             <!-- Checkmark badge de Selección Múltiple -->
             <template x-if="$store.tierlist.isCharacterSelected(char.id)">
@@ -485,18 +494,18 @@ export function renderTierlistPool(): string {
 
             <!-- Caja Interna del Avatar -->
             <div
-              class="tier-token-avatar-box w-full h-full overflow-hidden flex items-center justify-center relative transition-all"
-              :class="$store.tierlist.getTokenAvatarBoxClass(char)"
+              class="tier-token-avatar-box overflow-hidden flex items-center justify-center relative"
+              :class="[$store.tierlist.getTokenAvatarBoxClass(char), $store.tierlist.getTokenAvatarBoxSizeClass(char)]"
               :style="[ $store.tierlist.getTokenAvatarBoxStyle(char), $store.tierlist.getTokenSelectionBoxStyle(char.id) ].filter(Boolean).join('; ')">
 
               <template
                 x-if="char.basics?.useIconForPfp ? Boolean(char.basics?.iconDataUrl || char.basics?.avatarDataUrl) : Boolean(char.basics?.avatarDataUrl || char.basics?.iconDataUrl)">
                 <img
                   :src="char.basics?.useIconForPfp ? (char.basics?.iconDataUrl || char.basics?.avatarDataUrl) : (char.basics?.avatarDataUrl || char.basics?.iconDataUrl)"
-                  class="w-full h-full object-cover pointer-events-none rounded-[inherit]"
+                  :class="$store.tierlist.getTokenImageClass(char)"
+                  @load="$store.tierlist.captureImageRatio(char, $el)"
                   draggable="false"
-                  style="pointer-events: none !important; -webkit-user-drag: none; user-select: none;"
-                  :style="char.basics?.useIconForPfp ? (char.basics?.iconTransform || char.basics?.avatarTransform || '') : (char.basics?.avatarTransform || char.basics?.iconTransform || '')"
+                  :style="$store.tierlist.getTokenImageStyle(char)"
                   crossorigin="anonymous" loading="lazy" decoding="async" alt="" />
               </template>
 
@@ -542,7 +551,7 @@ export function renderTierlistPool(): string {
           <!-- Banner de Nombre DEBAJO (DEFAULT: marcos y banners de Steam 100% visibles y libres!) -->
           <template x-if="($store.tierlist.nameplateStyle || 'below') === 'below'">
             <div class="tier-token-nameplate-below mt-1 w-full px-1 py-0.5 rounded-md text-center pointer-events-none transition-all"
-              :style="\`max-width: \${($store.tierlist.tokenSize || 72) + 6}px; width: \${($store.tierlist.tokenSize || 72) + 6}px;\`">
+              :style="$store.tierlist.getTokenNameplateBelowStyle(char)">
               <p class="font-mono text-white font-black truncate leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,1)]"
                 :style="\`font-size: \${Math.max(8, Math.min(11, Math.round(($store.tierlist.tokenSize || 72) * 0.13)))}px;\`"
                 x-text="char.name || 'Operativo'"></p>

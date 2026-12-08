@@ -29,7 +29,10 @@
   overflow: visible !important;
 }
 
-/* Stacking context elevation: eleva la tarjeta al interactuar con el desplegable */
+/* Stacking context elevation: eleva la tarjeta mientras el desplegable esté abierto o enfocado */
+.form-card:has(.is-open-card),
+.form-card:has(.custom-dropdown-wrapper.is-open),
+.form-card:has(.custom-dropdown-menu:not([style*="display: none"])),
 .form-card.is-open-card,
 .power-attribute-card.is-open-card,
 .form-card:focus-within,
@@ -38,6 +41,7 @@
   position: relative !important;
   clip-path: none !important;
   overflow: visible !important;
+  contain: none !important;
 }
 
 .power-attribute-card,
@@ -460,6 +464,8 @@ input[type="number"] {
 .rich-text-editor {
   position: relative;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   background: var(--bg-panel-3);
   border: 1px solid var(--border-custom);
   border-radius: 8px;
@@ -474,7 +480,10 @@ input[type="number"] {
   min-height: 90px;
   white-space: pre-wrap;
   word-wrap: break-word;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   overflow-y: auto;
+  overflow-x: hidden;
   cursor: text;
   display: block;
 }

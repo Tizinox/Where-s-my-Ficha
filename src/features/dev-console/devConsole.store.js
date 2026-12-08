@@ -23,7 +23,6 @@ export const AVAILABLE_COMMANDS = [
   // ── Herramientas y Productividad ──
   { cmd: 'backup', desc: 'Descarga inmediatamente una copia completa del roster (.json)', params: '', category: 'tools' },
   { cmd: 'export', desc: 'Exporta la ficha actual a JSON o abre el generador de imagen HD', params: '[json|img]', category: 'tools' },
-  { cmd: 'preview', desc: 'Alterna el modo vista previa limpia (oculta controles de edición)', params: '', category: 'tools' },
   { cmd: 'discord', desc: 'Abre la estación de formato y exportación para Discord', params: '', category: 'tools' },
   { cmd: 'theme', desc: 'Cambia color de acento (#hex) o abre el Diseñador de Temas', params: '[#hex]', category: 'tools' },
   { cmd: 'save', desc: 'Fuerza el guardado y sincronización inmediata en IndexedDB', params: '', category: 'tools' },
@@ -160,7 +159,6 @@ export function registerDevConsoleStore(Alpine) {
       { label: '👤 Info Ficha', cmd: 'char', title: 'Ver información y estado de la ficha activa' },
       { label: '🔒 Bloquear', cmd: 'lock', title: 'Alternar bloqueo contra ediciones' },
       { label: '★ Favorito', cmd: 'fav', title: 'Marcar o desmarcar como favorito' },
-      { label: '👁️ Vista Previa', cmd: 'preview', title: 'Alternar modo edición / vista lectura' },
       { label: '🖼️ Exportar PNG', cmd: 'export img', title: 'Abrir exportador de imagen PNG legible' },
       { label: '📄 Exportar PDF', cmd: 'export pdf', title: 'Abrir exportador de PDF organizado con imágenes' },
       { label: '📥 Exportar JSON', cmd: 'export json', title: 'Descargar archivo JSON de la ficha activa' },
@@ -879,17 +877,6 @@ _Pega este bloque en el canal de soporte técnico de Discord para recibir asiste
           break;
         }
 
-        case 'preview':
-        case 'vista':
-        case 'modo-vista': {
-          const appStore = Alpine.store('app');
-          if (appStore) {
-            appStore.toggleEditMode();
-            this.addLog('CMD_OUTPUT', `✓ Modo cambiado a: ${appStore.editMode ? 'EDICIÓN ACTIVA ✏️' : 'VISTA PREVIA / LECTURA LIMPIA 👁️'}`);
-          }
-          break;
-        }
-
         case 'discord': {
           Alpine.store('app')?.openDiscordModal();
           this.addLog('CMD_OUTPUT', '✓ Estación de formato para Discord abierta.');
@@ -991,7 +978,6 @@ _Pega este bloque en el canal de soporte técnico de Discord para recibir asiste
               '⚡ HERRAMIENTAS y PRODUCTIVIDAD:',
               ' • backup              Descarga copia completa de todos los personajes en .json',
               ' • export [json|img]   Descarga ficha en JSON o abre exportador de imagen HD',
-              ' • preview             Alterna el modo lectura limpia (oculta controles)',
               ' • discord             Abre el formateador de ficha para Discord',
               ' • theme [#hex]        Cambia color de acento (#hex) o abre Diseñador',
               ' • save                Fuerza guardado y sincronización en IndexedDB',
@@ -1016,7 +1002,6 @@ _Pega este bloque en el canal de soporte técnico de Discord para recibir asiste
               '⚡ [PRODUCTIVIDAD y BACKUP]:',
               ' • backup              Descarga respaldo completo de todos los personajes (.json)',
               ' • export [json|img]   Descarga ficha en JSON o abre exportador visual HD',
-              ' • preview             Alterna modo lectura limpia / edición activa',
               ' • discord             Abre la estación de formateo para Discord',
               ' • theme [#hex]        Cambia color de acento o abre el Diseñador de Temas',
               ' • save                Fuerza guardado inmediato en IndexedDB',

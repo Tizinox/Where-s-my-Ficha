@@ -101,21 +101,19 @@ export function buildThemeTokens(state) {
   const glowLg = disableGlow ? 'transparent' : `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.12)`;
 
   const cleanDisp = (state.fontDisplay || DEFAULT_SETTINGS.fontDisplay || 'Barlow Condensed').trim().replace(/['"]/g, '');
-  const cleanBody = (state.fontBody || DEFAULT_SETTINGS.fontBody || 'Inter Tight').trim().replace(/['"]/g, '');
   const cleanInput = (state.fontInput || DEFAULT_SETTINGS.fontInput || 'Inter Tight').trim().replace(/['"]/g, '');
   const cleanHud = (state.fontHud || DEFAULT_SETTINGS.fontHud || 'Inter Tight').trim().replace(/['"]/g, '');
   const cleanTier = (state.fontTierlist || DEFAULT_SETTINGS.fontTierlist || 'Barlow Condensed').trim().replace(/['"]/g, '');
 
   const defaultDisp = (DEFAULT_SETTINGS.fontDisplay || 'Barlow Condensed').trim().replace(/['"]/g, '');
-  const defaultBody = (DEFAULT_SETTINGS.fontBody || 'Inter Tight').trim().replace(/['"]/g, '');
 
   const fDisp = `"${cleanDisp}", "Barlow Condensed", sans-serif`;
-  const fBody = `"${cleanBody}", "Inter Tight", sans-serif`;
+  const fBody = '"Inter Tight", sans-serif';
   const fInput = `"${cleanInput}", "Inter Tight", sans-serif`;
   const fHud = `"${cleanHud}", "Inter Tight", sans-serif`;
   const fTier = `"${cleanTier}", "Barlow Condensed", sans-serif`;
   const fWikiHeading = cleanDisp !== defaultDisp ? fDisp : '"Source Serif 4", Georgia, serif';
-  const fWikiSerif = cleanBody !== defaultBody ? fBody : '"Source Serif 4", Georgia, serif';
+  const fWikiSerif = '"Source Serif 4", Georgia, serif';
 
   const isDefaultAccent = accent.trim().toUpperCase() === DEFAULT_SETTINGS.accentColor.toUpperCase();
   const isDefaultBorder = border.trim().toUpperCase() === DEFAULT_SETTINGS.borderColor.toUpperCase();
@@ -198,7 +196,7 @@ export function buildThemeTokens(state) {
     '--font-hud': fHud,
     '--font-tierlist': fTier,
     '--font-weight-display': state.fontWeightDisplay || '600',
-    '--font-weight-body': state.fontWeightBody || '400',
+    '--font-weight-body': '400',
     '--font-weight-input': state.fontWeightInput || '400',
     '--font-weight-hud': state.fontWeightHud || '500',
     '--font-weight-tierlist': state.fontWeightTierlist || '700'
@@ -239,13 +237,11 @@ export function registerSettingsStore(Alpine) {
     borderWidth: cached.borderWidth ? parseInt(cached.borderWidth, 10) : (DEFAULT_SETTINGS.borderWidth || 1),
 
     fontDisplay: cached.fontDisplay || DEFAULT_SETTINGS.fontDisplay,
-    fontBody: cached.fontBody || DEFAULT_SETTINGS.fontBody,
     fontInput: cached.fontInput || DEFAULT_SETTINGS.fontInput,
     fontHud: cached.fontHud || DEFAULT_SETTINGS.fontHud,
     fontTierlist: cached.fontTierlist || DEFAULT_SETTINGS.fontTierlist,
 
     fontWeightDisplay: cached.fontWeightDisplay || DEFAULT_SETTINGS.fontWeightDisplay,
-    fontWeightBody: cached.fontWeightBody || DEFAULT_SETTINGS.fontWeightBody,
     fontWeightInput: cached.fontWeightInput || DEFAULT_SETTINGS.fontWeightInput,
     fontWeightHud: cached.fontWeightHud || DEFAULT_SETTINGS.fontWeightHud,
     fontWeightTierlist: cached.fontWeightTierlist || DEFAULT_SETTINGS.fontWeightTierlist,
@@ -288,6 +284,7 @@ export function registerSettingsStore(Alpine) {
     tierlistBorderRadiusGuest: cached.tierlistBorderRadiusGuest !== undefined ? cached.tierlistBorderRadiusGuest : (DEFAULT_SETTINGS.tierlistBorderRadiusGuest !== undefined ? DEFAULT_SETTINGS.tierlistBorderRadiusGuest : 12),
     tierlistBorderRadiusSync: cached.tierlistBorderRadiusSync !== undefined ? cached.tierlistBorderRadiusSync : (DEFAULT_SETTINGS.tierlistBorderRadiusSync || false),
     hideTierCharacterCount: cached.hideTierCharacterCount !== undefined ? cached.hideTierCharacterCount : (DEFAULT_SETTINGS.hideTierCharacterCount || false),
+    enableTierlistToolbox: cached.enableTierlistToolbox !== undefined ? !!cached.enableTierlistToolbox : Boolean(DEFAULT_SETTINGS.enableTierlistToolbox),
     tierlistMemoryExpanded: cached.tierlistMemoryExpanded !== undefined ? cached.tierlistMemoryExpanded : (DEFAULT_SETTINGS.tierlistMemoryExpanded !== undefined ? DEFAULT_SETTINGS.tierlistMemoryExpanded : false),
     faviconEngineExpanded: cached.faviconEngineExpanded !== undefined ? cached.faviconEngineExpanded : (DEFAULT_SETTINGS.faviconEngineExpanded || false),
     dataCenterExpanded: cached.dataCenterExpanded !== undefined ? cached.dataCenterExpanded : (DEFAULT_SETTINGS.dataCenterExpanded !== undefined ? DEFAULT_SETTINGS.dataCenterExpanded : true),
@@ -321,6 +318,7 @@ export function registerSettingsStore(Alpine) {
 
     // Sub-pestaña activa en la pantalla de configuraciones
     activeSubTab: 'identity', // 'identity' | 'presets' | 'environment' | 'emojis' | 'data'
+    activeEnvSurface: 'dashboard', // 'dashboard' | 'tierlist' | 'character'
 
     // Estado de Fondo del Panel Principal (Dashboard)
     dashboardBgMode: 'pattern', // 'pattern' | 'custom' | 'dynamic'
@@ -370,12 +368,10 @@ export function registerSettingsStore(Alpine) {
         const _bordColor = this.borderColor;
         const _bordWidth = this.borderWidth;
         const _fDisp = this.fontDisplay;
-        const _fBody = this.fontBody;
         const _fInput = this.fontInput;
         const _fHud = this.fontHud;
         const _fTier = this.fontTierlist;
         const _fwDisp = this.fontWeightDisplay;
-        const _fwBody = this.fontWeightBody;
         const _fwInput = this.fontWeightInput;
         const _fwHud = this.fontWeightHud;
         const _fwTier = this.fontWeightTierlist;
@@ -516,11 +512,10 @@ export function registerSettingsStore(Alpine) {
       return kits.filter(k => {
         const name = (k.name || '').toLowerCase();
         const fontDisp = (k.fontDisplay || '').toLowerCase();
-        const fontBody = (k.fontBody || '').toLowerCase();
         const fontInput = (k.fontInput || '').toLowerCase();
         const fontHud = (k.fontHud || '').toLowerCase();
         const fontTier = (k.fontTierlist || '').toLowerCase();
-        return name.includes(q) || fontDisp.includes(q) || fontBody.includes(q) || fontInput.includes(q) || fontHud.includes(q) || fontTier.includes(q);
+        return name.includes(q) || fontDisp.includes(q) || fontInput.includes(q) || fontHud.includes(q) || fontTier.includes(q);
       });
     },
 
@@ -537,13 +532,11 @@ export function registerSettingsStore(Alpine) {
       if (saved.borderWidth) this.borderWidth = parseInt(saved.borderWidth, 10) || 1;
 
       if (saved.fontDisplay) this.fontDisplay = saved.fontDisplay;
-      if (saved.fontBody) this.fontBody = saved.fontBody;
       if (saved.fontInput) this.fontInput = saved.fontInput;
       if (saved.fontHud) this.fontHud = saved.fontHud;
       if (saved.fontTierlist) this.fontTierlist = saved.fontTierlist;
 
       if (saved.fontWeightDisplay) this.fontWeightDisplay = saved.fontWeightDisplay;
-      if (saved.fontWeightBody) this.fontWeightBody = saved.fontWeightBody;
       if (saved.fontWeightInput) this.fontWeightInput = saved.fontWeightInput;
       if (saved.fontWeightHud) this.fontWeightHud = saved.fontWeightHud;
       if (saved.fontWeightTierlist) this.fontWeightTierlist = saved.fontWeightTierlist;
@@ -577,6 +570,7 @@ export function registerSettingsStore(Alpine) {
       if (saved.tierlistBorderRadiusGuest !== undefined) this.tierlistBorderRadiusGuest = saved.tierlistBorderRadiusGuest;
       if (saved.tierlistBorderRadiusSync !== undefined) this.tierlistBorderRadiusSync = saved.tierlistBorderRadiusSync;
       if (saved.hideTierCharacterCount !== undefined) this.hideTierCharacterCount = saved.hideTierCharacterCount;
+      if (saved.enableTierlistToolbox !== undefined) this.enableTierlistToolbox = !!saved.enableTierlistToolbox;
       if (saved.tierlistMemoryExpanded !== undefined) this.tierlistMemoryExpanded = saved.tierlistMemoryExpanded;
       if (saved.faviconEngineExpanded !== undefined) this.faviconEngineExpanded = saved.faviconEngineExpanded;
       if (saved.dataCenterExpanded !== undefined) this.dataCenterExpanded = saved.dataCenterExpanded;
@@ -643,12 +637,10 @@ export function registerSettingsStore(Alpine) {
           borderColor: this.borderColor,
           borderWidth: this.borderWidth,
           fontDisplay: this.fontDisplay,
-          fontBody: this.fontBody,
           fontInput: this.fontInput,
           fontHud: this.fontHud,
           fontTierlist: this.fontTierlist,
           fontWeightDisplay: this.fontWeightDisplay,
-          fontWeightBody: this.fontWeightBody,
           fontWeightInput: this.fontWeightInput,
           fontWeightHud: this.fontWeightHud,
           fontWeightTierlist: this.fontWeightTierlist,
@@ -680,6 +672,7 @@ export function registerSettingsStore(Alpine) {
           tierlistBorderRadiusGuest: this.tierlistBorderRadiusGuest,
           tierlistBorderRadiusSync: this.tierlistBorderRadiusSync,
           hideTierCharacterCount: this.hideTierCharacterCount,
+          enableTierlistToolbox: !!this.enableTierlistToolbox,
           tierlistMemoryExpanded: this.tierlistMemoryExpanded,
           faviconEngineExpanded: this.faviconEngineExpanded,
           dataCenterExpanded: this.dataCenterExpanded,
@@ -710,9 +703,18 @@ export function registerSettingsStore(Alpine) {
     syncToCharacter() {},
 
     // ── Control de Vista de Configuraciones (Pantalla Completa) ─────────
-    openModal(subTab = null) {
+    setEnvSurface(surface) {
+      if (['dashboard', 'tierlist', 'character'].includes(surface)) {
+        this.activeEnvSurface = surface;
+      }
+    },
+
+    openModal(subTab = null, envSurface = null) {
       if (subTab && ['identity', 'presets', 'environment', 'emojis', 'data', 'extras'].includes(subTab)) {
         this.activeSubTab = subTab;
+      }
+      if (envSurface && ['dashboard', 'tierlist', 'character'].includes(envSurface)) {
+        this.activeEnvSurface = envSurface;
       }
       this.preloadAllKitFonts();
       Alpine.store('app')?.openSettingsView?.(subTab);
@@ -779,13 +781,11 @@ export function registerSettingsStore(Alpine) {
       this.borderWidth = DEFAULT_SETTINGS.borderWidth || 1;
 
       this.fontDisplay = DEFAULT_SETTINGS.fontDisplay;
-      this.fontBody = DEFAULT_SETTINGS.fontBody;
       this.fontInput = DEFAULT_SETTINGS.fontInput;
       this.fontHud = DEFAULT_SETTINGS.fontHud;
       this.fontTierlist = DEFAULT_SETTINGS.fontTierlist;
 
       this.fontWeightDisplay = DEFAULT_SETTINGS.fontWeightDisplay;
-      this.fontWeightBody = DEFAULT_SETTINGS.fontWeightBody;
       this.fontWeightInput = DEFAULT_SETTINGS.fontWeightInput;
       this.fontWeightHud = DEFAULT_SETTINGS.fontWeightHud;
       this.fontWeightTierlist = DEFAULT_SETTINGS.fontWeightTierlist;
@@ -819,6 +819,7 @@ export function registerSettingsStore(Alpine) {
       this.tierlistBorderRadiusGuest = DEFAULT_SETTINGS.tierlistBorderRadiusGuest;
       this.tierlistBorderRadiusSync = DEFAULT_SETTINGS.tierlistBorderRadiusSync;
       this.hideTierCharacterCount = DEFAULT_SETTINGS.hideTierCharacterCount;
+      this.enableTierlistToolbox = Boolean(DEFAULT_SETTINGS.enableTierlistToolbox);
       this.tierlistMemoryExpanded = DEFAULT_SETTINGS.tierlistMemoryExpanded;
       this.faviconEngineExpanded = DEFAULT_SETTINGS.faviconEngineExpanded;
       this.dataCenterExpanded = DEFAULT_SETTINGS.dataCenterExpanded;
@@ -891,6 +892,20 @@ export function registerSettingsStore(Alpine) {
         this.hideTierCharacterCount
           ? 'Contadores de operativos por rango ocultos («0 OP»).'
           : 'Contadores de operativos por rango visibles («0 OP»).',
+        'info'
+      );
+    },
+
+    toggleEnableTierlistToolbox() {
+      this.enableTierlistToolbox = !this.enableTierlistToolbox;
+      if (!this.enableTierlistToolbox) {
+        Alpine.store('tierlist')?.clearSelectedTool?.();
+      }
+      this.saveGlobalSettings();
+      Alpine.store('app')?.toast?.(
+        this.enableTierlistToolbox
+          ? 'Caja de herramientas de Tier List habilitada.'
+          : 'Caja de herramientas de Tier List deshabilitada.',
         'info'
       );
     },
@@ -1257,14 +1272,6 @@ export function registerSettingsStore(Alpine) {
       Alpine.store('app').toast('Fuente Display restablecida.', 'info');
     },
 
-    resetFontBody() {
-      this.fontBody = DEFAULT_SETTINGS.fontBody;
-      this.fontWeightBody = DEFAULT_SETTINGS.fontWeightBody;
-      this.applySettings();
-      this.saveGlobalSettings();
-      Alpine.store('app').toast('Fuente de Cuerpo restablecida.', 'info');
-    },
-
     resetFontInput() {
       this.fontInput = DEFAULT_SETTINGS.fontInput;
       this.fontWeightInput = DEFAULT_SETTINGS.fontWeightInput;
@@ -1359,13 +1366,11 @@ export function registerSettingsStore(Alpine) {
         }
       }
       this.fontDisplay = kit.fontDisplay || kit.font || DEFAULT_SETTINGS.fontDisplay;
-      this.fontBody = kit.fontBody || DEFAULT_SETTINGS.fontBody;
       this.fontInput = kit.fontInput || DEFAULT_SETTINGS.fontInput;
       this.fontHud = kit.fontHud || DEFAULT_SETTINGS.fontHud;
       this.fontTierlist = kit.fontTierlist || kit.fontDisplay || kit.font || DEFAULT_SETTINGS.fontTierlist;
 
       this.fontWeightDisplay = kit.fontWeightDisplay || DEFAULT_SETTINGS.fontWeightDisplay;
-      this.fontWeightBody = kit.fontWeightBody || DEFAULT_SETTINGS.fontWeightBody;
       this.fontWeightInput = kit.fontWeightInput || DEFAULT_SETTINGS.fontWeightInput;
       this.fontWeightHud = kit.fontWeightHud || DEFAULT_SETTINGS.fontWeightHud;
       this.fontWeightTierlist = kit.fontWeightTierlist || DEFAULT_SETTINGS.fontWeightTierlist;
@@ -1434,7 +1439,6 @@ export function registerSettingsStore(Alpine) {
 
       const fontEntries = [
         { name: (this.fontDisplay || '').trim().replace(/['"]/g, ''), weight: this.fontWeightDisplay || '700' },
-        { name: (this.fontBody || '').trim().replace(/['"]/g, ''), weight: this.fontWeightBody || '400' },
         { name: (this.fontInput || '').trim().replace(/['"]/g, ''), weight: this.fontWeightInput || '400' },
         { name: (this.fontHud || '').trim().replace(/['"]/g, ''), weight: this.fontWeightHud || '600' },
         { name: (this.fontTierlist || '').trim().replace(/['"]/g, ''), weight: this.fontWeightTierlist || '900' }
@@ -1498,7 +1502,6 @@ export function registerSettingsStore(Alpine) {
       const fonts = [];
       allKits.forEach(k => {
         if (k.fontDisplay) fonts.push(k.fontDisplay);
-        if (k.fontBody) fonts.push(k.fontBody);
         if (k.fontInput) fonts.push(k.fontInput);
         if (k.fontHud) fonts.push(k.fontHud);
         if (k.fontTierlist) fonts.push(k.fontTierlist);
@@ -1573,8 +1576,6 @@ export function registerSettingsStore(Alpine) {
       const kitDisp = norm(kit.fontDisplay || kit.font);
       const currentHud = norm(this.fontHud);
       const kitHud = norm(kit.fontHud);
-      const currentBody = norm(this.fontBody);
-      const kitBody = norm(kit.fontBody);
       const currentInput = norm(this.fontInput);
       const kitInput = norm(kit.fontInput);
       const currentTier = norm(this.fontTierlist);
@@ -1592,7 +1593,6 @@ export function registerSettingsStore(Alpine) {
       if (kitBorder && currentBorder !== kitBorder) return false;
       if (kitDisp && currentDisp !== kitDisp) return false;
       if (kitHud && currentHud !== kitHud) return false;
-      if (kitBody && currentBody !== kitBody) return false;
       if (kitInput && currentInput !== kitInput) return false;
       if (kitTier && currentTier !== kitTier) return false;
       if (kitCorner && currentCorner !== kitCorner) return false;
@@ -1601,7 +1601,6 @@ export function registerSettingsStore(Alpine) {
       if (kit.borderWidth !== undefined && Number(this.borderWidth || 1) !== Number(kit.borderWidth)) return false;
       if (kit.fontWeightDisplay !== undefined && String(this.fontWeightDisplay || '600') !== String(kit.fontWeightDisplay)) return false;
       if (kit.fontWeightHud !== undefined && String(this.fontWeightHud || '500') !== String(kit.fontWeightHud)) return false;
-      if (kit.fontWeightBody !== undefined && String(this.fontWeightBody || '400') !== String(kit.fontWeightBody)) return false;
       if (kit.fontWeightInput !== undefined && String(this.fontWeightInput || '400') !== String(kit.fontWeightInput)) return false;
       if (kit.fontWeightTierlist !== undefined && String(this.fontWeightTierlist || '900') !== String(kit.fontWeightTierlist)) return false;
       if (kit.disableGlowEffects !== undefined && Boolean(this.disableGlowEffects) !== Boolean(kit.disableGlowEffects)) return false;

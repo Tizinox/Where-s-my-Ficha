@@ -224,7 +224,7 @@ export function registerCharactersStore(Alpine) {
     get availableClasses() {
       const classes = new Set();
       this.list.forEach(c => {
-        const cls = (c.extras?.fgcStyle || c.extras?.charClass || c.basics?.role || '').trim();
+        const cls = (c.basics?.role || '').trim();
         if (cls) {
           classes.add(cls);
         }
@@ -282,7 +282,6 @@ export function registerCharactersStore(Alpine) {
       const mindSummary = (char.mind?.personalitySummary || '').toLowerCase();
       const virtues = (char.mind?.virtues || '').toLowerCase();
       const flaws = (char.mind?.flaws || '').toLowerCase();
-      const mbti = (char.mind?.mbti || '').toLowerCase();
       const traumas = (char.mind?.fobiasTraumas || '').toLowerCase();
       const defense = (char.mind?.defenseMechanisms || '').toLowerCase();
       const triggers = (char.mind?.triggers || '').toLowerCase();
@@ -291,7 +290,7 @@ export function registerCharactersStore(Alpine) {
       const sanityNotes = (char.mind?.sanityNotes || '').toLowerCase();
       const sanityAnchor = (char.mind?.sanityAnchor || char.priorities?.sanityAnchor || '').toLowerCase();
 
-      if (mindSummary.includes(q) || virtues.includes(q) || flaws.includes(q) || mbti.includes(q) ||
+      if (mindSummary.includes(q) || virtues.includes(q) || flaws.includes(q) ||
           traumas.includes(q) || defense.includes(q) || triggers.includes(q) || habits.includes(q) ||
           sanityStatus.includes(q) || sanityNotes.includes(q) || sanityAnchor.includes(q)) {
         return { matched: true, subfieldTag: `Mente ➔ Personalidad y Sanidad` };
@@ -441,8 +440,6 @@ export function registerCharactersStore(Alpine) {
       // 10. Extras y Guía de Rol
       const notes = (char.extras?.roleNotes || '').toLowerCase();
       const backstory = (char.extras?.backstory || '').toLowerCase();
-      const fgcStyle = (char.extras?.fgcStyle || '').toLowerCase();
-      const charClass = (char.extras?.charClass || '').toLowerCase();
       const curiosities = (char.extras?.curiosities || '').toLowerCase();
       const playlist = (char.extras?.playlist || '').toLowerCase();
       const secondaryLikes = (char.extras?.secondaryLikes || '').toLowerCase();
@@ -453,7 +450,7 @@ export function registerCharactersStore(Alpine) {
       const rpDynamicsShips = (char.extras?.rpDynamicsShips || '').toLowerCase();
       const dialogueFormattingStyle = (char.extras?.dialogueFormattingStyle || '').toLowerCase();
 
-      if (notes.includes(q) || backstory.includes(q) || fgcStyle.includes(q) || charClass.includes(q) ||
+      if (notes.includes(q) || backstory.includes(q) ||
           curiosities.includes(q) || playlist.includes(q) || secondaryLikes.includes(q) ||
           conceptInspirations.includes(q) || narrativeRoleTropes.includes(q) || sentimentalItems.includes(q) ||
           aestheticMoodboard.includes(q) || rpDynamicsShips.includes(q) || dialogueFormattingStyle.includes(q)) {
@@ -482,7 +479,7 @@ export function registerCharactersStore(Alpine) {
         }
 
         if (classFilter && classFilter !== 'all') {
-          const charClass = (c.extras?.fgcStyle || c.extras?.charClass || c.basics?.role || '').trim();
+          const charClass = (c.basics?.role || '').trim();
           if (charClass !== classFilter) return false;
         }
 
@@ -952,7 +949,6 @@ export function registerCharactersStore(Alpine) {
         if (settingsStore) {
           settingsStore.accentColor = '#00F0FF';
           settingsStore.fontDisplay = 'Barlow Condensed';
-          settingsStore.fontBody = 'Inter Tight';
           settingsStore.fontInput = 'JetBrains Mono';
           settingsStore.fontHud = 'Chakra Petch';
           settingsStore.density = 'normal';
@@ -974,7 +970,6 @@ export function registerCharactersStore(Alpine) {
         const appStore = Alpine.store('app');
         if (appStore) {
           appStore.currentTab = 'basics';
-          appStore.editMode = true;
           appStore.showDashboard = false;
           if (typeof appStore.closeAllModals === 'function') {
             appStore.closeAllModals();
@@ -1213,11 +1208,8 @@ export function registerCharactersStore(Alpine) {
       await this._persist(char);
       if (this.active && this.active.id === char.id) {
         this.active.isLocked = char.isLocked;
-        if (char.isLocked) {
-          Alpine.store('app').editMode = false;
-        }
       }
-      const label = char.isLocked ? 'bloqueada contra edición 🔒' : 'desbloqueada para edición 🔓';
+      const label = char.isLocked ? 'bloqueada contra edición' : 'desbloqueada para edición';
       Alpine.store('app')?.toast(`"${char.name}" ${label}.`, char.isLocked ? 'warning' : 'success');
     },
 
@@ -1343,10 +1335,6 @@ export function registerCharactersStore(Alpine) {
         Alpine.store('app').isSheetLoading = true;
       }
       this.selectActive(id);
-      const char = this.list.find(c => c.id === id);
-      if (char?.isLocked) {
-        Alpine.store('app').editMode = false;
-      }
       Alpine.store('app').openEditorView(id);
     },
 
@@ -1416,9 +1404,11 @@ export function registerCharactersStore(Alpine) {
             isVal(target.mind?.virtues) || isVal(target.mind?.flaws),
             isVal(target.mind?.fobiasTraumas) || isVal(target.mind?.triggers),
             isVal(target.mind?.defenseMechanisms) || isVal(target.mind?.habitsCompulsions),
-            (isVal(target.mind?.sanityStatus) && target.mind.sanityStatus !== 'Estable') || isVal(target.mind?.sanityAnchor),
-            isVal(target.mind?.mbti),
-            Array.isArray(target.mind?.axes) && target.mind.axes.length > 0
+            (isVal(target.mind?.sanityStatus) && target.mind.sanityStatus !== 'Estable') || isVal(target.mind?.sanityNotes) || isVal(target.mind?.sanityAnchor),
+            Array.isArray(target.mind?.axes) && (
+              target.mind.axes.some(a => Number(a?.value ?? 50) !== 50) ||
+              target.mind.axes.length > 15
+            )
           ];
           break;
         case 'social':
@@ -1484,7 +1474,6 @@ export function registerCharactersStore(Alpine) {
           break;
         case 'extras':
           fields = [
-            isVal(target.extras?.charClass) || isVal(target.extras?.fgcStyle),
             isVal(target.extras?.conceptInspirations) || isVal(target.extras?.narrativeRoleTropes),
             isVal(target.extras?.sentimentalItems) || isVal(target.extras?.aestheticMoodboard),
             isVal(target.extras?.rpDynamicsShips) || isVal(target.extras?.dialogueFormattingStyle),

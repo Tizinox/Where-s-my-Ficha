@@ -13,12 +13,10 @@ export const DEFAULT_SETTINGS = {
   borderColor: '#3d4154',
   borderWidth: 1,
   fontDisplay: 'Barlow Condensed',
-  fontBody: 'Inter Tight',
   fontInput: 'Inter Tight',
   fontHud: 'Inter Tight',
   fontTierlist: 'Barlow Condensed',
   fontWeightDisplay: '600',
-  fontWeightBody: '400',
   fontWeightInput: '400',
   fontWeightHud: '500',
   fontWeightTierlist: '700',
@@ -28,7 +26,7 @@ export const DEFAULT_SETTINGS = {
   hideCompletenessBar: false,
   hideRecentSheetButton: false,
   hideTabFieldCounters: false,
-  showPlaceholders: false,
+  showPlaceholders: true,
   hideAllIcons: false,
   hideIconsH1: false,
   hideIconsH2: false,
@@ -51,6 +49,7 @@ export const DEFAULT_SETTINGS = {
   tierlistBorderRadiusGuest: 12,
   tierlistBorderRadiusSync: false,
   hideTierCharacterCount: false,
+  enableTierlistToolbox: false,
   tierlistMemoryExpanded: false,
   faviconEngineExpanded: false,
   dataCenterExpanded: true,
@@ -136,7 +135,6 @@ export const THEME_KITS = [
       text: '#F1F5F9'
     },
     fontDisplay: 'Barlow Condensed',
-    fontBody: 'Inter Tight',
     fontInput: 'Inter Tight',
     fontHud: 'Inter Tight',
     fontTierlist: 'Barlow Condensed',
@@ -158,7 +156,6 @@ export const THEME_KITS = [
       text: '#F0F6FC'
     },
     fontDisplay: 'Orbitron',
-    fontBody: 'Inter',
     fontInput: 'Share Tech Mono',
     fontHud: 'Chakra Petch',
     fontTierlist: 'Orbitron',
@@ -180,7 +177,6 @@ export const THEME_KITS = [
       text: '#F5E6C8'
     },
     fontDisplay: 'Cinzel',
-    fontBody: 'EB Garamond',
     fontInput: 'Cormorant Garamond',
     fontHud: 'Cinzel Decorative',
     fontTierlist: 'Cinzel',
@@ -202,7 +198,6 @@ export const THEME_KITS = [
       text: '#E2FBE8'
     },
     fontDisplay: 'Share Tech Mono',
-    fontBody: 'Roboto',
     fontInput: 'Fira Code',
     fontHud: 'Rajdhani',
     fontTierlist: 'Share Tech Mono',
@@ -224,7 +219,6 @@ export const THEME_KITS = [
       text: '#FFE5EA'
     },
     fontDisplay: 'Teko',
-    fontBody: 'Open Sans',
     fontInput: 'Source Code Pro',
     fontHud: 'Titillium Web',
     fontTierlist: 'Teko',
@@ -246,7 +240,6 @@ export const THEME_KITS = [
       text: '#F2E6FF'
     },
     fontDisplay: 'Rajdhani',
-    fontBody: 'Montserrat',
     fontInput: 'Space Mono',
     fontHud: 'Exo 2',
     fontTierlist: 'Rajdhani',
@@ -268,7 +261,6 @@ export const THEME_KITS = [
       text: '#FFE5F4'
     },
     fontDisplay: 'Audiowide',
-    fontBody: 'Quicksand',
     fontInput: 'VT323',
     fontHud: 'Righteous',
     fontTierlist: 'Audiowide',
@@ -290,7 +282,6 @@ export const THEME_KITS = [
       text: '#D0FFD9'
     },
     fontDisplay: 'Share Tech Mono',
-    fontBody: 'Fira Code',
     fontInput: 'VT323',
     fontHud: 'Share Tech Mono',
     fontTierlist: 'Share Tech Mono',

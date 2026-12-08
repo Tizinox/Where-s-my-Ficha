@@ -4,7 +4,7 @@
 
 export function renderSettingsEnvironment(): string {
   return `<!-- SUB-PESTAÑA 3: FONDOS DE PANTALLA (GUIADO EN 1 COLUMNA) -->
-<div x-data="{ activeSurface: 'dashboard', showAdvBg: false }" class="space-y-5">
+<div x-data="{ showAdvBg: false }" class="space-y-5">
 
   <div class="wiki-settings-pane-head">
     <h2 class="wiki-settings-pane-title">Fondos de Pantalla</h2>
@@ -13,20 +13,20 @@ export function renderSettingsEnvironment(): string {
 
   <!-- Paso 1: Elegir vista -->
   <div class="wiki-segmented w-full">
-    <button type="button" @click="activeSurface = 'dashboard'"
-      :class="{ 'is-active': activeSurface === 'dashboard' }"
+    <button type="button" @click="$store.settings.setEnvSurface('dashboard')"
+      :class="{ 'is-active': $store.settings.activeEnvSurface === 'dashboard' }"
       class="wiki-segmented-btn flex-1 justify-center">
       <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
       <span>Panel Principal</span>
     </button>
-    <button type="button" @click="activeSurface = 'tierlist'"
-      :class="{ 'is-active': activeSurface === 'tierlist' }"
+    <button type="button" @click="$store.settings.setEnvSurface('tierlist')"
+      :class="{ 'is-active': $store.settings.activeEnvSurface === 'tierlist' }"
       class="wiki-segmented-btn flex-1 justify-center">
       <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
       <span>Tier List</span>
     </button>
-    <button type="button" @click="activeSurface = 'character'"
-      :class="{ 'is-active': activeSurface === 'character' }"
+    <button type="button" @click="$store.settings.setEnvSurface('character')"
+      :class="{ 'is-active': $store.settings.activeEnvSurface === 'character' }"
       class="wiki-segmented-btn flex-1 justify-center">
       <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
       <span>Ficha Abierta</span>
@@ -34,7 +34,7 @@ export function renderSettingsEnvironment(): string {
   </div>
 
   <!-- ════════ 1. PANEL PRINCIPAL ════════ -->
-  <div x-show="activeSurface === 'dashboard'" class="space-y-4">
+  <div x-show="$store.settings.activeEnvSurface === 'dashboard'" class="space-y-4">
     <!-- Vista previa limpia -->
     <div class="relative w-full h-44 overflow-hidden border select-none"
       style="background: var(--wiki-bg-outer); border-color: var(--wiki-border);">
@@ -125,15 +125,6 @@ export function renderSettingsEnvironment(): string {
               <i data-lucide="upload" class="w-3.5 h-3.5"></i>
               <span>Subir imagen o GIF desde tu equipo</span>
             </label>
-            <div class="flex items-center gap-2">
-              <input type="text" x-model="$store.settings.dashboardBgUrl"
-                @keydown.enter.prevent="$store.app.openMediaUrl($store.settings.dashboardBgUrl, 'bg_dashboard')"
-                @input="$store.settings.saveDashboardBgSettings()"
-                placeholder="O pega el enlace directo de una imagen..."
-                class="souls-input text-xs flex-1">
-              <button type="button" @click="$store.app.openMediaUrl($store.settings.dashboardBgUrl, 'bg_dashboard')"
-                class="souls-btn shrink-0">Usar</button>
-            </div>
           </div>
         </template>
 
@@ -161,7 +152,7 @@ export function renderSettingsEnvironment(): string {
   </div>
 
   <!-- ════════ 2. TIER LIST ════════ -->
-  <div x-show="activeSurface === 'tierlist'" class="space-y-4">
+  <div x-show="$store.settings.activeEnvSurface === 'tierlist'" class="space-y-4">
     <div class="relative w-full h-44 overflow-hidden border select-none"
       style="background: var(--wiki-bg-outer); border-color: var(--wiki-border);">
       <template x-if="$store.settings.tierlistBgMode === 'pattern'">
@@ -261,15 +252,6 @@ export function renderSettingsEnvironment(): string {
               <i data-lucide="upload" class="w-3.5 h-3.5"></i>
               <span>Subir imagen o GIF desde tu equipo</span>
             </label>
-            <div class="flex items-center gap-2">
-              <input type="text" x-model="$store.settings.tierlistBgUrl"
-                @keydown.enter.prevent="$store.app.openMediaUrl($store.settings.tierlistBgUrl, 'bg_tierlist')"
-                @input="$store.settings.saveTierlistBgSettings()"
-                placeholder="O pega el enlace directo de una imagen..."
-                class="souls-input text-xs flex-1">
-              <button type="button" @click="$store.app.openMediaUrl($store.settings.tierlistBgUrl, 'bg_tierlist')"
-                class="souls-btn shrink-0">Usar</button>
-            </div>
           </div>
         </template>
 
@@ -296,7 +278,7 @@ export function renderSettingsEnvironment(): string {
   </div>
 
   <!-- ════════ 3. FICHA ABIERTA ════════ -->
-  <div x-show="activeSurface === 'character'" class="space-y-4">
+  <div x-show="$store.settings.activeEnvSurface === 'character'" class="space-y-4">
     <template x-if="!$store.characters.active">
       <div class="wiki-settings-card flex items-center gap-2.5 text-xs" style="color: var(--wiki-text-main);">
         <i data-lucide="alert-circle" class="w-4 h-4 shrink-0" style="color: var(--wiki-accent);"></i>
@@ -407,15 +389,6 @@ export function renderSettingsEnvironment(): string {
               <i data-lucide="upload" class="w-3.5 h-3.5"></i>
               <span>Subir imagen o GIF desde tu equipo</span>
             </label>
-            <div class="flex items-center gap-2">
-              <input type="text" :value="$store.characters.active?.presentation?.background?.image || ''"
-                @keydown.enter.prevent="$store.app.openMediaUrl($el.value, 'bg_character')"
-                @input="$store.characters.setBackgroundUrl($el.value)"
-                placeholder="O pega el enlace directo de una imagen..."
-                class="souls-input text-xs flex-1">
-              <button type="button" @click="$store.app.openMediaUrl($store.characters.active?.presentation?.background?.image, 'bg_character')"
-                class="souls-btn shrink-0">Usar</button>
-            </div>
           </div>
         </template>
 
@@ -457,7 +430,7 @@ export function renderSettingsEnvironment(): string {
     </button>
 
     <div x-show="showAdvBg" x-collapse class="wiki-accordion-body space-y-4">
-      <div x-show="activeSurface === 'dashboard'" class="space-y-1.5">
+      <div x-show="$store.settings.activeEnvSurface === 'dashboard'" class="space-y-1.5">
         <div class="flex justify-between text-xs">
           <span>Desenfoque del Panel</span>
           <span class="font-mono font-semibold" x-text="\`\${$store.settings.dashboardBgBlur} px\`"></span>
@@ -466,7 +439,7 @@ export function renderSettingsEnvironment(): string {
           @input="$store.settings.saveDashboardBgSettings()" class="wiki-range">
       </div>
 
-      <div x-show="activeSurface === 'tierlist'" class="space-y-3">
+      <div x-show="$store.settings.activeEnvSurface === 'tierlist'" class="space-y-3">
         <div class="space-y-1.5">
           <div class="flex justify-between text-xs">
             <span>Desenfoque en Tier List</span>
@@ -485,7 +458,7 @@ export function renderSettingsEnvironment(): string {
         </div>
       </div>
 
-      <div x-show="activeSurface === 'character'" class="space-y-3">
+      <div x-show="$store.settings.activeEnvSurface === 'character'" class="space-y-3">
         <div class="space-y-1.5">
           <div class="flex justify-between text-xs">
             <span>Desenfoque en Ficha</span>

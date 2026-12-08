@@ -223,7 +223,7 @@ export function buildClassicPdfDocumentModel(
   const avatarAspect = b.avatarAspect === 'portrait' ? 'portrait' : 'square';
 
   const badges: string[] = [];
-  const roleVal = cleanText(b.role || ex.charClass || ex.class || ex.fgcStyle);
+  const roleVal = cleanText(b.role);
   const raceVal = cleanText(b.race);
   const ageVal = cleanText(b.realAge || b.apparentAge);
   const genderVal = cleanText(b.genderPronouns);
@@ -273,7 +273,6 @@ export function buildClassicPdfDocumentModel(
   // 3. Mente & Personalidad
   const mindFields: PdfFieldItem[] = [];
   addField(mindFields, 'Resumen de Personalidad', m.personalitySummary);
-  addField(mindFields, 'MBTI / Arquetipo', m.mbti);
   addField(mindFields, 'Virtudes', m.virtues);
   addField(mindFields, 'Defectos', m.flaws);
   addField(mindFields, 'Cordura / Estabilidad', joinNonEmpty([m.sanityStatus, m.sanityNotes], ' — '));
@@ -419,8 +418,6 @@ export function buildClassicPdfDocumentModel(
 
   // 8. Equipo, Extras & Inventario
   const gearFields: PdfFieldItem[] = [];
-  addField(gearFields, 'Clase RPG', ex.charClass || ex.class);
-  addField(gearFields, 'Estilo de Combate', ex.fgcStyle);
   addField(gearFields, 'Equipo Estándar', ps.standardEquipment);
   addField(gearFields, 'Objetos Sentimentales', ex.sentimentalItems);
   addField(gearFields, 'Voz / Seiyuu', joinNonEmpty([ex.voiceActor, ex.voiceUrl], ' — '));

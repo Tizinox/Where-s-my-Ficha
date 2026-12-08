@@ -27,8 +27,7 @@ export function renderTabPriorities(): string {
                   Psicológica y Estratégica</span>
               </div>
 
-              <!-- MODO EDICIÓN -->
-              <div x-show="$store.app.editMode" class="space-y-6">
+              <div class="space-y-6">
 
                 <!-- ──── MÓDULO 1: ARQUITECTURA DE METAS y TELEOLOGÍA (Dorado y Ámbar) ──── -->
                 <div class="p-4 rounded-xl border border-accent-gold/25 bg-black/40 space-y-4">
@@ -53,7 +52,7 @@ export function renderTabPriorities(): string {
                       class="form-input text-sm text-parchment-cream bg-black/50 border-accent-gold/40 focus:border-accent-gold"
                       x-model="$store.characters.active.priorities.mainGoal"
                       @input="$store.characters.scheduleAutoSave()"
-                      placeholder="" />
+                      placeholder="La meta principal que intenta alcanzar..." />
                   </div>
 
                   <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -64,7 +63,7 @@ export function renderTabPriorities(): string {
                       <textarea class="form-textarea text-xs" rows="3"
                         x-model="$store.characters.active.priorities.wantVsNeed"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Lo que cree querer frente a lo que realmente necesita..."></textarea>
                     </div>
 
                     <div>
@@ -74,7 +73,7 @@ export function renderTabPriorities(): string {
                       <textarea class="form-textarea text-xs" rows="3"
                         x-model="$store.characters.active.priorities.timeHorizonUrgency"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="¿Tiene prisa, un plazo concreto o actúa sin apuro?"></textarea>
                     </div>
 
                     <div>
@@ -84,7 +83,7 @@ export function renderTabPriorities(): string {
                       <textarea class="form-textarea text-xs" rows="3"
                         x-model="$store.characters.active.priorities.victoryFantasy"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Cómo imagina su vida si logra su objetivo..."></textarea>
                     </div>
                   </div>
 
@@ -118,7 +117,7 @@ export function renderTabPriorities(): string {
                           <!-- Input del Texto de la Meta -->
                           <input type="text" class="form-input text-xs flex-1" x-model="goal.text"
                             @input="$store.characters.scheduleAutoSave()"
-                            placeholder="" />
+                            placeholder="Describe este objetivo secundario..." />
 
                           <!-- Reordenar Arriba / Abajo -->
                           <div class="flex items-center gap-0.5 opacity-60 group-hover:opacity-100 transition-opacity">
@@ -171,7 +170,7 @@ export function renderTabPriorities(): string {
                       <textarea class="form-textarea text-xs" rows="3"
                         x-model="$store.characters.active.priorities.deepMotivation"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="La razón de fondo que lo mueve a seguir adelante..."></textarea>
                     </div>
 
                     <div>
@@ -181,7 +180,7 @@ export function renderTabPriorities(): string {
                       <textarea class="form-textarea text-xs" rows="3"
                         x-model="$store.characters.active.priorities.greatestFear"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Aquello que más teme perder o enfrentar..."></textarea>
                     </div>
                   </div>
 
@@ -192,7 +191,7 @@ export function renderTabPriorities(): string {
                     <textarea class="form-textarea text-xs" rows="2"
                       x-model="$store.characters.active.priorities.currentConflict"
                       @input="$store.characters.scheduleAutoSave()"
-                      placeholder=""></textarea>
+                      placeholder="El problema o dilema principal que enfrenta hoy..."></textarea>
                   </div>
                 </div>
 
@@ -213,7 +212,7 @@ export function renderTabPriorities(): string {
                       <textarea class="form-textarea text-xs" rows="2"
                         x-model="$store.characters.active.priorities.sacrificeLine"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Qué estaría dispuesto a sacrificar por su meta..."></textarea>
                     </div>
 
                     <div>
@@ -223,7 +222,7 @@ export function renderTabPriorities(): string {
                       <textarea class="form-textarea text-xs" rows="2"
                         x-model="$store.characters.active.priorities.maxLoyalty"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Persona, causa o promesa que pone por encima de todo..."></textarea>
                     </div>
                   </div>
 
@@ -234,7 +233,7 @@ export function renderTabPriorities(): string {
                     <textarea class="form-textarea text-xs" rows="2"
                       x-model="$store.characters.active.priorities.conflictHierarchy"
                       @input="$store.characters.scheduleAutoSave()"
-                      placeholder=""></textarea>
+                      placeholder="Orden de prioridades cuando tiene que elegir (ej. familia > deber > dinero)..."></textarea>
                   </div>
                 </div>
 
@@ -254,166 +253,11 @@ export function renderTabPriorities(): string {
                     <textarea class="form-textarea text-xs" rows="2"
                       x-model="$store.characters.active.priorities.failureReaction"
                       @input="$store.characters.scheduleAutoSave()"
-                      placeholder=""></textarea>
+                      placeholder="Cómo reacciona cuando un plan sale mal o fracasa..."></textarea>
                   </div>
                 </div>
 
               </div>
-
-              <!-- MODO LECTURA / VISTA PREVIA -->
-              <div x-show="!$store.app.editMode" class="space-y-6">
-
-                <!-- ──── MÓDULO 1: METAS y TELEOLOGÍA (LECTURA) ──── -->
-                <div class="space-y-3">
-                  <div class="flex items-center gap-2 border-b border-parchment-brown/20 pb-1.5">
-                    <i data-lucide="target" class="w-4 h-4 text-accent-gold"></i>
-                    <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-accent-gold">Arquitectura de
-                      Metas y Teleología</h4>
-                  </div>
-
-                  <!-- Objetivo Principal Card -->
-                  <div class="read-card border-l-4 border-l-accent-gold">
-                    <span class="read-label text-accent-gold"><i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
-                      Objetivo Principal / Meta Cumbre</span>
-                    <p class="read-value text-sm text-parchment-cream font-medium"
-                      x-html="$store.app.formatRichText($store.characters.active?.priorities.mainGoal) || 'Sin meta cumbre definida'"></p>
-                  </div>
-
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="read-card" x-show="$store.characters.active?.priorities.wantVsNeed?.trim()">
-                      <span class="read-label text-amber-300"><i data-lucide="split" class="w-3.5 h-3.5"></i> Deseo vs.
-                        Necesidad</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.priorities.wantVsNeed)"></p>
-                    </div>
-                    <div class="read-card" x-show="$store.characters.active?.priorities.timeHorizonUrgency?.trim()">
-                      <span class="read-label text-accent-cyan"><i data-lucide="hourglass" class="w-3.5 h-3.5"></i>
-                        Horizonte Temporal</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.priorities.timeHorizonUrgency)">
-                      </p>
-                    </div>
-                    <div class="read-card" x-show="$store.characters.active?.priorities.victoryFantasy?.trim()">
-                      <span class="read-label text-purple-300"><i data-lucide="trophy" class="w-3.5 h-3.5"></i>
-                        Fantasía de Victoria</span>
-                      <p class="read-value text-xs italic" x-html="$store.app.formatRichText($store.characters.active?.priorities.victoryFantasy)">
-                      </p>
-                    </div>
-                  </div>
-
-                  <!-- Lista de Objetivos Secundarios -->
-                  <div
-                    x-show="$store.characters.active?.priorities?.secondaryGoals &amp;&amp; $store.characters.active?.priorities?.secondaryGoals.length > 0"
-                    class="space-y-2 pt-1">
-                    <span class="text-xs font-mono font-bold text-ink-slate uppercase tracking-wider block">Objetivos
-                      Secundarios</span>
-                    <template x-for="goal in ($store.characters.active?.priorities?.secondaryGoals || [])"
-                      :key="goal.id">
-                      <div class="p-2.5 rounded-xl border bg-black/40 flex items-center justify-between gap-3" :class="{
-                          'border-accent-cyan/30': goal.status === 'in_progress',
-                          'border-emerald-500/30': goal.status === 'completed',
-                          'border-amber-500/30': goal.status === 'pending' || !goal.status,
-                          'border-rose-500/30 opacity-60': goal.status === 'abandoned'
-                        }">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                          <span class="w-2 h-2 rounded-full shrink-0" :class="{
-                              'bg-accent-cyan shadow-[0_0_6px_var(--accent-glow)]': goal.status === 'in_progress',
-                              'bg-emerald-400 shadow-[0_0_6px_#10b981]': goal.status === 'completed',
-                              'bg-accent-gold shadow-[0_0_6px_#f59e0b]': goal.status === 'pending' || !goal.status,
-                              'bg-rose-500': goal.status === 'abandoned'
-                            }"></span>
-                          <span class="text-xs text-parchment-cream font-sans truncate"
-                            :class="{ 'line-through text-ink-slate': goal.status === 'abandoned' }"
-                            x-html="$store.app.formatRichText(goal.text) || 'Meta sin definir'"></span>
-                        </div>
-                        <span class="px-2 py-0.5 rounded text-[9px] font-mono uppercase font-bold shrink-0" :class="{
-                            'bg-accent-cyan/20 text-accent-cyan': goal.status === 'in_progress',
-                            'bg-emerald-500/20 text-emerald-400': goal.status === 'completed',
-                            'bg-amber-500/20 text-accent-gold': goal.status === 'pending' || !goal.status,
-                            'bg-rose-500/20 text-rose-400': goal.status === 'abandoned'
-                          }">
-                          <span x-show="goal.status === 'in_progress'">En Curso</span>
-                          <span x-show="goal.status === 'completed'">Cumplido</span>
-                          <span x-show="goal.status === 'pending' || !goal.status">Pendiente</span>
-                          <span x-show="goal.status === 'abandoned'">Descartado</span>
-                        </span>
-                      </div>
-                    </template>
-                  </div>
-                </div>
-
-                <!-- ──── MÓDULO 2: MOTOR INTERNO y REFUGIO EMOCIONAL (LECTURA) ──── -->
-                <div class="space-y-3">
-                  <div class="flex items-center gap-2 border-b border-parchment-brown/20 pb-1.5">
-                    <i data-lucide="compass" class="w-4 h-4 text-accent-cyan"></i>
-                    <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-accent-cyan">Motor Interno
-                      y Miedos Fundamentales</h4>
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="read-card border-l-4 border-l-ink-teal"
-                      x-show="$store.characters.active?.priorities.deepMotivation?.trim()">
-                      <span class="read-label text-ink-teal"><i data-lucide="flame" class="w-3.5 h-3.5"></i> Motivación
-                        Profunda</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.priorities.deepMotivation)"></p>
-                    </div>
-                    <div class="read-card border-l-4 border-l-accent-ruby"
-                      x-show="$store.characters.active?.priorities.greatestFear?.trim()">
-                      <span class="read-label text-accent-ruby"><i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
-                        Mayor Temor</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.priorities.greatestFear)"></p>
-                    </div>
-                  </div>
-                  <div class="read-card border-l-4 border-l-accent-copper"
-                    x-show="$store.characters.active?.priorities.currentConflict?.trim()">
-                    <span class="read-label text-accent-copper"><i data-lucide="swords" class="w-3.5 h-3.5"></i>
-                      Conflicto Actual / Dilema Activo</span>
-                    <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.priorities.currentConflict)"></p>
-                  </div>
-                </div>
-
-                <!-- ──── MÓDULO 3: LÍMITES ÉTICOS y JERARQUÍA EN CONFLICTO (LECTURA) ──── -->
-                <div class="space-y-3">
-                  <div class="flex items-center gap-2 border-b border-parchment-brown/20 pb-1.5">
-                    <i data-lucide="scale" class="w-4 h-4 text-accent-ruby"></i>
-                    <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-accent-ruby">Límites de
-                      Sacrificio y Jerarquía de Decisión</h4>
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="read-card border-l-4 border-l-accent-copper"
-                      x-show="$store.characters.active?.priorities.sacrificeLine?.trim()">
-                      <span class="read-label text-accent-copper"><i data-lucide="heart-handshake"
-                          class="w-3.5 h-3.5"></i> Línea de Sacrificio</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.priorities.sacrificeLine)"></p>
-                    </div>
-                    <div class="read-card border-l-4 border-l-accent-gold"
-                      x-show="$store.characters.active?.priorities.maxLoyalty?.trim()">
-                      <span class="read-label text-accent-gold"><i data-lucide="shield" class="w-3.5 h-3.5"></i> Lealtad
-                        Máxima</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.priorities.maxLoyalty)"></p>
-                    </div>
-                    <div class="read-card border-l-4 border-l-purple-500 sm:col-span-2"
-                      x-show="$store.characters.active?.priorities.conflictHierarchy?.trim()">
-                      <span class="read-label text-purple-400"><i data-lucide="git-merge" class="w-3.5 h-3.5"></i>
-                        Jerarquía en Conflicto</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.priorities.conflictHierarchy)"></p>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- ──── MÓDULO 4: REACCIÓN AL FRACASO (LECTURA) ──── -->
-                <div class="space-y-3" x-show="$store.characters.active?.priorities.failureReaction?.trim()">
-                  <div class="flex items-center gap-2 border-b border-parchment-brown/20 pb-1.5">
-                    <i data-lucide="shield-alert" class="w-4 h-4 text-purple-400"></i>
-                    <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-purple-400">Reacción al Fracaso
-                      y Contingencia</h4>
-                  </div>
-                  <div class="read-card border-l-4 border-l-rose-600 bg-rose-950/10">
-                    <span class="read-label text-rose-300"><i data-lucide="alert-octagon" class="w-3.5 h-3.5"></i>
-                      Impacto Psicológico ante el Colapso</span>
-                    <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.priorities.failureReaction)"></p>
-                  </div>
-                </div>
-
-              </div>
-
             </div>
           </div>
 `;

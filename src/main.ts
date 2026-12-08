@@ -59,8 +59,18 @@ function bootstrapEarlyFavicon(): void {
 
 function bootstrapEarlyPlaceholders(): void {
   try {
+    const MIGRATION_KEY = 'superficha_placeholders_default_v2';
+    if (ls.get(MIGRATION_KEY) !== 'done') {
+      ls.setJSON('superficha_show_placeholders', true);
+      const savedGlobal = ls.getJSON<Record<string, unknown>>('superficha_global_settings');
+      if (savedGlobal && typeof savedGlobal === 'object') {
+        savedGlobal.showPlaceholders = true;
+        ls.setJSON('superficha_global_settings', savedGlobal);
+      }
+      ls.set(MIGRATION_KEY, 'done');
+    }
     const saved = ls.getJSON<boolean>('superficha_show_placeholders');
-    const show = saved !== null ? saved : false;
+    const show = saved !== null ? saved : true;
     const val = show ? 'true' : 'false';
     if (typeof document !== 'undefined') {
       if (document.documentElement) document.documentElement.setAttribute('data-show-placeholders', val);

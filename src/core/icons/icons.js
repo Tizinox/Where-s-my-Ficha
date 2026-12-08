@@ -176,6 +176,8 @@ import {
   PawPrint,
   PenLine,
   Pencil,
+  Pin,
+  PinOff,
   Pipette,
   Plus,
   PlusCircle,
@@ -429,6 +431,8 @@ export const appIcons = {
   PawPrint,
   PenLine,
   Pencil,
+  Pin,
+  PinOff,
   Pipette,
   Plus,
   PlusCircle,
@@ -534,7 +538,10 @@ export const appIcons = {
   'trending-up': TrendingUp,
   'trending-down': TrendingDown,
   'arrow-left-right': ArrowLeftRight,
-  'edit-2': Edit2
+  'arrow-right-left': ArrowLeftRight,
+  'edit-2': Edit2,
+  'pin': Pin,
+  'pin-off': PinOff
 };
 
 const defaultAttrs = {

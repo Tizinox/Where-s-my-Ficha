@@ -4,7 +4,6 @@
  */
 
 import { compressImageWithStats } from '@core/media/imageCompressor.js';
-import { fetchImageAsFileFromUrl } from '@core/media/mediaUrlEngine.js';
 import { convertHeight, convertWeight } from '@features/characters/data/unitConverter.js';
 
 export function createMediaMethods() {
@@ -159,13 +158,6 @@ export function createMediaMethods() {
       } catch (e) {
         window.Alpine?.store('app')?.toast('Error al abrir el recortador.', 'error');
       }
-    },
-
-    async loadAssetFromUrl(url, assetType = 'avatar', targetCharId = null) {
-      if (!url || !url.trim()) return;
-      const cleanUrl = url.trim();
-      const idToFind = targetCharId || this.activeId;
-      await window.Alpine?.store('app')?.openMediaUrl(cleanUrl, assetType, idToFind);
     },
 
     removeAsset(assetType = 'avatar', targetCharId = null) {
@@ -368,18 +360,30 @@ export function createMediaMethods() {
       }
     },
 
-    // ── Alternar Fuente PFP en la Namecard (Icono vs Avatar) ────
+    // ── Alternar Fuente PFP en el Panel (Ícono 1:1 vs Retrato 3:4) ────
+    async setPfpSource(useIcon, targetCharId = null) {
+      const idToFind = targetCharId || this.activeId;
+      const char = this.list.find(c => c.id === idToFind) || (this.active?.id === idToFind ? this.active : null);
+      if (!char) return;
+      if (!char.basics) char.basics = {};
+      const nextUseIcon = Boolean(useIcon);
+      const nextAspect = nextUseIcon ? 'square' : 'portrait';
+      char.basics.useIconForPfp = nextUseIcon;
+      char.basics.avatarAspect = nextAspect;
+      if (this.active && this.active.id === char.id) {
+        this.active.basics.useIconForPfp = nextUseIcon;
+        this.active.basics.avatarAspect = nextAspect;
+      }
+      await this._persist(char);
+      const mode = nextUseIcon ? 'Ícono (1:1)' : 'Retrato (3:4)';
+      window.Alpine?.store('app')?.toast(`Foto en panel cambiada a: ${mode}`, 'info');
+    },
+
     async togglePfpSource(targetCharId) {
       const idToFind = targetCharId || this.activeId;
       const char = this.list.find(c => c.id === idToFind) || (this.active?.id === idToFind ? this.active : null);
       if (char && char.basics) {
-        char.basics.useIconForPfp = !char.basics.useIconForPfp;
-        if (this.active && this.active.id === char.id) {
-          this.active.basics.useIconForPfp = char.basics.useIconForPfp;
-        }
-        await this._persist(char);
-        const mode = char.basics.useIconForPfp ? 'Icono' : 'Avatar Principal';
-        window.Alpine?.store('app')?.toast(`PFP en Namecards cambiado a: ${mode}`, 'info');
+        await this.setPfpSource(!char.basics.useIconForPfp, idToFind);
       }
     },
 
@@ -718,6 +722,14 @@ export function createMediaMethods() {
     getAvatarAspect(char = null) {
       const c = char || this.active;
       return c?.basics?.avatarAspect || 'square';
+    },
+
+    getCardPfpAspect(char = null) {
+      const c = char || this.active;
+      if (!c?.basics) return 'square';
+      if (c.basics.useIconForPfp) return 'square';
+      if (c.basics.avatarDataUrl) return 'portrait';
+      return c.basics.avatarAspect || 'square';
     },
 
     getAvatarRadius(char = null) {

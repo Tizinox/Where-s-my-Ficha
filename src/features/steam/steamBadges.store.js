@@ -18,17 +18,10 @@ export function registerSteamBadgesStore(Alpine) {
     pageSize: 36,
     selectedSlot: 0, // 0, 1 o 2
     isLoading: false,
-    showCustomModal: false,
 
     // Búsqueda en vivo online
     onlineSearchResults: [],
     isSearchingOnline: false,
-
-    // Campos para agregar insignia manual por URL
-    customUrl: '',
-    customName: '',
-    customGame: '',
-    customIsFoil: false,
 
     init() {
       // Lazy: NO cargar 2,200 insignias en el arranque de la app
@@ -229,32 +222,6 @@ export function registerSteamBadgesStore(Alpine) {
      */
     removeBadge(slotIndex) {
       Alpine.store('characters').removeSteamBadge(slotIndex);
-    },
-
-    /**
-     * Equipa una insignia personalizada mediante enlace directo
-     */
-    equipCustomBadge() {
-      const url = (this.customUrl || '').trim();
-      if (!url) {
-        Alpine.store('app').toast('Debes ingresar una URL de imagen válida.', 'error');
-        return;
-      }
-      const badge = {
-        id: `custom_${Date.now()}`,
-        appid: 0,
-        game: (this.customGame || 'Insignia Externa').trim(),
-        name: (this.customName || 'Insignia Personalizada').trim(),
-        level: this.customIsFoil ? 'Foil' : 'Personalizada',
-        isFoil: Boolean(this.customIsFoil),
-        url: url
-      };
-      this.equipBadge(badge, this.selectedSlot);
-      this.customUrl = '';
-      this.customName = '';
-      this.customGame = '';
-      this.customIsFoil = false;
-      this.showCustomModal = false;
     }
   });
 }

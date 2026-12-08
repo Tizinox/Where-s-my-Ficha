@@ -31,6 +31,7 @@ vi.mock('@core/db/dexie.ts', () => ({
 }));
 
 import { registerCharactersStore } from '@features/characters/characters.store.js';
+import { renderUnifiedSheet } from '@ui/views/sheetUnified';
 
 describe('Conversor de Fichas A (Simple) ⇄ B (Compleja)', () => {
   beforeEach(() => {
@@ -336,5 +337,15 @@ describe('Conversor de Fichas A (Simple) ⇄ B (Compleja)', () => {
     expect(baseChar.sheetType).toBe('unified');
     expect(openedEditors).toContain(copy.id);
     expect(toasts.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('exposes the 3 avatar frame styles (Recto / Suave / Círculo) directly in Ficha A (unified sheet)', () => {
+    const html = renderUnifiedSheet();
+    expect(html).toContain('Estilo de marco');
+    expect(html).toContain("setAvatarShape('square')");
+    expect(html).toContain("setAvatarShape('rounded')");
+    expect(html).toContain("setAvatarShape('circle')");
+    expect(html).toContain('data-protect-radius="true"');
+    expect(html).toContain("(visualTab === 'avatar' || visualTab === 'icon')");
   });
 });

@@ -125,7 +125,7 @@ describe('Restored View Types (Grid & Panoramic + Settings Kits Revista/Grid)', 
     expect(html).toContain(`'has-banner': Boolean(char.basics?.bannerDataUrl || char.visualSettings?.backgroundUrl)`);
     expect(html).toContain(`$store.app.getOptimizedImageUrl(char.basics?.bannerDataUrl || char.visualSettings?.backgroundUrl)`);
     expect(html).toContain('$store.characters.getFeaturedQuote(char)');
-    expect(html).toContain('$store.characters.getAvatarAspect(char)');
+    expect(html).toContain('$store.characters.getCardPfpAspect(char)');
     expect(html).toContain('!$store.settings.hidePowerScalingTierBadge');
     expect(html).toContain('steam-avatar-frame-overlay');
   });

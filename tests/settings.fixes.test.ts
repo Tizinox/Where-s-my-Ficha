@@ -100,12 +100,10 @@ describe('Configuration & Settings Regression Fixes', () => {
       glowMode: 'custom',
       glowColor: '#FF8800',
       fontDisplay: 'Orbitron',
-      fontBody: 'EB Garamond',
       fontInput: 'Fira Code',
       fontHud: 'Rajdhani',
       fontTierlist: 'Teko',
       fontWeightDisplay: '800',
-      fontWeightBody: '500',
       fontWeightInput: '600',
       fontWeightHud: '700',
       fontWeightTierlist: '900',
@@ -119,12 +117,12 @@ describe('Configuration & Settings Regression Fixes', () => {
     expect(customized.vars['--accent-glow']).not.toBe('transparent');
     expect(customized.vars['--accent-glow']).toContain('255, 136, 0');
     expect(customized.vars['--font-wiki-heading']).toContain('Orbitron');
-    expect(customized.vars['--font-wiki-serif']).toContain('EB Garamond');
+    expect(customized.vars['--font-wiki-serif']).toContain('Source Serif 4');
     expect(customized.vars['--font-input']).toContain('Fira Code');
     expect(customized.vars['--font-hud']).toContain('Rajdhani');
     expect(customized.vars['--font-tierlist']).toContain('Teko');
     expect(customized.vars['--font-weight-display']).toBe('800');
-    expect(customized.vars['--font-weight-body']).toBe('500');
+    expect(customized.vars['--font-weight-body']).toBe('400');
     expect(customized.vars['--font-weight-input']).toBe('600');
     expect(customized.vars['--font-weight-hud']).toBe('700');
     expect(customized.vars['--font-weight-tierlist']).toBe('900');
@@ -186,7 +184,7 @@ describe('Configuration & Settings Regression Fixes', () => {
     settings.bootSound = false;
     settings.bootQuotesCategory = 'custom';
     settings.customBootQuotes = ['Custom test quote'];
-    settings.showPlaceholders = true;
+    settings.showPlaceholders = false;
 
     await settings.resetToDefault();
 
@@ -202,9 +200,9 @@ describe('Configuration & Settings Regression Fixes', () => {
     expect(settings.bootSound).toBe(true);
     expect(settings.bootQuotesCategory).toBe(DEFAULT_SETTINGS.bootQuotesCategory);
     expect(settings.customBootQuotes).toEqual([]);
-    expect(settings.showPlaceholders).toBe(false);
-    expect(ls.getJSON<boolean>('superficha_show_placeholders')).toBe(false);
-    expect(document.documentElement.getAttribute('data-show-placeholders')).toBe('false');
+    expect(settings.showPlaceholders).toBe(true);
+    expect(ls.getJSON<boolean>('superficha_show_placeholders')).toBe(true);
+    expect(document.documentElement.getAttribute('data-show-placeholders')).toBe('true');
   });
 
   it('applyThemeKit enables visual glows for expressive kits and isKitActive detects secondary/font/corner divergence', () => {
@@ -375,12 +373,10 @@ describe('Configuration & Settings Regression Fixes', () => {
       borderWidth: 3,
       fontDisplay: 'Orbitron',
       fontHud: 'Chakra Petch',
-      fontBody: 'Inter Tight',
       fontInput: 'JetBrains Mono',
       fontTierlist: 'Barlow Condensed',
       fontWeightDisplay: '800',
       fontWeightHud: '600',
-      fontWeightBody: '400',
       fontWeightInput: '500',
       fontWeightTierlist: '900',
       cornerStyle: 'sharp',
@@ -462,5 +458,40 @@ describe('Configuration & Settings Regression Fixes', () => {
     expect(gridSrc).toContain('isLightSurface');
     expect(gridSrc).toContain('disableGlowEffects');
     expect(gridSrc).toContain('cornerStyle');
+  });
+
+  it('disables the Tier List rating toolbox by default and toggles cleanly via settings', async () => {
+    const { AlpineMock, stores } = createAlpineHarness();
+    let cleared = 0;
+    stores.tierlist = {
+      clearSelectedTool() {
+        cleared += 1;
+      },
+    };
+    (window as any).Alpine = AlpineMock;
+    registerSettingsStore(AlpineMock as any);
+
+    const settings = AlpineMock.store('settings');
+    expect(settings.enableTierlistToolbox).toBe(false);
+
+    settings.toggleEnableTierlistToolbox();
+    expect(settings.enableTierlistToolbox).toBe(true);
+    expect(cleared).toBe(0);
+
+    settings.toggleEnableTierlistToolbox();
+    expect(settings.enableTierlistToolbox).toBe(false);
+    expect(cleared).toBe(1);
+
+    settings.enableTierlistToolbox = true;
+    await settings.resetToDefault();
+    expect(settings.enableTierlistToolbox).toBe(false);
+
+    const settingsHtml = renderSettingsView();
+    expect(settingsHtml).toContain('toggleEnableTierlistToolbox()');
+
+    const tierlistHtml = renderTierlistView();
+    expect(tierlistHtml).toContain('$store.settings.enableTierlistToolbox');
+    expect(tierlistHtml).toContain("appearanceTab = 'tokens'");
+    expect(tierlistHtml).toContain("appearanceTab = 'board'");
   });
 });

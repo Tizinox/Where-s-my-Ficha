@@ -27,8 +27,7 @@ export function renderTabSocial(): string {
                   y Redes de Influencia</span>
               </div>
 
-              <!-- MODO EDICIÓN -->
-              <div x-show="$store.app.editMode" class="space-y-6">
+              <div class="space-y-6">
 
                 <!-- ──── MÓDULO 1: IDENTIDAD PÚBLICA, FACHADA y ESTATUS SOCIOECONÓMICO ──── -->
                 <div class="p-4 rounded-xl border border-accent-gold/25 bg-black/40 space-y-4">
@@ -45,7 +44,7 @@ export function renderTabSocial(): string {
                       </label>
                       <input type="text" class="form-input" x-model="$store.characters.active.social.faction"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder="" />
+                        placeholder="Organización, gremio, casa o independiente..." />
                     </div>
 
                     <div>
@@ -54,7 +53,7 @@ export function renderTabSocial(): string {
                       </label>
                       <input type="text" class="form-input" x-model="$store.characters.active.social.reputation"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder="" />
+                        placeholder="Cómo es conocido en su entorno..." />
                     </div>
 
                     <div>
@@ -64,7 +63,7 @@ export function renderTabSocial(): string {
                       </label>
                       <input type="text" class="form-input" x-model="$store.characters.active.social.lifestyleStandard"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder="" />
+                        placeholder="Ej. Modesto, acomodado, nómada..." />
                     </div>
                   </div>
 
@@ -77,7 +76,7 @@ export function renderTabSocial(): string {
                       <textarea class="form-textarea text-xs" rows="2"
                         x-model="$store.characters.active.social.socialMask"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Cómo se muestra ante desconocidos frente a cómo es en confianza..."></textarea>
                     </div>
 
                     <div>
@@ -87,7 +86,7 @@ export function renderTabSocial(): string {
                       <input type="text" class="form-input text-xs"
                         x-model="$store.characters.active.social.originResidencia"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder="" />
+                        placeholder="Lugar de nacimiento y donde vive actualmente..." />
                     </div>
                   </div>
                 </div>
@@ -109,7 +108,7 @@ export function renderTabSocial(): string {
                       <textarea class="form-textarea text-xs" rows="3"
                         x-model="$store.characters.active.social.communicationStyle"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Directo, reservado, diplomático, irónico..."></textarea>
                     </div>
 
                     <div class="md:col-span-1">
@@ -120,7 +119,7 @@ export function renderTabSocial(): string {
                       <textarea class="form-textarea text-xs" rows="3"
                         x-model="$store.characters.active.social.rumorsPublicView"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Lo que la gente comenta sobre él, sea cierto o no..."></textarea>
                     </div>
 
                     <div class="md:col-span-1">
@@ -131,7 +130,7 @@ export function renderTabSocial(): string {
                       <textarea class="form-textarea text-xs" rows="3"
                         x-model="$store.characters.active.social.languages"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Idiomas que habla, lee o entiende..." ></textarea>
                     </div>
                   </div>
                 </div>
@@ -152,7 +151,7 @@ export function renderTabSocial(): string {
                       <textarea class="form-textarea text-xs" rows="3"
                         x-model="$store.characters.active.social.debtsFavors"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Favores que debe o que alguien le debe..."></textarea>
                     </div>
 
                     <div>
@@ -162,7 +161,7 @@ export function renderTabSocial(): string {
                       <textarea class="form-textarea text-xs" rows="3"
                         x-model="$store.characters.active.social.rivalsEnemies"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Personas o grupos con los que mantiene conflicto..."></textarea>
                     </div>
 
                     <div>
@@ -172,7 +171,7 @@ export function renderTabSocial(): string {
                       <textarea class="form-textarea text-xs" rows="3"
                         x-model="$store.characters.active.social.dependents"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder=""></textarea>
+                        placeholder="Familiares, aprendices o personas bajo su cuidado..."></textarea>
                     </div>
                   </div>
 
@@ -217,7 +216,7 @@ export function renderTabSocial(): string {
                             <div>
                               <label class="form-label text-xs">Nombre del Personaje / PNJ</label>
                               <input type="text" class="form-input text-xs" x-model="rel.name"
-                                @input="$store.characters.scheduleAutoSave()" placeholder="" />
+                                @input="$store.characters.scheduleAutoSave()" placeholder="Nombre de la persona..." />
                             </div>
 
                             <div>
@@ -248,7 +247,7 @@ export function renderTabSocial(): string {
                                   x-show="!['Aliado', 'Enemigo', 'Mentor', 'Rival', 'Familia', 'Interés Romántico', 'Neutral', 'Sirviente / Subordinado', 'Protegido / Dependiente'].includes(rel.bondType)">
                                   <input type="text" class="form-input text-xs" x-model="rel.bondType"
                                     @input="$store.characters.scheduleAutoSave()"
-                                    placeholder="" />
+                                    placeholder="Define el tipo de vínculo..." />
                                 </div>
                               </div>
                             </div>
@@ -257,7 +256,7 @@ export function renderTabSocial(): string {
                               <label class="form-label text-xs">Estado / Dinámica Actual</label>
                               <input type="text" class="form-input text-xs" x-model="rel.status"
                                 @input="$store.characters.scheduleAutoSave()"
-                                placeholder="" />
+                                placeholder="Ej. Cercano, tenso, distanciado..." />
                             </div>
                           </div>
 
@@ -265,7 +264,7 @@ export function renderTabSocial(): string {
                             <label class="form-label text-xs">Notas y Breve Historia Compartida</label>
                             <textarea class="form-textarea text-xs min-h-[60px]" x-model="rel.description"
                               @input="$store.characters.scheduleAutoSave()"
-                              placeholder=""></textarea>
+                              placeholder="Cómo se conocieron y qué papel cumple en su historia..."></textarea>
                           </div>
                         </div>
                       </template>
@@ -294,7 +293,7 @@ export function renderTabSocial(): string {
                         <div class="flex items-center gap-2">
                           <input type="text" class="form-input text-xs flex-1" x-model="fac.name"
                             @input="$store.characters.scheduleAutoSave()"
-                            placeholder="" />
+                            placeholder="Nombre del grupo o facción..." />
                           <select class="form-select text-xs w-36 sm:w-44"
                             :value="['Venerado', 'Respetado', 'Neutral', 'Desconfiado', 'Hostil', 'Buscado / Proscrito'].includes(fac.affinity) ? fac.affinity : 'Personalizado'"
                             @change="
@@ -322,7 +321,7 @@ export function renderTabSocial(): string {
                           x-show="!['Venerado', 'Respetado', 'Neutral', 'Desconfiado', 'Hostil', 'Buscado / Proscrito'].includes(fac.affinity)">
                           <input type="text" class="form-input text-xs" x-model="fac.affinity"
                             @input="$store.characters.scheduleAutoSave()"
-                            placeholder="" />
+                            placeholder="Describe la relación con esta facción..." />
                         </div>
                       </div>
                     </template>
@@ -342,184 +341,11 @@ export function renderTabSocial(): string {
                     <textarea class="form-textarea min-h-[80px]"
                       x-model="$store.characters.active.social.networkInfluence"
                       @input="$store.characters.scheduleAutoSave()"
-                      placeholder=""></textarea>
+                      placeholder="Contactos útiles, informantes o círculos donde tiene llegada..."></textarea>
                   </div>
                 </div>
 
               </div>
-
-              <!-- MODO LECTURA / VISTA PREVIA -->
-              <div x-show="!$store.app.editMode" class="space-y-6">
-
-                <!-- ──── MÓDULO 1: IDENTIDAD PÚBLICA y FACHADA (LECTURA) ──── -->
-                <div class="space-y-3">
-                  <div class="flex items-center gap-2 border-b border-parchment-brown/20 pb-1.5">
-                    <i data-lucide="crown" class="w-4 h-4 text-accent-gold"></i>
-                    <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-accent-gold">Identidad Pública,
-                      Fachada y Estatus</h4>
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="read-card">
-                      <span class="read-label"><i data-lucide="flag" class="w-3.5 h-3.5"></i> Facción Principal</span>
-                      <p class="read-value font-semibold text-accent-gold"
-                        x-html="$store.app.formatRichText($store.characters.active?.social.faction || 'Independiente')"></p>
-                    </div>
-                    <div class="read-card">
-                      <span class="read-label"><i data-lucide="award" class="w-3.5 h-3.5"></i> Estatus y
-                        Reputación</span>
-                      <p class="read-value"
-                        x-html="$store.app.formatRichText($store.characters.active?.social.reputation || 'Sin estatus declarado')"></p>
-                    </div>
-                    <div class="read-card">
-                      <span class="read-label"><i data-lucide="coins" class="w-3.5 h-3.5 text-amber-400"></i> Estilo de
-                        Vida y Estándar</span>
-                      <p class="read-value"
-                        x-html="$store.app.formatRichText($store.characters.active?.social.lifestyleStandard || 'Sin detallar')"></p>
-                    </div>
-                    <div class="read-card sm:col-span-2">
-                      <span class="read-label text-purple-400"><i data-lucide="venetian-mask" class="w-3.5 h-3.5"></i>
-                        Máscara Social / Identidad Pública vs. Real</span>
-                      <p class="read-value italic"
-                        x-html="$store.app.formatRichText($store.characters.active?.social.socialMask || 'Sin máscara declarada')"></p>
-                    </div>
-                    <div class="read-card">
-                      <span class="read-label"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-accent-cyan"></i> Origen
-                        y Residencia</span>
-                      <p class="read-value"
-                        x-html="$store.app.formatRichText($store.characters.active?.social.originResidencia || 'Sin detallar')"></p>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- ──── MÓDULO 2: COMUNICACIÓN y PERCEPCIÓN (LECTURA) ──── -->
-                <div class="space-y-3">
-                  <div class="flex items-center gap-2 border-b border-parchment-brown/20 pb-1.5">
-                    <i data-lucide="message-square" class="w-4 h-4 text-accent-cyan"></i>
-                    <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-accent-cyan">Comunicación,
-                      Persuasión y Percepción</h4>
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="read-card">
-                      <span class="read-label"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Estilo de
-                        Comunicación</span>
-                      <p class="read-value text-xs"
-                        x-html="$store.app.formatRichText($store.characters.active?.social.communicationStyle || 'Sin detallar')"></p>
-                    </div>
-                    <div class="read-card">
-                      <span class="read-label text-amber-400"><i data-lucide="megaphone" class="w-3.5 h-3.5"></i>
-                        Rumores y Percepción</span>
-                      <p class="read-value text-xs"
-                        x-html="$store.app.formatRichText($store.characters.active?.social.rumorsPublicView || 'Sin rumores conocidos')"></p>
-                    </div>
-                    <div class="read-card">
-                      <span class="read-label text-emerald-400"><i data-lucide="languages" class="w-3.5 h-3.5"></i>
-                        Idiomas y Dialectos</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.social.languages || 'Común')"></p>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- ──── MÓDULO 3: DEUDAS, RIVALES y MATRIZ DE VÍNCULOS (LECTURA) ──── -->
-                <div class="space-y-3">
-                  <div class="flex items-center gap-2 border-b border-parchment-brown/20 pb-1.5">
-                    <i data-lucide="git-fork" class="w-4 h-4 text-purple-400"></i>
-                    <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-purple-400">Deudas,
-                      Rivalidades, Dependientes y Relaciones</h4>
-                  </div>
-
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4"
-                    x-show="$store.characters.active?.social.debtsFavors?.trim() || $store.characters.active?.social.rivalsEnemies?.trim() || $store.characters.active?.social.dependents?.trim()">
-                    <div class="read-card border-l-4 border-l-amber-500"
-                      x-show="$store.characters.active?.social.debtsFavors?.trim()">
-                      <span class="read-label text-amber-300"><i data-lucide="scale" class="w-3.5 h-3.5"></i> Deudas
-                        y Favores</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.social.debtsFavors)"></p>
-                    </div>
-                    <div class="read-card border-l-4 border-l-rose-500"
-                      x-show="$store.characters.active?.social.rivalsEnemies?.trim()">
-                      <span class="read-label text-rose-400"><i data-lucide="swords" class="w-3.5 h-3.5"></i> Enemigos
-                        y Rivales</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.social.rivalsEnemies)"></p>
-                    </div>
-                    <div class="read-card border-l-4 border-l-emerald-500"
-                      x-show="$store.characters.active?.social.dependents?.trim()">
-                      <span class="read-label text-emerald-400"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                        Dependientes y Personas a Cargo</span>
-                      <p class="read-value text-xs" x-html="$store.app.formatRichText($store.characters.active?.social.dependents)"></p>
-                    </div>
-                  </div>
-
-                  <!-- Cards de Relaciones -->
-                  <div
-                    x-show="$store.characters.active?.social.relations &amp;&amp; $store.characters.active?.social.relations.length > 0"
-                    class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <template x-for="rel in $store.characters.active?.social.relations || []" :key="rel.id">
-                      <div class="read-card p-4 space-y-2 border-l-4 border-l-accent-gold">
-                        <div class="flex items-center justify-between gap-2 flex-wrap">
-                          <h4 class="font-title text-lg text-accent-gold" x-text="rel.name || 'Sin nombre'"></h4>
-                          <span
-                            class="text-xs px-2.5 py-0.5 rounded-full font-semibold border inline-flex items-center gap-1"
-                            :class="{
-                              'bg-accent-forest/20 text-accent-forest border-accent-forest/40': rel.bondType === 'Aliado' || rel.bondType === 'Protegido / Dependiente',
-                              'bg-accent-ruby/20 text-accent-ruby border-accent-ruby/40': rel.bondType === 'Enemigo',
-                              'bg-ink-teal/20 text-ink-teal border-ink-teal/40': rel.bondType === 'Mentor',
-                              'bg-accent-copper/20 text-accent-copper border-accent-copper/40': rel.bondType === 'Rival',
-                              'bg-purple-500/20 text-purple-300 border-purple-500/40': rel.bondType === 'Familia',
-                              'bg-pink-500/20 text-pink-300 border-pink-500/40': rel.bondType === 'Interés Romántico',
-                              'bg-amber-500/20 text-accent-gold border-amber-500/40': rel.bondType === 'Sirviente / Subordinado',
-                              'bg-parchment-brown/20 text-ink-sage border-parchment-brown/40': !['Aliado','Enemigo','Mentor','Rival','Familia','Interés Romántico','Sirviente / Subordinado','Protegido / Dependiente'].includes(rel.bondType)
-                            }" x-text="rel.bondType || 'Relación'"></span>
-                        </div>
-                        <div x-show="rel.status?.trim()" class="text-xs italic text-ink-sage font-medium">
-                          <strong>Estado:</strong> <span x-text="rel.status"></span>
-                        </div>
-                        <p x-show="rel.description?.trim()"
-                          class="read-value text-xs pt-1 border-t border-parchment-brown/15" x-html="$store.app.formatRichText(rel.description)">
-                        </p>
-                      </div>
-                    </template>
-                  </div>
-                </div>
-
-                <!-- ──── MÓDULO 4: FACCIONES y RED DE CONTACTOS (LECTURA) ──── -->
-                <div class="space-y-3">
-                  <div class="flex items-center gap-2 border-b border-parchment-brown/20 pb-1.5">
-                    <i data-lucide="shield" class="w-4 h-4 text-accent-ruby"></i>
-                    <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-accent-ruby">Facciones,
-                      Reputación Política y Contactos</h4>
-                  </div>
-
-                  <!-- Badges de Facciones -->
-                  <div
-                    x-show="$store.characters.active?.social.factions &amp;&amp; $store.characters.active?.social.factions.length > 0"
-                    class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-                    <template x-for="fac in $store.characters.active?.social.factions || []" :key="fac.id">
-                      <div class="flex items-center justify-between p-2.5 rounded-xl border bg-black/40 text-xs">
-                        <span class="font-medium text-parchment-cream font-sans"
-                          x-text="fac.name || 'Sin nombre'"></span>
-                        <span class="px-2 py-0.5 rounded-full font-bold border text-[11px]" :class="{
-                          'bg-accent-gold/20 text-accent-gold border-accent-gold/40': fac.affinity === 'Venerado',
-                          'bg-accent-forest/20 text-accent-forest border-accent-forest/40': fac.affinity === 'Respetado',
-                          'bg-parchment-brown/20 text-ink-sage border-parchment-brown/40': fac.affinity === 'Neutral',
-                          'bg-accent-copper/20 text-accent-copper border-accent-copper/40': fac.affinity === 'Desconfiado',
-                          'bg-accent-ruby/20 text-accent-ruby border-accent-ruby/40': fac.affinity === 'Hostil',
-                          'bg-red-900/30 text-red-300 border-red-500/50': fac.affinity === 'Buscado / Proscrito',
-                          'bg-ink-teal/20 text-ink-teal border-ink-teal/40': !['Venerado', 'Respetado', 'Neutral', 'Desconfiado', 'Hostil', 'Buscado / Proscrito'].includes(fac.affinity)
-                        }" x-text="fac.affinity || 'Neutral'"></span>
-                      </div>
-                    </template>
-                  </div>
-
-                  <!-- Red de Contactos -->
-                  <div class="read-card" x-show="$store.characters.active?.social.networkInfluence?.trim()">
-                    <span class="read-label text-accent-gold"><i data-lucide="network" class="w-3.5 h-3.5"></i> Red de
-                      Contactos, Informantes y Tráfico de Influencia</span>
-                    <p class="read-value" x-html="$store.app.formatRichText($store.characters.active?.social.networkInfluence)"></p>
-                  </div>
-                </div>
-
-              </div>
-
             </div>
           </div>
 `;

@@ -5,7 +5,6 @@
  */
 
 import { compressImageWithStats } from '@core/media/imageCompressor.js';
-import { fetchImageAsFileFromUrl } from '@core/media/mediaUrlEngine.js';
 import { getDefaultPersonalityAxes } from './schema.js';
 import { rollWeightedPowerMatrix, POWER_RARITIES, getTierRarity } from '@features/characters/data/powerScalingRandomizer.js';
 
@@ -22,13 +21,17 @@ export function createSubmodelMethods() {
       }, 7000);
     },
 
-    addQuote(quoteText) {
+    addQuote(quoteText, allowEmpty = false) {
       if (!this.active) return;
+      if (this.active.isLocked) {
+        window.Alpine?.store('app')?.toast?.('Ficha protegida contra edición.', 'warning');
+        return;
+      }
       if (!this.active.basics) this.active.basics = {};
       if (!Array.isArray(this.active.basics.quotes)) this.active.basics.quotes = [];
 
       const trimmed = String(quoteText || '').trim();
-      if (!trimmed) return;
+      if (!trimmed && !allowEmpty) return;
 
       this.active.basics.quotes.push(trimmed);
       if (this.active.basics.showQuoteOnCard === undefined) {
@@ -119,8 +122,17 @@ export function createSubmodelMethods() {
     },
 
     // ── Módulo de Habilidades ──────────────────────────────────
+    _ensureSubmodelUnlocked() {
+      if (!this.active) return false;
+      if (this.active.isLocked) {
+        window.Alpine?.store('app')?.toast?.('Ficha protegida contra edición.', 'warning');
+        return false;
+      }
+      return true;
+    },
+
     addSkill(type = 'active') {
-      if (!this.active) return;
+      if (!this._ensureSubmodelUnlocked()) return;
       if (!Array.isArray(this.active.skills)) this.active.skills = [];
       const newSkill = {
         id: crypto.randomUUID(),
@@ -147,7 +159,7 @@ export function createSubmodelMethods() {
     },
 
     duplicateSkill(skillId) {
-      if (!this.active || !Array.isArray(this.active.skills)) return;
+      if (!this._ensureSubmodelUnlocked() || !Array.isArray(this.active.skills)) return;
       const index = this.active.skills.findIndex(s => s.id === skillId);
       if (index === -1) return;
       const original = this.active.skills[index];
@@ -161,7 +173,7 @@ export function createSubmodelMethods() {
     },
 
     reorderSkills(fromIndex, toIndex) {
-      if (!this.active || !Array.isArray(this.active.skills)) return;
+      if (!this._ensureSubmodelUnlocked() || !Array.isArray(this.active.skills)) return;
       if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
       if (fromIndex >= this.active.skills.length || toIndex >= this.active.skills.length) return;
       const [moved] = this.active.skills.splice(fromIndex, 1);
@@ -169,16 +181,42 @@ export function createSubmodelMethods() {
       this.scheduleAutoSave();
     },
 
+    reorderSkillsById(fromId, toId) {
+      if (!this._ensureSubmodelUnlocked() || !Array.isArray(this.active.skills)) return;
+      if (!fromId || !toId || fromId === toId) return;
+      const fromIndex = this.active.skills.findIndex(s => s.id === fromId);
+      const toIndex = this.active.skills.findIndex(s => s.id === toId);
+      if (fromIndex === -1 || toIndex === -1) return;
+      this.reorderSkills(fromIndex, toIndex);
+    },
+
+    moveSkillById(skillId, delta) {
+      if (!this._ensureSubmodelUnlocked() || !Array.isArray(this.active.skills)) return;
+      const idx = this.active.skills.findIndex(s => s.id === skillId);
+      if (idx === -1) return;
+      const targetIdx = idx + delta;
+      if (targetIdx < 0 || targetIdx >= this.active.skills.length) return;
+      this.reorderSkills(idx, targetIdx);
+    },
+
     reorderTabs(fromIndex, toIndex) {
       window.Alpine?.store('app')?.reorderTabs(fromIndex, toIndex);
     },
 
     removeSkill(skillId) {
-      if (!this.active || !Array.isArray(this.active.skills)) return;
+      if (!this._ensureSubmodelUnlocked() || !Array.isArray(this.active.skills)) return;
       if (typeof this.pushUndoSnapshot === 'function') {
         this.pushUndoSnapshot('Eliminar habilidad');
       }
       this.active.skills = this.active.skills.filter(s => s.id !== skillId);
+      // Limpiar referencias huérfanas en Arsenal
+      if (Array.isArray(this.active.weapons)) {
+        this.active.weapons.forEach(w => {
+          if (w && w.linkedSkillId === skillId) {
+            w.linkedSkillId = '';
+          }
+        });
+      }
       this.scheduleAutoSave();
       window.Alpine?.store('app')?.toast('Habilidad eliminada.', 'info', {
         label: 'DESHACER (Ctrl+Z)',
@@ -189,7 +227,10 @@ export function createSubmodelMethods() {
 
     uploadSkillImage(event, skillId) {
       const file = event.target.files?.[0];
-      if (!file || !this.active) return;
+      if (!file || !this._ensureSubmodelUnlocked()) {
+        if (event?.target) event.target.value = '';
+        return;
+      }
       if (!file.type.startsWith('image/')) {
         window.Alpine?.store('app')?.toast('Selecciona una imagen o GIF válido.', 'warning');
         event.target.value = '';
@@ -287,6 +328,7 @@ export function createSubmodelMethods() {
     },
 
     async reCropSkillImage(skillId) {
+      if (!this._ensureSubmodelUnlocked()) return;
       const skill = this.active?.skills?.find(s => s.id === skillId);
       if (!skill || !skill.imageDataUrl) {
         window.Alpine?.store('app')?.toast('No hay imagen para recortar.', 'info');
@@ -302,14 +344,8 @@ export function createSubmodelMethods() {
       }
     },
 
-    async loadSkillImageFromUrl(url, skillId) {
-      if (!url || !url.trim()) return;
-      const cleanUrl = url.trim();
-      await window.Alpine?.store('app')?.openMediaUrl(cleanUrl, 'skill', skillId);
-    },
-
     toggleSkillImageFit(skillId) {
-      if (!this.active || !Array.isArray(this.active.skills)) return;
+      if (!this._ensureSubmodelUnlocked() || !Array.isArray(this.active.skills)) return;
       const skill = this.active.skills.find(s => s.id === skillId);
       if (!skill) return;
       skill.imageFit = skill.imageFit === 'cover' ? 'contain' : 'cover';
@@ -319,7 +355,7 @@ export function createSubmodelMethods() {
     },
 
     removeSkillImage(skillId) {
-      if (!this.active) return;
+      if (!this._ensureSubmodelUnlocked()) return;
       const skill = this.active.skills.find(s => s.id === skillId);
       if (!skill) return;
       if (typeof this.pushUndoSnapshot === 'function') {
@@ -456,7 +492,7 @@ export function createSubmodelMethods() {
 
     // ── Armas y Artefactos ─────────────────────────────────────
     addWeapon() {
-      if (!this.active) return;
+      if (!this._ensureSubmodelUnlocked()) return;
       if (!Array.isArray(this.active.weapons)) this.active.weapons = [];
       const newWeapon = {
         id: crypto.randomUUID(),
@@ -466,6 +502,8 @@ export function createSubmodelMethods() {
         name: '',
         rarity: 'Común',
         rarityColor: '',
+        equipState: '',
+        quantity: null,
         weaponType: '',
         tags: [],
         damage: '',
@@ -482,7 +520,7 @@ export function createSubmodelMethods() {
     },
 
     duplicateWeapon(weaponId) {
-      if (!this.active || !Array.isArray(this.active.weapons)) return;
+      if (!this._ensureSubmodelUnlocked() || !Array.isArray(this.active.weapons)) return;
       const index = this.active.weapons.findIndex(w => w.id === weaponId);
       if (index === -1) return;
       const original = this.active.weapons[index];
@@ -496,7 +534,7 @@ export function createSubmodelMethods() {
     },
 
     reorderWeapons(fromIndex, toIndex) {
-      if (!this.active || !Array.isArray(this.active.weapons)) return;
+      if (!this._ensureSubmodelUnlocked() || !Array.isArray(this.active.weapons)) return;
       if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
       if (fromIndex >= this.active.weapons.length || toIndex >= this.active.weapons.length) return;
       const [moved] = this.active.weapons.splice(fromIndex, 1);
@@ -504,8 +542,26 @@ export function createSubmodelMethods() {
       this.scheduleAutoSave();
     },
 
+    reorderWeaponsById(fromId, toId) {
+      if (!this._ensureSubmodelUnlocked() || !Array.isArray(this.active.weapons)) return;
+      if (!fromId || !toId || fromId === toId) return;
+      const fromIndex = this.active.weapons.findIndex(w => w.id === fromId);
+      const toIndex = this.active.weapons.findIndex(w => w.id === toId);
+      if (fromIndex === -1 || toIndex === -1) return;
+      this.reorderWeapons(fromIndex, toIndex);
+    },
+
+    moveWeaponById(weaponId, delta) {
+      if (!this._ensureSubmodelUnlocked() || !Array.isArray(this.active.weapons)) return;
+      const idx = this.active.weapons.findIndex(w => w.id === weaponId);
+      if (idx === -1) return;
+      const targetIdx = idx + delta;
+      if (targetIdx < 0 || targetIdx >= this.active.weapons.length) return;
+      this.reorderWeapons(idx, targetIdx);
+    },
+
     removeWeapon(weaponId) {
-      if (!this.active || !Array.isArray(this.active.weapons)) return;
+      if (!this._ensureSubmodelUnlocked() || !Array.isArray(this.active.weapons)) return;
       if (typeof this.pushUndoSnapshot === 'function') {
         this.pushUndoSnapshot('Eliminar arma/artefacto');
       }
@@ -518,9 +574,22 @@ export function createSubmodelMethods() {
       });
     },
 
+    setWeaponRarityColor(weaponId, colorHex = '') {
+      if (!this._ensureSubmodelUnlocked() || !Array.isArray(this.active.weapons)) return false;
+      const weapon = this.active.weapons.find(w => w.id === weaponId);
+      if (!weapon) return false;
+      const normalized = typeof colorHex === 'string' ? colorHex.trim() : '';
+      weapon.rarityColor = normalized;
+      this.scheduleAutoSave();
+      return true;
+    },
+
     uploadWeaponImage(event, weaponId) {
       const file = event.target.files?.[0];
-      if (!file || !this.active) return;
+      if (!file || !this._ensureSubmodelUnlocked()) {
+        if (event?.target) event.target.value = '';
+        return;
+      }
       if (!file.type.startsWith('image/')) {
         window.Alpine?.store('app')?.toast('Selecciona un archivo de imagen o GIF válido.', 'warning');
         event.target.value = '';
@@ -627,6 +696,7 @@ export function createSubmodelMethods() {
     },
 
     toggleWeaponImageOrientation(weaponId) {
+      if (!this._ensureSubmodelUnlocked()) return;
       const weapon = this.active?.weapons?.find(w => w.id === weaponId);
       if (!weapon) return;
       const current = weapon.imageOrientation || 'horizontal';
@@ -645,6 +715,7 @@ export function createSubmodelMethods() {
     },
 
     async reCropWeaponImage(weaponId) {
+      if (!this._ensureSubmodelUnlocked()) return;
       const weapon = this.active?.weapons?.find(w => w.id === weaponId);
       if (!weapon || !weapon.imageDataUrl) {
         window.Alpine?.store('app')?.toast('No hay imagen para recortar.', 'info');
@@ -660,13 +731,8 @@ export function createSubmodelMethods() {
       }
     },
 
-    async loadWeaponImageFromUrl(url, weaponId) {
-      if (!url || !url.trim()) return;
-      const cleanUrl = url.trim();
-      await window.Alpine?.store('app')?.openMediaUrl(cleanUrl, 'weapon', weaponId);
-    },
-
     removeWeaponImage(weaponId) {
+      if (!this._ensureSubmodelUnlocked()) return;
       const weapon = this.active?.weapons?.find(w => w.id === weaponId);
       if (weapon) {
         if (typeof this.pushUndoSnapshot === 'function') {
@@ -685,6 +751,7 @@ export function createSubmodelMethods() {
     },
 
     toggleWeaponImageFit(weaponId) {
+      if (!this._ensureSubmodelUnlocked()) return;
       const weapon = this.active?.weapons?.find(w => w.id === weaponId);
       if (weapon) {
         weapon.imageFit = weapon.imageFit === 'cover' ? 'contain' : 'cover';

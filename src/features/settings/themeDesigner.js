@@ -43,12 +43,10 @@ export function createThemeDesignerMethods() {
       borderWidth: DEFAULT_SETTINGS.borderWidth,
       fontDisplay: DEFAULT_SETTINGS.fontDisplay,
       fontHud: DEFAULT_SETTINGS.fontHud,
-      fontBody: DEFAULT_SETTINGS.fontBody,
       fontInput: DEFAULT_SETTINGS.fontInput,
       fontTierlist: DEFAULT_SETTINGS.fontTierlist,
       fontWeightDisplay: DEFAULT_SETTINGS.fontWeightDisplay,
       fontWeightHud: DEFAULT_SETTINGS.fontWeightHud,
-      fontWeightBody: DEFAULT_SETTINGS.fontWeightBody,
       fontWeightInput: DEFAULT_SETTINGS.fontWeightInput,
       fontWeightTierlist: DEFAULT_SETTINGS.fontWeightTierlist,
       cornerStyle: DEFAULT_SETTINGS.cornerStyle || 'rounded',
@@ -132,12 +130,10 @@ export function createThemeDesignerMethods() {
           borderWidth: Math.max(1, Math.min(5, parseInt(kitToEdit.borderWidth, 10) || DEFAULT_SETTINGS.borderWidth || 1)),
           fontDisplay: kitToEdit.fontDisplay || kitToEdit.font || DEFAULT_SETTINGS.fontDisplay,
           fontHud: kitToEdit.fontHud || DEFAULT_SETTINGS.fontHud,
-          fontBody: kitToEdit.fontBody || DEFAULT_SETTINGS.fontBody,
           fontInput: kitToEdit.fontInput || DEFAULT_SETTINGS.fontInput,
           fontTierlist: kitToEdit.fontTierlist || kitToEdit.fontDisplay || DEFAULT_SETTINGS.fontTierlist,
           fontWeightDisplay: String(kitToEdit.fontWeightDisplay || DEFAULT_SETTINGS.fontWeightDisplay),
           fontWeightHud: String(kitToEdit.fontWeightHud || DEFAULT_SETTINGS.fontWeightHud),
-          fontWeightBody: String(kitToEdit.fontWeightBody || DEFAULT_SETTINGS.fontWeightBody),
           fontWeightInput: String(kitToEdit.fontWeightInput || DEFAULT_SETTINGS.fontWeightInput),
           fontWeightTierlist: String(kitToEdit.fontWeightTierlist || DEFAULT_SETTINGS.fontWeightTierlist),
           cornerStyle: kitToEdit.cornerStyle || DEFAULT_SETTINGS.cornerStyle || 'rounded',
@@ -160,12 +156,10 @@ export function createThemeDesignerMethods() {
           borderWidth: Math.max(1, Math.min(5, parseInt(this.borderWidth, 10) || DEFAULT_SETTINGS.borderWidth || 1)),
           fontDisplay: this.fontDisplay || DEFAULT_SETTINGS.fontDisplay,
           fontHud: this.fontHud || DEFAULT_SETTINGS.fontHud,
-          fontBody: this.fontBody || DEFAULT_SETTINGS.fontBody,
           fontInput: this.fontInput || DEFAULT_SETTINGS.fontInput,
           fontTierlist: this.fontTierlist || DEFAULT_SETTINGS.fontTierlist,
           fontWeightDisplay: String(this.fontWeightDisplay || DEFAULT_SETTINGS.fontWeightDisplay),
           fontWeightHud: String(this.fontWeightHud || DEFAULT_SETTINGS.fontWeightHud),
-          fontWeightBody: String(this.fontWeightBody || DEFAULT_SETTINGS.fontWeightBody),
           fontWeightInput: String(this.fontWeightInput || DEFAULT_SETTINGS.fontWeightInput),
           fontWeightTierlist: String(this.fontWeightTierlist || DEFAULT_SETTINGS.fontWeightTierlist),
           cornerStyle: this.cornerStyle || DEFAULT_SETTINGS.cornerStyle || 'rounded',
@@ -193,12 +187,10 @@ export function createThemeDesignerMethods() {
       this.designerForm.borderWidth = Math.max(1, Math.min(5, parseInt(this.borderWidth, 10) || DEFAULT_SETTINGS.borderWidth || 1));
       this.designerForm.fontDisplay = this.fontDisplay || DEFAULT_SETTINGS.fontDisplay;
       this.designerForm.fontHud = this.fontHud || DEFAULT_SETTINGS.fontHud;
-      this.designerForm.fontBody = this.fontBody || DEFAULT_SETTINGS.fontBody;
       this.designerForm.fontInput = this.fontInput || DEFAULT_SETTINGS.fontInput;
       this.designerForm.fontTierlist = this.fontTierlist || DEFAULT_SETTINGS.fontTierlist;
       this.designerForm.fontWeightDisplay = String(this.fontWeightDisplay || DEFAULT_SETTINGS.fontWeightDisplay);
       this.designerForm.fontWeightHud = String(this.fontWeightHud || DEFAULT_SETTINGS.fontWeightHud);
-      this.designerForm.fontWeightBody = String(this.fontWeightBody || DEFAULT_SETTINGS.fontWeightBody);
       this.designerForm.fontWeightInput = String(this.fontWeightInput || DEFAULT_SETTINGS.fontWeightInput);
       this.designerForm.fontWeightTierlist = String(this.fontWeightTierlist || DEFAULT_SETTINGS.fontWeightTierlist);
       this.designerForm.cornerStyle = this.cornerStyle || DEFAULT_SETTINGS.cornerStyle || 'rounded';
@@ -250,12 +242,10 @@ export function createThemeDesignerMethods() {
         },
         fontDisplay: this.designerForm.fontDisplay || DEFAULT_SETTINGS.fontDisplay,
         fontHud: this.designerForm.fontHud || DEFAULT_SETTINGS.fontHud,
-        fontBody: this.designerForm.fontBody || DEFAULT_SETTINGS.fontBody,
         fontInput: this.designerForm.fontInput || DEFAULT_SETTINGS.fontInput,
         fontTierlist: this.designerForm.fontTierlist || this.designerForm.fontDisplay || DEFAULT_SETTINGS.fontTierlist,
         fontWeightDisplay: String(this.designerForm.fontWeightDisplay || DEFAULT_SETTINGS.fontWeightDisplay),
         fontWeightHud: String(this.designerForm.fontWeightHud || DEFAULT_SETTINGS.fontWeightHud),
-        fontWeightBody: String(this.designerForm.fontWeightBody || DEFAULT_SETTINGS.fontWeightBody),
         fontWeightInput: String(this.designerForm.fontWeightInput || DEFAULT_SETTINGS.fontWeightInput),
         fontWeightTierlist: String(this.designerForm.fontWeightTierlist || DEFAULT_SETTINGS.fontWeightTierlist),
         cornerStyle: this.designerForm.cornerStyle || DEFAULT_SETTINGS.cornerStyle || 'rounded',
@@ -351,12 +341,10 @@ export function createThemeDesignerMethods() {
           },
           fontDisplay: kit.fontDisplay || kit.font || DEFAULT_SETTINGS.fontDisplay,
           fontHud: kit.fontHud || DEFAULT_SETTINGS.fontHud,
-          fontBody: kit.fontBody || DEFAULT_SETTINGS.fontBody,
           fontInput: kit.fontInput || DEFAULT_SETTINGS.fontInput,
           fontTierlist: kit.fontTierlist || kit.fontDisplay || DEFAULT_SETTINGS.fontTierlist,
           fontWeightDisplay: String(kit.fontWeightDisplay || DEFAULT_SETTINGS.fontWeightDisplay),
           fontWeightHud: String(kit.fontWeightHud || DEFAULT_SETTINGS.fontWeightHud),
-          fontWeightBody: String(kit.fontWeightBody || DEFAULT_SETTINGS.fontWeightBody),
           fontWeightInput: String(kit.fontWeightInput || DEFAULT_SETTINGS.fontWeightInput),
           fontWeightTierlist: String(kit.fontWeightTierlist || DEFAULT_SETTINGS.fontWeightTierlist),
           cornerStyle: kit.cornerStyle || DEFAULT_SETTINGS.cornerStyle || 'rounded',
@@ -457,12 +445,10 @@ export function createThemeDesignerMethods() {
         },
         fontDisplay: src.fontDisplay || src.font || DEFAULT_SETTINGS.fontDisplay,
         fontHud: src.fontHud || DEFAULT_SETTINGS.fontHud,
-        fontBody: src.fontBody || DEFAULT_SETTINGS.fontBody,
         fontInput: src.fontInput || DEFAULT_SETTINGS.fontInput,
         fontTierlist: src.fontTierlist || src.fontDisplay || DEFAULT_SETTINGS.fontTierlist,
         fontWeightDisplay: String(src.fontWeightDisplay || DEFAULT_SETTINGS.fontWeightDisplay),
         fontWeightHud: String(src.fontWeightHud || DEFAULT_SETTINGS.fontWeightHud),
-        fontWeightBody: String(src.fontWeightBody || DEFAULT_SETTINGS.fontWeightBody),
         fontWeightInput: String(src.fontWeightInput || DEFAULT_SETTINGS.fontWeightInput),
         fontWeightTierlist: String(src.fontWeightTierlist || DEFAULT_SETTINGS.fontWeightTierlist),
         cornerStyle: src.cornerStyle || DEFAULT_SETTINGS.cornerStyle || 'rounded',

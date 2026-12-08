@@ -31,6 +31,38 @@ export {
   TIER_RATING_TOOLS
 };
 
+// Estado no reactivo para el motor de auto-scroll y arrastre por puntero (cero overhead de Proxy de Alpine a 60fps)
+const dragScrollRuntime = {
+  rafId: null,
+  pointerY: null,
+  lastTs: 0,
+  remainder: 0,
+  container: null,
+  isEdgeScrolling: false,
+  lastItemDragOverTs: 0
+};
+
+const pointerDragRuntime = {
+  active: false,
+  started: false,
+  charId: null,
+  source: null,
+  startX: 0,
+  startY: 0,
+  lastX: 0,
+  lastY: 0,
+  offsetX: 34,
+  offsetY: 34,
+  ghostEl: null,
+  hoveredLaneEl: null,
+  suppressClickUntil: 0,
+  wheelHoverRaf: null,
+  boundMove: null,
+  boundUp: null,
+  boundWheel: null,
+  boundKeyDown: null
+};
+
 export function registerTierListStore(Alpine) {
   Alpine.store('tierlist', {
     lists: [
@@ -39,6 +71,7 @@ export function registerTierListStore(Alpine) {
         title: 'Tier List de Operativos',
         icon: 'trophy',
         customIconUrl: null,
+        customIconTransform: '',
         iconFit: 'contain',
         iconZoom: 100,
         iconX: 50,
@@ -69,7 +102,6 @@ export function registerTierListStore(Alpine) {
     showListsModal: false,
     showIconPickerModal: false,
     iconPickerTab: 'upload', // 'upload' | 'presets'
-    customIconUrlInput: '',
     iconSearchQuery: '',
     newListForm: {
       title: '',
@@ -101,6 +133,9 @@ export function registerTierListStore(Alpine) {
     nameplateStyle: 'below', // 'below' | 'overlay' | 'hidden' — 'below' garantiza que marcos y banners de Steam sean 100% visibles
     operatorDisplayMode: ls.get('superficha_tierlist_op_display_mode', 'symbol') || 'symbol', // 'symbol' | 'card' — 'symbol' muestra únicamente el símbolo flotante sin cajas ni textos
     tokenSize: Number(ls.get('superficha_tierlist_token_size', 72)) || 72, // 48 a 112 (px) — Escala de los avatares/íconos
+    _defaultTokenAspectRatio: ls.get('superficha_tierlist_token_aspect', 'auto') || 'auto', // 'auto' | 'square' | 'landscape' | 'portrait' | 'wide'
+    _defaultTokenImageFit: ls.get('superficha_tierlist_token_fit', 'cover') || 'cover', // 'cover' | 'contain'
+    imageRatioCache: {}, // Cache en memoria { [charId]: naturalWidth / naturalHeight } para modo Auto sin recorte
     itemGap: (() => {
       const raw = ls.get('superficha_tierlist_item_gap', null);
       if (raw === null || raw === '') return 10;
@@ -109,6 +144,7 @@ export function registerTierListStore(Alpine) {
     })(), // 0 a 36 (px) — Separación horizontal entre elementos
     poolAlignment: ls.get('superficha_tierlist_pool_alignment') === 'center' ? 'center' : 'left', // 'left' | 'center' — Alineación de la cuadrícula de reserva
     poolPosition: ls.get('superficha_tierlist_pool_pos', 'bottom') === 'top' ? 'top' : 'bottom', // 'top' | 'bottom' — Posición relativa del banco de reserva
+    isPoolDocked: ls.get('superficha_tierlist_pool_docked') === 'true', // Banco anclado con desplazamiento interno para ver tablero y reserva a la vez
     toolboxPosition: ls.get('superficha_tierlist_toolbox_pos', 'bottom') === 'top' ? 'top' : 'bottom', // 'top' | 'bottom' — Posición de la caja de herramientas (arriba/abajo del tablero)
     poolFolderFilter: 'all', // 'all' | 'unassigned' | folderId — Filtro por carpeta en el banco
     activeTargetTierId: null, // string | null — ID del tier destino fijado para click continuo
@@ -134,14 +170,18 @@ export function registerTierListStore(Alpine) {
     poolTab: 'all', // 'all' | 'sheets' | 'guests'
     poolBatchLimit: 80,
     showAddGuestModal: false,
+    guestModalMode: 'single', // 'single' | 'batch' — Cambia automáticamente a lote cuando se seleccionan 2+ imágenes
     editingGuestId: null,
     guestForm: {
       name: '',
       role: '',
       pfpUrl: '',
       pfpPreview: '',
-      avatarTransform: ''
+      avatarTransform: '',
+      imageRatio: null,
+      scope: 'list' // 'list' (solo esta Tier List) | 'global' (todas las Tier Lists)
     },
+    editingGuestIsTemplate: false,
 
     // ── Importación de Invitados en Lote (Drag y Drop en Banco / Archivos Múltiples) ─────
     isExternalFileDragOverPool: false,
@@ -207,9 +247,32 @@ export function registerTierListStore(Alpine) {
       // 3. Listeners globales en window para garantizar que nunca quede una línea de arrastre huérfana
       if (typeof window !== 'undefined' && !this._globalDragListenersBound) {
         this._globalDragListenersBound = true;
+        window.addEventListener('dragover', (e) => {
+          if (!this.isDragging && !this.draggingToolId) return;
+          if (e.clientX === 0 && e.clientY === 0) return;
+          dragScrollRuntime.pointerY = e.clientY;
+        }, { capture: true, passive: true });
         window.addEventListener('dragend', () => this.endDrag(), true);
         window.addEventListener('drop', () => { setTimeout(() => this.endDrag(), 0); }, true);
-        window.addEventListener('mouseup', () => { if (this.isDragging) this.endDrag(); }, true);
+        window.addEventListener('mouseup', () => {
+          if (pointerDragRuntime.active) return;
+          if (this.isDragging || this.isExternalFileDragOverPool) this.endDrag();
+        }, true);
+        window.addEventListener('blur', () => {
+          if (this.isDragging || this.draggingToolId) {
+            this.endDrag();
+          }
+          if (this.isExternalFileDragOverPool) {
+            this._poolDragTargetCount = 0;
+            this.isExternalFileDragOverPool = false;
+          }
+        });
+        window.addEventListener('dragleave', (e) => {
+          if (this.isExternalFileDragOverPool && !e.relatedTarget) {
+            this._poolDragTargetCount = 0;
+            this.isExternalFileDragOverPool = false;
+          }
+        });
       }
     },
 
@@ -429,15 +492,15 @@ export function registerTierListStore(Alpine) {
       // - Operativos con modificadores o insignias asignadas:
       const modifierCharIds = Object.keys(cleanTarget.characterModifiers || {});
 
-      // - Operativos invitados manuales si la lista incluye invitados:
-      const guestCharIds = (this.guestCharacters || []).map(g => g.id);
+      // - Operativos invitados manuales visibles en esta lista (exclusivos de esta lista + globales si includeGuests !== false):
+      const guestCharIds = this.getManualGuestsForList(cleanTarget).map(g => g.id);
 
       const allReferencedIds = [...new Set([
         ...tierCharIds,
         ...poolCharIds,
         ...templateCharIds,
         ...modifierCharIds,
-        ...(cleanTarget.includeGuests !== false ? guestCharIds : [])
+        ...guestCharIds
       ])];
 
       // 2. Construir instantáneas (snapshots) completas y autocontenidas de todos los personajes:
@@ -487,13 +550,18 @@ export function registerTierListStore(Alpine) {
       });
 
       // 3. Personajes invitados manuales relevantes para esta lista:
-      const relevantGuests = (this.guestCharacters || []).filter(g => g && g.id && allReferencedIds.includes(g.id));
+      const relevantGuests = (this.guestCharacters || [])
+        .filter(g => g && g.id && allReferencedIds.includes(g.id))
+        .map(g => ({
+          ...JSON.parse(JSON.stringify(g)),
+          scope: g.scopedListId ? 'list' : 'global'
+        }));
 
       const payload = {
         version: 'wimsf_tierlist_export_v2',
         exportedAt: new Date().toISOString(),
         list: cleanTarget,
-        guestCharacters: JSON.parse(JSON.stringify(relevantGuests)),
+        guestCharacters: relevantGuests,
         characterSnapshots
       };
 
@@ -535,6 +603,7 @@ export function registerTierListStore(Alpine) {
             title: data.title || file.name.replace(/\.json$/i, ''),
             icon: data.icon || 'trophy',
             customIconUrl: data.customIconUrl || null,
+            customIconTransform: typeof data.customIconTransform === 'string' ? data.customIconTransform : '',
             iconFit: data.iconFit || 'contain',
             iconZoom: data.iconZoom || 100,
             iconX: data.iconX || 50,
@@ -575,10 +644,51 @@ export function registerTierListStore(Alpine) {
             importedList.title = `${importedList.title} (Importada)`;
           }
 
-          // Restaurar personajes invitados manuales
+          // Restaurar personajes invitados manuales:
+          // Por defecto quedan aislados en la Tier List importada salvo que vengan marcados explícitamente como globales.
+          // Si el ID ya existía perteneciendo a otra lista, se clona con ID nuevo y se remapean sus referencias.
           if (Array.isArray(data.guestCharacters) && data.guestCharacters.length > 0) {
-            const existingIds = new Set((this.guestCharacters || []).map(g => g.id));
-            const newGuests = data.guestCharacters.filter(g => g && g.id && !existingIds.has(g.id));
+            const existingMap = new Map((this.guestCharacters || []).map(g => [g.id, g]));
+            const idRemap = new Map();
+            const newGuests = [];
+
+            data.guestCharacters.forEach((rawG, idx) => {
+              if (!rawG || !rawG.id) return;
+              const isExplicitGlobal = rawG.scope === 'global' && !rawG.scopedListId;
+              const cloned = JSON.parse(JSON.stringify(rawG));
+              delete cloned.scope;
+              if (isExplicitGlobal) {
+                delete cloned.scopedListId;
+              } else {
+                cloned.scopedListId = importedList.id;
+              }
+
+              const existing = existingMap.get(cloned.id);
+              if (!existing) {
+                newGuests.push(cloned);
+                existingMap.set(cloned.id, cloned);
+              } else if (!isExplicitGlobal && existing.scopedListId !== importedList.id) {
+                const freshId = `guest_${Date.now()}_${Math.random().toString(36).substr(2, 6)}_${idx}`;
+                idRemap.set(cloned.id, freshId);
+                cloned.id = freshId;
+                newGuests.push(cloned);
+                existingMap.set(freshId, cloned);
+              }
+            });
+
+            if (idRemap.size > 0) {
+              importedList.tiers = (importedList.tiers || []).map(t => ({
+                ...t,
+                characterIds: (t.characterIds || []).map(cid => idRemap.get(cid) || cid)
+              }));
+              importedList.poolCharacterIds = (importedList.poolCharacterIds || []).map(cid => idRemap.get(cid) || cid);
+              const remappedMods = {};
+              Object.entries(importedList.characterModifiers || {}).forEach(([cid, mods]) => {
+                remappedMods[idRemap.get(cid) || cid] = mods;
+              });
+              importedList.characterModifiers = remappedMods;
+            }
+
             if (newGuests.length > 0) {
               this.guestCharacters = [...(this.guestCharacters || []), ...newGuests];
             }
@@ -898,6 +1008,24 @@ export function registerTierListStore(Alpine) {
         if (savedSize) this.tokenSize = Math.max(48, Math.min(112, savedSize));
       }
 
+      if (parsed.tokenAspectRatio && ['square', 'landscape', 'portrait', 'wide', 'auto'].includes(parsed.tokenAspectRatio)) {
+        this._defaultTokenAspectRatio = parsed.tokenAspectRatio;
+      } else {
+        const savedAspect = ls.get('superficha_tierlist_token_aspect');
+        if (savedAspect && ['square', 'landscape', 'portrait', 'wide', 'auto'].includes(savedAspect)) {
+          this._defaultTokenAspectRatio = savedAspect;
+        }
+      }
+
+      if (parsed.tokenImageFit && ['cover', 'contain'].includes(parsed.tokenImageFit)) {
+        this._defaultTokenImageFit = parsed.tokenImageFit;
+      } else {
+        const savedFit = ls.get('superficha_tierlist_token_fit');
+        if (savedFit && ['cover', 'contain'].includes(savedFit)) {
+          this._defaultTokenImageFit = savedFit;
+        }
+      }
+
       if (parsed.itemGap !== undefined) {
         this.itemGap = Math.max(0, Math.min(36, Number(parsed.itemGap) || 0));
       } else {
@@ -936,6 +1064,7 @@ export function registerTierListStore(Alpine) {
           title: typeof list.title === 'string' ? list.title : '',
           icon: list.icon || 'trophy',
           customIconUrl: list.customIconUrl || null,
+          customIconTransform: typeof list.customIconTransform === 'string' ? list.customIconTransform : '',
           iconFit: list.iconFit || 'contain',
           iconZoom: list.iconZoom !== undefined ? Number(list.iconZoom) : 100,
           iconX: list.iconX !== undefined ? Number(list.iconX) : 50,
@@ -964,6 +1093,7 @@ export function registerTierListStore(Alpine) {
             title: (typeof parsed.title === 'string' && parsed.title.trim()) ? parsed.title : 'Tier List de Operativos',
             icon: parsed.icon || 'trophy',
             customIconUrl: null,
+            customIconTransform: '',
             iconFit: 'contain',
             iconZoom: 100,
             iconX: 50,
@@ -1094,6 +1224,8 @@ export function registerTierListStore(Alpine) {
           operatorDisplayMode: this.operatorDisplayMode || 'symbol',
           toolboxPosition: this.toolboxPosition || 'bottom',
           tokenSize: this.tokenSize || 72,
+          tokenAspectRatio: this.tokenAspectRatio,
+          tokenImageFit: this.tokenImageFit,
           itemGap: this.itemGap !== undefined ? Number(this.itemGap) : 10,
           poolAlignment: this.poolAlignment || 'left',
           guestCharacters: Array.isArray(this.guestCharacters) ? this.guestCharacters : [],
@@ -1103,6 +1235,7 @@ export function registerTierListStore(Alpine) {
             title: typeof l.title === 'string' ? l.title : '',
             icon: l.icon || 'trophy',
             customIconUrl: l.customIconUrl || null,
+            customIconTransform: typeof l.customIconTransform === 'string' ? l.customIconTransform : '',
             iconFit: l.iconFit || 'contain',
             iconZoom: l.iconZoom !== undefined ? Number(l.iconZoom) : 100,
             iconX: l.iconX !== undefined ? Number(l.iconX) : 50,
@@ -1191,6 +1324,7 @@ export function registerTierListStore(Alpine) {
         title,
         icon,
         customIconUrl: null,
+        customIconTransform: '',
         iconFit: 'contain',
         iconZoom: 100,
         iconX: 50,
@@ -1242,6 +1376,7 @@ export function registerTierListStore(Alpine) {
         title: source.title ? `${source.title} (Copia)` : 'Copia de Tier List',
         icon: source.icon || 'trophy',
         customIconUrl: source.customIconUrl || null,
+        customIconTransform: typeof source.customIconTransform === 'string' ? source.customIconTransform : '',
         iconFit: source.iconFit || 'contain',
         iconZoom: source.iconZoom ?? 100,
         iconX: source.iconX ?? 50,
@@ -1259,6 +1394,33 @@ export function registerTierListStore(Alpine) {
         createdAt: Date.now(),
         updatedAt: Date.now()
       };
+
+      // Clonar invitados exclusivos de la lista origen para que la copia tenga sus propios invitados aislados
+      const scopedSourceGuests = (this.guestCharacters || []).filter(g => g && g.scopedListId === source.id);
+      if (scopedSourceGuests.length > 0) {
+        const idRemap = new Map();
+        const clonedGuests = scopedSourceGuests.map((g, idx) => {
+          const clonedId = `guest_${Date.now()}_${Math.random().toString(36).substr(2, 6)}_${idx}`;
+          idRemap.set(g.id, clonedId);
+          return {
+            ...JSON.parse(JSON.stringify(g)),
+            id: clonedId,
+            scopedListId: newId
+          };
+        });
+        copy.tiers = copy.tiers.map(t => ({
+          ...t,
+          characterIds: (t.characterIds || []).map(cid => idRemap.get(cid) || cid)
+        }));
+        copy.poolCharacterIds = copy.poolCharacterIds.map(cid => idRemap.get(cid) || cid);
+        const remappedModifiers = {};
+        Object.entries(copy.characterModifiers || {}).forEach(([cid, mods]) => {
+          remappedModifiers[idRemap.get(cid) || cid] = mods;
+        });
+        copy.characterModifiers = remappedModifiers;
+        this.guestCharacters = [...(this.guestCharacters || []), ...clonedGuests];
+      }
+
       this.lists.push(copy);
       this.activeListId = newId;
       this.saveState();
@@ -1283,6 +1445,7 @@ export function registerTierListStore(Alpine) {
         icon: 'trash-2',
         onConfirm: () => {
           this.lists = this.lists.filter(l => l.id !== id);
+          this.guestCharacters = (this.guestCharacters || []).filter(g => g?.scopedListId !== id);
           if (this.activeListId === id) {
             this.activeListId = this.lists[0].id;
           }
@@ -1478,7 +1641,7 @@ export function registerTierListStore(Alpine) {
           this.currentList.iconY = 50;
           this.currentList.iconFit = 'cover';
           this.currentList.updatedAt = Date.now();
-          this.saveState();
+          this.saveState(true);
           Alpine.store('app')?.toast?.('¡Emblema de Tier List recortado y guardado!', 'success');
         };
         reader.readAsDataURL(file);
@@ -1497,15 +1660,8 @@ export function registerTierListStore(Alpine) {
       this.currentList.iconY = 50;
       this.currentList.iconFit = 'cover';
       this.currentList.updatedAt = Date.now();
-      this.saveState();
+      this.saveState(true);
       Alpine.store('app')?.toast?.('¡Emblema GIF animado guardado con encuadre visual!', 'success');
-    },
-
-    async setCustomIconFromUrl(url) {
-      const trimmed = (url || '').trim();
-      if (!trimmed || !this.currentList) return;
-      this.customIconUrlInput = '';
-      await Alpine.store('app')?.openMediaUrl(trimmed, 'tierlist_icon');
     },
 
     removeCustomIcon() {
@@ -1536,7 +1692,6 @@ export function registerTierListStore(Alpine) {
     openIconPicker() {
       this.iconSearchQuery = '';
       this.iconPickerTab = this.customIconUrl ? 'upload' : 'presets';
-      this.customIconUrlInput = '';
       this.showIconPickerModal = true;
       this.refreshIcons();
     },
@@ -1869,7 +2024,10 @@ export function registerTierListStore(Alpine) {
     getTokenAvatarBoxStyle(char) {
       if (!char) return '';
       const radius = this.getTokenAvatarBoxRadius(char);
-      const radiusStyle = `border-radius: ${radius}%;`;
+      const isSquare = this.tokenAspectRatio === 'square';
+      const radiusStyle = (isSquare || radius === 0 || radius >= 50)
+        ? `border-radius: ${radius}%;`
+        : `border-radius: ${Math.max(2, Math.round((radius / 50) * ((this.tokenSize || 72) / 2)))}px;`;
 
       if (!this.isTokenFrameEnabled(char)) {
         return `border: none !important; box-shadow: none !important; ${radiusStyle}`;
@@ -1917,7 +2075,175 @@ export function registerTierListStore(Alpine) {
       return !settings?.hideGuestBadge;
     },
 
-    // ── Getters reactivos ───────────────────────────────────────────
+    // ── Getters reactivos (proporción y ajuste universales para todas las Tier Lists) ───
+    get tokenAspectRatio() {
+      const val = this._defaultTokenAspectRatio || 'auto';
+      return ['square', 'landscape', 'portrait', 'wide', 'auto'].includes(val) ? val : 'auto';
+    },
+
+    get tokenImageFit() {
+      const val = this._defaultTokenImageFit || 'cover';
+      return val === 'contain' ? 'contain' : 'cover';
+    },
+
+    get tokenAspectRatioLabel() {
+      const map = {
+        square: '1:1 Cuadrado',
+        landscape: '4:3 Horizontal',
+        portrait: '3:4 Vertical',
+        wide: '16:9 Panorámico',
+        auto: 'Auto (Original)'
+      };
+      return map[this.tokenAspectRatio] || 'Auto (Original)';
+    },
+
+    hasTokenImage(char) {
+      if (!char) return false;
+      return Boolean(char.basics?.useIconForPfp
+        ? (char.basics?.iconDataUrl || char.basics?.avatarDataUrl)
+        : (char.basics?.avatarDataUrl || char.basics?.iconDataUrl));
+    },
+
+    captureImageRatio(char, imgEl) {
+      if (!char || !char.id || !imgEl) return;
+      // Si el personaje ya tiene una proporción de recorte explícita (ej. GIF recortado), respetarla
+      if (char.basics?.imageRatio && Number(char.basics.imageRatio) > 0) return;
+      const nw = imgEl.naturalWidth || 0;
+      const nh = imgEl.naturalHeight || 0;
+      if (nw <= 0 || nh <= 0) return;
+      const ratio = Number((nw / nh).toFixed(4));
+      if (this.imageRatioCache?.[char.id] !== ratio) {
+        this.imageRatioCache = { ...(this.imageRatioCache || {}), [char.id]: ratio };
+      }
+    },
+
+    captureGuestPreviewRatio(imgEl) {
+      if (!imgEl || (this.guestForm?.imageRatio && Number(this.guestForm.imageRatio) > 0)) return;
+      const nw = imgEl.naturalWidth || 0;
+      const nh = imgEl.naturalHeight || 0;
+      if (nw <= 0 || nh <= 0) return;
+      this.guestForm.imageRatio = Number((nw / nh).toFixed(4));
+    },
+
+    getCharacterAspectRatio(char) {
+      if (!char) return null;
+      const explicit = Number(char.basics?.imageRatio);
+      if (Number.isFinite(explicit) && explicit > 0) return explicit;
+      const cached = Number(this.imageRatioCache?.[char.id]);
+      if (Number.isFinite(cached) && cached > 0) return cached;
+      return null;
+    },
+
+    getTokenDimensions(sizeOverride = null, char = null) {
+      const base = sizeOverride || this.tokenSize || 72;
+      const ratio = this.tokenAspectRatio;
+      if (ratio === 'landscape') return { width: Math.round((base * 4) / 3), height: base, isAuto: false };
+      if (ratio === 'wide') return { width: Math.round((base * 16) / 9), height: base, isAuto: false };
+      if (ratio === 'portrait') return { width: base, height: Math.round((base * 4) / 3), isAuto: false };
+      if (ratio === 'auto') {
+        if (char && !this.hasTokenImage(char)) {
+          return { width: base, height: base, isAuto: false };
+        }
+        const charRatio = char ? this.getCharacterAspectRatio(char) : null;
+        if (charRatio) {
+          const clamped = Math.max(0.5, Math.min(2.4, charRatio));
+          return {
+            width: Math.round(base * clamped),
+            height: base,
+            isAuto: false,
+            resolvedAuto: true
+          };
+        }
+        return {
+          width: null,
+          height: base,
+          minWidth: Math.round(base * 0.55),
+          maxWidth: Math.round(base * 2.4),
+          isAuto: true
+        };
+      }
+      return { width: base, height: base, isAuto: false };
+    },
+
+    getTokenWrapperStyle(char = null) {
+      const dims = this.getTokenDimensions(null, char);
+      if (dims.isAuto) {
+        return `height: ${dims.height}px; width: auto; min-width: ${dims.minWidth}px; max-width: ${dims.maxWidth}px;`;
+      }
+      return `width: ${dims.width}px; height: ${dims.height}px;`;
+    },
+
+    getTokenAvatarBoxSizeClass(char = null) {
+      const dims = this.getTokenDimensions(null, char);
+      if (dims.isAuto) {
+        return 'h-full w-auto';
+      }
+      return 'w-full h-full';
+    },
+
+    getTokenImageClass(char = null) {
+      if (this.tokenAspectRatio === 'auto') {
+        const hasKnownRatio = Boolean(char && this.getCharacterAspectRatio(char));
+        if (hasKnownRatio) {
+          return 'w-full h-full object-cover pointer-events-none rounded-[inherit]';
+        }
+        return 'h-full w-auto block object-contain pointer-events-none rounded-[inherit]';
+      }
+      const fit = this.tokenImageFit === 'contain' ? 'object-contain' : 'object-cover';
+      return `w-full h-full ${fit} pointer-events-none rounded-[inherit]`;
+    },
+
+    getTokenImageStyle(char) {
+      const transform = char?.basics?.useIconForPfp
+        ? (char.basics?.iconTransform || char.basics?.avatarTransform || '')
+        : (char?.basics?.avatarTransform || char?.basics?.iconTransform || '');
+      const base = 'pointer-events: none !important; -webkit-user-drag: none; user-select: none;';
+      const dims = this.getTokenDimensions(null, char);
+      const autoLimit = dims.isAuto
+        ? ` max-width: ${Math.round((this.tokenSize || 72) * 2.4)}px;`
+        : '';
+      return `${base}${autoLimit}${transform ? ' ' + transform : ''}`;
+    },
+
+    getTokenNameplateBelowStyle(char = null) {
+      const dims = this.getTokenDimensions(null, char);
+      if (dims.isAuto) {
+        return `max-width: ${Math.round(dims.height * 1.65)}px; min-width: ${Math.round(dims.height * 0.8)}px;`;
+      }
+      return `max-width: ${dims.width + 6}px; width: ${dims.width + 6}px;`;
+    },
+
+    getTokenPreviewBoxStyle() {
+      const ratio = this.tokenAspectRatio;
+      const hasPreview = Boolean(this.guestForm?.pfpPreview || this.guestForm?.pfpUrl);
+      const customRatio = Number(this.guestForm?.imageRatio);
+      if (ratio === 'landscape') return 'width: 112px; height: 84px;';
+      if (ratio === 'wide') return 'width: 144px; height: 81px;';
+      if (ratio === 'portrait') return 'width: 72px; height: 96px;';
+      if (ratio === 'auto') {
+        if (hasPreview && Number.isFinite(customRatio) && customRatio > 0) {
+          const clamped = Math.max(0.5, Math.min(2.4, customRatio));
+          return `width: ${Math.round(84 * clamped)}px; height: 84px;`;
+        }
+        return hasPreview
+          ? 'height: 84px; width: auto; min-width: 64px; max-width: 192px;'
+          : 'width: 84px; height: 84px;';
+      }
+      return 'width: 84px; height: 84px;';
+    },
+
+    getTokenPreviewImageClass() {
+      if (this.tokenAspectRatio === 'auto') {
+        const customRatio = Number(this.guestForm?.imageRatio);
+        if (Number.isFinite(customRatio) && customRatio > 0) {
+          return 'w-full h-full object-cover pointer-events-none rounded-[inherit]';
+        }
+        return 'h-full w-auto block object-contain pointer-events-none rounded-[inherit]';
+      }
+      const fit = this.tokenImageFit === 'contain' ? 'object-contain' : 'object-cover';
+      return `w-full h-full ${fit} pointer-events-none rounded-[inherit]`;
+    },
+
     get tokenSizeLabel() {
       const s = this.tokenSize || 72;
       if (s <= 56) return `Chico (${s}px)`;
@@ -1941,6 +2267,23 @@ export function registerTierListStore(Alpine) {
       return (this.currentList && Array.isArray(this.currentList.templateCharacters)) ? this.currentList.templateCharacters : [];
     },
 
+    getManualGuestsForList(list = null) {
+      const targetList = list || this.currentList;
+      const targetListId = targetList?.id || null;
+      const includeGlobalGuests = targetList?.includeGuests !== false;
+      return (Array.isArray(this.guestCharacters) ? this.guestCharacters : []).filter(g => {
+        if (!g) return false;
+        if (g.scopedListId) {
+          return Boolean(targetListId && g.scopedListId === targetListId);
+        }
+        return includeGlobalGuests;
+      });
+    },
+
+    get currentManualGuestCharacters() {
+      return this.getManualGuestsForList(this.currentList);
+    },
+
     get templateUnassignedCount() {
       const templateList = this.currentTemplateCharacters;
       if (templateList.length === 0) return 0;
@@ -1952,8 +2295,8 @@ export function registerTierListStore(Alpine) {
     },
 
     get manualGuestUnassignedCount() {
-      if (this.currentList?.includeGuests === false) return 0;
-      const guestList = Array.isArray(this.guestCharacters) ? this.guestCharacters : [];
+      const guestList = this.currentManualGuestCharacters;
+      if (guestList.length === 0) return 0;
       const assignedIds = new Set();
       this.tiers.forEach(t => (t.characterIds || []).forEach(id => {
         if (!this.isOperatorItem(id)) assignedIds.add(id);
@@ -1979,10 +2322,9 @@ export function registerTierListStore(Alpine) {
     get totalUnassignedCount() {
       const charStore = Alpine.store('characters');
       const showRegistered = this.currentList?.includeRegistered !== false;
-      const showGuests = this.currentList?.includeGuests !== false;
 
       const regList = (showRegistered && charStore && Array.isArray(charStore.list)) ? charStore.list : [];
-      const guestList = (showGuests && Array.isArray(this.guestCharacters)) ? this.guestCharacters : [];
+      const guestList = this.currentManualGuestCharacters;
       const templateList = Array.isArray(this.currentTemplateCharacters) ? this.currentTemplateCharacters : [];
 
       const assignedIds = new Set();
@@ -1995,10 +2337,9 @@ export function registerTierListStore(Alpine) {
     get unassignedCharacters() {
       const charStore = Alpine.store('characters');
       const showRegistered = this.currentList?.includeRegistered !== false;
-      const showGuests = this.currentList?.includeGuests !== false;
 
       const regList = (showRegistered && charStore && Array.isArray(charStore.list)) ? charStore.list : [];
-      const guestList = (showGuests && Array.isArray(this.guestCharacters)) ? this.guestCharacters : [];
+      const guestList = this.currentManualGuestCharacters;
       const templateList = Array.isArray(this.currentTemplateCharacters) ? this.currentTemplateCharacters : [];
 
       const assignedIds = new Set();
@@ -2101,6 +2442,72 @@ export function registerTierListStore(Alpine) {
 
     get selectedCount() {
       return this.selectedCharacterIds.length;
+    },
+
+    get selectedManualGuestIds() {
+      if (!Array.isArray(this.selectedCharacterIds) || this.selectedCharacterIds.length === 0) return [];
+      const guestIdSet = new Set((this.guestCharacters || []).map(g => g && g.id).filter(Boolean));
+      return this.selectedCharacterIds.filter(id => guestIdSet.has(id));
+    },
+
+    get selectedManualGuestCount() {
+      return this.selectedManualGuestIds.length;
+    },
+
+    get selectedManualGuestScopeSummary() {
+      const ids = this.selectedManualGuestIds;
+      if (ids.length === 0) return null;
+      const idSet = new Set(ids);
+      const selectedGuests = (this.guestCharacters || []).filter(g => g && idSet.has(g.id));
+      if (selectedGuests.length === 0) return null;
+      const currentId = this.currentList?.id || this.activeListId || null;
+      const allScopedHere = selectedGuests.every(g => Boolean(currentId && g.scopedListId === currentId));
+      if (allScopedHere) return 'list';
+      const allGlobal = selectedGuests.every(g => !g.scopedListId);
+      if (allGlobal) return 'global';
+      return 'mixed';
+    },
+
+    setSelectedGuestsScope(scope = 'list') {
+      const ids = this.selectedManualGuestIds;
+      if (ids.length === 0) return 0;
+      const normalizedScope = scope === 'global' ? 'global' : 'list';
+      const targetListId = this.currentList?.id || this.activeListId || null;
+      if (normalizedScope === 'list' && !targetListId) return 0;
+
+      this.pushUndoSnapshot(
+        normalizedScope === 'list'
+          ? 'Fijar invitados solo a esta lista'
+          : 'Compartir invitados en todas las listas'
+      );
+
+      const idSet = new Set(ids);
+      let updatedCount = 0;
+      this.guestCharacters = (this.guestCharacters || []).map(g => {
+        if (!g || !idSet.has(g.id)) return g;
+        updatedCount += 1;
+        if (normalizedScope === 'list') {
+          return { ...g, scopedListId: targetListId };
+        }
+        const clone = { ...g };
+        delete clone.scopedListId;
+        return clone;
+      });
+
+      if (normalizedScope === 'global' && this.currentList && this.currentList.includeGuests === false) {
+        this.currentList.includeGuests = true;
+      }
+
+      this.saveState(true);
+      this.refreshIcons();
+      const listTitle = this.currentList?.title || 'esta Tier List';
+      Alpine.store('app')?.toast?.(
+        normalizedScope === 'list'
+          ? `${updatedCount} ${updatedCount === 1 ? 'invitado fijado' : 'invitados fijados'} solo para «${listTitle}».`
+          : `${updatedCount} ${updatedCount === 1 ? 'invitado compartido' : 'invitados compartidos'} en todas las Tier Lists.`,
+        'success'
+      );
+      return updatedCount;
     },
 
     get selectedCountLabel() {
@@ -2733,6 +3140,7 @@ export function registerTierListStore(Alpine) {
         event.dataTransfer.setData('application/tier-tool', effectiveId);
         event.dataTransfer.effectAllowed = 'copyMove';
       } catch (e) {}
+      this._startDragAutoScroll();
     },
 
     handleCharacterClick(charId) {
@@ -2829,6 +3237,7 @@ export function registerTierListStore(Alpine) {
     },
 
     handleTierClick(tierId) {
+      if (Date.now() < pointerDragRuntime.suppressClickUntil) return false;
       // 1. Si hay personajes seleccionados, un clic en el fondo vacío del tier los deselecciona limpiamente sin alterar el orden
       if (this.selectedCharacterIds && this.selectedCharacterIds.length > 0) {
         this.clearSelectedCharacters();
@@ -2873,16 +3282,27 @@ export function registerTierListStore(Alpine) {
       return true;
     },
 
-    // ── Gestión de Personajes sin Ficha (Invitados Temporales) ─────
+    // ── Gestión de Personajes sin Ficha (Invitados Temporales — Modo Singular / Lote Unificado) ─────
     openAddGuestModal() {
       this.editingGuestId = null;
+      this.editingGuestIsTemplate = false;
+      this.guestModalMode = 'single';
       this.guestForm = {
         name: '',
         role: '',
         pfpUrl: '',
         pfpPreview: '',
-        avatarTransform: ''
+        avatarTransform: '',
+        imageRatio: null,
+        scope: 'list'
       };
+      this._cleanupBatchPreviews();
+      this.batchGuestsQueue = [];
+      this.batchDefaultRole = '';
+      this.batchNamePrefix = '';
+      this.isProcessingBatch = false;
+      this.batchProcessingProgress = 0;
+      this.showBatchGuestsModal = false;
       this.showAddGuestModal = true;
       this.refreshIcons();
     },
@@ -2890,27 +3310,108 @@ export function registerTierListStore(Alpine) {
     editGuestCharacter(guestId) {
       const guest = this.getGuestById(guestId);
       if (!guest) return;
+      const isTemplate = Boolean(
+        guest.isTemplate ||
+        (this.currentTemplateCharacters || []).some(tc => tc.id === guest.id)
+      );
       this.editingGuestId = guestId;
+      this.editingGuestIsTemplate = isTemplate;
+      this.guestModalMode = 'single';
       this.guestForm = {
         name: guest.name || '',
         role: guest.role || guest.basics?.role || '',
         pfpUrl: guest.basics?.avatarDataUrl || '',
         pfpPreview: guest.basics?.avatarDataUrl || '',
-        avatarTransform: guest.basics?.avatarTransform || ''
+        avatarTransform: guest.basics?.avatarTransform || '',
+        imageRatio: guest.basics?.imageRatio || this.imageRatioCache?.[guest.id] || null,
+        scope: guest.scopedListId ? 'list' : 'global'
       };
+      this.showBatchGuestsModal = false;
       this.showAddGuestModal = true;
       this.refreshIcons();
     },
 
     closeAddGuestModal() {
+      if (this.isProcessingBatch) return;
       this.showAddGuestModal = false;
+      this.showBatchGuestsModal = false;
       this.editingGuestId = null;
+      this.editingGuestIsTemplate = false;
+      this.guestModalMode = 'single';
+      this.isProcessingBatch = false;
+      this.batchProcessingProgress = 0;
+      this._cleanupBatchPreviews();
+      this.batchGuestsQueue = [];
+    },
+
+    switchGuestModalToSingle() {
+      if (this.isProcessingBatch) return;
+      this._cleanupBatchPreviews();
+      this.batchGuestsQueue = [];
+      this.guestModalMode = 'single';
+      this.refreshIcons();
+    },
+
+    addFilesToGuestBatch(fileList, { append = false } = {}) {
+      if (!fileList || fileList.length === 0) return 0;
+      const validFiles = Array.from(fileList).filter(file => {
+        return file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif|bmp|svg|tiff?|jfif|ico)$/i.test(file.name);
+      });
+
+      if (validFiles.length === 0) {
+        Alpine.store('app')?.toast?.('Ninguno de los archivos seleccionados es una imagen o GIF compatible.', 'warning');
+        return 0;
+      }
+
+      const inheritedRole = (!append && this.guestModalMode === 'single' && this.guestForm?.role)
+        ? this.guestForm.role.trim()
+        : (this.batchDefaultRole || '').trim();
+
+      if (!append) {
+        this._cleanupBatchPreviews();
+        this.batchGuestsQueue = [];
+        this.batchDefaultRole = inheritedRole;
+        this.batchNamePrefix = '';
+        if (!this.showAddGuestModal) {
+          this.guestForm.scope = 'list';
+        }
+      }
+
+      const baseIndex = append ? this.batchGuestsQueue.length : 0;
+      const items = validFiles.map((file, idx) => {
+        const isGif = file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif');
+        let autoName = this.extractCharacterNameFromFileName(file.name);
+        if (!autoName || autoName.trim().length === 0) {
+          autoName = `Invitado ${baseIndex + idx + 1}`;
+        }
+        return {
+          id: `batch_item_${Date.now()}_${Math.random().toString(36).substr(2, 6)}_${baseIndex + idx}`,
+          file: file,
+          name: autoName,
+          role: inheritedRole || '',
+          previewUrl: URL.createObjectURL(file),
+          isGif: isGif,
+          sizeKB: Math.round(file.size / 1024)
+        };
+      });
+
+      this.batchGuestsQueue = append ? [...this.batchGuestsQueue, ...items] : items;
+      this.editingGuestId = null;
+      this.editingGuestIsTemplate = false;
+      this.guestModalMode = 'batch';
+      this.isProcessingBatch = false;
+      this.batchProcessingProgress = 0;
+      this.showBatchGuestsModal = false;
+      this.showAddGuestModal = true;
+      this.refreshIcons();
+      return items.length;
     },
 
     clearGuestImage() {
       this.guestForm.pfpPreview = '';
       this.guestForm.pfpUrl = '';
       this.guestForm.avatarTransform = '';
+      this.guestForm.imageRatio = null;
       this.refreshIcons();
     },
 
@@ -2932,13 +3433,31 @@ export function registerTierListStore(Alpine) {
     },
 
     async handleGuestImageUpload(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      if (!file.type.startsWith('image/') && !file.name.toLowerCase().endsWith('.gif')) {
-        Alpine.store('app')?.toast?.('Selecciona un archivo de imagen o GIF válido.', 'warning');
+      const rawFiles = event.target?.files;
+      if (!rawFiles || rawFiles.length === 0) return;
+
+      const validFiles = Array.from(rawFiles).filter(file =>
+        file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif|bmp|svg|tiff?|jfif|ico)$/i.test(file.name)
+      );
+
+      if (validFiles.length === 0) {
+        Alpine.store('app')?.toast?.('Selecciona al menos un archivo de imagen o GIF válido.', 'warning');
+        if (event.target) event.target.value = '';
         return;
       }
 
+      // Si se seleccionan 2+ archivos (o ya estamos en modo lote) y no se está editando un invitado puntual -> modo lote automático
+      if (!this.editingGuestId && (validFiles.length > 1 || this.guestModalMode === 'batch')) {
+        const wasSingle = this.guestModalMode !== 'batch';
+        const added = this.addFilesToGuestBatch(validFiles, { append: !wasSingle });
+        if (added > 0 && wasSingle) {
+          Alpine.store('app')?.toast?.(`${added} imágenes seleccionadas: cambiando automáticamente a modo lote.`, 'info');
+        }
+        if (event.target) event.target.value = '';
+        return;
+      }
+
+      const file = validFiles[0];
       // Auto-completar nombre si el campo está vacío
       if (!this.guestForm.name || !this.guestForm.name.trim()) {
         const autoName = this.extractCharacterNameFromFileName(file.name);
@@ -2953,17 +3472,33 @@ export function registerTierListStore(Alpine) {
         console.error(err);
         Alpine.store('app')?.toast?.('Error al abrir la herramienta de encuadre.', 'error');
       }
-      event.target.value = '';
+      if (event.target) event.target.value = '';
     },
 
     async handleGuestImageFileDrop(event) {
-      const file = event.dataTransfer?.files?.[0];
-      if (!file) return;
-      if (!file.type.startsWith('image/') && !file.name.toLowerCase().endsWith('.gif')) {
-        Alpine.store('app')?.toast?.('Arrastra un archivo de imagen o GIF válido.', 'warning');
+      const rawFiles = event.dataTransfer?.files;
+      if (!rawFiles || rawFiles.length === 0) return;
+
+      const validFiles = Array.from(rawFiles).filter(file =>
+        file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif|bmp|svg|tiff?|jfif|ico)$/i.test(file.name)
+      );
+
+      if (validFiles.length === 0) {
+        Alpine.store('app')?.toast?.('Arrastra archivos de imagen o GIF válidos.', 'warning');
         return;
       }
 
+      // Si se arrastran 2+ archivos (o ya estamos en modo lote) y no se está editando -> modo lote automático
+      if (!this.editingGuestId && (validFiles.length > 1 || this.guestModalMode === 'batch')) {
+        const wasSingle = this.guestModalMode !== 'batch';
+        const added = this.addFilesToGuestBatch(validFiles, { append: !wasSingle });
+        if (added > 0 && wasSingle) {
+          Alpine.store('app')?.toast?.(`${added} imágenes detectadas: cambiando automáticamente a modo lote.`, 'info');
+        }
+        return;
+      }
+
+      const file = validFiles[0];
       // Auto-completar nombre si el campo está vacío
       if (!this.guestForm.name || !this.guestForm.name.trim()) {
         const autoName = this.extractCharacterNameFromFileName(file.name);
@@ -3003,28 +3538,32 @@ export function registerTierListStore(Alpine) {
       }
     },
 
-    async openCropperForGuestUrl() {
-      const url = (this.guestForm.pfpUrl || '').trim();
-      if (!url) return;
-
-      // Auto-completar nombre si el campo está vacío y la URL tiene un nombre deducible
-      if (!this.guestForm.name || !this.guestForm.name.trim()) {
-        const autoName = this.extractCharacterNameFromFileName(url);
-        if (autoName && autoName.length >= 2 && !autoName.startsWith('data:')) {
-          this.guestForm.name = autoName;
-        }
+    _syncListAspectRatioToCrop(cropRatio) {
+      if (!cropRatio || !Number.isFinite(cropRatio) || cropRatio <= 0) return false;
+      const current = this.tokenAspectRatio;
+      if (current === 'auto') return false;
+      const expected = { square: 1, landscape: 4 / 3, portrait: 3 / 4, wide: 16 / 9 }[current] || 1;
+      if (Math.abs(cropRatio - expected) > 0.12) {
+        this.setTokenAspectRatio('auto');
+        return true;
       }
-
-      await window.Alpine?.store('app')?.openMediaUrl(url, 'tierlist_guest');
+      return false;
     },
 
-    async processCroppedGuest(file) {
+    async processCroppedGuest(file, cropRatio = null) {
       try {
         const { dataUrl, compressedKB } = await compressImageWithStats(file);
         this.guestForm.pfpPreview = dataUrl;
         this.guestForm.pfpUrl = dataUrl;
         this.guestForm.avatarTransform = '';
-        Alpine.store('app')?.toast?.(`Operativo encuadrado y optimizado (${compressedKB}KB WebP).`, 'success');
+        this.guestForm.imageRatio = (cropRatio && Number.isFinite(cropRatio) && cropRatio > 0) ? cropRatio : null;
+        const switchedToAuto = this._syncListAspectRatioToCrop(this.guestForm.imageRatio);
+        Alpine.store('app')?.toast?.(
+          switchedToAuto
+            ? `Recorte aplicado (${compressedKB}KB WebP). Proporción de la lista ajustada a Auto para respetarlo.`
+            : `Operativo encuadrado y optimizado (${compressedKB}KB WebP).`,
+          'success'
+        );
         this.refreshIcons();
       } catch (err) {
         console.error(err);
@@ -3032,11 +3571,18 @@ export function registerTierListStore(Alpine) {
       }
     },
 
-    async processCroppedGuestGif(dataUrl, cssTransform) {
+    async processCroppedGuestGif(dataUrl, cssTransform, cropRatio = null) {
       this.guestForm.pfpPreview = dataUrl;
       this.guestForm.pfpUrl = dataUrl;
       this.guestForm.avatarTransform = cssTransform;
-      Alpine.store('app')?.toast?.('GIF animado encuadrado con rotación y escala personalizada.', 'success');
+      this.guestForm.imageRatio = (cropRatio && Number.isFinite(cropRatio) && cropRatio > 0) ? cropRatio : null;
+      const switchedToAuto = this._syncListAspectRatioToCrop(this.guestForm.imageRatio);
+      Alpine.store('app')?.toast?.(
+        switchedToAuto
+          ? 'GIF animado encuadrado. Proporción de la lista ajustada a Auto para respetar tu recorte.'
+          : 'GIF animado encuadrado con rotación y escala personalizada.',
+        'success'
+      );
       this.refreshIcons();
     },
 
@@ -3050,6 +3596,11 @@ export function registerTierListStore(Alpine) {
         const role = (this.guestForm.role || '').trim();
         const pfp = this.guestForm.pfpPreview || (this.guestForm.pfpUrl || '').trim();
         const transform = this.guestForm.avatarTransform || '';
+        const imageRatio = (this.guestForm.imageRatio && Number.isFinite(Number(this.guestForm.imageRatio)) && Number(this.guestForm.imageRatio) > 0)
+          ? Number(this.guestForm.imageRatio)
+          : null;
+        const scope = this.guestForm.scope === 'global' ? 'global' : 'list';
+        const targetScopedListId = scope === 'list' ? (this.currentList?.id || this.activeListId || null) : null;
 
         if (this.editingGuestId) {
           const guest = this.getGuestById(this.editingGuestId);
@@ -3060,6 +3611,21 @@ export function registerTierListStore(Alpine) {
             guest.basics.role = role;
             guest.basics.avatarDataUrl = pfp;
             guest.basics.avatarTransform = transform;
+            if (imageRatio) {
+              guest.basics.imageRatio = imageRatio;
+            } else {
+              delete guest.basics.imageRatio;
+            }
+            if (!this.editingGuestIsTemplate && !guest.isTemplate) {
+              if (targetScopedListId) {
+                guest.scopedListId = targetScopedListId;
+              } else {
+                delete guest.scopedListId;
+                if (this.currentList && this.currentList.includeGuests === false) {
+                  this.currentList.includeGuests = true;
+                }
+              }
+            }
             this.guestCharacters = [...this.guestCharacters];
             if (this.currentList && Array.isArray(this.currentList.templateCharacters)) {
               this.currentList.templateCharacters = [...this.currentList.templateCharacters];
@@ -3067,11 +3633,13 @@ export function registerTierListStore(Alpine) {
             this.saveState(true);
             this.showAddGuestModal = false;
             this.editingGuestId = null;
+            this.editingGuestIsTemplate = false;
             Alpine.store('app')?.toast?.(`Operativo "${name}" actualizado exitosamente.`, 'success');
             this.refreshIcons();
             return;
           }
           this.editingGuestId = null;
+          this.editingGuestIsTemplate = false;
         }
 
         const guest = {
@@ -3080,23 +3648,35 @@ export function registerTierListStore(Alpine) {
           role,
           isGuest: true,
           isTemplate: false,
+          ...(targetScopedListId ? { scopedListId: targetScopedListId } : {}),
           basics: {
             fullName: name,
             role,
             avatarDataUrl: pfp,
             avatarTransform: transform,
+            ...(imageRatio ? { imageRatio } : {}),
             avatarShape: 'rounded',
             useIconForPfp: false
           }
         };
 
+        if (scope === 'global' && this.currentList && this.currentList.includeGuests === false) {
+          this.currentList.includeGuests = true;
+        }
+
         this.guestCharacters = [...(this.guestCharacters || []), guest];
         this.saveState(true);
         this.showAddGuestModal = false;
         this.editingGuestId = null;
+        this.editingGuestIsTemplate = false;
         this.poolTab = 'all';
         this.searchQuery = '';
-        Alpine.store('app')?.toast?.(`Operativo temporal "${name}" añadido a tus invitados.`, 'success');
+        Alpine.store('app')?.toast?.(
+          scope === 'list'
+            ? `Operativo "${name}" añadido solo a esta Tier List.`
+            : `Operativo "${name}" añadido a todas las Tier Lists.`,
+          'success'
+        );
         this.refreshIcons();
       } catch (err) {
         console.error('[tierlist] Error al crear operativo sin ficha:', err);
@@ -3223,7 +3803,10 @@ export function registerTierListStore(Alpine) {
      */
     exportGuestsPack() {
       try {
-        const guests = Array.isArray(this.guestCharacters) ? this.guestCharacters : [];
+        const listGuests = this.currentManualGuestCharacters;
+        const guests = listGuests.length > 0
+          ? listGuests
+          : (Array.isArray(this.guestCharacters) ? this.guestCharacters : []);
         if (guests.length === 0) {
           Alpine.store('app')?.toast?.('No tienes personajes invitados manuales en este momento para exportar.', 'warning');
           return;
@@ -3240,6 +3823,7 @@ export function registerTierListStore(Alpine) {
             id: g.id,
             name: g.name,
             role: g.role || g.basics?.role || '',
+            scope: g.scopedListId ? 'list' : 'global',
             basics: {
               fullName: g.name,
               role: g.role || g.basics?.role || '',
@@ -3276,6 +3860,8 @@ export function registerTierListStore(Alpine) {
 
     /**
      * Importa un paquete de invitados desde un archivo JSON (.guestpack.json).
+     * Carga el paquete en el modal de lote para elegir alcance (Solo esta Tier List / Todas las Tier Lists)
+     * y revisar nombres o etiquetas antes de añadirlos al banco.
      */
     async importGuestsPack(file) {
       if (!file) return;
@@ -3300,32 +3886,41 @@ export function registerTierListStore(Alpine) {
         }
 
         const baseTimestamp = Date.now();
-        const sanitizedGuests = incomingGuests.map((g, idx) => {
+        this._cleanupBatchPreviews();
+        this.batchDefaultRole = '';
+        this.batchNamePrefix = '';
+        this.batchGuestsQueue = incomingGuests.map((g, idx) => {
           const name = (g.name || g.basics?.fullName || `Invitado ${idx + 1}`).trim();
           const role = (g.role || g.basics?.role || '').trim();
           const avatar = g.basics?.avatarDataUrl || g.avatarUrl || g.pfpUrl || '';
           const transform = g.basics?.avatarTransform || g.avatarTransform || '';
+          const imageRatio = (g.basics?.imageRatio && Number.isFinite(Number(g.basics.imageRatio)) && Number(g.basics.imageRatio) > 0)
+            ? Number(g.basics.imageRatio)
+            : null;
           return {
-            id: `guest_${baseTimestamp}_${Math.random().toString(36).substr(2, 6)}_${idx}`,
+            id: `pack_item_${baseTimestamp}_${Math.random().toString(36).substr(2, 6)}_${idx}`,
+            isPackItem: true,
+            file: null,
             name,
             role,
-            isGuest: true,
-            isTemplate: false,
-            basics: {
-              fullName: name,
-              role,
-              avatarDataUrl: avatar,
-              avatarTransform: transform,
-              avatarShape: g.basics?.avatarShape || 'rounded',
-              useIconForPfp: false
-            }
+            previewUrl: avatar,
+            avatarDataUrl: avatar,
+            avatarTransform: transform,
+            avatarShape: g.basics?.avatarShape || 'rounded',
+            imageRatio,
+            isGif: typeof avatar === 'string' && avatar.startsWith('data:image/gif'),
+            sizeKB: avatar ? Math.max(1, Math.round((avatar.length * 0.75) / 1024)) : 0
           };
         });
 
-        this.guestCharacters = [...(this.guestCharacters || []), ...sanitizedGuests];
-        await this.saveState(true);
-        this.poolTab = 'guests';
-        Alpine.store('app')?.toast?.(`¡Se importaron ${sanitizedGuests.length} invitados del paquete exitosamente!`, 'success');
+        this.editingGuestId = null;
+        this.editingGuestIsTemplate = false;
+        this.guestForm.scope = 'list';
+        this.guestModalMode = 'batch';
+        this.isProcessingBatch = false;
+        this.batchProcessingProgress = 0;
+        this.showBatchGuestsModal = false;
+        this.showAddGuestModal = true;
         this.refreshIcons();
       } catch (err) {
         console.error('[tierlist] Error al importar paquete de invitados:', err);
@@ -3488,6 +4083,8 @@ export function registerTierListStore(Alpine) {
         iconZoom: 100,
         iconX: 50,
         iconY: 50,
+        tokenAspectRatio: 'auto',
+        tokenImageFit: 'cover',
         tiers,
         characterModifiers: {},
         dividerLabels: {},
@@ -3864,6 +4461,25 @@ export function registerTierListStore(Alpine) {
       this.refreshIcons();
     },
 
+    selectSingleCharacter(charId, context = null) {
+      if (!charId) return;
+      // Si es el único seleccionado actualmente, un nuevo clic normal lo deselecciona
+      if (this.selectedCharacterIds.length === 1 && this.selectedCharacterIds[0] === charId) {
+        this.clearSelectedCharacters();
+        return;
+      }
+      const ctx = context || this.detectContextForCharacter(charId);
+      this.selectedCharacterIds = [charId];
+      this.lastSelectedCharId = charId;
+      this.lastSelectedContext = ctx;
+      if (ctx === 'pool') {
+        const pool = this.visibleUnassignedCharacters || [];
+        const idx = pool.findIndex(c => c.id === charId);
+        if (idx !== -1) this._lastPoolNavIndex = idx;
+      }
+      this.refreshIcons();
+    },
+
     selectCharacter(charId) {
       if (!charId) return;
       if (!this.selectedCharacterIds.includes(charId)) {
@@ -4016,6 +4632,11 @@ export function registerTierListStore(Alpine) {
     },
 
     handleTokenClick(event, charId, onNormalClick = null, context = null) {
+      if (Date.now() < pointerDragRuntime.suppressClickUntil) {
+        event?.preventDefault?.();
+        event?.stopPropagation?.();
+        return true;
+      }
       const ctx = context || this.detectContextForCharacter(charId);
 
       // 0. Modo Destino Rápido Activo (Click-to-Send continuo a un tier fijado desde la banca)
@@ -4050,8 +4671,8 @@ export function registerTierListStore(Alpine) {
         return true;
       }
 
-      // 3. Si hay una selección múltiple activa (o modo manual), cualquier clic suma o resta elementos
-      if (this.selectedCharacterIds.length > 0 || this.isMultiSelectMode) {
+      // 3. Si el modo multiselección manual está activo explícitamente, el clic suma o resta elementos
+      if (this.isMultiSelectMode) {
         event?.preventDefault?.();
         event?.stopPropagation?.();
         this.toggleSelectCharacter(charId);
@@ -4060,19 +4681,20 @@ export function registerTierListStore(Alpine) {
         return true;
       }
 
-      // 4. Clic normal (seleccionar el token y teñir su marco de acento)
-      this.lastSelectedCharId = charId;
-      this.lastSelectedContext = ctx;
-      if (ctx === 'pool') {
-        const pool = this.visibleUnassignedCharacters || [];
-        const idx = pool.findIndex(c => c.id === charId);
-        if (idx !== -1) this._lastPoolNavIndex = idx;
-      }
-
+      // 4. Clic normal: selección única (reemplaza la selección anterior; Ctrl+Clic suma/resta, Shift+Clic selecciona rango)
       if (typeof onNormalClick === 'function') {
         onNormalClick();
+        if (this.isCharacterSelected(charId)) {
+          this.lastSelectedCharId = charId;
+          this.lastSelectedContext = ctx;
+          if (ctx === 'pool') {
+            const pool = this.visibleUnassignedCharacters || [];
+            const idx = pool.findIndex(c => c.id === charId);
+            if (idx !== -1) this._lastPoolNavIndex = idx;
+          }
+        }
       } else {
-        this.toggleSelectCharacter(charId);
+        this.selectSingleCharacter(charId, ctx);
       }
       return false;
     },
@@ -4152,7 +4774,8 @@ export function registerTierListStore(Alpine) {
         // Fallback geométrico estimando columnas
         const container = document.querySelector('.tier-dropzone-grid');
         const containerW = container ? container.clientWidth : 800;
-        const tokenW = (this.tokenSize || 72) + (this.itemGap ?? 10);
+        const dims = this.getTokenDimensions();
+        const tokenW = (dims.width || dims.height) + (this.itemGap ?? 10);
         const cols = Math.max(1, Math.floor(containerW / tokenW));
 
         if (direction === 'left') targetIndex = Math.max(0, currentIndex - 1);
@@ -4520,6 +5143,26 @@ export function registerTierListStore(Alpine) {
       this.saveState();
     },
 
+    setTokenAspectRatio(ratio) {
+      const valid = ['square', 'landscape', 'portrait', 'wide', 'auto'];
+      const next = valid.includes(ratio) ? ratio : 'auto';
+      this._defaultTokenAspectRatio = next;
+      try {
+        ls.set('superficha_tierlist_token_aspect', next);
+      } catch (e) {}
+      this.saveState();
+      this.refreshIcons();
+    },
+
+    setTokenImageFit(fit) {
+      const next = fit === 'contain' ? 'contain' : 'cover';
+      this._defaultTokenImageFit = next;
+      try {
+        ls.set('superficha_tierlist_token_fit', next);
+      } catch (e) {}
+      this.saveState();
+    },
+
     setItemGap(gap) {
       const num = Math.max(0, Math.min(36, parseInt(gap, 10) || 0));
       this.itemGap = num;
@@ -4541,13 +5184,15 @@ export function registerTierListStore(Alpine) {
 
     resetAppearanceDefaults() {
       this.setTokenSize(72);
+      this.setTokenAspectRatio('auto');
+      this.setTokenImageFit('cover');
       this.setItemGap(10);
       this.setPoolAlignment('left');
       this.nameplateStyle = 'below';
       this.rowOpacity = 40;
       this.saveState();
       this.refreshIcons();
-      Alpine.store('app')?.toast?.('Apariencia restablecida: 72px / 10px (Alineación óptima al ras).', 'success');
+      Alpine.store('app')?.toast?.('Apariencia restablecida: 72px / Auto / 10px.', 'success');
     },
 
     cycleNameplateStyle() {
@@ -4605,16 +5250,535 @@ export function registerTierListStore(Alpine) {
           } catch (e) {}
         }
       } catch (e) {}
+      this._startDragAutoScroll();
     },
 
     endDrag() {
+      this._stopDragAutoScroll();
+      this._cleanupPointerDrag();
       this.draggingCharId = null;
       this.dragSource = null;
       this.dragOverTarget = null;
       this.draggingToolId = null;
+      this._poolDragTargetCount = 0;
+      this.isExternalFileDragOverPool = false;
       if (typeof document !== 'undefined') {
         document.body.classList.remove('is-tier-dragging');
       }
+    },
+
+    // ── Arrastre por Puntero (Pointer Events) con Rueda del Mouse a Velocidad Completa ────
+    beginPointerDrag(event, charId, source) {
+      if (!event || !charId) return;
+      if (event.button !== 0) return;
+      if (event.target?.closest?.('button, input, select, textarea, a, [data-no-drag]')) return;
+
+      this._cleanupPointerDrag();
+      pointerDragRuntime.active = true;
+      pointerDragRuntime.started = false;
+      pointerDragRuntime.charId = charId;
+      pointerDragRuntime.source = source || { type: 'pool' };
+      pointerDragRuntime.startX = event.clientX;
+      pointerDragRuntime.startY = event.clientY;
+      pointerDragRuntime.lastX = event.clientX;
+      pointerDragRuntime.lastY = event.clientY;
+
+      pointerDragRuntime.boundMove = (e) => this._handlePointerDragMove(e);
+      pointerDragRuntime.boundUp = (e) => this._handlePointerDragUp(e);
+      pointerDragRuntime.boundWheel = (e) => this._handlePointerDragWheel(e);
+      pointerDragRuntime.boundKeyDown = (e) => {
+        if (e.key === 'Escape') {
+          pointerDragRuntime.suppressClickUntil = Date.now() + 250;
+          this.endDrag();
+        }
+      };
+
+      if (typeof window !== 'undefined') {
+        window.addEventListener('pointermove', pointerDragRuntime.boundMove, { capture: true });
+        window.addEventListener('pointerup', pointerDragRuntime.boundUp, { capture: true });
+        window.addEventListener('pointercancel', pointerDragRuntime.boundUp, { capture: true });
+        window.addEventListener('wheel', pointerDragRuntime.boundWheel, { passive: false, capture: true });
+        window.addEventListener('keydown', pointerDragRuntime.boundKeyDown, { capture: true });
+      }
+    },
+
+    _activatePointerDrag(clientX, clientY) {
+      if (pointerDragRuntime.started) return;
+      pointerDragRuntime.started = true;
+      const charId = pointerDragRuntime.charId;
+      this.draggingCharId = charId;
+      this.dragSource = pointerDragRuntime.source;
+      this.dragOverTarget = null;
+      dragScrollRuntime.pointerY = clientY;
+
+      if (typeof window !== 'undefined') {
+        try { window.getSelection?.()?.removeAllRanges?.(); } catch (_) {}
+      }
+      if (typeof document !== 'undefined') {
+        document.body.classList.add('is-tier-dragging');
+        this._createPointerDragGhost(charId, clientX, clientY);
+      }
+      this._startDragAutoScroll();
+    },
+
+    _createPointerDragGhost(charId, clientX, clientY) {
+      if (typeof document === 'undefined') return;
+      if (pointerDragRuntime.ghostEl && pointerDragRuntime.ghostEl.parentNode) {
+        pointerDragRuntime.ghostEl.parentNode.removeChild(pointerDragRuntime.ghostEl);
+      }
+
+      const accent = Alpine.store('settings')?.accentColor || '#00f0ff';
+      const ghost = document.createElement('div');
+      ghost.id = 'tierlist-pointer-drag-ghost';
+      ghost.style.position = 'fixed';
+      ghost.style.top = '0';
+      ghost.style.left = '0';
+      ghost.style.zIndex = '999999';
+      ghost.style.pointerEvents = 'none';
+      ghost.style.willChange = 'transform';
+
+      const isMulti = this.isCharacterSelected(charId) && this.selectedCharacterIds.length > 1;
+      if (isMulti) {
+        const count = this.selectedCharacterIds.length;
+        ghost.style.padding = '7px 14px';
+        ghost.style.borderRadius = '12px';
+        ghost.style.background = 'rgba(10, 13, 20, 0.96)';
+        ghost.style.border = `2px solid ${accent}`;
+        ghost.style.color = '#ffffff';
+        ghost.style.fontFamily = 'monospace';
+        ghost.style.fontSize = '12px';
+        ghost.style.fontWeight = 'bold';
+        ghost.style.boxShadow = `0 12px 30px rgba(0,0,0,0.85), 0 0 18px ${accent}55`;
+        ghost.style.display = 'flex';
+        ghost.style.alignItems = 'center';
+        ghost.style.gap = '8px';
+        ghost.innerHTML = `<span style="background:${accent};color:#000;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:900;">+${count}</span><span>Moviendo grupo</span>`;
+        pointerDragRuntime.offsetX = 24;
+        pointerDragRuntime.offsetY = 20;
+      } else if (this.isOperatorItem(charId)) {
+        const op = this.getOperatorInfo(charId);
+        const color = op?.color || accent;
+        ghost.style.padding = '6px 12px';
+        ghost.style.borderRadius = '10px';
+        ghost.style.background = 'rgba(10, 13, 20, 0.95)';
+        ghost.style.border = `2px solid ${color}`;
+        ghost.style.color = color;
+        ghost.style.fontFamily = 'monospace';
+        ghost.style.fontSize = '16px';
+        ghost.style.fontWeight = '900';
+        ghost.style.boxShadow = '0 10px 24px rgba(0,0,0,0.85)';
+        ghost.textContent = op?.symbol || '•';
+        pointerDragRuntime.offsetX = 20;
+        pointerDragRuntime.offsetY = 18;
+      } else {
+        const char = this.resolveCharacter(charId);
+        const imgUrl = char?.basics?.useIconForPfp
+          ? (char.basics?.iconDataUrl || char.basics?.avatarDataUrl)
+          : (char?.basics?.avatarDataUrl || char?.basics?.iconDataUrl);
+        const size = Math.min(82, Math.max(58, Math.round((this.tokenSize || 72) * 0.92)));
+        const dims = this.getTokenDimensions(size, char);
+        const w = dims.isAuto ? size : dims.width;
+        const h = dims.height;
+
+        ghost.style.width = `${w}px`;
+        ghost.style.height = `${h}px`;
+        ghost.style.borderRadius = '12px';
+        ghost.style.overflow = 'hidden';
+        ghost.style.background = '#090c12';
+        ghost.style.border = `2px solid ${accent}`;
+        ghost.style.boxShadow = `0 14px 32px rgba(0,0,0,0.85), 0 0 18px ${accent}55`;
+        ghost.style.display = 'flex';
+        ghost.style.alignItems = 'center';
+        ghost.style.justifyContent = 'center';
+        ghost.style.opacity = '0.94';
+
+        if (imgUrl) {
+          const img = document.createElement('img');
+          img.src = imgUrl;
+          img.alt = '';
+          img.style.width = '100%';
+          img.style.height = '100%';
+          img.style.objectFit = this.tokenImageFit === 'contain' ? 'contain' : 'cover';
+          img.style.pointerEvents = 'none';
+          ghost.appendChild(img);
+        } else {
+          const span = document.createElement('span');
+          span.textContent = (char?.name || '?').charAt(0).toUpperCase();
+          span.style.color = '#ffffff';
+          span.style.fontWeight = '900';
+          span.style.fontSize = '22px';
+          ghost.appendChild(span);
+        }
+        pointerDragRuntime.offsetX = Math.round(w / 2);
+        pointerDragRuntime.offsetY = Math.round(h / 2);
+      }
+
+      ghost.style.transform = `translate3d(${Math.round(clientX - pointerDragRuntime.offsetX)}px, ${Math.round(clientY - pointerDragRuntime.offsetY)}px, 0)`;
+      document.body.appendChild(ghost);
+      pointerDragRuntime.ghostEl = ghost;
+    },
+
+    _handlePointerDragMove(e) {
+      if (!pointerDragRuntime.active) return;
+      pointerDragRuntime.lastX = e.clientX;
+      pointerDragRuntime.lastY = e.clientY;
+
+      if (!pointerDragRuntime.started) {
+        const dx = e.clientX - pointerDragRuntime.startX;
+        const dy = e.clientY - pointerDragRuntime.startY;
+        if (Math.hypot(dx, dy) < 6) return;
+        this._activatePointerDrag(e.clientX, e.clientY);
+      }
+
+      dragScrollRuntime.pointerY = e.clientY;
+      if (pointerDragRuntime.ghostEl) {
+        pointerDragRuntime.ghostEl.style.transform =
+          `translate3d(${Math.round(e.clientX - pointerDragRuntime.offsetX)}px, ${Math.round(e.clientY - pointerDragRuntime.offsetY)}px, 0)`;
+      }
+
+      if (dragScrollRuntime.isEdgeScrolling) return;
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      if (now - dragScrollRuntime.lastItemDragOverTs < 28) return;
+      dragScrollRuntime.lastItemDragOverTs = now;
+      this._updatePointerDragHover(e.clientX, e.clientY);
+    },
+
+    _handlePointerDragWheel(e) {
+      if (!pointerDragRuntime.active) return;
+      // Si el usuario mantiene apretado el clic sobre un ícono y gira la ruedita, arrancamos el arrastre al instante
+      if (!pointerDragRuntime.started) {
+        this._activatePointerDrag(pointerDragRuntime.lastX, pointerDragRuntime.lastY);
+      }
+
+      e.preventDefault();
+      let deltaY = e.deltaY || 0;
+      if (e.deltaMode === 1) {
+        deltaY *= 36;
+      } else if (e.deltaMode === 2) {
+        deltaY *= (typeof window !== 'undefined' ? (window.innerHeight || 800) : 800) * 0.85;
+      }
+      if (deltaY === 0) return;
+
+      const mainContainer = dragScrollRuntime.container || this._getDragScrollContainer();
+      dragScrollRuntime.container = mainContainer;
+      let scrolled = false;
+      if (mainContainer) {
+        const prev = mainContainer.scrollTop;
+        mainContainer.scrollTop += deltaY;
+        scrolled = mainContainer.scrollTop !== prev;
+      }
+      if (!scrolled && typeof window !== 'undefined' && typeof window.scrollBy === 'function') {
+        const prevY = window.scrollY;
+        window.scrollBy(0, deltaY);
+        scrolled = window.scrollY !== prevY;
+      }
+      if (!scrolled && typeof document !== 'undefined') {
+        const poolGrid = document.getElementById('tierlist-pool-scroll-grid');
+        if (poolGrid && poolGrid.scrollHeight > poolGrid.clientHeight + 2) {
+          poolGrid.scrollTop += deltaY;
+        }
+      }
+
+      if (this.dragOverTarget !== null) {
+        this.dragOverTarget = null;
+      }
+      if (pointerDragRuntime.wheelHoverRaf === null && typeof requestAnimationFrame !== 'undefined') {
+        pointerDragRuntime.wheelHoverRaf = requestAnimationFrame(() => {
+          pointerDragRuntime.wheelHoverRaf = null;
+          if (pointerDragRuntime.started) {
+            this._updatePointerDragHover(pointerDragRuntime.lastX, pointerDragRuntime.lastY);
+          }
+        });
+      }
+    },
+
+    _setPointerHoveredLane(laneEl) {
+      if (pointerDragRuntime.hoveredLaneEl === laneEl) return;
+      if (pointerDragRuntime.hoveredLaneEl) {
+        pointerDragRuntime.hoveredLaneEl.classList.remove('tier-drag-hover');
+      }
+      pointerDragRuntime.hoveredLaneEl = laneEl || null;
+      if (laneEl) {
+        laneEl.classList.add('tier-drag-hover');
+      }
+    },
+
+    _updatePointerDragHover(clientX, clientY) {
+      if (typeof document === 'undefined' || typeof document.elementFromPoint !== 'function') return;
+      const el = document.elementFromPoint(clientX, clientY);
+      if (!el) {
+        this._setPointerHoveredLane(null);
+        if (this.dragOverTarget !== null) this.dragOverTarget = null;
+        return;
+      }
+
+      const charId = pointerDragRuntime.charId;
+      const isMulti = this.selectedCharacterIds?.length > 1 && this.selectedCharacterIds.includes(charId);
+
+      // 1. Sobre un ítem dentro de un tier
+      const rowItem = el.closest?.('.tier-row-item-wrapper');
+      if (rowItem && rowItem.dataset?.tierId) {
+        const tierId = rowItem.dataset.tierId;
+        const index = Number(rowItem.dataset.tierItemIdx);
+        const lane = rowItem.closest?.('.tierlist-row-lane') || null;
+        this._setPointerHoveredLane(lane);
+
+        const tier = this.tiers.find(t => t.id === tierId);
+        const rawItem = tier?.characterIds?.[index];
+        if (rawItem === charId || (isMulti && this.selectedCharacterIds.includes(rawItem))) {
+          if (this.dragOverTarget !== null) this.dragOverTarget = null;
+          return;
+        }
+
+        const rect = rowItem.getBoundingClientRect();
+        const isDivider = typeof rawItem === 'string' && (rawItem.startsWith('op:op_hr:') || rawItem.startsWith('op:op_divider_horizontal:'));
+        const side = isDivider
+          ? ((clientY - rect.top) > (rect.height / 2) ? 'bottom' : 'top')
+          : ((clientX - rect.left) > (rect.width / 2) ? 'right' : 'left');
+
+        const prev = this.dragOverTarget;
+        if (!prev || prev.type !== undefined || prev.tierId !== tierId || prev.index !== index || prev.side !== side) {
+          this.dragOverTarget = { tierId, index, side };
+        }
+        return;
+      }
+
+      // 2. Sobre el área vacía de una fila de tier
+      const lane = el.closest?.('.tierlist-row-lane');
+      if (lane && lane.dataset?.tierId) {
+        this._setPointerHoveredLane(lane);
+        if (this.dragOverTarget !== null) this.dragOverTarget = null;
+        return;
+      }
+
+      this._setPointerHoveredLane(null);
+
+      // 3. Sobre un ítem del banco de reserva
+      const poolItem = el.closest?.('.tier-pool-item-wrapper');
+      if (poolItem && poolItem.dataset?.poolCharId && !this.isOperatorItem(charId)) {
+        const targetCharId = poolItem.dataset.poolCharId;
+        const index = Number(poolItem.dataset.poolIdx);
+        if (targetCharId === charId || (isMulti && this.selectedCharacterIds.includes(targetCharId))) {
+          if (this.dragOverTarget !== null) this.dragOverTarget = null;
+          return;
+        }
+        const rect = poolItem.getBoundingClientRect();
+        const side = (clientX - rect.left) > (rect.width / 2) ? 'right' : 'left';
+        const prev = this.dragOverTarget;
+        if (!prev || prev.type !== 'pool' || prev.charId !== targetCharId || prev.side !== side) {
+          this.dragOverTarget = { type: 'pool', charId: targetCharId, index, side };
+        }
+        return;
+      }
+
+      if (this.dragOverTarget !== null) {
+        this.dragOverTarget = null;
+      }
+    },
+
+    _handlePointerDragUp(e) {
+      if (!pointerDragRuntime.active) return;
+      const wasStarted = pointerDragRuntime.started;
+      const charId = pointerDragRuntime.charId;
+      const clientX = typeof e?.clientX === 'number' ? e.clientX : pointerDragRuntime.lastX;
+      const clientY = typeof e?.clientY === 'number' ? e.clientY : pointerDragRuntime.lastY;
+
+      if (!wasStarted) {
+        this._cleanupPointerDrag();
+        return;
+      }
+
+      pointerDragRuntime.suppressClickUntil = Date.now() + 260;
+
+      // Resolver destino exacto debajo del cursor antes de limpiar el estado
+      if (e?.type !== 'pointercancel' && typeof document !== 'undefined' && typeof document.elementFromPoint === 'function') {
+        const el = document.elementFromPoint(clientX, clientY);
+        if (el) {
+          const rowItem = el.closest?.('.tier-row-item-wrapper');
+          const lane = el.closest?.('.tierlist-row-lane');
+          const poolItem = el.closest?.('.tier-pool-item-wrapper');
+          const poolPanel = el.closest?.('#tierlist-pool-panel');
+
+          if (rowItem && rowItem.dataset?.tierId) {
+            const tierId = rowItem.dataset.tierId;
+            const index = Number(rowItem.dataset.tierItemIdx);
+            const tier = this.tiers.find(t => t.id === tierId);
+            const rawItem = tier?.characterIds?.[index];
+            const rect = rowItem.getBoundingClientRect();
+            const isDivider = typeof rawItem === 'string' && (rawItem.startsWith('op:op_hr:') || rawItem.startsWith('op:op_divider_horizontal:'));
+            const side = isDivider
+              ? ((clientY - rect.top) > (rect.height / 2) ? 'bottom' : 'top')
+              : ((clientX - rect.left) > (rect.width / 2) ? 'right' : 'left');
+            this.reorderOrInsertItem(charId, tierId, index, side);
+          } else if (lane && lane.dataset?.tierId) {
+            const tierId = lane.dataset.tierId;
+            const tier = this.tiers.find(t => t.id === tierId);
+            const count = tier?.characterIds?.length || 0;
+            this.reorderOrInsertItem(charId, tierId, count, 'right');
+          } else if (poolItem && poolItem.dataset?.poolCharId) {
+            if (this.isOperatorItem(charId)) {
+              this.tiers.forEach(t => {
+                t.characterIds = (t.characterIds || []).filter(id => id !== charId);
+              });
+              this.saveState();
+            } else {
+              const targetCharId = poolItem.dataset.poolCharId;
+              const index = Number(poolItem.dataset.poolIdx);
+              if (targetCharId !== charId) {
+                const rect = poolItem.getBoundingClientRect();
+                const side = (clientX - rect.left) > (rect.width / 2) ? 'right' : 'left';
+                this.reorderOrInsertPoolItem(charId, targetCharId, index, side);
+              }
+            }
+          } else if (poolPanel) {
+            if (this.isOperatorItem(charId)) {
+              this.tiers.forEach(t => {
+                t.characterIds = (t.characterIds || []).filter(id => id !== charId);
+              });
+              this.saveState();
+            } else if (this.selectedCharacterIds.length > 1 && this.selectedCharacterIds.includes(charId)) {
+              this.unassignMultipleCharacters([...this.selectedCharacterIds]);
+            } else {
+              this.unassignCharacter(charId);
+            }
+          }
+        }
+      }
+
+      this.endDrag();
+    },
+
+    _cleanupPointerDrag() {
+      if (typeof window !== 'undefined') {
+        if (pointerDragRuntime.boundMove) window.removeEventListener('pointermove', pointerDragRuntime.boundMove, { capture: true });
+        if (pointerDragRuntime.boundUp) {
+          window.removeEventListener('pointerup', pointerDragRuntime.boundUp, { capture: true });
+          window.removeEventListener('pointercancel', pointerDragRuntime.boundUp, { capture: true });
+        }
+        if (pointerDragRuntime.boundWheel) window.removeEventListener('wheel', pointerDragRuntime.boundWheel, { capture: true });
+        if (pointerDragRuntime.boundKeyDown) window.removeEventListener('keydown', pointerDragRuntime.boundKeyDown, { capture: true });
+      }
+      if (pointerDragRuntime.wheelHoverRaf !== null && typeof cancelAnimationFrame !== 'undefined') {
+        cancelAnimationFrame(pointerDragRuntime.wheelHoverRaf);
+      }
+      if (pointerDragRuntime.ghostEl && pointerDragRuntime.ghostEl.parentNode) {
+        pointerDragRuntime.ghostEl.parentNode.removeChild(pointerDragRuntime.ghostEl);
+      }
+      if (pointerDragRuntime.hoveredLaneEl) {
+        pointerDragRuntime.hoveredLaneEl.classList.remove('tier-drag-hover');
+      }
+      pointerDragRuntime.active = false;
+      pointerDragRuntime.started = false;
+      pointerDragRuntime.charId = null;
+      pointerDragRuntime.source = null;
+      pointerDragRuntime.ghostEl = null;
+      pointerDragRuntime.hoveredLaneEl = null;
+      pointerDragRuntime.wheelHoverRaf = null;
+      pointerDragRuntime.boundMove = null;
+      pointerDragRuntime.boundUp = null;
+      pointerDragRuntime.boundWheel = null;
+      pointerDragRuntime.boundKeyDown = null;
+    },
+
+    _getDragScrollContainer() {
+      if (typeof document === 'undefined') return null;
+      const mainEl = document.getElementById('main-tierlist-view');
+      if (mainEl && mainEl.scrollHeight > mainEl.clientHeight + 2) {
+        const style = typeof window !== 'undefined' && window.getComputedStyle
+          ? window.getComputedStyle(mainEl)
+          : null;
+        if (!style || style.overflowY === 'auto' || style.overflowY === 'scroll') {
+          return mainEl;
+        }
+      }
+      return null;
+    },
+
+    _computeDragAutoScrollVelocity(clientY, viewportHeight) {
+      if (clientY === null || clientY === undefined || !viewportHeight) return 0;
+      const edgeZone = Math.min(132, Math.max(92, Math.round(viewportHeight * 0.15)));
+      const maxSpeedPxPerSec = 1650;
+      const minSpeedPxPerSec = 240;
+
+      if (clientY < edgeZone) {
+        const ratio = Math.max(0, Math.min(1, (edgeZone - clientY) / edgeZone));
+        return -(minSpeedPxPerSec + (maxSpeedPxPerSec - minSpeedPxPerSec) * ratio * ratio);
+      }
+      if (clientY > viewportHeight - edgeZone) {
+        const ratio = Math.max(0, Math.min(1, (clientY - (viewportHeight - edgeZone)) / edgeZone));
+        return minSpeedPxPerSec + (maxSpeedPxPerSec - minSpeedPxPerSec) * ratio * ratio;
+      }
+      return 0;
+    },
+
+    _startDragAutoScroll() {
+      if (typeof window === 'undefined' || typeof requestAnimationFrame === 'undefined') return;
+      this._stopDragAutoScroll();
+      dragScrollRuntime.container = this._getDragScrollContainer();
+      dragScrollRuntime.lastTs = (typeof performance !== 'undefined' && performance.now)
+        ? performance.now()
+        : Date.now();
+      dragScrollRuntime.remainder = 0;
+      dragScrollRuntime.isEdgeScrolling = false;
+
+      const step = (now) => {
+        if (!this.isDragging && !this.draggingToolId) {
+          this._stopDragAutoScroll();
+          return;
+        }
+
+        const ts = typeof now === 'number' ? now : Date.now();
+        const dt = Math.min(0.05, Math.max(0.004, (ts - (dragScrollRuntime.lastTs || ts)) / 1000));
+        dragScrollRuntime.lastTs = ts;
+
+        const pointerY = dragScrollRuntime.pointerY;
+        if (pointerY !== null) {
+          const vh = window.innerHeight || 800;
+          const velocity = this._computeDragAutoScrollVelocity(pointerY, vh);
+          if (velocity !== 0) {
+            if (!dragScrollRuntime.isEdgeScrolling) {
+              dragScrollRuntime.isEdgeScrolling = true;
+              if (this.dragOverTarget !== null) {
+                this.dragOverTarget = null;
+              }
+            }
+            const exactDelta = velocity * dt + dragScrollRuntime.remainder;
+            const delta = exactDelta > 0 ? Math.floor(exactDelta) : Math.ceil(exactDelta);
+            dragScrollRuntime.remainder = exactDelta - delta;
+            if (delta !== 0) {
+              const container = dragScrollRuntime.container;
+              let scrolled = false;
+              if (container) {
+                const prev = container.scrollTop;
+                container.scrollTop += delta;
+                scrolled = container.scrollTop !== prev;
+              }
+              if (!scrolled && typeof window.scrollBy === 'function') {
+                window.scrollBy(0, delta);
+              }
+            }
+          } else {
+            dragScrollRuntime.isEdgeScrolling = false;
+            dragScrollRuntime.remainder = 0;
+          }
+        }
+
+        dragScrollRuntime.rafId = requestAnimationFrame(step);
+      };
+
+      dragScrollRuntime.rafId = requestAnimationFrame(step);
+    },
+
+    _stopDragAutoScroll() {
+      if (dragScrollRuntime.rafId !== null && typeof cancelAnimationFrame !== 'undefined') {
+        cancelAnimationFrame(dragScrollRuntime.rafId);
+      }
+      dragScrollRuntime.rafId = null;
+      dragScrollRuntime.pointerY = null;
+      dragScrollRuntime.lastTs = 0;
+      dragScrollRuntime.remainder = 0;
+      dragScrollRuntime.container = null;
+      dragScrollRuntime.isEdgeScrolling = false;
     },
 
     isItemDimmedOnDrag(charId) {
@@ -4633,9 +5797,19 @@ export function registerTierListStore(Alpine) {
       event.stopPropagation();
       // Si estamos arrastrando una herramienta de calificación sobre un personaje, no mostrar línea de reordenación
       if (this.draggingToolId) {
-        this.dragOverTarget = null;
+        if (this.dragOverTarget !== null) this.dragOverTarget = null;
         return;
       }
+      // Mientras el usuario está haciendo auto-scroll en los bordes, omitir reflows y actualizaciones reactivas
+      if (dragScrollRuntime.isEdgeScrolling) {
+        return;
+      }
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      if (now - dragScrollRuntime.lastItemDragOverTs < 28) {
+        return;
+      }
+      dragScrollRuntime.lastItemDragOverTs = now;
+
       const rect = event.currentTarget.getBoundingClientRect();
       const tier = this.tiers.find(t => t.id === tierId);
       const rawItem = tier?.characterIds?.[index];
@@ -4872,7 +6046,9 @@ export function registerTierListStore(Alpine) {
     },
 
     handleDragEnterPool(event) {
-      if (event.dataTransfer?.types?.includes('Files')) {
+      if (this.isDragging || this.draggingToolId) return;
+      const types = Array.from(event.dataTransfer?.types || []);
+      if (types.includes('Files')) {
         event.preventDefault();
         this._poolDragTargetCount = (this._poolDragTargetCount || 0) + 1;
         this.isExternalFileDragOverPool = true;
@@ -4880,7 +6056,12 @@ export function registerTierListStore(Alpine) {
     },
 
     handleDragOverPool(event) {
-      if (event.dataTransfer?.types?.includes('Files')) {
+      if (this.isDragging || this.draggingToolId) {
+        event.preventDefault();
+        return;
+      }
+      const types = Array.from(event.dataTransfer?.types || []);
+      if (types.includes('Files')) {
         event.preventDefault();
         event.dataTransfer.dropEffect = 'copy';
         this.isExternalFileDragOverPool = true;
@@ -4906,15 +6087,25 @@ export function registerTierListStore(Alpine) {
       if (event.dataTransfer?.types?.includes('Files')) return;
       if (this.draggingToolId) return;
       if (this.draggingCharId === charId) {
-        this.dragOverTarget = null;
+        if (this.dragOverTarget !== null) this.dragOverTarget = null;
         return;
       }
       if (this.selectedCharacterIds?.length > 1 && this.selectedCharacterIds.includes(this.draggingCharId) && this.selectedCharacterIds.includes(charId)) {
-        this.dragOverTarget = null;
+        if (this.dragOverTarget !== null) this.dragOverTarget = null;
         return;
       }
       event.preventDefault();
       event.stopPropagation();
+      // Mientras el usuario hace auto-scroll rápido en el borde, no recalcular rects ni saturar Alpine
+      if (dragScrollRuntime.isEdgeScrolling) {
+        return;
+      }
+      const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      if (now - dragScrollRuntime.lastItemDragOverTs < 28) {
+        return;
+      }
+      dragScrollRuntime.lastItemDragOverTs = now;
+
       const rect = event.currentTarget.getBoundingClientRect();
       const mouseX = event.clientX - rect.left;
       const targetSide = mouseX > (rect.width / 2) ? 'right' : 'left';
@@ -5003,6 +6194,7 @@ export function registerTierListStore(Alpine) {
     },
 
     handlePoolClick(event) {
+      if (Date.now() < pointerDragRuntime.suppressClickUntil) return;
       if (this.selectedCharacterIds && this.selectedCharacterIds.length > 0) {
         this.clearSelectedCharacters();
       }
@@ -5051,8 +6243,14 @@ export function registerTierListStore(Alpine) {
     },
 
     handleDragLeavePool(event) {
-      if (event.dataTransfer?.types?.includes('Files')) {
+      const types = Array.from(event.dataTransfer?.types || []);
+      if (types.includes('Files') || this.isExternalFileDragOverPool) {
         event.preventDefault();
+        if (!event.relatedTarget || !event.currentTarget?.contains(event.relatedTarget)) {
+          this._poolDragTargetCount = 0;
+          this.isExternalFileDragOverPool = false;
+          return;
+        }
         this._poolDragTargetCount = Math.max(0, (this._poolDragTargetCount || 0) - 1);
         if (this._poolDragTargetCount === 0) {
           this.isExternalFileDragOverPool = false;
@@ -5108,43 +6306,7 @@ export function registerTierListStore(Alpine) {
     },
 
     handleBatchFilesDropOnPool(fileList) {
-      if (!fileList || fileList.length === 0) return;
-      const validFiles = Array.from(fileList).filter(file => {
-        return file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif|bmp|svg|tiff?|jfif|ico)$/i.test(file.name);
-      });
-
-      if (validFiles.length === 0) {
-        Alpine.store('app')?.toast?.('Ninguno de los archivos soltados es una imagen o GIF compatible.', 'warning');
-        return;
-      }
-
-      // Limpiar previews previos para evitar fugas de memoria
-      this._cleanupBatchPreviews();
-
-      const items = validFiles.map((file, idx) => {
-        const isGif = file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif');
-        let autoName = this.extractCharacterNameFromFileName(file.name);
-        if (!autoName || autoName.trim().length === 0) {
-          autoName = `Invitado ${idx + 1}`;
-        }
-        return {
-          id: `batch_item_${Date.now()}_${Math.random().toString(36).substr(2, 6)}_${idx}`,
-          file: file,
-          name: autoName,
-          role: this.batchDefaultRole || '',
-          previewUrl: URL.createObjectURL(file),
-          isGif: isGif,
-          sizeKB: Math.round(file.size / 1024)
-        };
-      });
-
-      this.batchGuestsQueue = items;
-      this.batchDefaultRole = '';
-      this.batchNamePrefix = '';
-      this.isProcessingBatch = false;
-      this.batchProcessingProgress = 0;
-      this.showBatchGuestsModal = true;
-      this.refreshIcons();
+      this.addFilesToGuestBatch(fileList, { append: false });
     },
 
     /**
@@ -5183,19 +6345,24 @@ export function registerTierListStore(Alpine) {
 
     removeBatchGuestItem(itemId) {
       const found = this.batchGuestsQueue.find(i => i.id === itemId);
-      if (found && found.previewUrl) {
+      if (found && found.previewUrl && String(found.previewUrl).startsWith('blob:')) {
         try { URL.revokeObjectURL(found.previewUrl); } catch (_) {}
       }
       this.batchGuestsQueue = this.batchGuestsQueue.filter(i => i.id !== itemId);
       if (this.batchGuestsQueue.length === 0) {
-        this.closeBatchGuestsModal();
+        if (this.showAddGuestModal) {
+          this.guestModalMode = 'single';
+          this.refreshIcons();
+        } else {
+          this.closeBatchGuestsModal();
+        }
       }
     },
 
     _cleanupBatchPreviews() {
       if (Array.isArray(this.batchGuestsQueue)) {
         this.batchGuestsQueue.forEach(item => {
-          if (item.previewUrl) {
+          if (item.previewUrl && String(item.previewUrl).startsWith('blob:')) {
             try { URL.revokeObjectURL(item.previewUrl); } catch (_) {}
           }
         });
@@ -5203,11 +6370,7 @@ export function registerTierListStore(Alpine) {
     },
 
     closeBatchGuestsModal() {
-      this.showBatchGuestsModal = false;
-      this.isProcessingBatch = false;
-      this.batchProcessingProgress = 0;
-      this._cleanupBatchPreviews();
-      this.batchGuestsQueue = [];
+      this.closeAddGuestModal();
     },
 
     async confirmBatchGuestsImport() {
@@ -5219,13 +6382,17 @@ export function registerTierListStore(Alpine) {
       this.isProcessingBatch = true;
       this.batchProcessingProgress = 0;
       const total = this.batchGuestsQueue.length;
+      const scope = this.guestForm?.scope === 'global' ? 'global' : 'list';
+      const targetScopedListId = scope === 'list' ? (this.currentList?.id || this.activeListId || null) : null;
       const newGuests = [];
 
       for (let i = 0; i < total; i++) {
         const item = this.batchGuestsQueue[i];
         try {
           let dataUrl = '';
-          if (item.isGif) {
+          if (item.isPackItem) {
+            dataUrl = item.avatarDataUrl || item.previewUrl || '';
+          } else if (item.isGif) {
             dataUrl = await readFileAsDataUrl(item.file);
           } else {
             try {
@@ -5243,28 +6410,39 @@ export function registerTierListStore(Alpine) {
             role: itemRole,
             isGuest: true,
             isTemplate: false,
+            ...(targetScopedListId ? { scopedListId: targetScopedListId } : {}),
             basics: {
               fullName: guestName,
               role: itemRole,
               avatarDataUrl: dataUrl,
-              avatarTransform: '',
-              avatarShape: 'rounded',
+              avatarTransform: item.avatarTransform || '',
+              ...(item.imageRatio ? { imageRatio: item.imageRatio } : {}),
+              avatarShape: item.avatarShape || 'rounded',
               useIconForPfp: false
             }
           });
         } catch (err) {
-          console.warn('[tierlist] Error al procesar imagen para lote:', item.file?.name, err);
+          console.warn('[tierlist] Error al procesar imagen para lote:', item.file?.name || item.name, err);
         }
         this.batchProcessingProgress = Math.round(((i + 1) / total) * 100);
       }
 
       if (newGuests.length > 0) {
+        if (scope === 'global' && this.currentList && this.currentList.includeGuests === false) {
+          this.currentList.includeGuests = true;
+        }
         this.guestCharacters = [...(this.guestCharacters || []), ...newGuests];
         await this.saveState(true);
-        Alpine.store('app')?.toast?.(`¡Se añadieron ${newGuests.length} operativos invitados a la Tier List!`, 'success');
+        Alpine.store('app')?.toast?.(
+          scope === 'list'
+            ? `¡Se añadieron ${newGuests.length} operativos solo a esta Tier List!`
+            : `¡Se añadieron ${newGuests.length} operativos invitados a todas las Tier Lists!`,
+          'success'
+        );
       }
 
-      this.closeBatchGuestsModal();
+      this.isProcessingBatch = false;
+      this.closeAddGuestModal();
       this.poolTab = 'all';
       this.searchQuery = '';
       this.refreshIcons();
@@ -5275,6 +6453,18 @@ export function registerTierListStore(Alpine) {
       ls.set('superficha_tierlist_pool_pos', this.poolPosition);
       Alpine.store('app')?.toast?.(
         this.poolPosition === 'top' ? 'Banco de operativos posicionado arriba del tablero.' : 'Banco de operativos posicionado abajo del tablero.',
+        'info'
+      );
+    },
+
+    togglePoolDocked() {
+      this.isPoolDocked = !this.isPoolDocked;
+      ls.set('superficha_tierlist_pool_docked', String(this.isPoolDocked));
+      this.refreshIcons();
+      Alpine.store('app')?.toast?.(
+        this.isPoolDocked
+          ? 'Banco anclado con scroll interno: tablero y reserva visibles a la vez.'
+          : 'Banco expandido en vista completa.',
         'info'
       );
     },

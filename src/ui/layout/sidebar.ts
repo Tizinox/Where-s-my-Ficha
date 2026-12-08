@@ -29,7 +29,7 @@ export function renderSidebar(): string {
             'is-dragging': $store.app.draggedTabIndex === tIndex,
             'drag-over-top': $store.app.dragOverTabIndex === tIndex && $store.app.dragOverPosition === 'before',
             'drag-over-bottom': $store.app.dragOverTabIndex === tIndex && $store.app.dragOverPosition === 'after'
-          }" :id="\`sidebar-tab-\${tab.id}\`" :draggable="$store.app.editMode ? 'true' : 'false'"
+          }" :id="\`sidebar-tab-\${tab.id}\`" draggable="true"
           @dragstart="$store.app.startTabDrag($event, tIndex)"
           @dragover.prevent="$store.app.onTabDragOver($event, tIndex)"
           @dragleave="$store.app.onTabDragLeave($event, tIndex)" @drop.prevent="$store.app.onTabDrop($event, tIndex)"
@@ -39,10 +39,10 @@ export function renderSidebar(): string {
           @keydown.alt.up.prevent="$store.app.moveTabUp(tIndex)"
           @keydown.alt.down.prevent="$store.app.moveTabDown(tIndex)"
           :aria-current="$store.app.currentTab === tab.id ? 'page' : undefined"
-          :title="$store.app.editMode ? 'Mantén presionado y arrastra para reordenar esta sección' : tab.label">
+          :title="'Mantén presionado y arrastra para reordenar esta sección'">
 
           <!-- Asa de arrastre -->
-          <span x-show="$store.app.editMode"
+          <span
             class="tab-drag-handle opacity-0 group-hover/tab:opacity-70 hover:!opacity-100 transition-opacity -ml-1 mr-0.5 text-parchment-cream/50 cursor-grab active:cursor-grabbing pointer-events-none shrink-0"
             title="Arrastra para reordenar">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
