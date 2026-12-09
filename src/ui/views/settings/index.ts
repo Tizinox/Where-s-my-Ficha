@@ -21,8 +21,8 @@ const SETTINGS_NAV_GROUPS: SettingsNavGroup[] = [
   {
     sectionLabel: 'Personalización',
     items: [
-      { subTab: 'identity', icon: 'palette', label: 'Apariencia' },
       { subTab: 'presets', icon: 'sparkles', label: 'Temas y Kits' },
+      { subTab: 'identity', icon: 'sliders-horizontal', label: 'Interfaz' },
       { subTab: 'environment', icon: 'image', label: 'Fondos' },
     ],
   },
@@ -43,8 +43,8 @@ const SETTINGS_NAV_GROUPS: SettingsNavGroup[] = [
 ];
 
 const SETTINGS_PANELS = [
-  { subTab: 'identity', render: renderSettingsIdentity },
   { subTab: 'presets', render: renderSettingsPresets },
+  { subTab: 'identity', render: renderSettingsIdentity },
   { subTab: 'environment', render: renderSettingsEnvironment },
   { subTab: 'emojis', render: renderSettingsEmojis },
   { subTab: 'data', render: renderSettingsData },

@@ -78,37 +78,44 @@ export function renderTierlistBoard(): string {
         class="tier-collapse-pill absolute z-30 flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[8.5px] sm:text-[9px] font-mono font-bold cursor-pointer transition-all backdrop-blur-md active:scale-95"
         :class="$store.tierlist.isTierCollapsed(tier.id) 
           ? 'pill-collapsed top-2 right-2.5 sm:right-3 opacity-100 hover:scale-105' 
-          : ['pill-expanded top-1.5 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 hover:scale-105', ($store.app.tierRowMinHeight && $store.app.tierRowMinHeight <= 104) ? 'right-[100px]' : (($store.app.tierRowMinHeight && $store.app.tierRowMinHeight <= 170) ? 'right-[64px]' : 'right-14 sm:right-16')]"
+          : ['pill-expanded top-1.5 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 hover:scale-105', $store.app.tierRowMinHeight ? 'right-[100px]' : 'right-14 sm:right-16']"
         :title="$store.tierlist.isTierCollapsed(tier.id) ? 'Expandir este rango (Alt + C)' : 'Colapsar este rango (Alt + C)'">
         <i x-show="!$store.tierlist.isTierCollapsed(tier.id)" data-lucide="chevron-up" class="w-3 h-3 stroke-[2.5]"></i>
         <i x-show="$store.tierlist.isTierCollapsed(tier.id)" data-lucide="chevron-down" class="w-3 h-3 stroke-[2.5]"></i>
         <span class="uppercase tracking-wider" x-text="$store.tierlist.isTierCollapsed(tier.id) ? 'Expandir' : 'Colapsar'"></span>
       </button>
 
-      <!-- Lado Izquierdo: Monumento del Rango (Label + Count + Selector) - FUENTE SIEMPRE PURAMENTE BLANCA -->
+      <!-- Lado Izquierdo: Monumento del Rango (sin clic fantasma en el fondo: editar vive en el botón superior derecho) -->
       <div
-        class="tier-monument shrink-0 select-none relative flex flex-col items-center justify-center cursor-pointer group overflow-hidden"
+        class="tier-monument shrink-0 select-none relative flex flex-col items-center justify-center group overflow-hidden"
         :style="\`background: \${$store.tierlist.getTierBackground(tier)}; \${$store.app.tierLabelWidth ? \`width: \${$store.app.tierLabelWidth}px; min-width: \${$store.app.tierLabelWidth}px;\` : ''}\`"
         :class="[
           ($store.app.tierLabelWidth && $store.app.tierLabelWidth < 96) || ($store.app.tierRowMinHeight && $store.app.tierRowMinHeight < 76) ? 'p-1.5 gap-0.5' : 'p-3 gap-2',
           !$store.app.tierLabelWidth ? ($store.tierlist.hasLongTierLabels ? 'w-36 sm:w-44 md:w-52' : 'w-28 sm:w-36 md:w-40') : '',
           ($store.app.isResizingTierLabel || $store.app.isResizingTierHeight) ? '' : 'transition-all',
           $store.tierlist.activeTargetTierId === tier.id ? 'ring-2 ring-white shadow-[0_0_24px_rgba(255,255,255,0.7)]' : ''
-        ]"
-        @click="$store.tierlist.openTierEditor(tier.id)"
-        title="Haz clic para personalizar color, degradado o nombre de este rango">
+        ]">
 
-        <!-- Botón Fijar como Destino Activo (se vuelve icono compacto en bloques angostos o bajos para nunca solaparse) -->
+        <!-- Botón Fijar como Destino Activo (esquina superior izquierda) -->
         <button x-show="!$store.tierlist.isTierCollapsed(tier.id)" type="button" @click.stop="$store.tierlist.setActiveTargetTier(tier.id)"
-          class="absolute top-1 left-1 transition-all text-[8.5px] sm:text-[9px] font-mono tracking-wider font-black uppercase rounded-md cursor-pointer z-20 flex items-center justify-center gap-1 shadow-sm"
+          class="absolute top-1.5 left-1.5 transition-all text-[8.5px] sm:text-[9px] font-mono tracking-wider font-black uppercase rounded-md cursor-pointer z-20 flex items-center justify-center gap-1 shadow-sm"
           :class="[
-            ($store.app.tierLabelWidth && $store.app.tierLabelWidth < 96) || ($store.app.tierRowMinHeight && $store.app.tierRowMinHeight < 76) ? 'w-5 h-5 p-0' : 'px-2 py-0.5',
+            ($store.app.tierLabelWidth && $store.app.tierLabelWidth < 118) || ($store.app.tierRowMinHeight && $store.app.tierRowMinHeight < 76) ? 'w-6 h-6 p-0' : 'px-2 py-0.5',
             $store.tierlist.activeTargetTierId === tier.id ? 'bg-white text-black opacity-100 scale-105 ring-1 ring-white' : 'opacity-0 group-hover:opacity-100 bg-black/65 hover:bg-black/90 text-white border border-white/20'
           ]"
           :title="$store.tierlist.activeTargetTierId === tier.id ? 'Destino activo. Haz clic para desactivar' : 'Fijar como Destino Rápido (Click continuo desde la banca)'">
-          <i data-lucide="arrow-down-to-line" class="w-2.5 h-2.5 shrink-0"></i>
-          <span x-show="!($store.app.tierLabelWidth && $store.app.tierLabelWidth < 96) && !($store.app.tierRowMinHeight && $store.app.tierRowMinHeight < 76)"
+          <i data-lucide="arrow-down-to-line" class="w-3 h-3 shrink-0"></i>
+          <span x-show="!($store.app.tierLabelWidth && $store.app.tierLabelWidth < 118) && !($store.app.tierRowMinHeight && $store.app.tierRowMinHeight < 76)"
             x-text="$store.tierlist.activeTargetTierId === tier.id ? 'DESTINO' : 'FIJAR'"></span>
+        </button>
+
+        <!-- Botón compacto de Edición de Rango (siempre en la esquina superior derecha, sin estorbar el tirador inferior) -->
+        <button x-show="!$store.tierlist.isTierCollapsed(tier.id)"
+          type="button" @click.stop="$store.tierlist.openTierEditor(tier.id)"
+          class="tier-monument-edit-btn tier-monument-edit-hint absolute top-1.5 right-2.5 w-6 h-6 p-0 opacity-0 group-hover:opacity-100 transition-all rounded-md cursor-pointer z-20 flex items-center justify-center hover:scale-105 active:scale-95"
+          :style="$store.tierlist.getTierEditBtnStyle(tier)"
+          title="Personalizar color, degradado o nombre de este rango">
+          <i data-lucide="edit-3" class="w-3 h-3 shrink-0"></i>
         </button>
 
         <!-- Letra Principal de Rango: Siempre Blanca con Sombra Volumétrica y Escala Dinámica -->
@@ -124,18 +131,8 @@ export function renderTierlistBoard(): string {
           <span x-text="$store.tierlist.getTierCharacterCount(tier.id)"></span> OP
         </span>
 
-        <!-- Botón interactivo de edición en Hover (en bloques angostos sube arriba a la derecha; oculto si es muy bajo porque clic en el bloque ya edita) -->
-        <button x-show="!$store.tierlist.isTierCollapsed(tier.id) && !($store.app.tierRowMinHeight && $store.app.tierRowMinHeight < 76)"
-          type="button" @click.stop="$store.tierlist.openTierEditor(tier.id)"
-          class="tier-monument-edit-btn tier-monument-edit-hint absolute opacity-0 group-hover:opacity-100 transition-all text-[8.5px] sm:text-[9px] font-mono tracking-wider font-black uppercase rounded-md cursor-pointer z-20 flex items-center justify-center gap-1 hover:scale-105 active:scale-95"
-          :class="($store.app.tierLabelWidth && $store.app.tierLabelWidth < 110) ? 'top-1 right-2.5 w-5 h-5 p-0' : 'bottom-2 right-2.5 px-2.5 py-0.5'"
-          :style="$store.tierlist.getTierEditBtnStyle(tier)" title="Personalizar rango">
-          <i data-lucide="edit-3" class="w-2.5 h-2.5 shrink-0"></i>
-          <span x-show="!($store.app.tierLabelWidth && $store.app.tierLabelWidth < 110)">EDITAR</span>
-        </button>
-
         <!-- Tirador lateral derecho: ajustar ancho uniforme de todos los rangos -->
-        <div class="tier-monument-resizer absolute top-0 right-0 bottom-2 w-2.5 cursor-col-resize z-30 flex items-center justify-center group/resize"
+        <div class="tier-monument-resizer absolute top-0 right-0 bottom-3 w-2.5 cursor-col-resize z-30 flex items-center justify-center group/resize"
           @click.stop
           @dblclick.stop="$store.app.resetTierLabelWidth()"
           @pointerdown="$store.app.startTierLabelResize($event)"
@@ -145,14 +142,14 @@ export function renderTierlistBoard(): string {
             :class="$store.app.isResizingTierLabel ? 'bg-white opacity-100 scale-y-125' : 'bg-white/45 opacity-0 group-hover:opacity-60 group-hover/resize:!opacity-100 group-hover/resize:bg-white'"></span>
         </div>
 
-        <!-- Tirador inferior izquierdo: ajustar alto mínimo uniforme de todas las filas (separado de EDITAR para evitar misclicks) -->
+        <!-- Tirador inferior libre: franja completa de abajo para ajustar el alto suavemente (doble clic: Auto) -->
         <div x-show="!$store.tierlist.isTierCollapsed(tier.id)"
-          class="tier-monument-height-resizer absolute left-1.5 bottom-0 w-10 h-3 cursor-row-resize z-30 flex items-center justify-start pl-1 group/hresize"
+          class="tier-monument-height-resizer absolute left-0 right-2.5 bottom-0 h-4 cursor-row-resize z-30 flex items-end justify-center pb-1 group/hresize"
           @click.stop
           @dblclick.stop="$store.app.resetTierRowMinHeight()"
           @pointerdown="$store.app.startTierRowHeightResize($event)"
-          title="Arrastra para ajustar el alto mínimo de las filas (doble clic: Auto)">
-          <span class="h-[3px] w-7 rounded-full transition-all pointer-events-none"
+          title="Arrastra libremente para ajustar el alto de las filas (doble clic: Auto)">
+          <span class="h-[3px] w-8 rounded-full transition-all pointer-events-none"
             data-protect-radius="true"
             :class="$store.app.isResizingTierHeight ? 'bg-white opacity-100 scale-x-125' : 'bg-white/45 opacity-0 group-hover:opacity-60 group-hover/hresize:!opacity-100 group-hover/hresize:bg-white'"></span>
         </div>
@@ -160,8 +157,11 @@ export function renderTierlistBoard(): string {
 
       <!-- Zona Central: Dropzone de Operativos Clasificados y Operadores -->
       <div x-show="!$store.tierlist.isTierCollapsed(tier.id)"
-        class="tier-dropzone-grid flex-1 flex items-center flex-wrap transition-all"
-        :class="($store.app.tierRowMinHeight && $store.app.tierRowMinHeight < 76) ? 'p-1.5 sm:p-2' : 'p-2.5 sm:p-3.5'"
+        class="tier-dropzone-grid flex-1 flex items-center flex-wrap"
+        :class="[
+          ($store.app.isResizingTierLabel || $store.app.isResizingTierHeight) ? '' : 'transition-all',
+          ($store.app.tierRowMinHeight && $store.app.tierRowMinHeight < 76) ? 'p-1.5 sm:p-2' : 'p-2.5 sm:p-3.5'
+        ]"
         :style="\`background-color: rgba(0, 0, 0, \${(($store.tierlist.rowOpacity ?? 40) * 0.4) / 100}); min-height: \${$store.app.tierRowMinHeight ? $store.app.tierRowMinHeight : Math.max(90, ($store.tierlist.tokenSize || 72) + 32)}px; gap: \${$store.tierlist.itemGap ?? 10}px;\`"
         @dragover.prevent="$store.tierlist.handleTierDropzoneDragOver($event, tier.id)"
         @drop.prevent.stop="$store.tierlist.handleDropOnTier($event, tier.id)"
@@ -203,6 +203,18 @@ export function renderTierlistBoard(): string {
             <!-- Caso 1: Ficha de Operativo (Personaje con Insignias Modificadoras) -->
             <template x-if="item.type === 'character'">
               <div class="tier-operative-token relative group/char shrink-0 p-1 cursor-pointer flex flex-col items-center select-none"
+                x-data="{
+                  quickMenuPos: '',
+                  updateBoardMenuPos() {
+                    const rect = this.$el.getBoundingClientRect();
+                    const w = $store.tierlist.hasLongTierLabels ? 240 : 196;
+                    const left = Math.max(8, Math.min(window.innerWidth - w - 8, rect.left + rect.width / 2 - w / 2));
+                    const openUp = rect.bottom + 280 > window.innerHeight && rect.top > 240;
+                    this.quickMenuPos = openUp
+                      ? ('position: fixed; z-index: 999950; left: ' + Math.round(left) + 'px; bottom: ' + Math.round(window.innerHeight - rect.top + 8) + 'px;')
+                      : ('position: fixed; z-index: 999950; left: ' + Math.round(left) + 'px; top: ' + Math.round(rect.bottom + 8) + 'px;');
+                  }
+                }"
                 @mouseenter="$store.tierlist.hoveredCharId = item.char.id"
                 @mouseleave="if ($store.tierlist.hoveredCharId === item.char.id) $store.tierlist.hoveredCharId = null"
                 :class="[
@@ -213,7 +225,7 @@ export function renderTierlistBoard(): string {
                 draggable="false"
                 @pointerdown="$store.tierlist.beginPointerDrag($event, item.char.id, { type: 'tier', tierId: tier.id, index: item.index })"
                 @click.stop="$store.tierlist.handleTokenClick($event, item.char.id, () => { if ($store.tierlist.selectedToolId) $store.tierlist.handleCharacterClick(item.char.id); else $store.tierlist.selectSingleCharacter(item.char.id, 'tier:' + tier.id); }, 'tier:' + tier.id)"
-                @contextmenu.prevent="$store.tierlist.toggleBoardQuickMenu(item.char.id)"
+                @contextmenu.prevent="updateBoardMenuPos(); $store.tierlist.toggleBoardQuickMenu(item.char.id)"
                 :title="\`\${item.char.name || 'Sin Nombre'}\${item.char.role || item.char.basics?.role ? ' • ' + (item.char.role || item.char.basics?.role) : ''}\${item.modifiers?.length ? ' [' + item.modifiers.map(m => m.symbol).join(', ') + ']' : ''} (Clic: seleccionar · Ctrl+Clic: múltiple · Shift+Clic: rango · Clic derecho: opciones)\`">
 
                 <!-- Avatar Wrapper (Avatar + Marco de Steam) -->
@@ -307,18 +319,17 @@ export function renderTierlistBoard(): string {
                 </div>
 
 
-                <!-- Menú Flotante Rápido de Reasignación en el Tablero (Render diferido bajo demanda) -->
+                <!-- Menú Flotante Rápido de Reasignación en el Tablero (Teletransportado a body para nunca ocultarse detrás de otros tokens) -->
                 <template x-if="$store.tierlist.isBoardQuickMenuOpen(item.char.id)">
+                  <template x-teleport="body">
                   <div @click.outside="$store.tierlist.closeBoardQuickMenu()"
+                    @keydown.escape.window="$store.tierlist.closeBoardQuickMenu()"
                     x-transition:enter="transition ease-out duration-150"
-                    x-transition:enter-start="opacity-0 scale-95 -translate-y-2"
-                    x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-                    class="tierlist-dropdown-surface absolute left-1/2 -translate-x-1/2 p-2.5 rounded-2xl shadow-2xl z-50 text-xs flex flex-col gap-2 select-none transition-all"
-                    style="background-color: #0b0f19 !important;"
-                    :class="[
-                      tierIndex <= 1 ? 'top-full mt-2' : 'bottom-full mb-2',
-                      $store.tierlist.hasLongTierLabels ? 'w-56 sm:w-60' : 'w-48'
-                    ]">
+                    x-transition:enter-start="opacity-0 scale-95"
+                    x-transition:enter-end="opacity-100 scale-100"
+                    class="tierlist-dropdown-surface p-2.5 rounded-2xl shadow-2xl text-xs flex flex-col gap-2 select-none"
+                    :style="'background-color: #0b0f19 !important; ' + quickMenuPos"
+                    :class="$store.tierlist.hasLongTierLabels ? 'w-56 sm:w-60' : 'w-48'">
                     
                     <div class="text-[10px] font-mono uppercase tracking-wider text-cyan-400 font-bold px-1 text-center border-b border-white/10 pb-1 flex items-center justify-between">
                       <span class="truncate max-w-[120px]" x-text="item.char.name || 'Operativo'"></span>
@@ -365,6 +376,7 @@ export function renderTierlistBoard(): string {
                       </template>
                     </div>
                   </div>
+                  </template>
                 </template>
 
                 <!-- Botón de Quitar Rápido (✕) en Hover con Aura Carmesí -->
@@ -634,14 +646,12 @@ export function renderTierlistBoard(): string {
         <div class="w-24 shrink-0 pointer-events-none"></div>
       </div>
 
-      <!-- Lado Derecho: Dock de Controles de Fila (se compacta en 2 o 4 columnas si se reduce el alto de fila) -->
+      <!-- Lado Derecho: Dock de Controles de Fila (grilla fija compacta 4x2 cuando hay alto personalizado para arrastre 100% libre sin saltos) -->
       <div x-show="!$store.tierlist.isTierCollapsed(tier.id)"
         class="tier-controls-dock shrink-0 select-none"
-        :class="($store.app.tierRowMinHeight && $store.app.tierRowMinHeight <= 104)
+        :class="$store.app.tierRowMinHeight
           ? 'tier-dock-4col'
-          : (($store.app.tierRowMinHeight && $store.app.tierRowMinHeight <= 170)
-            ? 'tier-dock-2col'
-            : 'w-12 sm:w-13 flex flex-col items-center justify-center gap-1.5 p-1.5')"
+          : 'w-12 sm:w-13 flex flex-col items-center justify-center gap-1.5 p-1.5'"
         :style="\`background-color: rgba(6, 8, 11, \${Math.min(1, (($store.tierlist.rowOpacity ?? 40) * 0.7) / 100)});\`">
 
         <!-- Subir Fila -->

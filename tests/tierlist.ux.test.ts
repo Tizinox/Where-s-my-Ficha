@@ -610,10 +610,18 @@ describe('Tier List UX improvements', () => {
     const boardHtml = renderTierlistBoard();
     expect(boardHtml).toContain('tier-monument-resizer');
     expect(boardHtml).toContain('tier-monument-height-resizer');
-    expect(boardHtml).toContain('tier-dock-2col');
     expect(boardHtml).toContain('tier-dock-4col');
-    expect(boardHtml).toContain('left-1.5 bottom-0');
+    expect(boardHtml).not.toContain('tier-dock-2col');
+    expect(boardHtml).toContain('left-0 right-2.5 bottom-0 h-4');
+    expect(boardHtml).toContain('top-1.5 right-2.5 w-6 h-6');
+    expect(boardHtml).not.toContain('title="Haz clic para personalizar color, degradado o nombre de este rango"');
+    expect(boardHtml).toContain('x-teleport="body"');
+    expect(boardHtml).toContain('z-index: 999950');
     expect(boardHtml).toContain('$store.app.startTierLabelResize($event)');
+
+    const poolHtml = renderTierlistPool();
+    expect(poolHtml).toContain('x-teleport="body"');
+    expect(poolHtml).toContain('z-index: 999950');
     expect(boardHtml).toContain('$store.app.startTierRowHeightResize($event)');
     expect(boardHtml).toContain('$store.app.resetTierLabelWidth()');
     expect(boardHtml).toContain('$store.app.resetTierRowMinHeight()');

@@ -39,6 +39,12 @@ import {
   DEFAULT_SETTINGS,
   THEME_KITS,
 } from '@features/settings/settings.store.js';
+import {
+  normalizeFontFamilyName,
+  getFontSourceKind,
+  buildGoogleFontStylesheetUrl,
+  loadGoogleFontFamilies,
+} from '@features/settings/fontLoader.js';
 import { registerCharactersStore } from '@features/characters/characters.store.js';
 import { ls } from '@core/db/storage.ts';
 import { renderHeader } from '@ui/layout/header.ts';
@@ -686,5 +692,46 @@ describe('Configuration & Settings Regression Fixes', () => {
     expect(html).toContain('Evaluación de propuestas');
     expect(html).toContain('https://alpinejs.dev');
     expect(html).toContain('https://minecraft-heads.com');
+  });
+
+  it('normalizes system font aliases (Comic sans -> Comic Sans MS), isolates Google Font links, and promotes Temas y Kits over clean Interfaz', () => {
+    // 1. Normalization & source classification
+    expect(normalizeFontFamilyName('Comic sans')).toBe('Comic Sans MS');
+    expect(getFontSourceKind('Comic sans')).toBe('system');
+    expect(normalizeFontFamilyName('comic neue')).toBe('Comic Neue');
+    expect(getFontSourceKind('comic neue')).toBe('google');
+    expect(normalizeFontFamilyName('press start 2p')).toBe('Press Start 2P');
+    expect(buildGoogleFontStylesheetUrl('Comic Neue')).toBe(
+      'https://fonts.googleapis.com/css?family=Comic+Neue:300,400,500,600,700,800,900&display=swap',
+    );
+
+    // 2. buildThemeTokens resolves system aliases cleanly
+    const { vars } = buildThemeTokens({ ...DEFAULT_SETTINGS, fontDisplay: 'Comic sans' });
+    expect(vars['--font-display']).toContain('"Comic Sans MS"');
+
+    // 3. loadGoogleFontFamilies injects isolated <link> per Google font and skips system fonts
+    document.head.querySelectorAll('link[id^="wimsf-gfont-"]').forEach((el) => el.remove());
+    loadGoogleFontFamilies(['Comic sans', 'Bebas Neue', 'Press Start 2P']);
+    expect(document.getElementById('wimsf-gfont-comic-sans-ms')).toBeNull();
+    expect(document.getElementById('wimsf-gfont-bebas-neue')?.getAttribute('href')).toContain('family=Bebas+Neue:');
+    expect(document.getElementById('wimsf-gfont-press-start-2p')?.getAttribute('href')).toContain('family=Press+Start+2P:');
+
+    // 4. Settings default subTab is 'presets' (Temas y Kits), with clean Interfaz & active theme designer launcher
+    const { AlpineMock } = createAlpineHarness();
+    (window as any).Alpine = AlpineMock;
+    registerSettingsStore(AlpineMock as any);
+    const settings = AlpineMock.store('settings');
+    expect(settings.activeSubTab).toBe('presets');
+
+    settings.openActiveThemeInDesigner();
+    expect(settings.showDesignerModal).toBe(true);
+    expect(settings.designerForm.color).toBeTruthy();
+
+    const html = renderSettingsView();
+    expect(html).toContain('Personalizar tema actual');
+    expect(html).toContain('>Interfaz<');
+    expect(html).not.toContain('Personalización avanzada');
+    expect(html).not.toContain('Colores por zona');
+    expect(html).not.toContain('Tipografía por zona y grosor');
   });
 });

@@ -11,20 +11,56 @@ export function renderSettingsPresets(): string {
   <div class="wiki-settings-pane-head flex flex-wrap items-end justify-between gap-3">
     <div>
       <h2 class="wiki-settings-pane-title">Temas y Kits</h2>
-      <p class="wiki-settings-pane-desc">Previsualiza cada estilo en vivo, aplícalo en un clic o personaliza cualquier kit del sistema y propios.</p>
+      <p class="wiki-settings-pane-desc">Elige un tema listo para usar o arma tu propio estilo visual en tiempo real con el Diseñador de Kits.</p>
     </div>
 
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 flex-wrap">
       <button type="button" @click="$store.settings.openImportKitModal()" class="souls-btn" title="Importar kit desde código o JSON">
         <i data-lucide="download" class="w-3.5 h-3.5"></i>
         <span>Importar</span>
       </button>
-      <button type="button" @click="$store.settings.openDesigner()" class="souls-btn souls-btn-primary">
+      <button type="button" @click="$store.settings.openDesigner()" class="souls-btn">
         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
         <span>Crear kit</span>
       </button>
     </div>
   </div>
+
+  <!-- TARJETA PRINCIPAL: TEMA ACTIVO + PERSONALIZAR EN VIVO -->
+  <section class="wiki-settings-section flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+    style="border-color: var(--wiki-accent);"
+    x-data="{ get activeKit() { return $store.settings.getActiveThemeKit(); } }">
+    <div class="space-y-2 min-w-0">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded"
+          style="background: var(--wiki-accent-dim); color: var(--wiki-accent); border: 1px solid var(--wiki-accent);">
+          Tema activo
+        </span>
+        <span class="text-sm font-semibold text-[var(--wiki-text-main)] truncate"
+          x-text="activeKit ? activeKit.name : 'Estilo personalizado'"></span>
+      </div>
+
+      <div class="flex items-center gap-3 flex-wrap text-xs" style="color: var(--wiki-text-muted);">
+        <div class="flex items-center gap-1.5">
+          <span class="w-3.5 h-3.5 rounded-full border border-black/35" data-protect-circle data-protect-radius :style="'background-color:' + ($store.settings.accentColor || '#C8AA6E')" title="Primario"></span>
+          <span class="w-3.5 h-3.5 rounded-full border border-black/35" data-protect-circle data-protect-radius :style="'background-color:' + ($store.settings.secondaryColor || '#8B7355')" title="Secundario"></span>
+          <span class="w-3.5 h-3.5 rounded-full border border-black/35" data-protect-circle data-protect-radius :style="'background-color:' + ($store.settings.tertiaryColor || '#94A3B8')" title="Terciario"></span>
+          <span class="w-3.5 h-3.5 rounded-full border border-black/35" data-protect-circle data-protect-radius :style="'background-color:' + ($store.settings.surfaceColor || '#1E1F26')" title="Superficie"></span>
+          <span class="w-3.5 h-3.5 rounded-full border border-black/35" data-protect-circle data-protect-radius :style="'background-color:' + ($store.settings.borderColor || '#3D4154')" title="Bordes"></span>
+        </div>
+        <span class="truncate"
+          x-text="\`\${$store.settings.resolveFontName($store.settings.fontDisplay, 'Barlow Condensed')} · \${$store.settings.cornerStyle === 'chamfer' ? 'Biselado' : ($store.settings.cornerStyle === 'sharp' ? 'Recto' : 'Suave')} · \${$store.settings.density === 'compact' ? 'Compacto' : ($store.settings.density === 'comfortable' ? 'Amplio' : 'Normal')}\`"></span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0 flex-wrap">
+      <button type="button" @click="$store.settings.openActiveThemeInDesigner()"
+        class="souls-btn souls-btn-primary">
+        <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+        <span>Personalizar tema actual</span>
+      </button>
+    </div>
+  </section>
 
   <!-- Buscador + filtro por origen -->
   <div class="flex flex-wrap items-center gap-3">

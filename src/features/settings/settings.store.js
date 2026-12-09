@@ -26,6 +26,12 @@ import {
 import { createFaviconEngineMethods } from './faviconEngine.js';
 import { createThemeDesignerMethods } from './themeDesigner.js';
 import { createStorageHealthMethods } from './storageHealth.js';
+import {
+  normalizeFontFamilyName,
+  getFontSourceKind,
+  loadGoogleFontFamilies,
+  getCachedGoogleFontState,
+} from './fontLoader.js';
 
 // Re-exportar constantes para retrocompatibilidad total con cualquier importador externo
 export {
@@ -109,12 +115,12 @@ export function buildThemeTokens(state) {
   const tertGlow = disableGlow ? 'transparent' : `rgba(${tertRgb.r}, ${tertRgb.g}, ${tertRgb.b}, 0.35)`;
   const glowLg = disableGlow ? 'transparent' : `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.12)`;
 
-  const cleanDisp = (state.fontDisplay || DEFAULT_SETTINGS.fontDisplay || 'Barlow Condensed').trim().replace(/['"]/g, '');
-  const cleanInput = (state.fontInput || DEFAULT_SETTINGS.fontInput || 'Inter Tight').trim().replace(/['"]/g, '');
-  const cleanHud = (state.fontHud || DEFAULT_SETTINGS.fontHud || 'Inter Tight').trim().replace(/['"]/g, '');
-  const cleanTier = (state.fontTierlist || DEFAULT_SETTINGS.fontTierlist || 'Barlow Condensed').trim().replace(/['"]/g, '');
+  const cleanDisp = normalizeFontFamilyName(state.fontDisplay || DEFAULT_SETTINGS.fontDisplay || 'Barlow Condensed') || 'Barlow Condensed';
+  const cleanInput = normalizeFontFamilyName(state.fontInput || DEFAULT_SETTINGS.fontInput || 'Inter Tight') || 'Inter Tight';
+  const cleanHud = normalizeFontFamilyName(state.fontHud || DEFAULT_SETTINGS.fontHud || 'Inter Tight') || 'Inter Tight';
+  const cleanTier = normalizeFontFamilyName(state.fontTierlist || DEFAULT_SETTINGS.fontTierlist || 'Barlow Condensed') || 'Barlow Condensed';
 
-  const defaultDisp = (DEFAULT_SETTINGS.fontDisplay || 'Barlow Condensed').trim().replace(/['"]/g, '');
+  const defaultDisp = normalizeFontFamilyName(DEFAULT_SETTINGS.fontDisplay || 'Barlow Condensed') || 'Barlow Condensed';
 
   const fDisp = `"${cleanDisp}", "Barlow Condensed", sans-serif`;
   const fBody = '"Inter Tight", sans-serif';
@@ -346,9 +352,10 @@ export function registerSettingsStore(Alpine) {
     // Kits temáticos
     themeKits: THEME_KITS,
 
-    // Sub-pestaña activa en la pantalla de configuraciones
-    activeSubTab: 'identity', // 'identity' | 'presets' | 'environment' | 'emojis' | 'data'
+    // Sub-pestaña activa en la pantalla de configuraciones ('presets' es el eje visual principal)
+    activeSubTab: 'presets', // 'presets' | 'identity' | 'environment' | 'emojis' | 'data' | 'extras' | 'credits'
     activeEnvSurface: 'dashboard', // 'dashboard' | 'tierlist' | 'character'
+    fontLoadVersion: 0,
 
     // Estado de Fondo del Panel Principal (Dashboard)
     dashboardBgMode: 'pattern', // 'pattern' | 'custom' | 'dynamic'
@@ -1469,76 +1476,77 @@ export function registerSettingsStore(Alpine) {
       this.verifyAndLoadFonts();
     },
 
-    // ── Verificación y Carga Dinámica de Google Fonts ────────────
+    // ── Verificación y Carga Dinámica de Google Fonts (aislada por familia) ──
+    resolveFontName(rawName, fallback = '') {
+      return normalizeFontFamilyName(rawName) || fallback;
+    },
+
+    getFontStatusBadge(rawName) {
+      void this.fontLoadVersion;
+      const resolved = normalizeFontFamilyName(rawName);
+      if (!resolved) {
+        return { kind: 'empty', resolved: '', label: 'Por defecto', tone: 'muted' };
+      }
+      const state = getCachedGoogleFontState(resolved);
+      if (state === 'bundled') {
+        return { kind: 'bundled', resolved, label: 'Incluida ✓', tone: 'ok' };
+      }
+      if (state === 'system') {
+        return { kind: 'system', resolved, label: `Sistema (${resolved}) ✓`, tone: 'ok' };
+      }
+      if (state === 'loaded') {
+        return { kind: 'loaded', resolved, label: 'Google Fonts ✓', tone: 'ok' };
+      }
+      if (state === 'loading') {
+        return { kind: 'loading', resolved, label: 'Cargando...', tone: 'warn' };
+      }
+      if (state === 'error') {
+        return { kind: 'error', resolved, label: 'No encontrada en Google Fonts', tone: 'error' };
+      }
+      return { kind: 'google', resolved, label: 'Google Fonts', tone: 'muted' };
+    },
+
     verifyAndLoadFonts() {
       if (typeof document === 'undefined') return;
 
-      const systemFonts = ['barlow condensed', 'inter tight', 'jetbrains mono', 'chakra petch', 'sans-serif', 'monospace', 'serif', 'system-ui'];
+      const rawEntries = [
+        { name: normalizeFontFamilyName(this.fontDisplay), weight: this.fontWeightDisplay || '700' },
+        { name: normalizeFontFamilyName(this.fontInput), weight: this.fontWeightInput || '400' },
+        { name: normalizeFontFamilyName(this.fontHud), weight: this.fontWeightHud || '600' },
+        { name: normalizeFontFamilyName(this.fontTierlist), weight: this.fontWeightTierlist || '900' },
+      ].filter((f) => f.name);
 
-      const fontEntries = [
-        { name: (this.fontDisplay || '').trim().replace(/['"]/g, ''), weight: this.fontWeightDisplay || '700' },
-        { name: (this.fontInput || '').trim().replace(/['"]/g, ''), weight: this.fontWeightInput || '400' },
-        { name: (this.fontHud || '').trim().replace(/['"]/g, ''), weight: this.fontWeightHud || '600' },
-        { name: (this.fontTierlist || '').trim().replace(/['"]/g, ''), weight: this.fontWeightTierlist || '900' }
-      ].filter(f => f.name && !systemFonts.includes(f.name.toLowerCase()));
-
-      const uniqueFonts = [...new Set(fontEntries.map(f => f.name))];
-      const fontsKey = fontEntries.map(f => `${f.name}:${f.weight}`).sort().join('|');
-
+      const fontsKey = rawEntries.map((f) => `${f.name}:${f.weight}`).sort().join('|');
       if (fontsKey === this._lastLoadedFontsKey) {
         return;
       }
       this._lastLoadedFontsKey = fontsKey;
 
-      if (uniqueFonts.length === 0) {
+      const googleEntries = rawEntries.filter((f) => getFontSourceKind(f.name) === 'google');
+      const uniqueGoogle = [...new Set(googleEntries.map((f) => f.name))];
+
+      if (uniqueGoogle.length === 0) {
         this.fontStatus = 'success';
         this.fontStatusMessage = '✓ Tipografías del sistema aplicadas';
+        this.fontLoadVersion = (this.fontLoadVersion || 0) + 1;
         return;
       }
 
-      uniqueFonts.forEach(font => this.recordCustomFont(font));
-
-      const fontFamiliesQuery = uniqueFonts
-        .map(f => `family=${f.replace(/\s+/g, '+')}:wght@300;400;500;600;700;800;900`)
-        .join('&');
-
-      const fontId = 'dynamic-google-fonts';
-      let link = document.getElementById(fontId);
-      if (!link) {
-        link = document.createElement('link');
-        link.id = fontId;
-        link.rel = 'stylesheet';
-        document.head.appendChild(link);
-      }
-
-      const newHref = `https://fonts.googleapis.com/css2?${fontFamiliesQuery}&display=swap`;
-      if (link.href !== newHref) {
-        link.href = newHref;
-      }
+      uniqueGoogle.forEach((font) => this.recordCustomFont(font));
 
       this.fontStatus = 'loading';
       this.fontStatusMessage = 'Cargando tipografías...';
 
       if (this._fontDebounceTimer) clearTimeout(this._fontDebounceTimer);
-      this._fontDebounceTimer = setTimeout(async () => {
-        try {
-          if (document.fonts && document.fonts.load) {
-            const loadPromises = fontEntries.map(f => document.fonts.load(`${f.weight} 16px "${f.name}"`));
-            await Promise.all(loadPromises);
-          }
-          this.fontStatus = 'success';
-          this.fontStatusMessage = '✓ Tipografías cargadas y listas';
-        } catch {
-          this.fontStatus = 'success';
-          this.fontStatusMessage = '✓ Fuentes inyectadas';
-        }
-      }, 300);
+      this._fontDebounceTimer = setTimeout(() => {
+        this.loadGoogleFonts(uniqueGoogle);
+      }, 220);
     },
 
     preloadAllKitFonts() {
       const allKits = [...THEME_KITS, ...(this.customThemeKits || [])];
       const fonts = [];
-      allKits.forEach(k => {
+      allKits.forEach((k) => {
         if (k.fontDisplay) fonts.push(k.fontDisplay);
         if (k.fontInput) fonts.push(k.fontInput);
         if (k.fontHud) fonts.push(k.fontHud);
@@ -1551,27 +1559,17 @@ export function registerSettingsStore(Alpine) {
 
     loadGoogleFonts(fontList) {
       if (typeof document === 'undefined' || !Array.isArray(fontList) || fontList.length === 0) return;
-      const systemFonts = ['barlow condensed', 'inter tight', 'jetbrains mono', 'chakra petch', 'sans-serif', 'monospace', 'serif', 'system-ui'];
-      const unique = [...new Set(fontList.map(f => String(f || '').trim().replace(/['"]/g, '')).filter(f => f && !systemFonts.includes(f.toLowerCase())))];
-      if (unique.length === 0) return;
 
-      const fontFamiliesQuery = unique
-        .map(f => `family=${f.replace(/\s+/g, '+')}:wght@300;400;500;600;700;800;900`)
-        .join('&');
-
-      const fontId = 'preload-kit-google-fonts';
-      let link = document.getElementById(fontId);
-      if (!link) {
-        link = document.createElement('link');
-        link.id = fontId;
-        link.rel = 'stylesheet';
-        document.head.appendChild(link);
-      }
-
-      const newHref = `https://fonts.googleapis.com/css2?${fontFamiliesQuery}&display=swap`;
-      if (link.href !== newHref) {
-        link.href = newHref;
-      }
+      loadGoogleFontFamilies(fontList, (_family, status) => {
+        this.fontLoadVersion = (this.fontLoadVersion || 0) + 1;
+        if (status === 'loaded' || status === 'bundled' || status === 'system') {
+          this.fontStatus = 'success';
+          this.fontStatusMessage = '✓ Tipografías cargadas y listas';
+        } else if (status === 'error') {
+          this.fontStatus = 'error';
+          this.fontStatusMessage = 'Alguna fuente no existe en Google Fonts';
+        }
+      });
     },
 
     getKitPalette(kit) {
@@ -1616,10 +1614,10 @@ export function registerSettingsStore(Alpine) {
         glowColor: glow,
         glowMode: kit.glowMode || 'custom',
         borderWidth: kit.borderWidth || 1,
-        fontDisplay: kit.fontDisplay || kit.font || DEFAULT_SETTINGS.fontDisplay,
-        fontHud: kit.fontHud || DEFAULT_SETTINGS.fontHud,
-        fontInput: kit.fontInput || DEFAULT_SETTINGS.fontInput,
-        fontTierlist: kit.fontTierlist || kit.fontDisplay || DEFAULT_SETTINGS.fontTierlist,
+        fontDisplay: normalizeFontFamilyName(kit.fontDisplay || kit.font || DEFAULT_SETTINGS.fontDisplay) || DEFAULT_SETTINGS.fontDisplay,
+        fontHud: normalizeFontFamilyName(kit.fontHud || DEFAULT_SETTINGS.fontHud) || DEFAULT_SETTINGS.fontHud,
+        fontInput: normalizeFontFamilyName(kit.fontInput || DEFAULT_SETTINGS.fontInput) || DEFAULT_SETTINGS.fontInput,
+        fontTierlist: normalizeFontFamilyName(kit.fontTierlist || kit.fontDisplay || DEFAULT_SETTINGS.fontTierlist) || DEFAULT_SETTINGS.fontTierlist,
         fontWeightDisplay: kit.fontWeightDisplay || DEFAULT_SETTINGS.fontWeightDisplay,
         fontWeightHud: kit.fontWeightHud || DEFAULT_SETTINGS.fontWeightHud,
         fontWeightInput: kit.fontWeightInput || DEFAULT_SETTINGS.fontWeightInput,
@@ -1648,10 +1646,10 @@ export function registerSettingsStore(Alpine) {
         elevatedBg: vars['--wiki-bg-elevated'],
         textMain: vars['--wiki-text-main'],
         textMuted: vars['--wiki-text-muted'],
-        fontDisplay: kit.fontDisplay || kit.font || DEFAULT_SETTINGS.fontDisplay,
-        fontHud: kit.fontHud || DEFAULT_SETTINGS.fontHud,
-        fontInput: kit.fontInput || DEFAULT_SETTINGS.fontInput,
-        fontTierlist: kit.fontTierlist || kit.fontDisplay || DEFAULT_SETTINGS.fontTierlist,
+        fontDisplay: normalizeFontFamilyName(kit.fontDisplay || kit.font || DEFAULT_SETTINGS.fontDisplay) || DEFAULT_SETTINGS.fontDisplay,
+        fontHud: normalizeFontFamilyName(kit.fontHud || DEFAULT_SETTINGS.fontHud) || DEFAULT_SETTINGS.fontHud,
+        fontInput: normalizeFontFamilyName(kit.fontInput || DEFAULT_SETTINGS.fontInput) || DEFAULT_SETTINGS.fontInput,
+        fontTierlist: normalizeFontFamilyName(kit.fontTierlist || kit.fontDisplay || DEFAULT_SETTINGS.fontTierlist) || DEFAULT_SETTINGS.fontTierlist,
       };
     },
 

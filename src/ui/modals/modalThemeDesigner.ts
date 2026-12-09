@@ -17,29 +17,32 @@ export function renderModalThemeDesigner(): string {
     <template x-if="$store.settings.showDesignerModal">
     <div
       data-protect-contrast="true"
-      x-effect="if ($store.settings.designerLivePreview) {
-        void $store.settings.designerForm.color;
-        void $store.settings.designerForm.secondaryColor;
-        void $store.settings.designerForm.tertiaryColor;
-        void $store.settings.designerForm.glowColor;
-        void $store.settings.designerForm.glowMode;
-        void $store.settings.designerForm.surfaceColor;
-        void $store.settings.designerForm.borderColor;
-        void $store.settings.designerForm.borderWidth;
+      x-effect="
         void $store.settings.designerForm.fontDisplay;
         void $store.settings.designerForm.fontHud;
         void $store.settings.designerForm.fontInput;
         void $store.settings.designerForm.fontTierlist;
-        void $store.settings.designerForm.fontWeightDisplay;
-        void $store.settings.designerForm.fontWeightHud;
-        void $store.settings.designerForm.fontWeightInput;
-        void $store.settings.designerForm.fontWeightTierlist;
-        void $store.settings.designerForm.cornerStyle;
-        void $store.settings.designerForm.density;
-        void $store.settings.designerForm.disableGlowEffects;
-        void $store.settings.designerForm.disableCustomColors;
-        $store.settings.applyDesignerLivePreview();
-      }"
+        $store.settings.scheduleDesignerFontSync();
+        if ($store.settings.designerLivePreview) {
+          void $store.settings.designerForm.color;
+          void $store.settings.designerForm.secondaryColor;
+          void $store.settings.designerForm.tertiaryColor;
+          void $store.settings.designerForm.glowColor;
+          void $store.settings.designerForm.glowMode;
+          void $store.settings.designerForm.surfaceColor;
+          void $store.settings.designerForm.borderColor;
+          void $store.settings.designerForm.borderWidth;
+          void $store.settings.designerForm.fontWeightDisplay;
+          void $store.settings.designerForm.fontWeightHud;
+          void $store.settings.designerForm.fontWeightInput;
+          void $store.settings.designerForm.fontWeightTierlist;
+          void $store.settings.designerForm.cornerStyle;
+          void $store.settings.designerForm.density;
+          void $store.settings.designerForm.disableGlowEffects;
+          void $store.settings.designerForm.disableCustomColors;
+          $store.settings.applyDesignerLivePreview();
+        }
+      "
       class="relative z-10 w-full bg-[#080a0d] border-2 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] text-parchment-cream transition-all"
       :style="'border-color: ' + ($store.settings.designerForm.color || '#00F0FF') + '60; box-shadow: 0 0 50px rgba(0,0,0,0.95), 0 0 30px ' + ($store.settings.designerForm.glowColor || $store.settings.designerForm.color || '#00F0FF') + '30; max-width: min(1200px, 96vw) !important; width: 100%;'"
       @click.stop>
@@ -352,32 +355,42 @@ export function renderModalThemeDesigner(): string {
             </template>
           </div>
 
-          <!-- Jerarquía Tipográfica (5 Niveles) -->
+          <!-- Jerarquía Tipográfica (4 Niveles · Google Fonts + Sistema) -->
           <div class="space-y-3 p-3.5 rounded-xl bg-black/50 border border-white/10">
-            <div class="flex items-center justify-between border-b border-white/10 pb-1.5">
+            <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-1.5 flex-wrap">
               <span class="text-xs font-bold text-parchment-cream uppercase tracking-wider font-mono flex items-center gap-1.5">
                 <i data-lucide="type" class="w-3.5 h-3.5 text-accent-cyan"></i>
-                Jerarquía Tipográfica (5 Niveles)
+                Jerarquía Tipográfica (4 Niveles)
               </span>
-              <span class="text-[10px] text-ink-slate font-mono">Google Fonts dinámico</span>
+              <div class="flex items-center gap-2.5">
+                <span class="text-[10px] text-ink-slate font-mono">Google Fonts + Sistema</span>
+                <button type="button" @click="$store.settings.resetDesignerTypography()"
+                  class="text-[10px] font-mono text-ink-slate hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                  title="Restablecer las 4 tipografías a los valores iniciales">
+                  <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                  <span>Restablecer</span>
+                </button>
+              </div>
             </div>
 
             <!-- 1. Fuentes Display -->
-            <div class="space-y-1">
-              <div class="flex items-center justify-between gap-2">
+            <div class="space-y-1" x-data="{ get st() { return $store.settings.getFontStatusBadge($store.settings.designerForm.fontDisplay); } }">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
                 <label class="text-[11px] font-bold text-accent-cyan uppercase tracking-wider font-mono">1. Títulos / Display</label>
                 <div class="flex items-center gap-2">
-                  <span class="text-[10px] text-ink-slate font-normal">Encabezados principales</span>
+                  <span class="text-[10px] font-mono"
+                    :class="st.tone === 'ok' ? 'text-emerald-400' : (st.tone === 'error' ? 'text-rose-400' : (st.tone === 'warn' ? 'text-amber-400' : 'text-ink-slate'))"
+                    x-text="st.label"></span>
                   <select x-model="$store.settings.designerForm.fontWeightDisplay" aria-label="Peso tipográfico Display"
                     class="bg-black/80 border border-white/15 rounded px-1.5 py-0.5 text-[10px] font-mono text-white cursor-pointer">
                     <option value="300">300</option><option value="400">400</option><option value="500">500</option><option value="600">600</option><option value="700">700</option><option value="800">800</option><option value="900">900</option>
                   </select>
                 </div>
               </div>
-              <input type="text" x-model="$store.settings.designerForm.fontDisplay" placeholder="Ej: Orbitron"
+              <input type="text" x-model="$store.settings.designerForm.fontDisplay" placeholder="Ej: Orbitron, Cinzel, Comic Sans, Comic Neue..."
                 class="form-input text-xs w-full bg-black/70 border-white/15 focus:border-accent-cyan rounded-lg p-2 font-mono text-white" />
               <div class="flex flex-wrap gap-1 pt-0.5">
-                <template x-for="f in ['Orbitron', 'Cinzel', 'Teko', 'Rajdhani', 'Share Tech Mono', 'Barlow Condensed']" :key="f">
+                <template x-for="f in ['Orbitron', 'Cinzel', 'Teko', 'Rajdhani', 'Bebas Neue', 'Barlow Condensed', 'Montserrat']" :key="f">
                   <button type="button" @click="$store.settings.designerForm.fontDisplay = f"
                     class="text-[9px] px-2 py-0.5 rounded bg-white/5 hover:bg-accent-cyan/20 hover:text-accent-cyan border border-white/10 text-ink-slate transition-all cursor-pointer">
                     <span x-text="f"></span>
@@ -387,18 +400,20 @@ export function renderModalThemeDesigner(): string {
             </div>
 
             <!-- 2. Fuentes HUD -->
-            <div class="space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <label class="text-[11px] font-bold text-purple-400 uppercase tracking-wider font-mono">2. HUD / Métricas</label>
+            <div class="space-y-1" x-data="{ get st() { return $store.settings.getFontStatusBadge($store.settings.designerForm.fontHud); } }">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <label class="text-[11px] font-bold text-purple-400 uppercase tracking-wider font-mono">2. HUD / Botones</label>
                 <div class="flex items-center gap-2">
-                  <span class="text-[10px] text-ink-slate font-normal">Estadísticas y barras</span>
+                  <span class="text-[10px] font-mono"
+                    :class="st.tone === 'ok' ? 'text-emerald-400' : (st.tone === 'error' ? 'text-rose-400' : (st.tone === 'warn' ? 'text-amber-400' : 'text-ink-slate'))"
+                    x-text="st.label"></span>
                   <select x-model="$store.settings.designerForm.fontWeightHud" aria-label="Peso tipográfico HUD"
                     class="bg-black/80 border border-white/15 rounded px-1.5 py-0.5 text-[10px] font-mono text-white cursor-pointer">
                     <option value="300">300</option><option value="400">400</option><option value="500">500</option><option value="600">600</option><option value="700">700</option><option value="800">800</option><option value="900">900</option>
                   </select>
                 </div>
               </div>
-              <input type="text" x-model="$store.settings.designerForm.fontHud" placeholder="Ej: Chakra Petch"
+              <input type="text" x-model="$store.settings.designerForm.fontHud" placeholder="Ej: Chakra Petch, Inter Tight..."
                 class="form-input text-xs w-full bg-black/70 border-white/15 focus:border-purple-500 rounded-lg p-2 font-mono text-white" />
               <div class="flex flex-wrap gap-1 pt-0.5">
                 <template x-for="f in ['Chakra Petch', 'Rajdhani', 'Titillium Web', 'Orbitron', 'Exo 2', 'Inter Tight']" :key="f">
@@ -411,21 +426,23 @@ export function renderModalThemeDesigner(): string {
             </div>
 
             <!-- 3. Fuentes Input -->
-            <div class="space-y-1">
-              <div class="flex items-center justify-between gap-2">
+            <div class="space-y-1" x-data="{ get st() { return $store.settings.getFontStatusBadge($store.settings.designerForm.fontInput); } }">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
                 <label class="text-[11px] font-bold text-amber-400 uppercase tracking-wider font-mono">3. Campos de Entrada / Monospace</label>
                 <div class="flex items-center gap-2">
-                  <span class="text-[10px] text-ink-slate font-normal">Inputs numéricos y código</span>
+                  <span class="text-[10px] font-mono"
+                    :class="st.tone === 'ok' ? 'text-emerald-400' : (st.tone === 'error' ? 'text-rose-400' : (st.tone === 'warn' ? 'text-amber-400' : 'text-ink-slate'))"
+                    x-text="st.label"></span>
                   <select x-model="$store.settings.designerForm.fontWeightInput" aria-label="Peso tipográfico Inputs"
                     class="bg-black/80 border border-white/15 rounded px-1.5 py-0.5 text-[10px] font-mono text-white cursor-pointer">
                     <option value="300">300</option><option value="400">400</option><option value="500">500</option><option value="600">600</option><option value="700">700</option>
                   </select>
                 </div>
               </div>
-              <input type="text" x-model="$store.settings.designerForm.fontInput" placeholder="Ej: JetBrains Mono"
+              <input type="text" x-model="$store.settings.designerForm.fontInput" placeholder="Ej: JetBrains Mono, Inter Tight..."
                 class="form-input text-xs w-full bg-black/70 border-white/15 focus:border-amber-500 rounded-lg p-2 font-mono text-white" />
               <div class="flex flex-wrap gap-1 pt-0.5">
-                <template x-for="f in ['JetBrains Mono', 'Fira Code', 'Share Tech Mono', 'Space Mono', 'Source Code Pro']" :key="f">
+                <template x-for="f in ['JetBrains Mono', 'Fira Code', 'Share Tech Mono', 'Space Mono', 'Source Code Pro', 'Inter Tight']" :key="f">
                   <button type="button" @click="$store.settings.designerForm.fontInput = f"
                     class="text-[9px] px-2 py-0.5 rounded bg-white/5 hover:bg-amber-500/20 hover:text-amber-400 border border-white/10 text-ink-slate transition-all cursor-pointer">
                     <span x-text="f"></span>
@@ -435,21 +452,23 @@ export function renderModalThemeDesigner(): string {
             </div>
 
             <!-- 4. Fuentes Tier List -->
-            <div class="space-y-1">
-              <div class="flex items-center justify-between gap-2">
+            <div class="space-y-1" x-data="{ get st() { return $store.settings.getFontStatusBadge($store.settings.designerForm.fontTierlist); } }">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
                 <label class="text-[11px] font-bold text-rose-400 uppercase tracking-wider font-mono">4. Tier List / Insignias</label>
                 <div class="flex items-center gap-2">
-                  <span class="text-[10px] text-ink-slate font-normal">Filas S/A/B/C/D</span>
+                  <span class="text-[10px] font-mono"
+                    :class="st.tone === 'ok' ? 'text-emerald-400' : (st.tone === 'error' ? 'text-rose-400' : (st.tone === 'warn' ? 'text-amber-400' : 'text-ink-slate'))"
+                    x-text="st.label"></span>
                   <select x-model="$store.settings.designerForm.fontWeightTierlist" aria-label="Peso tipográfico Tier List"
                     class="bg-black/80 border border-white/15 rounded px-1.5 py-0.5 text-[10px] font-mono text-white cursor-pointer">
                     <option value="400">400</option><option value="500">500</option><option value="600">600</option><option value="700">700</option><option value="800">800</option><option value="900">900</option>
                   </select>
                 </div>
               </div>
-              <input type="text" x-model="$store.settings.designerForm.fontTierlist" placeholder="Ej: Barlow Condensed"
+              <input type="text" x-model="$store.settings.designerForm.fontTierlist" placeholder="Ej: Barlow Condensed, Anton, Bebas Neue..."
                 class="form-input text-xs w-full bg-black/70 border-white/15 focus:border-rose-500 rounded-lg p-2 font-mono text-white" />
               <div class="flex flex-wrap gap-1 pt-0.5">
-                <template x-for="f in ['Barlow Condensed', 'Teko', 'Orbitron', 'Cinzel', 'Rajdhani']" :key="f">
+                <template x-for="f in ['Barlow Condensed', 'Teko', 'Anton', 'Bebas Neue', 'Orbitron', 'Cinzel']" :key="f">
                   <button type="button" @click="$store.settings.designerForm.fontTierlist = f"
                     class="text-[9px] px-2 py-0.5 rounded bg-white/5 hover:bg-rose-500/20 hover:text-rose-400 border border-white/10 text-ink-slate transition-all cursor-pointer">
                     <span x-text="f"></span>
@@ -457,6 +476,21 @@ export function renderModalThemeDesigner(): string {
                 </template>
               </div>
             </div>
+
+            <!-- Fuentes usadas recientemente -->
+            <template x-if="$store.settings.recentCustomFonts && $store.settings.recentCustomFonts.length > 0">
+              <div class="pt-2 border-t border-white/10 flex items-center flex-wrap gap-1.5 text-[10px]">
+                <span class="text-ink-slate font-mono">Recientes (clic → Títulos):</span>
+                <template x-for="rf in $store.settings.recentCustomFonts" :key="'des-rf-' + rf">
+                  <span class="inline-flex items-center rounded bg-white/5 border border-white/10">
+                    <button type="button" @click="$store.settings.designerForm.fontDisplay = rf"
+                      class="px-2 py-0.5 text-parchment-cream hover:text-accent-cyan cursor-pointer" x-text="rf"></button>
+                    <button type="button" @click="$store.settings.removeRecentCustomFont(rf)"
+                      class="px-1 text-ink-slate hover:text-rose-400 cursor-pointer" title="Quitar de recientes">&times;</button>
+                  </span>
+                </template>
+              </div>
+            </template>
           </div>
 
           <!-- Estructura y Geometría Visual -->
@@ -615,12 +649,12 @@ export function renderModalThemeDesigner(): string {
                 <span class="w-2.5 h-2.5 rounded-full shrink-0" data-protect-circle data-protect-radius
                   :style="'background-color: ' + ($store.settings.designerForm.color || '#00F0FF')"></span>
                 <span class="text-[11px] font-bold uppercase tracking-wider truncate"
-                  :style="'font-family: \\'' + ($store.settings.designerForm.fontDisplay || 'Orbitron') + '\\', sans-serif; color: ' + (pv?.headerText || '#eef0f6')">
+                  :style="'font-family: \\'' + $store.settings.resolveFontName($store.settings.designerForm.fontDisplay, 'Orbitron') + '\\', sans-serif; color: ' + (pv?.headerText || '#eef0f6')">
                   WHERE'S MY FICHA
                 </span>
               </div>
               <div class="flex items-center gap-2.5 text-[9.5px] uppercase tracking-wider shrink-0"
-                :style="'font-family: \\'' + ($store.settings.designerForm.fontHud || 'Chakra Petch') + '\\', sans-serif;'">
+                :style="'font-family: \\'' + $store.settings.resolveFontName($store.settings.designerForm.fontHud, 'Chakra Petch') + '\\', sans-serif;'">
                 <span class="pb-0.5 font-semibold"
                   :style="'color: ' + ($store.settings.designerForm.color || '#00F0FF') + '; border-bottom: 1.5px solid ' + ($store.settings.designerForm.color || '#00F0FF')">Fichas</span>
                 <span :style="'color: ' + (pv?.headerMuted || '#a4aab9')">Tier List</span>
@@ -654,7 +688,7 @@ export function renderModalThemeDesigner(): string {
               <div>
                 <span class="text-[9px] font-mono uppercase" :style="'color: ' + (pv?.textMuted || '#94a3b8')">Display Title:</span>
                 <h4 class="text-xl truncate leading-tight mt-0.5 tracking-wide"
-                  :style="'font-family: \\'' + ($store.settings.designerForm.fontDisplay || 'Orbitron') + '\\', sans-serif; font-weight: ' + ($store.settings.designerForm.fontWeightDisplay || '700') + '; color: ' + ($store.settings.designerForm.color || '#00F0FF')"
+                  :style="'font-family: \\'' + $store.settings.resolveFontName($store.settings.designerForm.fontDisplay, 'Orbitron') + '\\', sans-serif; font-weight: ' + ($store.settings.designerForm.fontWeightDisplay || '700') + '; color: ' + ($store.settings.designerForm.color || '#00F0FF')"
                   x-text="$store.settings.designerForm.name || 'Operativo Sombra'"></h4>
               </div>
 
@@ -663,12 +697,12 @@ export function renderModalThemeDesigner(): string {
                 <span class="text-[9px] font-mono uppercase" :style="'color: ' + (pv?.textMuted || '#94a3b8')">HUD y Métricas:</span>
                 <div class="flex items-center gap-2 mt-0.5 flex-wrap">
                   <span class="px-2.5 py-1 text-xs uppercase tracking-wider shadow-sm"
-                    :style="'font-family: \\'' + ($store.settings.designerForm.fontHud || 'Chakra Petch') + '\\', sans-serif; font-weight: ' + ($store.settings.designerForm.fontWeightHud || '700') + '; color: ' + ($store.settings.designerForm.secondaryColor || '#FF0077') + '; border: ' + ($store.settings.designerForm.borderWidth || 1) + 'px solid ' + ($store.settings.designerForm.secondaryColor || '#FF0077') + '50; background: ' + ($store.settings.designerForm.secondaryColor || '#FF0077') + '15; border-radius: ' + ($store.settings.designerForm.cornerStyle === 'rounded' ? '8px' : '0px') + ';'">
+                    :style="'font-family: \\'' + $store.settings.resolveFontName($store.settings.designerForm.fontHud, 'Chakra Petch') + '\\', sans-serif; font-weight: ' + ($store.settings.designerForm.fontWeightHud || '700') + '; color: ' + ($store.settings.designerForm.secondaryColor || '#FF0077') + '; border: ' + ($store.settings.designerForm.borderWidth || 1) + 'px solid ' + ($store.settings.designerForm.secondaryColor || '#FF0077') + '50; background: ' + ($store.settings.designerForm.secondaryColor || '#FF0077') + '15; border-radius: ' + ($store.settings.designerForm.cornerStyle === 'rounded' ? '8px' : '0px') + ';'">
                     [HP: 100% // LVL 45]
                   </span>
                   <!-- Tier List Badge Sample -->
                   <span class="px-2 py-0.5 text-[11px] uppercase"
-                    :style="'font-family: \\'' + ($store.settings.designerForm.fontTierlist || 'Barlow Condensed') + '\\', sans-serif; font-weight: ' + ($store.settings.designerForm.fontWeightTierlist || '800') + '; color: ' + ($store.settings.designerForm.tertiaryColor || '#D4AF37') + '; border: ' + ($store.settings.designerForm.borderWidth || 1) + 'px solid ' + ($store.settings.designerForm.tertiaryColor || '#D4AF37') + '50; background: ' + ($store.settings.designerForm.tertiaryColor || '#D4AF37') + '15; border-radius: ' + ($store.settings.designerForm.cornerStyle === 'rounded' ? '5px' : '0px') + ';'">
+                    :style="'font-family: \\'' + $store.settings.resolveFontName($store.settings.designerForm.fontTierlist, 'Barlow Condensed') + '\\', sans-serif; font-weight: ' + ($store.settings.designerForm.fontWeightTierlist || '800') + '; color: ' + ($store.settings.designerForm.tertiaryColor || '#D4AF37') + '; border: ' + ($store.settings.designerForm.borderWidth || 1) + 'px solid ' + ($store.settings.designerForm.tertiaryColor || '#D4AF37') + '50; background: ' + ($store.settings.designerForm.tertiaryColor || '#D4AF37') + '15; border-radius: ' + ($store.settings.designerForm.cornerStyle === 'rounded' ? '5px' : '0px') + ';'">
                     TIER S
                   </span>
                 </div>
@@ -679,7 +713,7 @@ export function renderModalThemeDesigner(): string {
                 <span class="text-[9px] font-mono uppercase" :style="'color: ' + (pv?.textMuted || '#94a3b8')">Campos / Monospace:</span>
                 <div
                   class="p-2.5 text-[11px] font-mono truncate"
-                  :style="'background-color: ' + (pv?.elevatedBg || 'rgba(0,0,0,0.6)') + '; font-family: \\'' + ($store.settings.designerForm.fontInput || 'JetBrains Mono') + '\\', monospace; font-weight: ' + ($store.settings.designerForm.fontWeightInput || '500') + '; border: ' + ($store.settings.designerForm.borderWidth || 1) + 'px solid ' + ($store.settings.designerForm.borderColor || '#222A36') + '; border-radius: ' + ($store.settings.designerForm.cornerStyle === 'rounded' ? '8px' : '0px') + '; color: ' + ($store.settings.designerForm.color || '#00F0FF')">
+                  :style="'background-color: ' + (pv?.elevatedBg || 'rgba(0,0,0,0.6)') + '; font-family: \\'' + $store.settings.resolveFontName($store.settings.designerForm.fontInput, 'JetBrains Mono') + '\\', monospace; font-weight: ' + ($store.settings.designerForm.fontWeightInput || '500') + '; border: ' + ($store.settings.designerForm.borderWidth || 1) + 'px solid ' + ($store.settings.designerForm.borderColor || '#222A36') + '; border-radius: ' + ($store.settings.designerForm.cornerStyle === 'rounded' ? '8px' : '0px') + '; color: ' + ($store.settings.designerForm.color || '#00F0FF')">
                   &gt; STATUS_OK: PROTOCOL_99 ACTIVE [2026]
                 </div>
               </div>

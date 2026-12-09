@@ -6,6 +6,7 @@
 
 import { ls } from '@core/db/storage.ts';
 import { DEFAULT_SETTINGS } from './constants.js';
+import { normalizeFontFamilyName } from './fontLoader.js';
 
 export function createThemeDesignerMethods() {
   return {
@@ -99,6 +100,51 @@ export function createThemeDesignerMethods() {
     },
 
     // ── Diseñador de Kits ──────────────────────────────
+    getActiveThemeKit() {
+      const kits = this.themeKits || [];
+      return kits.find((k) => this.isKitActive?.(k)) || null;
+    },
+
+    openActiveThemeInDesigner() {
+      const active = this.getActiveThemeKit?.();
+      if (active && active.isCustom) {
+        this.openDesigner(active);
+        return;
+      }
+      this.openDesigner(null);
+      if (active && !active.isCustom && this.designerForm) {
+        this.designerForm.name = `${active.name} (Personalizado)`;
+      }
+    },
+
+    scheduleDesignerFontSync() {
+      const f = this.designerForm || {};
+      const fonts = [f.fontDisplay, f.fontHud, f.fontInput, f.fontTierlist]
+        .map((name) => normalizeFontFamilyName(name))
+        .filter(Boolean);
+      if (fonts.length === 0) return;
+
+      if (this._designerFontTimer) clearTimeout(this._designerFontTimer);
+      this._designerFontTimer = setTimeout(() => {
+        this.loadGoogleFonts?.(fonts);
+      }, 260);
+    },
+
+    resetDesignerTypography() {
+      if (!this.designerForm) return;
+      this.designerForm.fontDisplay = DEFAULT_SETTINGS.fontDisplay;
+      this.designerForm.fontHud = DEFAULT_SETTINGS.fontHud;
+      this.designerForm.fontInput = DEFAULT_SETTINGS.fontInput;
+      this.designerForm.fontTierlist = DEFAULT_SETTINGS.fontTierlist;
+      this.designerForm.fontWeightDisplay = String(DEFAULT_SETTINGS.fontWeightDisplay);
+      this.designerForm.fontWeightHud = String(DEFAULT_SETTINGS.fontWeightHud);
+      this.designerForm.fontWeightInput = String(DEFAULT_SETTINGS.fontWeightInput);
+      this.designerForm.fontWeightTierlist = String(DEFAULT_SETTINGS.fontWeightTierlist);
+      if (this.designerLivePreview) {
+        this.applyDesignerLivePreview();
+      }
+    },
+
     openDesigner(kitToEdit = null) {
       if (kitToEdit) {
         const p = kitToEdit.palette || {};
@@ -156,6 +202,7 @@ export function createThemeDesignerMethods() {
         };
       }
       this.showDesignerModal = true;
+      this.scheduleDesignerFontSync();
       if (this.designerLivePreview) {
         this.applyDesignerLivePreview();
       }
@@ -197,10 +244,11 @@ export function createThemeDesignerMethods() {
     },
 
     applyDesignerLivePreview() {
-      if (!this.showDesignerModal || !this.designerLivePreview) return;
+      if (!this.showDesignerModal) return;
+      this.scheduleDesignerFontSync();
+      if (!this.designerLivePreview) return;
       const draft = this.getDesignerPreviewState();
       this.applyThemeStateToDom?.(draft);
-      this.loadGoogleFonts?.([draft.fontDisplay, draft.fontHud, draft.fontInput, draft.fontTierlist]);
     },
 
     toggleDesignerLivePreview() {
@@ -292,10 +340,10 @@ export function createThemeDesignerMethods() {
           surface,
           border,
         },
-        fontDisplay: this.designerForm.fontDisplay || DEFAULT_SETTINGS.fontDisplay,
-        fontHud: this.designerForm.fontHud || DEFAULT_SETTINGS.fontHud,
-        fontInput: this.designerForm.fontInput || DEFAULT_SETTINGS.fontInput,
-        fontTierlist: this.designerForm.fontTierlist || this.designerForm.fontDisplay || DEFAULT_SETTINGS.fontTierlist,
+        fontDisplay: normalizeFontFamilyName(this.designerForm.fontDisplay) || DEFAULT_SETTINGS.fontDisplay,
+        fontHud: normalizeFontFamilyName(this.designerForm.fontHud) || DEFAULT_SETTINGS.fontHud,
+        fontInput: normalizeFontFamilyName(this.designerForm.fontInput) || DEFAULT_SETTINGS.fontInput,
+        fontTierlist: normalizeFontFamilyName(this.designerForm.fontTierlist || this.designerForm.fontDisplay) || DEFAULT_SETTINGS.fontTierlist,
         fontWeightDisplay: String(this.designerForm.fontWeightDisplay || DEFAULT_SETTINGS.fontWeightDisplay),
         fontWeightHud: String(this.designerForm.fontWeightHud || DEFAULT_SETTINGS.fontWeightHud),
         fontWeightInput: String(this.designerForm.fontWeightInput || DEFAULT_SETTINGS.fontWeightInput),

@@ -854,10 +854,36 @@ export function createNavigationMethods() {
       const rowEl = e.currentTarget?.closest?.('.tierlist-row-lane');
       const startHeight = this.tierRowMinHeight || Math.round(rowEl?.getBoundingClientRect?.().height || 115);
       const startY = e.clientY;
+
+      // Compensar el desplazamiento acumulado si el usuario arrastra una fila intermedia
+      // (al cambiar el alto de todas las filas a la vez, la fila N se mueve N * Δh)
+      let affectedRowsAboveAndSelf = 1;
+      const boardEl = rowEl?.closest?.('#tierlist-render-board');
+      if (boardEl && rowEl) {
+        const allRows = Array.from(boardEl.querySelectorAll('.tierlist-row-lane'));
+        const rowIdx = allRows.indexOf(rowEl);
+        if (rowIdx >= 0) {
+          let count = 0;
+          for (let i = 0; i <= rowIdx; i++) {
+            const r = allRows[i];
+            if (r.classList.contains('tier-collapsed')) continue;
+            const rect = r.getBoundingClientRect();
+            if (rect.height <= 0) continue;
+            if (rect.height <= startHeight + 8) count++;
+          }
+          affectedRowsAboveAndSelf = Math.max(1, count);
+        }
+      }
+
+      // Activar de inmediato la altura inicial para fijar el dock compacto sin saltos al primer movimiento
+      if (this.tierRowMinHeight === null) {
+        this.setTierRowMinHeight(startHeight);
+      }
+
       this.isResizingTierHeight = true;
 
       const onMove = (moveEv) => {
-        const delta = moveEv.clientY - startY;
+        const delta = (moveEv.clientY - startY) / affectedRowsAboveAndSelf;
         this.setTierRowMinHeight(startHeight + delta);
       };
 

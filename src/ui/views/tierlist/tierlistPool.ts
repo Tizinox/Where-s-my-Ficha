@@ -442,7 +442,24 @@ export function renderTierlistPool(): string {
         :id="'tier-pool-item-' + char.id"
         :data-pool-char-id="char.id"
         :data-pool-idx="charIdx"
-        x-data="{ showQuickMenu: false, openUpwards: true }"
+        :class="showQuickMenu ? 'z-50' : ''"
+        x-data="{
+          showQuickMenu: false,
+          quickMenuPos: '',
+          toggleQuickMenuAt(anchorEl) {
+            this.showQuickMenu = !this.showQuickMenu;
+            if (this.showQuickMenu) {
+              const target = anchorEl || this.$el;
+              const rect = target.getBoundingClientRect();
+              const w = $store.tierlist.hasLongTierLabels ? 240 : 196;
+              const left = Math.max(8, Math.min(window.innerWidth - w - 8, rect.left + rect.width / 2 - w / 2));
+              const openUp = rect.top > 300 && (rect.bottom + 300 > window.innerHeight || rect.top > window.innerHeight - rect.bottom);
+              this.quickMenuPos = openUp
+                ? ('position: fixed; z-index: 999950; left: ' + Math.round(left) + 'px; bottom: ' + Math.round(window.innerHeight - rect.top + 8) + 'px;')
+                : ('position: fixed; z-index: 999950; left: ' + Math.round(left) + 'px; top: ' + Math.round(rect.bottom + 8) + 'px;');
+            }
+          }
+        }"
         @dragover.prevent.stop="$store.tierlist.handlePoolItemDragOver($event, char.id, charIdx)"
         @dragleave.stop="$store.tierlist.handlePoolItemDragLeave($event)"
         @drop.prevent.stop="$store.tierlist.handlePoolItemDrop($event, char.id, charIdx)">
@@ -464,7 +481,7 @@ export function renderTierlistPool(): string {
           @mouseleave="if ($store.tierlist.hoveredCharId === char.id) $store.tierlist.hoveredCharId = null"
           @pointerdown="$store.tierlist.beginPointerDrag($event, char.id, { type: 'pool' })"
           @click.stop="$store.tierlist.handleTokenClick($event, char.id, null, 'pool')"
-          @contextmenu.prevent="showQuickMenu = !showQuickMenu; if (showQuickMenu) { const rect = $el.getBoundingClientRect(); openUpwards = rect.top > 270; }"
+          @contextmenu.prevent="toggleQuickMenuAt($el)"
           :class="[
             $store.tierlist.isItemDimmedOnDrag(char.id) ? 'opacity-35 scale-95' : '',
             $store.tierlist.isCharacterSelected(char.id) ? 'scale-105 z-20' : ''
@@ -486,7 +503,7 @@ export function renderTierlistPool(): string {
             <!-- Botón flotante para menú rápido (visible en hover para fácil acceso en escritorio/móvil) -->
             <button type="button"
               x-show="!$store.tierlist.isCharacterSelected(char.id)"
-              @click.stop="showQuickMenu = !showQuickMenu; if (showQuickMenu) { const rect = $el.getBoundingClientRect(); openUpwards = rect.top > 270; }"
+              @click.stop="toggleQuickMenuAt($el.closest('.tier-operative-token'))"
               class="absolute -top-1.5 -right-1.5 z-30 w-5 h-5 rounded-full bg-slate-900/90 border border-white/30 text-slate-300 hover:text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-md cursor-pointer"
               title="Opciones y asignación rápida">
               <i data-lucide="more-horizontal" class="w-3 h-3"></i>
@@ -559,17 +576,17 @@ export function renderTierlistPool(): string {
           </template>
         </div>
 
-        <!-- Menú Flotante de Asignación Rápida con 1 Clic (Render diferido bajo demanda) -->
+        <!-- Menú Flotante de Asignación Rápida (Teletransportado a body para quedar siempre por encima de otros personajes y del scroll del banco) -->
         <template x-if="showQuickMenu">
+          <template x-teleport="body">
           <div @click.outside="showQuickMenu = false"
+            @keydown.escape.window="showQuickMenu = false"
             x-transition:enter="transition ease-out duration-150"
-            x-transition:enter-start="opacity-0 scale-95 -translate-y-2"
-            x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-            class="tierlist-dropdown-surface absolute left-1/2 -translate-x-1/2 p-2.5 rounded-2xl shadow-2xl z-50 text-xs flex flex-col gap-2 select-none transition-all" style="background-color: #0b0f19 !important;"
-            :class="[
-              openUpwards ? 'bottom-full mb-3' : 'top-full mt-3',
-              $store.tierlist.hasLongTierLabels ? 'w-56 sm:w-60' : 'w-48'
-            ]">
+            x-transition:enter-start="opacity-0 scale-95"
+            x-transition:enter-end="opacity-100 scale-100"
+            class="tierlist-dropdown-surface p-2.5 rounded-2xl shadow-2xl text-xs flex flex-col gap-2 select-none"
+            :style="'background-color: #0b0f19 !important; ' + quickMenuPos"
+            :class="$store.tierlist.hasLongTierLabels ? 'w-56 sm:w-60' : 'w-48'">
 
             <div
               class="text-[10px] font-mono uppercase tracking-wider text-cyan-400 font-bold px-1 text-center border-b border-white/10 pb-1">
@@ -614,6 +631,7 @@ export function renderTierlistPool(): string {
               </div>
             </template>
           </div>
+          </template>
         </template>
 
       </div>
