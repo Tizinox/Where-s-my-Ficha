@@ -756,6 +756,24 @@ export function createMediaMethods() {
       return this.getAvatarRadius(char) === 0;
     },
 
+    canRenderSteamAvatarFrame(char = null) {
+      const c = char || this.active;
+      if (!c?.basics?.avatarFrame?.url) return false;
+      // Solo mostrar marcos de Steam si el avatar es un cuadrado perfecto (relación 1:1 y esquinas rectas 0px)
+      return this.getCardPfpAspect(c) === 'square' && this.getAvatarRadius(c) === 0;
+    },
+
+    canRenderTierlistSteamFrame(char = null, tokenAspectRatio = '1:1') {
+      if (!this.canRenderSteamAvatarFrame(char)) return false;
+      const ratio = tokenAspectRatio || '1:1';
+      if (ratio === '1:1') return true;
+      if (ratio === 'auto') {
+        const imgRatio = Number(char?.basics?.imageRatio);
+        return !Number.isFinite(imgRatio) || Math.abs(imgRatio - 1) <= 0.08;
+      }
+      return false;
+    },
+
     isAvatarCircle(char = null) {
       return this.getAvatarRadius(char) === 50;
     },

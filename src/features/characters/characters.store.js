@@ -77,6 +77,8 @@ export function registerCharactersStore(Alpine) {
       isOpen: false,
       sourceName: '',
       isRoster: false,
+      isFolderBackup: false,
+      folderInfo: null,
       char: null,
       characters: [],
       folders: [],
@@ -86,6 +88,10 @@ export function registerCharactersStore(Alpine) {
       showRaw: false,
       copiedRaw: false,
       rosterImportMode: 'merge', // 'merge' | 'replace'
+      appBundle: null,
+      hasAppBundle: false,
+      includeAppBundle: true,
+      confirmingReplace: false,
       manualInputOpen: false,
       manualInputText: ''
     },
@@ -154,6 +160,28 @@ export function registerCharactersStore(Alpine) {
       }
       return Number(stored) || Date.now();
     })(),
+
+    lastManualBackupTimestamp: Number(ls.get('superficha_last_manual_backup_ts', 0)) || 0,
+
+    getLastBackupLabel() {
+      if (!this.lastManualBackupTimestamp) {
+        return 'Aún no has descargado una copia completa';
+      }
+      return `Última copia: ${this.formatDate(this.lastManualBackupTimestamp)}`;
+    },
+
+    getFullBackupSummary() {
+      const settingsStore = Alpine.store('settings');
+      const emojisStore = Alpine.store('customEmojis');
+      const tierlistStore = Alpine.store('tierlist');
+      return {
+        chars: Array.isArray(this.list) ? this.list.length : 0,
+        folders: Array.isArray(this.folders) ? this.folders.length : 0,
+        kits: Array.isArray(settingsStore?.customThemeKits) ? settingsStore.customThemeKits.length : 0,
+        tierlists: Array.isArray(tierlistStore?.lists) ? tierlistStore.lists.length : 0,
+        emojis: Array.isArray(emojisStore?.list) ? emojisStore.list.length : 0,
+      };
+    },
 
     get isBackupRecommended() {
       if (this.list.length === 0) return false;
@@ -1635,18 +1663,225 @@ export function registerCharactersStore(Alpine) {
       Alpine.store('app').toast(`Backup de "${this.active.name}" descargado.`, 'success');
     },
 
-    async exportAllJSON() {
-      if (!this.list || this.list.length === 0) {
-        Alpine.store('app').toast('No hay personajes en el roster para exportar.', 'warning');
-        return;
+    async collectFullBackupBundle() {
+      const settingsStore = Alpine.store('settings');
+      const emojisStore = Alpine.store('customEmojis');
+      const tierlistStore = Alpine.store('tierlist');
+      const unwrap = (v) => {
+        if (v === null || v === undefined) return v;
+        const raw = window.Alpine?.raw ? window.Alpine.raw(v) : v;
+        return JSON.parse(JSON.stringify(raw));
+      };
+
+      let settingsData = ls.getJSON('superficha_settings', null);
+      let dashboardBg = ls.getJSON('superficha_dashboard_bg_settings', null);
+      let tierlistBg = ls.getJSON('superficha_tierlist_bg_settings', null);
+      let tierlistState = ls.getJSON('wimsf_tierlist_state_v1', null);
+      let customEmojis = Array.isArray(emojisStore?.list) ? unwrap(emojisStore.list) : [];
+
+      try {
+        if (db?.meta?.get) {
+          const [gEntry, dBgEntry, tBgEntry, tlEntry, emEntry] = await Promise.all([
+            db.meta.get('global_settings').catch(() => null),
+            db.meta.get('superficha_dashboard_bg_settings').catch(() => null),
+            db.meta.get('superficha_tierlist_bg_settings').catch(() => null),
+            db.meta.get('wimsf_tierlist_state_v1').catch(() => null),
+            db.meta.get('custom_emojis').catch(() => null),
+          ]);
+          if (gEntry?.value && typeof gEntry.value === 'object') settingsData = unwrap(gEntry.value);
+          if (dBgEntry?.value && typeof dBgEntry.value === 'object') dashboardBg = unwrap(dBgEntry.value);
+          if (tBgEntry?.value && typeof tBgEntry.value === 'object') tierlistBg = unwrap(tBgEntry.value);
+          if (tlEntry?.data && typeof tlEntry.data === 'object') tierlistState = unwrap(tlEntry.data);
+          if (Array.isArray(emEntry?.data) && emEntry.data.length > 0) customEmojis = unwrap(emEntry.data);
+        }
+      } catch {
+        // Fallback silencioso a memoria/localStorage
       }
+
+      if (!tierlistState && tierlistStore && Array.isArray(tierlistStore.lists) && tierlistStore.lists.length > 0) {
+        tierlistState = unwrap({
+          lists: tierlistStore.lists,
+          activeListId: tierlistStore.activeListId,
+          guestCharacters: tierlistStore.guestCharacters || [],
+          customTools: tierlistStore.customTools || [],
+          customStamps: tierlistStore.customStamps || [],
+        });
+      }
+
+      const customThemeKits = Array.isArray(settingsStore?.customThemeKits)
+        ? unwrap(settingsStore.customThemeKits)
+        : (ls.getJSON('superficha_custom_theme_kits', []) || []);
+
+      const activeFavicon = settingsStore?.activeFavicon || ls.get('sys_active_favicon', '') || '';
+      const activeFaviconName = settingsStore?.activeFaviconName || ls.get('sys_active_favicon_name', '') || '';
+      const activeFaviconRaw = ls.get('sys_active_favicon_raw', '') || '';
+      const recentFavicons = Array.isArray(settingsStore?.recentFavicons)
+        ? unwrap(settingsStore.recentFavicons)
+        : (ls.getJSON('sys_recent_favicons', []) || []);
+      const faviconEasterEggUnlocked = Boolean(
+        settingsStore?.faviconEasterEggUnlocked || ls.get('sys_easteregg_favicon', '') === 'true'
+      );
+
+      const favicon = (activeFavicon || recentFavicons.length > 0 || faviconEasterEggUnlocked)
+        ? { activeFavicon, activeFaviconName, activeFaviconRaw, recentFavicons, faviconEasterEggUnlocked }
+        : null;
+
+      return {
+        settings: settingsData,
+        customThemeKits,
+        dashboardBg,
+        tierlistBg,
+        favicon,
+        tierlistState,
+        customEmojis,
+      };
+    },
+
+    async restoreFullBackupBundle(bundle, mode = 'merge') {
+      if (!bundle || typeof bundle !== 'object') return;
+      const settingsStore = Alpine.store('settings');
+      const emojisStore = Alpine.store('customEmojis');
+      const tierlistStore = Alpine.store('tierlist');
+
+      // 1. Ajustes globales de apariencia/interfaz
+      if (bundle.settings && typeof bundle.settings === 'object') {
+        const cleanSettings = JSON.parse(JSON.stringify(bundle.settings));
+        ls.setJSON('superficha_settings', cleanSettings);
+        try {
+          if (db?.meta?.put) {
+            await db.meta.put({ key: 'global_settings', value: cleanSettings });
+          }
+        } catch { /* ignorar */ }
+        if (settingsStore) {
+          Object.keys(cleanSettings).forEach((k) => {
+            if (k in settingsStore && typeof settingsStore[k] !== 'function') {
+              settingsStore[k] = cleanSettings[k];
+            }
+          });
+          settingsStore.applySettings?.();
+        }
+      }
+
+      // 2. Kits de temas personalizados
+      if (Array.isArray(bundle.customThemeKits) && bundle.customThemeKits.length > 0 && settingsStore) {
+        const incoming = JSON.parse(JSON.stringify(bundle.customThemeKits));
+        if (mode === 'replace') {
+          settingsStore.customThemeKits = incoming;
+        } else {
+          const existing = Array.isArray(settingsStore.customThemeKits) ? [...settingsStore.customThemeKits] : [];
+          for (const kit of incoming) {
+            if (!existing.some((e) => e.id === kit.id)) {
+              existing.push(kit);
+            }
+          }
+          settingsStore.customThemeKits = existing;
+        }
+        settingsStore.saveCustomThemeKits?.();
+      }
+
+      // 3. Fondos personalizados (Dashboard y Tier List)
+      if (bundle.dashboardBg && typeof bundle.dashboardBg === 'object') {
+        const cleanBg = JSON.parse(JSON.stringify(bundle.dashboardBg));
+        try {
+          if (db?.meta?.put) {
+            await db.meta.put({ key: 'superficha_dashboard_bg_settings', value: cleanBg, updatedAt: Date.now() });
+          }
+        } catch { /* ignorar */ }
+        await settingsStore?.loadDashboardBgSettings?.();
+      }
+      if (bundle.tierlistBg && typeof bundle.tierlistBg === 'object') {
+        const cleanTlBg = JSON.parse(JSON.stringify(bundle.tierlistBg));
+        try {
+          if (db?.meta?.put) {
+            await db.meta.put({ key: 'superficha_tierlist_bg_settings', value: cleanTlBg, updatedAt: Date.now() });
+          }
+        } catch { /* ignorar */ }
+        await settingsStore?.loadTierlistBgSettings?.();
+      }
+
+      // 4. Favicon personalizado
+      if (bundle.favicon && typeof bundle.favicon === 'object') {
+        const fav = bundle.favicon;
+        if (fav.faviconEasterEggUnlocked) {
+          ls.set('sys_easteregg_favicon', 'true');
+          if (settingsStore) settingsStore.faviconEasterEggUnlocked = true;
+        }
+        if (Array.isArray(fav.recentFavicons)) {
+          ls.setJSON('sys_recent_favicons', fav.recentFavicons);
+          if (settingsStore) settingsStore.recentFavicons = JSON.parse(JSON.stringify(fav.recentFavicons));
+        }
+        if (fav.activeFavicon) {
+          ls.set('sys_active_favicon', fav.activeFavicon);
+          ls.set('sys_active_favicon_name', fav.activeFaviconName || '');
+          if (fav.activeFaviconRaw) ls.set('sys_active_favicon_raw', fav.activeFaviconRaw);
+          if (settingsStore) {
+            settingsStore.activeFavicon = fav.activeFavicon;
+            settingsStore.activeFaviconName = fav.activeFaviconName || '';
+            settingsStore.applyFavicon?.();
+          }
+        }
+      }
+
+      // 5. Emojis personalizados
+      if (Array.isArray(bundle.customEmojis) && bundle.customEmojis.length > 0) {
+        const incoming = JSON.parse(JSON.stringify(bundle.customEmojis));
+        const current = Array.isArray(emojisStore?.list) ? [...emojisStore.list] : [];
+        const finalList = mode === 'replace'
+          ? incoming
+          : [...current, ...incoming.filter((em) => !current.some((c) => c.id === em.id))];
+        if (emojisStore) {
+          emojisStore.list = finalList;
+        }
+        try {
+          if (db?.meta?.put) {
+            await db.meta.put({ key: 'custom_emojis', data: finalList, updatedAt: Date.now() });
+          }
+        } catch { /* ignorar */ }
+      }
+
+      // 6. Tier Lists guardadas (sin modificar tierlist.store.js)
+      if (bundle.tierlistState && typeof bundle.tierlistState === 'object') {
+        const cleanTl = JSON.parse(JSON.stringify(bundle.tierlistState));
+        try {
+          if (db?.meta?.put) {
+            await db.meta.put({ key: 'wimsf_tierlist_state_v1', data: cleanTl, updatedAt: Date.now() });
+          }
+        } catch { /* ignorar */ }
+        try {
+          ls.setJSON('wimsf_tierlist_state_v1', cleanTl);
+        } catch { /* fallback si supera cuota localStorage */ }
+        if (tierlistStore) {
+          if (typeof tierlistStore._applyParsedState === 'function') {
+            tierlistStore._applyParsedState(cleanTl, true);
+          } else if (typeof tierlistStore.loadSavedStateFromIndexedDB === 'function') {
+            await tierlistStore.loadSavedStateFromIndexedDB();
+          }
+          tierlistStore.refreshIcons?.();
+        }
+      }
+    },
+
+    async exportAllJSON() {
       if (this.hasPendingChanges && this.active) {
         await this._saveActive(false);
       }
-      exportAllCharactersJSON(this.list);
-      this.lastJsonExportTimestamp = Date.now();
-      ls.set('superficha_last_export_timestamp', this.lastJsonExportTimestamp);
-      Alpine.store('app').toast(`Copia de seguridad completa (${this.list.length} personajes) descargada.`, 'success');
+      const bundle = await this.collectFullBackupBundle();
+      const hasAnyData = (this.list && this.list.length > 0)
+        || (bundle.customThemeKits && bundle.customThemeKits.length > 0)
+        || (bundle.customEmojis && bundle.customEmojis.length > 0)
+        || Boolean(bundle.tierlistState)
+        || Boolean(bundle.settings);
+      if (!hasAnyData) {
+        Alpine.store('app').toast('No hay datos para exportar todavía.', 'warning');
+        return;
+      }
+      exportAllCharactersJSON(this.list || [], bundle);
+      const now = Date.now();
+      this.lastJsonExportTimestamp = now;
+      this.lastManualBackupTimestamp = now;
+      ls.set('superficha_last_export_timestamp', now);
+      ls.set('superficha_last_manual_backup_ts', now);
+      Alpine.store('app').toast(`Copia completa descargada (${this.list.length} fichas + ajustes y extras).`, 'success');
     },
 
     exportFolderJSON(folderId) {
@@ -1709,6 +1944,10 @@ export function registerCharactersStore(Alpine) {
         this.jsonPreview.folders = result.folders || [];
         this.jsonPreview.exportedAt = result.exportedAt || null;
         this.jsonPreview.rosterImportMode = 'merge';
+        this.jsonPreview.appBundle = result.appBundle || null;
+        this.jsonPreview.hasAppBundle = Boolean(result.hasAppBundle);
+        this.jsonPreview.includeAppBundle = Boolean(result.hasAppBundle);
+        this.jsonPreview.confirmingReplace = false;
         this.jsonPreview.rawJSON = JSON.stringify(result, null, 2);
       } else {
         this.jsonPreview.isRoster = false;
@@ -1716,6 +1955,10 @@ export function registerCharactersStore(Alpine) {
         this.jsonPreview.folderInfo = null;
         this.jsonPreview.characters = [];
         this.jsonPreview.folders = [];
+        this.jsonPreview.appBundle = null;
+        this.jsonPreview.hasAppBundle = false;
+        this.jsonPreview.includeAppBundle = false;
+        this.jsonPreview.confirmingReplace = false;
         this.jsonPreview.char = result;
         this.jsonPreview.rawJSON = JSON.stringify(result, null, 2);
 
@@ -1743,6 +1986,10 @@ export function registerCharactersStore(Alpine) {
       this.jsonPreview.char = null;
       this.jsonPreview.characters = [];
       this.jsonPreview.folders = [];
+      this.jsonPreview.appBundle = null;
+      this.jsonPreview.hasAppBundle = false;
+      this.jsonPreview.includeAppBundle = false;
+      this.jsonPreview.confirmingReplace = false;
       this.jsonPreview.existingMatch = null;
       this.jsonPreview.rawJSON = '';
       this.jsonPreview.showRaw = false;
@@ -1804,6 +2051,9 @@ export function registerCharactersStore(Alpine) {
             await db.characters.clear();
           }
           this.list = [];
+          if (!this.jsonPreview.isFolderBackup) {
+            this.folders = [];
+          }
         }
 
         if (Array.isArray(this.jsonPreview.folders) && this.jsonPreview.folders.length > 0) {
@@ -1812,6 +2062,8 @@ export function registerCharactersStore(Alpine) {
               this.folders.push(f);
             }
           }
+          await this.saveFolders();
+        } else if (mode === 'replace' && !this.jsonPreview.isFolderBackup) {
           await this.saveFolders();
         }
 
@@ -1838,8 +2090,14 @@ export function registerCharactersStore(Alpine) {
           await this.selectActive(lastImportedId);
         }
 
+        const restoredBundle = Boolean(this.jsonPreview.hasAppBundle && this.jsonPreview.includeAppBundle && this.jsonPreview.appBundle);
+        if (restoredBundle) {
+          await this.restoreFullBackupBundle(this.jsonPreview.appBundle, mode);
+        }
+
         this.closeImportPreview();
-        Alpine.store('app')?.toast(`Respaldo de Roster importado: ${count} personajes añadidos.`, 'success');
+        const extraMsg = restoredBundle ? ' + ajustes/extras restaurados' : '';
+        Alpine.store('app')?.toast(`Respaldo importado: ${count} fichas${extraMsg}.`, 'success');
         Alpine.store('app')?.closeDashboard?.();
         Alpine.store('settings')?.closeModal?.();
       } catch (e) {

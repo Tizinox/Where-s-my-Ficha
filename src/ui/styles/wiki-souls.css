@@ -1008,17 +1008,17 @@ body.sheet-mode-classic {
 }
 
 .fandom-community-banner-content {
-  padding: 24px 28px 20px;
+  padding: 16px 22px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 20px;
   flex-wrap: wrap;
 }
 
 @media (max-width: 768px) {
   .fandom-community-banner-content {
-    padding: 18px 16px 14px;
+    padding: 14px 16px 12px;
     flex-direction: column;
     align-items: flex-start;
   }
@@ -1027,14 +1027,14 @@ body.sheet-mode-classic {
 .fandom-community-brand-block {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
   min-width: 0;
   flex: 1;
 }
 
 .fandom-community-avatar {
-  width: 60px;
-  height: 60px;
+  width: 48px;
+  height: 48px;
   background: transparent;
   border: none;
   display: flex;
@@ -1058,13 +1058,13 @@ body.sheet-mode-classic {
 
 .fandom-community-badge {
   font-family: var(--font-hud, var(--font-display));
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: var(--font-weight-hud, 700);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--wiki-accent);
   border: none;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1072,7 +1072,7 @@ body.sheet-mode-classic {
 
 .fandom-community-title {
   font-family: var(--font-wiki-heading, var(--font-wiki-serif));
-  font-size: 1.85rem;
+  font-size: 1.55rem;
   font-weight: var(--font-weight-display, 600);
   color: var(--wiki-text-main);
   margin: 0;
@@ -1193,25 +1193,42 @@ body.sheet-mode-classic {
   font-weight: 600;
 }
 
-/* Fila de Barra de Búsqueda y Orden */
+/* Barra de Herramientas Unificada (Búsqueda, Colecciones, Vista y Orden) */
 .fandom-search-bar-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   margin-bottom: 0;
   flex-wrap: wrap;
+  padding: 8px 10px;
+  background-color: color-mix(in srgb, var(--wiki-bg-canvas) 92%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: var(--border-width, 1px) solid var(--wiki-border-strong);
+  border-radius: var(--wiki-radius-md, 0px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.26);
+}
+
+.fandom-deck-panel {
+  padding: 10px 12px;
+  background-color: color-mix(in srgb, var(--wiki-bg-canvas) 90%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: var(--border-width, 1px) solid var(--wiki-border-strong);
+  border-radius: var(--wiki-radius-md, 0px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
 }
 
 .fandom-search-field {
   flex: 1;
-  min-width: 260px;
+  min-width: 220px;
   position: relative;
 }
 
 .fandom-search-icon {
   position: absolute;
-  left: 14px;
+  left: 12px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--wiki-text-muted);
@@ -1220,26 +1237,27 @@ body.sheet-mode-classic {
 
 .fandom-search-input {
   width: 100%;
-  padding: 10px 38px 10px 40px;
-  background-color: var(--wiki-bg-canvas) !important;
-  border: var(--border-width, 1px) solid var(--wiki-border-strong) !important;
+  padding: 7px 34px 7px 36px;
+  background-color: var(--wiki-bg-elevated) !important;
+  border: var(--border-width, 1px) solid var(--wiki-border) !important;
   color: var(--wiki-text-main) !important;
   font-family: var(--font-input, var(--font-sans));
   font-weight: var(--font-weight-input, 400);
-  font-size: 0.9rem;
-  border-radius: var(--wiki-radius-md, 0px);
+  font-size: 0.84rem;
+  border-radius: var(--wiki-radius-sm, 0px);
   box-sizing: border-box;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .fandom-search-input:focus {
   outline: none;
   border-color: var(--wiki-accent) !important;
-  background-color: var(--wiki-bg-elevated) !important;
+  background-color: var(--wiki-bg-canvas) !important;
 }
 
 .fandom-search-clear {
   position: absolute;
-  right: 12px;
+  right: 10px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--wiki-text-muted);
@@ -1254,25 +1272,27 @@ body.sheet-mode-classic {
 }
 
 .fandom-sort-field {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .fandom-sort-label {
-  font-size: 0.8rem;
+  font-size: 0.74rem;
   color: var(--wiki-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   font-family: var(--font-mono);
+  white-space: nowrap;
 }
 
 /* Cuadrícula de Tarjetas Fandom */
 .fandom-roster-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 20px;
+  gap: 18px;
   width: 100%;
 }
 
@@ -1280,21 +1300,23 @@ body.sheet-mode-classic {
   background-color: var(--wiki-bg-canvas);
   border: 1px solid var(--wiki-border-strong);
   overflow: hidden;
-  transition: border-color 0.15s ease, transform 0.15s ease;
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
   display: flex;
   flex-direction: column;
   position: relative;
   cursor: pointer;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
 }
 
 .fandom-card:hover {
   border-color: var(--wiki-accent);
   transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.44);
 }
 
 .fandom-card-thumb {
   width: 100%;
-  height: 220px;
+  height: 204px;
   background-color: var(--wiki-bg-outer);
   overflow: hidden;
   position: relative;
@@ -1388,19 +1410,36 @@ body.sheet-mode-classic {
 .fandom-banner-scrim {
   position: absolute;
   inset: 0;
+  opacity: var(--banner-scrim-opacity, 1);
+  transition: opacity 0.2s ease;
   background: linear-gradient(
       90deg,
-      rgba(8, 10, 14, 0.72) 0%,
-      rgba(8, 10, 14, 0.38) 44%,
-      rgba(8, 10, 14, 0.08) 76%,
-      rgba(8, 10, 14, 0.22) 100%
+      rgba(7, 9, 13, 0.90) 0%,
+      rgba(7, 9, 13, 0.74) 48%,
+      rgba(7, 9, 13, 0.28) 82%,
+      rgba(7, 9, 13, 0.45) 100%
     ),
     linear-gradient(
       180deg,
-      rgba(8, 10, 14, 0.06) 0%,
-      transparent 44%,
-      rgba(8, 10, 14, 0.64) 100%
+      rgba(7, 9, 13, 0.14) 0%,
+      rgba(7, 9, 13, 0.08) 42%,
+      rgba(7, 9, 13, 0.86) 100%
     );
+}
+
+.fandom-card-action-btn {
+  background-color: rgba(10, 12, 16, 0.68);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: rgba(240, 242, 248, 0.88);
+  border-radius: var(--wiki-radius-sm, 0px);
+}
+
+.fandom-card-action-btn:hover {
+  background-color: rgba(10, 12, 16, 0.92);
+  border-color: var(--wiki-accent);
+  color: #ffffff;
 }
 
 .fandom-banner-fallback-tint {
@@ -1493,36 +1532,72 @@ body.sheet-mode-classic {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding-top: 10px;
+  padding-top: 9px;
   border-top: 1px solid var(--wiki-border);
+}
+
+.fandom-banner-sheet-tag {
+  padding: 2px 7px;
+  border: 1px solid var(--wiki-border);
+  background-color: var(--wiki-bg-elevated);
+  color: var(--wiki-text-muted);
+}
+
+.fandom-banner-open-cue {
+  color: var(--wiki-text-muted);
+  opacity: 0.78;
+  transition: color 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
+}
+
+.fandom-card-banner:hover .fandom-banner-open-cue {
+  color: var(--wiki-accent);
+  opacity: 1;
+  transform: translateX(2px);
 }
 
 /* Contraste legible sobre banner fotográfico en tema claro y oscuro */
 .fandom-card-banner.has-banner .fandom-card-title {
-  color: #f4f4f8;
+  color: #f8f9fc;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
 }
 
 .fandom-card-banner.has-banner .fandom-banner-alias {
-  color: rgba(235, 236, 242, 0.86);
+  color: rgba(235, 237, 245, 0.88);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
 }
 
 .fandom-card-banner.has-banner .fandom-banner-meta-pill {
-  background-color: rgba(12, 14, 18, 0.78);
-  border-color: rgba(255, 255, 255, 0.2);
-  color: #f0f1f6;
+  background-color: rgba(10, 12, 16, 0.78);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #f0f2f7;
 }
 
 .fandom-card-banner.has-banner .fandom-banner-quote {
-  color: #f0f1f6;
-  background-color: rgba(10, 12, 16, 0.48);
+  color: rgba(244, 246, 250, 0.92);
+  background-color: transparent;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
 }
 
 .fandom-card-banner.has-banner .fandom-banner-footer {
-  border-top-color: rgba(255, 255, 255, 0.16);
+  border-top-color: rgba(255, 255, 255, 0.14);
 }
 
 .fandom-card-banner.has-banner .fandom-banner-date {
-  color: rgba(226, 228, 236, 0.86);
+  color: rgba(226, 230, 240, 0.82);
+}
+
+.fandom-card-banner.has-banner .fandom-banner-sheet-tag {
+  background-color: rgba(10, 12, 16, 0.68);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: rgba(226, 230, 240, 0.84);
+}
+
+.fandom-card-banner.has-banner .fandom-banner-open-cue {
+  color: rgba(240, 242, 248, 0.85);
+}
+
+.fandom-card-banner.has-banner:hover .fandom-banner-open-cue {
+  color: var(--wiki-accent);
 }
 
 /* ==========================================================================

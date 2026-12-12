@@ -46,6 +46,7 @@ import {
   loadGoogleFontFamilies,
 } from '@features/settings/fontLoader.js';
 import { registerCharactersStore } from '@features/characters/characters.store.js';
+import { parseAndValidateJSON } from '@features/export/exportEngine.js';
 import { ls } from '@core/db/storage.ts';
 import { renderHeader } from '@ui/layout/header.ts';
 import { renderDynamicBg } from '@ui/layout/dynamicBg.ts';
@@ -54,6 +55,7 @@ import { renderTierlistView } from '@ui/views/tierlist/index.ts';
 import { renderSettingsView } from '@ui/views/settings/index.ts';
 import { renderModalThemeDesigner } from '@ui/modals/modalThemeDesigner.ts';
 import { renderModalTierlistGuest } from '@ui/views/tierlist/modalTierlistGuest.ts';
+import { renderModalJsonPreview } from '@ui/modals/modalJsonPreview.ts';
 
 function createAlpineHarness() {
   const stores: Record<string, any> = {
@@ -733,5 +735,107 @@ describe('Configuration & Settings Regression Fixes', () => {
     expect(html).not.toContain('Personalización avanzada');
     expect(html).not.toContain('Colores por zona');
     expect(html).not.toContain('Tipografía por zona y grosor');
+  });
+
+  it('supports full v3 backup/restore (settings, theme kits, favicon, emojis, tierlists), clear primary backup hierarchy, and 2-step replace confirmation', async () => {
+    const { AlpineMock, stores } = createAlpineHarness();
+    (window as any).Alpine = AlpineMock;
+    registerSettingsStore(AlpineMock as any);
+    registerCharactersStore(AlpineMock as any);
+
+    const applyParsedSpy = vi.fn();
+    stores.tierlist = {
+      lists: [{ id: 'tl_custom', title: 'Mi Top 2026', tiers: [] }],
+      activeListId: 'tl_custom',
+      guestCharacters: [],
+      customTools: [],
+      customStamps: [],
+      _applyParsedState: applyParsedSpy,
+      refreshIcons: vi.fn(),
+    };
+    stores.customEmojis = {
+      list: [{ id: 'em_1', name: 'fuego', url: 'data:image/png;base64,AAA' }],
+    };
+
+    stores.settings.customThemeKits = [{ id: 'kit_1', name: 'Mi Kit Dorado', color: '#D4AF37', isCustom: true }];
+    stores.settings.activeFavicon = 'data:image/png;base64,FAV';
+    stores.settings.activeFaviconName = 'Espada';
+
+    // 1. Collect full backup bundle
+    const bundle = await stores.characters.collectFullBackupBundle();
+    expect(bundle.customThemeKits).toHaveLength(1);
+    expect(bundle.customEmojis).toHaveLength(1);
+    expect(bundle.favicon?.activeFaviconName).toBe('Espada');
+    expect(bundle.tierlistState?.lists?.[0]?.id).toBe('tl_custom');
+
+    // 2. Validate parsing of v3 full backup JSON
+    const parsed: any = parseAndValidateJSON(
+      JSON.stringify({
+        type: 'superficha_roster_backup',
+        version: 3,
+        characters: [{ id: 'c1', name: 'Rikimaru' }],
+        folders: [{ id: 'f1', name: 'Paradiso' }],
+        appSettings: { accentColor: '#FF5500' },
+        customThemeKits: bundle.customThemeKits,
+        favicon: bundle.favicon,
+        tierlistState: bundle.tierlistState,
+        customEmojis: bundle.customEmojis,
+      }),
+    );
+    expect(parsed.isRosterBackup).toBe(true);
+    expect(parsed.hasAppBundle).toBe(true);
+    expect(parsed.appBundle.customThemeKits).toHaveLength(1);
+    expect(parsed.appBundle.tierlistState.lists[0].title).toBe('Mi Top 2026');
+
+    // 3. Restore bundle updates stores and IndexedDB cleanly
+    stores.settings.customThemeKits = [];
+    stores.customEmojis.list = [];
+    await stores.characters.restoreFullBackupBundle(parsed.appBundle, 'replace');
+    expect(stores.settings.customThemeKits).toHaveLength(1);
+    expect(stores.customEmojis.list).toHaveLength(1);
+    expect(applyParsedSpy).toHaveBeenCalledTimes(1);
+
+    // 4. UI hierarchy & safe 2-step replace confirmation
+    const settingsHtml = renderSettingsView();
+    expect(settingsHtml).toContain('getLastBackupLabel()');
+    expect(settingsHtml).toContain('Solo ficha activa');
+    expect(settingsHtml).toContain('Arrastra tu archivo .json aquí');
+
+    const previewHtml = renderModalJsonPreview();
+    expect(previewHtml).toContain('jsonPreview.hasAppBundle');
+    expect(previewHtml).toContain('jsonPreview.confirmingReplace');
+    expect(previewHtml).toContain('Sí, reemplazar');
+
+    // 5. Banner scrim opacity control in Interfaz
+    stores.settings.setBannerScrimOpacity(0);
+    expect(stores.settings.bannerScrimOpacity).toBe(0);
+    expect(document.documentElement.style.getPropertyValue('--banner-scrim-opacity')).toBe('0');
+    stores.settings.setBannerScrimOpacity(50);
+    expect(document.documentElement.style.getPropertyValue('--banner-scrim-opacity')).toBe('0.5');
+    expect(settingsHtml).toContain('Degradado oscuro en tarjetas panorámicas');
+
+    // 6. Steam avatar frames only render on perfect 1:1 square avatars (radius 0)
+    const frame = { id: 'f1', name: 'Neon', url: 'https://example.com/frame.png' };
+    expect(
+      stores.characters.canRenderSteamAvatarFrame({
+        basics: { avatarFrame: frame, useIconForPfp: true, avatarShape: 'square', avatarRadius: 0 },
+      }),
+    ).toBe(true);
+    expect(
+      stores.characters.canRenderSteamAvatarFrame({
+        basics: { avatarFrame: frame, avatarDataUrl: 'data:image/png;base64,X', useIconForPfp: false, avatarRadius: 0 },
+      }),
+    ).toBe(false);
+    expect(
+      stores.characters.canRenderSteamAvatarFrame({
+        basics: { avatarFrame: frame, useIconForPfp: true, avatarRadius: 25 },
+      }),
+    ).toBe(false);
+    expect(
+      stores.characters.canRenderTierlistSteamFrame(
+        { basics: { avatarFrame: frame, useIconForPfp: true, avatarRadius: 0 } },
+        '4:3',
+      ),
+    ).toBe(false);
   });
 });

@@ -48,13 +48,17 @@ export function exportCharacterJSON(char) {
 }
 
 /**
- * Descarga una copia de seguridad agrupada con todos los personajes del roster.
+ * Descarga una copia de seguridad completa (v3) con todos los personajes, carpetas
+ * y opcionalmente ajustes, temas personalizados, fondos, favicon, Tier Lists y emojis.
  * @param {Array<object>} charactersList Lista de personajes
+ * @param {object|null} [appBundle] Datos adicionales del programa a respaldar
  */
-export function exportAllCharactersJSON(charactersList) {
-  if (!Array.isArray(charactersList) || charactersList.length === 0) return;
+export function exportAllCharactersJSON(charactersList, appBundle = null) {
+  const safeChars = Array.isArray(charactersList) ? charactersList : [];
+  const hasBundle = Boolean(appBundle && typeof appBundle === 'object');
+  if (safeChars.length === 0 && !hasBundle) return;
 
-  const rawList = charactersList.map(char => {
+  const rawList = safeChars.map(char => {
     const rawChar = (typeof window !== 'undefined' && window.Alpine && window.Alpine.raw)
       ? window.Alpine.raw(char)
       : char;
@@ -71,19 +75,43 @@ export function exportAllCharactersJSON(charactersList) {
   const folders = (typeof window !== 'undefined' && window.Alpine?.store('characters')?.folders) || [];
   const payload = {
     type: 'superficha_roster_backup',
-    version: 2,
+    version: hasBundle ? 3 : 2,
     exportedAt: new Date().toISOString(),
     totalCharacters: rawList.length,
     characters: rawList,
     folders: JSON.parse(JSON.stringify(folders))
   };
 
+  if (hasBundle) {
+    if (appBundle.settings && typeof appBundle.settings === 'object') {
+      payload.appSettings = JSON.parse(JSON.stringify(appBundle.settings));
+    }
+    if (Array.isArray(appBundle.customThemeKits) && appBundle.customThemeKits.length > 0) {
+      payload.customThemeKits = JSON.parse(JSON.stringify(appBundle.customThemeKits));
+    }
+    if (appBundle.dashboardBg && typeof appBundle.dashboardBg === 'object') {
+      payload.dashboardBg = JSON.parse(JSON.stringify(appBundle.dashboardBg));
+    }
+    if (appBundle.tierlistBg && typeof appBundle.tierlistBg === 'object') {
+      payload.tierlistBg = JSON.parse(JSON.stringify(appBundle.tierlistBg));
+    }
+    if (appBundle.favicon && typeof appBundle.favicon === 'object') {
+      payload.favicon = JSON.parse(JSON.stringify(appBundle.favicon));
+    }
+    if (appBundle.tierlistState && typeof appBundle.tierlistState === 'object') {
+      payload.tierlistState = JSON.parse(JSON.stringify(appBundle.tierlistState));
+    }
+    if (Array.isArray(appBundle.customEmojis) && appBundle.customEmojis.length > 0) {
+      payload.customEmojis = JSON.parse(JSON.stringify(appBundle.customEmojis));
+    }
+  }
+
   const json = JSON.stringify(payload, null, 2);
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
 
   const timestamp = new Date().toISOString().slice(0, 10);
-  const filename = `superficha_backup_roster_completo_${timestamp}.json`;
+  const filename = `superficha_backup_completo_${timestamp}.json`;
 
   const a = document.createElement('a');
   a.href = url;
@@ -246,23 +274,45 @@ export function parseAndValidateJSON(content) {
     return data;
   };
 
-  // Caso 1: Paquete de Respaldo de Roster Completo o Carpeta
+  // Caso 1: Paquete de Respaldo Completo (v2/v3) o Carpeta
   if (parsed.type === 'superficha_roster_backup' && Array.isArray(parsed.characters)) {
     const validChars = parsed.characters.map(sanitizeChar).filter(Boolean);
-    if (validChars.length === 0) {
-      throw new Error('El paquete de respaldo no contiene personajes válidos.');
+    const appBundle = {
+      settings: parsed.appSettings && typeof parsed.appSettings === 'object' ? parsed.appSettings : null,
+      customThemeKits: Array.isArray(parsed.customThemeKits) ? parsed.customThemeKits : [],
+      dashboardBg: parsed.dashboardBg && typeof parsed.dashboardBg === 'object' ? parsed.dashboardBg : null,
+      tierlistBg: parsed.tierlistBg && typeof parsed.tierlistBg === 'object' ? parsed.tierlistBg : null,
+      favicon: parsed.favicon && typeof parsed.favicon === 'object' ? parsed.favicon : null,
+      tierlistState: parsed.tierlistState && typeof parsed.tierlistState === 'object' ? parsed.tierlistState : null,
+      customEmojis: Array.isArray(parsed.customEmojis) ? parsed.customEmojis : [],
+    };
+    const hasAppBundle = Boolean(
+      appBundle.settings ||
+      appBundle.customThemeKits.length > 0 ||
+      appBundle.dashboardBg ||
+      appBundle.tierlistBg ||
+      appBundle.favicon ||
+      appBundle.tierlistState ||
+      appBundle.customEmojis.length > 0
+    );
+
+    if (validChars.length === 0 && !hasAppBundle) {
+      throw new Error('El paquete de respaldo no contiene personajes ni ajustes válidos.');
     }
     const folders = Array.isArray(parsed.folders) && parsed.folders.length > 0
       ? parsed.folders
       : (parsed.folder ? [parsed.folder] : []);
     return {
       isRosterBackup: true,
+      version: parsed.version || 2,
       subType: parsed.subType || null,
       folder: parsed.folder || null,
       totalCharacters: validChars.length,
       characters: validChars,
       folders: folders,
-      exportedAt: parsed.exportedAt || null
+      exportedAt: parsed.exportedAt || null,
+      appBundle: hasAppBundle ? appBundle : null,
+      hasAppBundle,
     };
   }
 

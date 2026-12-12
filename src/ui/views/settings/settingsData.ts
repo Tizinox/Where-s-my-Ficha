@@ -12,76 +12,124 @@ export function renderSettingsData(): string {
     <p class="wiki-settings-pane-desc">Exporta tus fichas para guardarlas a salvo, restaura archivos o gestiona el espacio usado.</p>
   </div>
 
-  <!-- 1. ACCIONES PRINCIPALES (SIEMPRE VISIBLES Y CLARAS) -->
-  <section class="wiki-settings-section space-y-5">
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <!-- Exportar -->
-      <div class="wiki-settings-card flex flex-col justify-between gap-3">
-        <div>
-          <div class="text-sm font-semibold text-[var(--wiki-text-main)]">Guardar copia de seguridad</div>
-          <p class="text-xs mt-1 m-0" style="color: var(--wiki-text-muted);"
-            x-text="$store.characters.list?.length === 1 ? 'Descarga tu ficha y configuración en un archivo .json.' : \`Descarga tus \${$store.characters.list?.length || 0} fichas y ajustes en un archivo .json.\`"></p>
-        </div>
+  <!-- 1. ACCIONES PRINCIPALES (COPIA COMPLETA REAL + IMPORTACIÓN CLARA) -->
+  <section class="wiki-settings-section space-y-4"
+    x-data="{ get summary() { return $store.characters.getFullBackupSummary(); } }">
 
-        <div class="space-y-2">
-          <button type="button"
-            x-show="$store.characters.active"
-            @click="$store.settings.closeModal(); $store.app.openExportModal(null)"
-            class="souls-btn souls-btn-primary w-full">
-            <i data-lucide="file-image" class="w-3.5 h-3.5"></i>
-            <span x-text="$store.characters.active?.sheetType === 'classic' ? 'Exportar Ficha B (PDF con imágenes)' : 'Exportar ficha actual (Imagen PNG)'"></span>
-          </button>
+    <!-- Barra de estado de respaldo -->
+    <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border text-xs"
+      style="background: var(--wiki-bg-elevated); border-color: var(--wiki-border);">
+      <div class="flex items-center gap-2 min-w-0">
+        <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0"
+          :style="$store.characters.lastManualBackupTimestamp ? 'color: var(--wiki-accent);' : 'color: #f59e0b;'"></i>
+        <span class="font-medium truncate"
+          :style="$store.characters.lastManualBackupTimestamp ? 'color: var(--wiki-text-main);' : 'color: #fbbf24;'"
+          x-text="$store.characters.getLastBackupLabel()"></span>
+      </div>
+      <span class="text-[11px] font-mono" style="color: var(--wiki-text-muted);"
+        x-text="\`\${summary.chars} fichas · \${summary.folders} carpetas · \${summary.kits} kits · \${summary.tierlists} Tier List · \${summary.emojis} emojis\`"></span>
+    </div>
 
-          <button type="button" @click="$store.characters.exportAllJSON()" class="souls-btn w-full"
-            :class="{ 'souls-btn-primary': !$store.characters.active }">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
+      <!-- Tarjeta Izquierda: Guardar copia de seguridad -->
+      <div class="wiki-settings-card flex flex-col justify-between gap-4">
+        <div class="space-y-3">
+          <div>
+            <div class="text-sm font-semibold text-[var(--wiki-text-main)]">Guardar copia de seguridad</div>
+            <p class="text-xs mt-1 m-0 leading-relaxed" style="color: var(--wiki-text-muted);">
+              Respalda en un solo archivo <code class="font-mono">.json</code> todas tus fichas, carpetas, temas propios, fondos, favicon, Tier Lists y emojis.
+            </p>
+          </div>
+
+          <!-- Acción principal #1: Copia completa real -->
+          <button type="button" @click="$store.characters.exportAllJSON()" class="souls-btn souls-btn-primary w-full py-2.5">
+            <i data-lucide="download" class="w-4 h-4"></i>
             <span>Descargar copia completa (.json)</span>
           </button>
+        </div>
 
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" @click="$store.characters.exportJSON()" class="souls-btn !px-2.5 !py-1 text-xs flex-1">
-              <span>JSON actual</span>
-            </button>
-            <button type="button" @click="$store.characters.copyActiveJSONToClipboard()" class="souls-btn !px-2.5 !py-1 text-xs flex-1">
-              <span>Copiar JSON</span>
+        <!-- Bloque secundario separado: Solo ficha activa (muestra el nombre exacto) -->
+        <div class="pt-3 border-t space-y-2" style="border-color: var(--wiki-border);">
+          <div class="flex items-center justify-between gap-2 text-[11px]">
+            <span class="font-mono uppercase tracking-wider" style="color: var(--wiki-text-muted);">Solo ficha activa</span>
+            <span class="font-semibold truncate max-w-[160px]" style="color: var(--wiki-accent);"
+              x-text="$store.characters.active ? ($store.characters.active.name || 'Sin nombre') : 'Ninguna abierta'"></span>
+          </div>
+
+          <div class="space-y-1.5" x-show="$store.characters.active">
+            <div class="flex gap-1.5">
+              <button type="button" @click="$store.characters.exportJSON()"
+                class="souls-btn !px-2.5 !py-1.5 text-xs flex-1"
+                title="Descargar solo la ficha activa en formato .json">
+                <i data-lucide="file-text" class="w-3 h-3 shrink-0"></i>
+                <span>Descargar .json</span>
+              </button>
+              <button type="button" @click="$store.characters.copyActiveJSONToClipboard()"
+                class="souls-btn !px-2.5 !py-1.5 text-xs flex-1"
+                title="Copiar el código JSON de la ficha activa al portapapeles">
+                <i data-lucide="copy" class="w-3 h-3 shrink-0"></i>
+                <span>Copiar .json</span>
+              </button>
+            </div>
+            <button type="button"
+              @click="$store.settings.closeModal(); $store.app.openExportModal(null)"
+              class="souls-btn !py-1.5 text-xs w-full"
+              title="Exportar esta ficha como imagen o PDF para compartir (no restaurable)">
+              <i data-lucide="file-image" class="w-3.5 h-3.5 shrink-0"></i>
+              <span x-text="$store.characters.active?.sheetType === 'classic' ? 'Exportar como PDF (compartir)' : 'Exportar como Imagen PNG (compartir)'"></span>
             </button>
           </div>
+
+          <p x-show="!$store.characters.active" class="text-[11px] m-0 italic" style="color: var(--wiki-text-dim);">
+            Abre una ficha desde el panel principal para exportarla individualmente.
+          </p>
         </div>
       </div>
 
-      <!-- Importar -->
+      <!-- Tarjeta Derecha: Restaurar o importar (con zona real de arrastre) -->
       <div class="wiki-settings-card flex flex-col justify-between gap-3"
         x-data="{ isDragging: false }"
         @dragover.prevent="isDragging = true"
         @dragleave.prevent="isDragging = false"
-        @drop.prevent="isDragging = false; $store.characters.handleJSONDrop($event)"
-        :style="isDragging ? 'border-color: var(--wiki-accent); background: var(--wiki-accent-dim);' : ''">
+        @drop.prevent="isDragging = false; $store.characters.handleJSONDrop($event)">
         <div>
           <div class="text-sm font-semibold text-[var(--wiki-text-main)]">Restaurar o importar</div>
-          <p class="text-xs mt-1 m-0" style="color: var(--wiki-text-muted);">
-            Sube o arrastra aquí un archivo <code class="font-mono">.json</code> para añadir o restaurar fichas.
+          <p class="text-xs mt-1 m-0 leading-relaxed" style="color: var(--wiki-text-muted);">
+            Admite copias completas, carpetas o fichas sueltas en <code class="font-mono">.json</code>. Antes de aplicar, siempre verás una vista previa.
           </p>
         </div>
 
         <input x-ref="settingsJsonFileInput" type="file" accept=".json,application/json" class="hidden"
           @change="$store.characters.importJSON($event)" />
 
-        <div class="space-y-2">
-          <button type="button" @click="$refs.settingsJsonFileInput.click()" class="souls-btn w-full">
-            <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
-            <span>Elegir archivo .json</span>
-          </button>
+        <!-- Dropzone interactivo visible -->
+        <button type="button"
+          @click="$refs.settingsJsonFileInput.click()"
+          class="flex-1 min-h-[110px] w-full p-4 border-2 border-dashed flex flex-col items-center justify-center gap-1.5 text-center transition-all cursor-pointer"
+          :style="isDragging
+            ? 'border-color: var(--wiki-accent); background: var(--wiki-accent-dim); color: var(--wiki-text-main);'
+            : 'border-color: var(--wiki-border-strong); background: var(--wiki-bg-elevated); color: var(--wiki-text-muted);'">
+          <i data-lucide="upload-cloud" class="w-6 h-6" :style="isDragging ? 'color: var(--wiki-accent);' : 'color: var(--wiki-accent); opacity: 0.85;'"></i>
+          <span class="text-xs font-semibold text-[var(--wiki-text-main)]"
+            x-text="isDragging ? 'Suelta el archivo .json aquí' : 'Arrastra tu archivo .json aquí'"></span>
+          <span class="text-[11px]" style="color: var(--wiki-text-muted);">o haz clic para elegir desde tu equipo</span>
+        </button>
 
-          <div class="flex gap-1.5">
-            <button type="button" @click="$store.characters.pasteJSONFromClipboard()" class="souls-btn !px-2.5 !py-1 text-xs flex-1">
-              <span>Pegar portapapeles</span>
-            </button>
-            <button type="button"
-              @click="$store.characters.jsonPreview.manualInputOpen = !$store.characters.jsonPreview.manualInputOpen"
-              class="souls-btn !px-2.5 !py-1 text-xs flex-1">
-              <span x-text="$store.characters.jsonPreview.manualInputOpen ? 'Cerrar texto' : 'Pegar texto'"></span>
-            </button>
-          </div>
+        <!-- Opciones alternativas de pegado -->
+        <div class="flex gap-1.5">
+          <button type="button" @click="$store.characters.pasteJSONFromClipboard()"
+            class="souls-btn !px-2.5 !py-1.5 text-xs flex-1"
+            title="Leer JSON directamente desde el portapapeles">
+            <i data-lucide="clipboard" class="w-3 h-3 shrink-0"></i>
+            <span>Pegar portapapeles</span>
+          </button>
+          <button type="button"
+            @click="$store.characters.jsonPreview.manualInputOpen = !$store.characters.jsonPreview.manualInputOpen"
+            class="souls-btn !px-2.5 !py-1.5 text-xs flex-1"
+            title="Abrir cuadro de texto para pegar JSON manualmente">
+            <i data-lucide="code-2" class="w-3 h-3 shrink-0"></i>
+            <span x-text="$store.characters.jsonPreview.manualInputOpen ? 'Cerrar texto' : 'Pegar manual'"></span>
+          </button>
         </div>
       </div>
     </div>

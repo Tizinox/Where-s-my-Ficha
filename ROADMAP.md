@@ -43,7 +43,7 @@
 ## En progreso / Pendiente
 - [ ] Sidebar colapsable en móvil (Ficha B).
 - [ ] Migrar los selectores de color nativos que quedan en el editor de filas de la Tier List al selector del sistema.
-- [ ] Reducir los warnings de `no-unused-vars` (variables `e` y `_` sin uso).
+- [ ] ![alt text](image.png)
 
 ## Ideas
 - [ ] Dividir en módulos los archivos más grandes (`tierlist.store.js`, `settings.store.js`, `modalCustomBlock.ts`, `tabSteam.ts`, `tabPower.ts`, `textFormatterEngine.js`).

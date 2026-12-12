@@ -278,8 +278,8 @@ export function renderTierlistBoard(): string {
                     </template>
                   </div>
 
-                  <!-- Marco de Avatar de Steam Superpuesto -->
-                  <template x-if="item.char.basics?.avatarFrame?.url">
+                  <!-- Marco de Avatar de Steam Superpuesto (solo si el avatar es cuadrado perfecto 1:1) -->
+                  <template x-if="$store.characters.canRenderTierlistSteamFrame(item.char, $store.tierlist.tokenAspectRatio)">
                     <img :src="item.char.basics.avatarFrame.url" class="steam-avatar-frame-overlay pointer-events-none"
                       crossorigin="anonymous" alt="" />
                   </template>

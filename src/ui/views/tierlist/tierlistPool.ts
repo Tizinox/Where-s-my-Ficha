@@ -547,8 +547,8 @@ export function renderTierlistPool(): string {
               </template>
             </div>
 
-            <!-- Steam Frame Overlay -->
-            <template x-if="char.basics?.avatarFrame?.url">
+            <!-- Steam Frame Overlay (solo si el avatar es cuadrado perfecto 1:1) -->
+            <template x-if="$store.characters.canRenderTierlistSteamFrame(char, $store.tierlist.tokenAspectRatio)">
               <img :src="char.basics.avatarFrame.url" class="steam-avatar-frame-overlay pointer-events-none"
                 crossorigin="anonymous" alt="" />
             </template>

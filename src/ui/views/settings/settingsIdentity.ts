@@ -55,6 +55,42 @@ export function renderSettingsIdentity(): string {
   <section class="wiki-settings-section space-y-1">
     <div class="text-xs font-semibold uppercase tracking-wider text-[var(--wiki-accent)] mb-2">Visibilidad general</div>
 
+    <!-- Intensidad del degradado oscuro cinematográfico en tarjetas panorámicas -->
+    <div class="py-3 border-b border-[var(--wiki-border)] space-y-2.5">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <div class="text-sm font-medium text-[var(--wiki-text-main)]">Degradado oscuro en tarjetas panorámicas</div>
+          <div class="text-xs text-[var(--wiki-text-muted)]">Ajusta qué tan intenso es el velo oscuro sobre los banners del panel principal o desactívalo por completo.</div>
+        </div>
+        <span class="font-mono text-xs font-semibold shrink-0" style="color: var(--wiki-accent);"
+          x-text="($store.settings.bannerScrimOpacity ?? 100) === 0 ? 'Desactivado' : (($store.settings.bannerScrimOpacity ?? 100) + '%')"></span>
+      </div>
+
+      <input type="range" min="0" max="100" step="5"
+        :value="$store.settings.bannerScrimOpacity ?? 100"
+        @input="$store.settings.setBannerScrimOpacity($event.target.value)"
+        class="wiki-range w-full cursor-pointer"
+        aria-label="Intensidad del degradado oscuro en tarjetas panorámicas" />
+
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" @click="$store.settings.setBannerScrimOpacity(0)"
+          class="souls-btn !px-2.5 !py-1 text-xs"
+          :style="($store.settings.bannerScrimOpacity ?? 100) === 0 ? 'border-color: var(--wiki-accent); color: var(--wiki-accent); background: var(--wiki-accent-dim);' : ''">
+          Desactivado (0%)
+        </button>
+        <button type="button" @click="$store.settings.setBannerScrimOpacity(50)"
+          class="souls-btn !px-2.5 !py-1 text-xs"
+          :style="($store.settings.bannerScrimOpacity ?? 100) === 50 ? 'border-color: var(--wiki-accent); color: var(--wiki-accent); background: var(--wiki-accent-dim);' : ''">
+          Suave (50%)
+        </button>
+        <button type="button" @click="$store.settings.setBannerScrimOpacity(100)"
+          class="souls-btn !px-2.5 !py-1 text-xs"
+          :style="($store.settings.bannerScrimOpacity ?? 100) === 100 ? 'border-color: var(--wiki-accent); color: var(--wiki-accent); background: var(--wiki-accent-dim);' : ''">
+          Cinematográfico (100%)
+        </button>
+      </div>
+    </div>
+
     <template x-for="opt in generalToggles" :key="opt.prop">
       <div class="wiki-settings-row">
         <div>

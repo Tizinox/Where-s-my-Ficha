@@ -243,8 +243,8 @@ export function renderTabBasics(): string {
                             </template>
                           </div>
 
-                          <!-- Marco de Avatar de Steam Superpuesto en Vista Previa -->
-                          <template x-if="$store.characters.active?.basics?.avatarFrame?.url">
+                          <!-- Marco de Avatar de Steam Superpuesto en Vista Previa (solo si es cuadrado perfecto 1:1) -->
+                          <template x-if="$store.characters.canRenderSteamAvatarFrame($store.characters.active)">
                             <img :src="$store.characters.active.basics.avatarFrame.url"
                               class="steam-avatar-frame-overlay" alt="" />
                           </template>
@@ -401,7 +401,7 @@ export function renderTabBasics(): string {
                     <template x-if="$store.characters.active?.basics?.avatarFrame?.url">
                       <div class="px-3 py-2 text-[10px] text-accent-cyan/80 font-sans flex items-start gap-1.5 leading-snug">
                         <i data-lucide="info" class="w-3.5 h-3.5 text-accent-cyan shrink-0 mt-0.5"></i>
-                        <span>Marco de Steam activo: encaja mejor en formato <strong>1:1</strong>.</span>
+                        <span>Marco de Steam activo: solo se muestra cuando el avatar es un <strong>cuadrado perfecto</strong> (1:1 y esquinas rectas).</span>
                       </div>
                     </template>
                   </div>

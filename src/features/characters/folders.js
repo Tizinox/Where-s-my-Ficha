@@ -42,7 +42,7 @@ export function createFolderMethods() {
     recentlyUpdatedFolderId: null,
     _folderPulseTimer: null,
     pendingStackCharIds: [],
-    showFolderDeck: ls.get('superficha_show_folder_deck', 'true') !== 'false',
+    showFolderDeck: ls.get('superficha_show_folder_deck', 'false') === 'true',
 
     // Estado Confirmación de Eliminación de Carpeta (Modal dedicado sin confirm nativo)
     deleteFolderTarget: null,

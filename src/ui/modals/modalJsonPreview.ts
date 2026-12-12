@@ -295,23 +295,72 @@ export function renderModalJsonPreview(): string {
               </div>
             </div>
 
-            <!-- Modos de Importación del Roster -->
+            <!-- Datos adicionales del programa detectados en respaldo completo v3 -->
+            <template x-if="$store.characters.jsonPreview.hasAppBundle">
+              <div class="p-3 rounded-xl bg-emerald-950/20 border border-emerald-500/35 space-y-2">
+                <label class="flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" x-model="$store.characters.jsonPreview.includeAppBundle"
+                    class="mt-0.5 accent-emerald-400 w-4 h-4 cursor-pointer shrink-0" />
+                  <div class="space-y-1 min-w-0">
+                    <span class="text-xs font-mono font-bold text-emerald-300 block">
+                      Restaurar también ajustes y datos del programa
+                    </span>
+                    <div class="flex flex-wrap gap-1.5 text-[10px] font-mono text-slate-300">
+                      <span x-show="$store.characters.jsonPreview.appBundle?.settings"
+                        class="px-1.5 py-0.5 rounded bg-white/10 border border-white/15">Ajustes y tema</span>
+                      <span x-show="$store.characters.jsonPreview.appBundle?.customThemeKits?.length > 0"
+                        class="px-1.5 py-0.5 rounded bg-white/10 border border-white/15"
+                        x-text="\`\${$store.characters.jsonPreview.appBundle?.customThemeKits?.length || 0} kits propios\`"></span>
+                      <span x-show="$store.characters.jsonPreview.appBundle?.dashboardBg || $store.characters.jsonPreview.appBundle?.tierlistBg"
+                        class="px-1.5 py-0.5 rounded bg-white/10 border border-white/15">Fondos</span>
+                      <span x-show="$store.characters.jsonPreview.appBundle?.favicon"
+                        class="px-1.5 py-0.5 rounded bg-white/10 border border-white/15">Favicon</span>
+                      <span x-show="$store.characters.jsonPreview.appBundle?.tierlistState"
+                        class="px-1.5 py-0.5 rounded bg-white/10 border border-white/15"
+                        x-text="\`\${$store.characters.jsonPreview.appBundle?.tierlistState?.lists?.length || 1} Tier List(s)\`"></span>
+                      <span x-show="$store.characters.jsonPreview.appBundle?.customEmojis?.length > 0"
+                        class="px-1.5 py-0.5 rounded bg-white/10 border border-white/15"
+                        x-text="\`\${$store.characters.jsonPreview.appBundle?.customEmojis?.length || 0} emojis\`"></span>
+                    </div>
+                  </div>
+                </label>
+              </div>
+            </template>
+
+            <!-- Modos de Importación del Roster (con confirmación de seguridad en Reemplazar) -->
             <div class="p-3.5 rounded-xl bg-white/5 border border-white/10 space-y-2.5">
               <span class="text-xs font-mono font-bold text-parchment-cream block">¿Cómo deseas importar este paquete?</span>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button type="button" @click="$store.characters.confirmImportRoster('merge')"
-                  class="p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1"
-                  :class="$store.characters.jsonPreview.rosterImportMode === 'merge' ? 'bg-accent-cyan/15 border-accent-cyan text-accent-cyan shadow-sm font-semibold' : 'bg-white/5 border-white/15 text-slate-300 hover:border-white/25'">
-                  <span class="text-xs font-bold font-mono">1. Fusionar con Roster</span>
-                  <span class="text-[10px] text-slate-400 font-sans">Añade estas fichas sin borrar tus personajes actuales.</span>
+                  class="p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1 bg-accent-cyan/15 border-accent-cyan text-accent-cyan hover:bg-accent-cyan/25 shadow-sm font-semibold">
+                  <span class="text-xs font-bold font-mono">1. Fusionar (recomendado)</span>
+                  <span class="text-[10px] text-slate-300 font-sans font-normal">Añade estas fichas sin borrar tus personajes actuales.</span>
                 </button>
 
-                <button type="button" @click="$store.characters.confirmImportRoster('replace')"
-                  class="p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1"
-                  :class="$store.characters.jsonPreview.rosterImportMode === 'replace' ? 'bg-accent-ruby/20 border-accent-ruby text-rose-300 shadow-sm font-semibold' : 'bg-white/5 border-white/15 text-slate-300 hover:border-accent-ruby/40'">
-                  <span class="text-xs font-bold font-mono">2. Reemplazar Roster</span>
-                  <span class="text-[10px] text-slate-400 font-sans">Sustituye todo el catálogo actual por este respaldo.</span>
+                <button type="button"
+                  x-show="!$store.characters.jsonPreview.confirmingReplace"
+                  @click="$store.characters.jsonPreview.confirmingReplace = true"
+                  class="p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1 bg-white/5 border-white/15 text-slate-300 hover:border-rose-500/60 hover:text-rose-300">
+                  <span class="text-xs font-bold font-mono">2. Reemplazar todo</span>
+                  <span class="text-[10px] text-slate-400 font-sans">Sustituye todo tu catálogo actual por este respaldo.</span>
                 </button>
+
+                <div x-show="$store.characters.jsonPreview.confirmingReplace" x-cloak
+                  class="p-2.5 rounded-xl border border-rose-500 bg-rose-950/50 space-y-2">
+                  <div class="text-[10.5px] font-mono text-rose-200 font-bold">
+                    ¿Seguro? Esto borrará tus fichas actuales y las sustituirá.
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" @click="$store.characters.confirmImportRoster('replace')"
+                      class="flex-1 py-1 px-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[10.5px] font-mono font-bold cursor-pointer">
+                      Sí, reemplazar
+                    </button>
+                    <button type="button" @click="$store.characters.jsonPreview.confirmingReplace = false"
+                      class="py-1 px-2 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-[10.5px] font-mono cursor-pointer">
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 

@@ -37,6 +37,7 @@ export const DEFAULT_SETTINGS = {
   hideAnimatedFrames: false,
   hideKeyboardBadges: true,
   disableSettingsInteractiveGrid: false,
+  bannerScrimOpacity: 100,
   hidePowerScalingTierBadge: false,
   persistGuestCharacters: true,
   hideGuestBadge: false,

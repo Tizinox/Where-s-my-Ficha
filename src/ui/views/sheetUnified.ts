@@ -411,7 +411,7 @@ function renderCenterColumn(): string {
                 </template>
               </div>
 
-              <template x-if="visualTab === 'avatar' && $store.characters.active?.basics?.avatarFrame?.url">
+              <template x-if="visualTab === 'icon' && $store.characters.canRenderSteamAvatarFrame($store.characters.active)">
                 <img :src="$store.characters.active.basics.avatarFrame.url"
                   class="steam-avatar-frame-overlay pointer-events-none" alt="" />
               </template>

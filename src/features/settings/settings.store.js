@@ -299,6 +299,7 @@ export function registerSettingsStore(Alpine) {
     hideAnimatedFrames: cached.hideAnimatedFrames !== undefined ? cached.hideAnimatedFrames : (DEFAULT_SETTINGS.hideAnimatedFrames || false),
     hideKeyboardBadges: cached.hideKeyboardBadges !== undefined ? cached.hideKeyboardBadges : (DEFAULT_SETTINGS.hideKeyboardBadges || false),
     disableSettingsInteractiveGrid: cached.disableSettingsInteractiveGrid !== undefined ? cached.disableSettingsInteractiveGrid : (DEFAULT_SETTINGS.disableSettingsInteractiveGrid || false),
+    bannerScrimOpacity: cached.bannerScrimOpacity !== undefined ? Math.max(0, Math.min(100, Number(cached.bannerScrimOpacity))) : (DEFAULT_SETTINGS.bannerScrimOpacity ?? 100),
     hidePowerScalingTierBadge: cached.hidePowerScalingTierBadge !== undefined ? cached.hidePowerScalingTierBadge : (DEFAULT_SETTINGS.hidePowerScalingTierBadge || false),
 
     // Barra de Completitud en Header
@@ -595,6 +596,9 @@ export function registerSettingsStore(Alpine) {
       if (saved.hideAnimatedFrames !== undefined) this.hideAnimatedFrames = saved.hideAnimatedFrames;
       if (saved.hideKeyboardBadges !== undefined) this.hideKeyboardBadges = saved.hideKeyboardBadges;
       if (saved.disableSettingsInteractiveGrid !== undefined) this.disableSettingsInteractiveGrid = saved.disableSettingsInteractiveGrid;
+      if (saved.bannerScrimOpacity !== undefined && Number.isFinite(Number(saved.bannerScrimOpacity))) {
+        this.bannerScrimOpacity = Math.max(0, Math.min(100, Math.round(Number(saved.bannerScrimOpacity))));
+      }
       if (saved.hidePowerScalingTierBadge !== undefined) this.hidePowerScalingTierBadge = saved.hidePowerScalingTierBadge;
       if (saved.persistGuestCharacters !== undefined) this.persistGuestCharacters = saved.persistGuestCharacters;
       if (saved.hideGuestBadge !== undefined) this.hideGuestBadge = saved.hideGuestBadge;
@@ -697,6 +701,7 @@ export function registerSettingsStore(Alpine) {
           hideAnimatedFrames: this.hideAnimatedFrames,
           hideKeyboardBadges: this.hideKeyboardBadges,
           disableSettingsInteractiveGrid: this.disableSettingsInteractiveGrid,
+          bannerScrimOpacity: this.bannerScrimOpacity,
           hidePowerScalingTierBadge: this.hidePowerScalingTierBadge,
           persistGuestCharacters: this.persistGuestCharacters,
           hideGuestBadge: this.hideGuestBadge,
@@ -844,6 +849,7 @@ export function registerSettingsStore(Alpine) {
       this.hideAnimatedFrames = DEFAULT_SETTINGS.hideAnimatedFrames || false;
       this.hideKeyboardBadges = DEFAULT_SETTINGS.hideKeyboardBadges ?? true;
       this.disableSettingsInteractiveGrid = DEFAULT_SETTINGS.disableSettingsInteractiveGrid || false;
+      this.bannerScrimOpacity = DEFAULT_SETTINGS.bannerScrimOpacity ?? 100;
       this.hidePowerScalingTierBadge = DEFAULT_SETTINGS.hidePowerScalingTierBadge || false;
       this.persistGuestCharacters = DEFAULT_SETTINGS.persistGuestCharacters;
       this.hideGuestBadge = DEFAULT_SETTINGS.hideGuestBadge;
@@ -1235,11 +1241,20 @@ export function registerSettingsStore(Alpine) {
       );
     },
 
+    setBannerScrimOpacity(val) {
+      const parsed = Math.max(0, Math.min(100, Math.round(Number(val) || 0)));
+      this.bannerScrimOpacity = parsed;
+      this._syncDocumentThemeClasses();
+      this.saveGlobalSettings();
+    },
+
     _syncDocumentThemeClasses() {
       if (typeof document === 'undefined') return;
       document.body.classList.toggle('hide-steam-frames', !!this.hideAnimatedFrames);
       document.body.classList.toggle('hide-kbd-badges', !!this.hideKeyboardBadges);
       document.body.classList.toggle('no-glow-effects', !!this.disableGlowEffects);
+      const scrimRatio = Math.max(0, Math.min(100, Number(this.bannerScrimOpacity ?? 100))) / 100;
+      document.documentElement.style.setProperty('--banner-scrim-opacity', String(scrimRatio));
     },
     toggleHideTabFieldCounters() {
       this.hideTabFieldCounters = !this.hideTabFieldCounters;

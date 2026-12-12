@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -248,7 +248,7 @@ describe('Image Exporter & Unified Export Flow', () => {
 
     const settingsHtml = renderSettingsData();
     expect(settingsHtml).toContain('openExportModal(null)');
-    expect(settingsHtml).toContain('Exportar Ficha B (PDF con imágenes)');
+    expect(settingsHtml).toContain('Exportar como PDF (compartir)');
     expect(settingsHtml).not.toContain('buildDiscordExport');
     expect(settingsHtml).not.toContain('Discord');
 
