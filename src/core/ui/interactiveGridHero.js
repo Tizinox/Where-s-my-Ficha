@@ -221,10 +221,10 @@ void main() {
     vec3 coolT = uCool / max(dot(uCool, lw), 1e-3) * lum;
     dc = mix(dc, tn > 0.0 ? warmT : coolT, uTint.x * abs(tn));
 
-    // Desaturación dusty mauve en tonos medios, manteniendo destellos vivos
+    // Desaturación armónica en tonos medios adaptada al color base del tema, manteniendo destellos vivos
     float mf = vnoise(vec3(q * uField.x * 0.6 + 41.0 + uField.w, uTime * uField.z * 0.4 + 9.0));
     lum = dot(dc, lw);
-    vec3 dusty = vec3(lum) * vec3(1.12, 0.9, 1.05);
+    vec3 dusty = mix(vec3(lum), uBase, 0.25);
     dc = mix(dc, dusty, uRange.z * smoothstep(0.3, 0.8, mf) * (1.0 - smoothstep(0.75, 0.95, x)));
 
     // En superficies claras, suavizar la mezcla contra el fondo claro para mantener legibilidad
@@ -541,11 +541,14 @@ export class MauveLatticeEngine {
   _resolvePalette() {
     const settings = window.Alpine?.store?.('settings');
     const isLightSurface = Boolean(settings?.isLightSurface);
-    const disableCustomColors = settings ? Boolean(settings.disableCustomColors) : true;
     const disableGlowEffects = settings ? Boolean(settings.disableGlowEffects) : true;
     const cornerStyle = settings?.cornerStyle || 'rounded';
 
-    // Por defecto (modo sobrio oscuro): paleta exacta de OriginKit mauve-lattice?preset=base
+    const hasThemeColors = Boolean(
+      settings && (settings.accentColor || settings.secondaryColor || settings.surfaceColor)
+    );
+
+    // Fallback base si todavía no se cargó el store de tema
     let bg = MAUVE_BASE_BG;
     let base = MAUVE_BASE_COLOR;
     let accent = MAUVE_ACCENT_COLOR;
@@ -555,27 +558,27 @@ export class MauveLatticeEngine {
 
     if (isLightSurface) {
       bg = parseHexToRgb01(settings?.surfaceColor, [0.94, 0.95, 0.97]);
-      if (!disableCustomColors) {
+      if (hasThemeColors) {
         const userAccent = parseHexToRgb01(settings?.accentColor, MAUVE_ACCENT_COLOR);
-        const userSecondary = parseHexToRgb01(settings?.secondaryColor, MAUVE_BASE_COLOR);
-        base = scaleRgb(userSecondary, 0.72);
+        const userSecondary = parseHexToRgb01(settings?.secondaryColor, userAccent);
+        base = mixRgb(scaleRgb(userSecondary, 0.72), scaleRgb(userAccent, 0.62), 0.35);
         accent = userAccent;
         hi = mixRgb(userAccent, [1, 1, 1], 0.5);
         warm = userAccent;
         cool = userSecondary;
       }
-    } else if (!disableCustomColors) {
+    } else if (hasThemeColors) {
       const userSurface = parseHexToRgb01(settings?.surfaceColor, [0.06, 0.06, 0.08]);
       const userAccent = parseHexToRgb01(settings?.accentColor, MAUVE_ACCENT_COLOR);
-      const userSecondary = parseHexToRgb01(settings?.secondaryColor, MAUVE_BASE_COLOR);
-      const userTertiary = parseHexToRgb01(settings?.tertiaryColor, MAUVE_COOL_COLOR);
+      const userSecondary = parseHexToRgb01(settings?.secondaryColor, scaleRgb(userAccent, 0.7));
+      const userTertiary = parseHexToRgb01(settings?.tertiaryColor, userSecondary);
 
       bg = scaleRgb(userSurface, 0.42);
-      base = mixRgb(scaleRgb(userSecondary, 0.85), scaleRgb(userAccent, 0.45), 0.3);
+      base = mixRgb(scaleRgb(userSecondary, 0.78), scaleRgb(userAccent, 0.52), 0.4);
       accent = userAccent;
-      hi = mixRgb(userAccent, [1, 1, 1], 0.62);
+      hi = mixRgb(userAccent, [1, 1, 1], 0.58);
       warm = userAccent;
-      cool = mixRgb(userSecondary, userTertiary, 0.5);
+      cool = mixRgb(userSecondary, userTertiary, 0.45);
     }
 
     const roundK = cornerStyle === 'sharp' ? 0.24 : cornerStyle === 'chamfer' ? 0.52 : 1.0;

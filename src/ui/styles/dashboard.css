@@ -762,33 +762,50 @@
    ID VISUAL MULTI-ASSET & CARD COMPOSITOR
    ══════════════════════════════════════════════════════════ */
 .visual-asset-tabs {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   background: rgba(0, 0, 0, 0.45);
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
   padding: 4px;
   gap: 4px;
   width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .visual-asset-tab-btn {
-  flex: 1;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 8px 6px;
+  gap: 4px;
+  padding: 7px 4px;
   border-radius: 8px;
   font-family: var(--font-hud);
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
   color: var(--text-muted);
   background: transparent;
   border: 1px solid transparent;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   cursor: pointer;
+}
+
+.visual-asset-tab-btn svg,
+.visual-asset-tab-btn i {
+  flex-shrink: 0;
+}
+
+.visual-asset-tab-btn > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .visual-asset-tab-btn:hover {
@@ -814,6 +831,7 @@
   width: 7px;
   height: 7px;
   border-radius: 9999px;
+  flex-shrink: 0;
   transition: all 0.2s;
 }
 

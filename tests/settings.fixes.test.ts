@@ -892,7 +892,7 @@ describe('Configuration & Settings Regression Fixes', () => {
     const { MauveLatticeEngine } = await import('@core/ui/interactiveGridHero.js');
     const engine = new MauveLatticeEngine();
 
-    // Default sober dark mode uses authentic mauve-lattice base preset colors
+    // Without theme colors configured, falls back to base preset defaults
     (window as any).Alpine = {
       store: () => ({
         isLightSurface: false,
@@ -905,6 +905,23 @@ describe('Configuration & Settings Regression Fixes', () => {
     expect(basePal.bg[0]).toBeCloseTo(0.03, 2);
     expect(basePal.accent[0]).toBeCloseTo(0.91, 2);
     expect(basePal.roundK).toBe(1.0);
+
+    // Active user theme ALWAYS adapts lattice colors even when disableCustomColors is true
+    (window as any).Alpine = {
+      store: () => ({
+        isLightSurface: false,
+        disableCustomColors: true,
+        disableGlowEffects: true,
+        surfaceColor: '#1E1F1A',
+        accentColor: '#8BA446',
+        secondaryColor: '#5B6B32',
+        tertiaryColor: '#A3B18A',
+        cornerStyle: 'rounded',
+      }),
+    };
+    const themePal = engine._resolvePalette();
+    expect(themePal.accent[1]).toBeGreaterThan(themePal.accent[2]);
+    expect(themePal.warm[1]).toBeGreaterThan(themePal.warm[2]);
 
     // Custom Theme Kit adapts lattice colors and corner style
     (window as any).Alpine = {
