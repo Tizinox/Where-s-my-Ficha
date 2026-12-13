@@ -181,7 +181,7 @@ describe('Configuration & Settings Regression Fixes', () => {
     expect(ls.getJSON<any>('superficha_global_settings')?.fontInput).toBe(DEFAULT_SETTINGS.fontInput);
   });
 
-  it('resetToDefault restores previously missed flags including cornerStyle, glow, kbd, badges, placeholders, and boot options', async () => {
+  it('resetToDefault restores previously missed flags including cornerStyle, glow, kbd, badges, and placeholders', async () => {
     const { AlpineMock, stores } = createAlpineHarness();
     registerSettingsStore(AlpineMock);
     const settings = stores.settings;
@@ -192,12 +192,6 @@ describe('Configuration & Settings Regression Fixes', () => {
     settings.hideKeyboardBadges = false;
     settings.disableSettingsInteractiveGrid = true;
     settings.hidePowerScalingTierBadge = true;
-    settings.fastBoot = true;
-    settings.showSplashScreen = false;
-    settings.showSplashQuotes = false;
-    settings.bootSound = false;
-    settings.bootQuotesCategory = 'custom';
-    settings.customBootQuotes = ['Custom test quote'];
     settings.showPlaceholders = false;
 
     await settings.resetToDefault();
@@ -208,12 +202,6 @@ describe('Configuration & Settings Regression Fixes', () => {
     expect(settings.hideKeyboardBadges).toBe(DEFAULT_SETTINGS.hideKeyboardBadges);
     expect(settings.disableSettingsInteractiveGrid).toBe(false);
     expect(settings.hidePowerScalingTierBadge).toBe(false);
-    expect(settings.fastBoot).toBe(false);
-    expect(settings.showSplashScreen).toBe(true);
-    expect(settings.showSplashQuotes).toBe(true);
-    expect(settings.bootSound).toBe(true);
-    expect(settings.bootQuotesCategory).toBe(DEFAULT_SETTINGS.bootQuotesCategory);
-    expect(settings.customBootQuotes).toEqual([]);
     expect(settings.showPlaceholders).toBe(true);
     expect(ls.getJSON<boolean>('superficha_show_placeholders')).toBe(true);
     expect(document.documentElement.getAttribute('data-show-placeholders')).toBe('true');
@@ -452,12 +440,20 @@ describe('Configuration & Settings Regression Fixes', () => {
     expect(designerHtml).toContain('data-protect-circle data-protect-radius');
 
     const settingsHtml = renderSettingsView();
-    expect(settingsHtml).toContain('toggleBootSound()');
+    expect(settingsHtml).toContain('previewLoadingScreen');
+    expect(settingsHtml).not.toContain('toggleBootSound()');
+    expect(settingsHtml).not.toContain('Terminal Retro BIOS');
+    expect(settingsHtml).not.toContain('Cubo 3D limpio');
     expect(settingsHtml).toContain('x-model.number="$store.settings.dashboardBgOpacity"');
     expect(settingsHtml).toContain('x-model.number="$store.settings.tierlistBgOpacity"');
     expect(settingsHtml).toContain('x-model.number="$store.settings.dashboardBgBlur"');
     expect(settingsHtml).toContain('x-model.number="$store.settings.tierlistBgBlur"');
     expect(settingsHtml).toContain('data-protect-circle data-protect-radius');
+
+    expect(settingsHtml).toContain('Comportamiento de Tier List');
+    expect(settingsHtml).toContain('Visibilidad y Etiquetas');
+    expect(settingsHtml).not.toContain('Tamaño de las imágenes');
+    expect(settingsHtml).not.toContain('Redondeo de esquinas de fichas');
 
     const guestModalHtml = renderModalTierlistGuest();
     expect(guestModalHtml).toContain('Configuración ➔ Tier List y Sistema');
@@ -467,6 +463,8 @@ describe('Configuration & Settings Regression Fixes', () => {
     expect(tierlistHtml).toContain('<kbd class="kbd-badge');
     expect(tierlistHtml).toContain('data-protect-contrast="true"');
     expect(tierlistHtml).toContain('role="switch"');
+    expect(tierlistHtml).toContain('setTierlistBorderRadius(activeRadiusCategory');
+    expect(tierlistHtml).toContain('toggleTierlistBorderRadiusSync()');
 
     const formatterSrc = readFileSync(resolve(process.cwd(), 'src/core/rich-text/textFormatterEngine.js'), 'utf8');
     expect(formatterSrc).toContain('data-protect-contrast');
@@ -686,14 +684,23 @@ describe('Configuration & Settings Regression Fixes', () => {
     const html = renderSettingsView();
     expect(html).toContain('Créditos y Feedback');
     expect(html).toContain('Tizinox');
+    expect(html).toContain('/assets/credits/tizinox.png');
     expect(html).toContain('Creador del proyecto');
     expect(html).toContain('Antigravity');
+    expect(html).toContain('/assets/credits/antigravity.png');
     expect(html).toContain('Co-creador y programador principal');
+    expect(html).toContain('Usar fichas registradas');
+    expect(html).toContain('toggleLoadingScreenUseCharacters()');
     expect(html).toContain('https://tally.so/r/EqXaNl');
     expect(html).toContain('Tiempos de respuesta');
     expect(html).toContain('Evaluación de propuestas');
     expect(html).toContain('https://alpinejs.dev');
     expect(html).toContain('https://minecraft-heads.com');
+
+    expect(settings.loadingScreenUseCharacters).toBe(true);
+    settings.toggleLoadingScreenUseCharacters();
+    expect(settings.loadingScreenUseCharacters).toBe(false);
+    expect(ls.getJSON<any>('superficha_global_settings')?.loadingScreenUseCharacters).toBe(false);
   });
 
   it('normalizes system font aliases (Comic sans -> Comic Sans MS), isolates Google Font links, and promotes Temas y Kits over clean Interfaz', () => {
@@ -837,5 +844,97 @@ describe('Configuration & Settings Regression Fixes', () => {
         '4:3',
       ),
     ).toBe(false);
+  });
+
+  it('replaces legacy BIOS and 3D cube loaders with unified hero-13 Where is my Ficha loading screen', async () => {
+    const indexHtml = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
+    expect(indexHtml).toContain('id="app-loading-screen"');
+    expect(indexHtml).toContain('id="app-loading-tunnel-canvas"');
+    expect(indexHtml).toContain('aria-label="Where is my Ficha"');
+    expect(indexHtml).toContain('Instrument+Serif');
+    expect(indexHtml).not.toContain('bios-boot-screen');
+    expect(indexHtml).not.toContain('generic-loading-screen');
+    expect(indexHtml).not.toContain('bios-mascot.png');
+    expect(indexHtml).not.toContain('boot-mode-bios');
+
+    document.body.innerHTML = `
+      <div id="app-loading-screen">
+        <canvas id="app-loading-tunnel-canvas"></canvas>
+        <h1 id="app-loading-title"></h1>
+      </div>
+    `;
+
+    vi.useFakeTimers();
+    try {
+      const { BootScreen, LOADING_TITLE } = await import('@core/ui/bootScreen.js');
+      const loader = new BootScreen();
+      loader.init();
+
+      const titleEl = document.getElementById('app-loading-title')!;
+      expect(titleEl.getAttribute('aria-label')).toBe(LOADING_TITLE);
+      expect(titleEl.querySelectorAll('.focus-char').length).toBe(LOADING_TITLE.length);
+      expect(loader.isDone).toBe(false);
+
+      // Stays open until appReady is signaled and minimum FocusReveal duration completes
+      vi.advanceTimersByTime(1500);
+      expect(loader.isDone).toBe(false);
+
+      loader.markAppReady();
+      vi.advanceTimersByTime(600);
+      expect(loader.isDone).toBe(true);
+      expect(document.getElementById('app-loading-screen')!.style.display).toBe('none');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('replaces Settings interactive grid with OriginKit mauve-lattice engine that respects theme palette and pointer lens', async () => {
+    const { MauveLatticeEngine } = await import('@core/ui/interactiveGridHero.js');
+    const engine = new MauveLatticeEngine();
+
+    // Default sober dark mode uses authentic mauve-lattice base preset colors
+    (window as any).Alpine = {
+      store: () => ({
+        isLightSurface: false,
+        disableCustomColors: true,
+        disableGlowEffects: true,
+        cornerStyle: 'rounded',
+      }),
+    };
+    const basePal = engine._resolvePalette();
+    expect(basePal.bg[0]).toBeCloseTo(0.03, 2);
+    expect(basePal.accent[0]).toBeCloseTo(0.91, 2);
+    expect(basePal.roundK).toBe(1.0);
+
+    // Custom Theme Kit adapts lattice colors and corner style
+    (window as any).Alpine = {
+      store: () => ({
+        isLightSurface: false,
+        disableCustomColors: false,
+        disableGlowEffects: false,
+        surfaceColor: '#0A0D14',
+        accentColor: '#00F0FF',
+        secondaryColor: '#FF0077',
+        tertiaryColor: '#D4AF37',
+        cornerStyle: 'sharp',
+      }),
+    };
+    const customPal = engine._resolvePalette();
+    expect(customPal.accent[0]).toBeCloseTo(0, 2);
+    expect(customPal.accent[2]).toBeCloseTo(1, 2);
+    expect(customPal.roundK).toBeLessThan(0.5);
+
+    // Pointer lens coordinates normalize with inverted WebGL Y
+    engine.metrics = { width: 1000, height: 500, dpr: 1 };
+    engine.handlePointerMove({ clientX: 250, clientY: 125 } as MouseEvent);
+    expect(engine.tx).toBeCloseTo(0.25, 3);
+    expect(engine.ty).toBeCloseTo(0.75, 3);
+    expect(engine.over).toBe(1);
+    engine.handlePointerDown({ clientX: 250, clientY: 125 } as MouseEvent);
+    expect(engine.down).toBe(1);
+    engine.handlePointerUp();
+    expect(engine.down).toBe(0);
+    engine.handlePointerLeave();
+    expect(engine.over).toBe(0);
   });
 });

@@ -1585,15 +1585,35 @@ export function registerCharactersStore(Alpine) {
         default: {
           const ct = target.customTabs?.find(c => c.id === tabId);
           if (ct && Array.isArray(ct.blocks) && ct.blocks.length > 0) {
-            fields = ct.blocks.map(b => {
-              if (b.type === 'cards' || b.type === 'attributes' || b.type === 'gallery') {
-                return Array.isArray(b.items) && b.items.length > 0;
+            const collected = [];
+            ct.blocks.forEach(b => {
+              if (!b) return;
+              if (Array.isArray(b.fields)) {
+                b.fields.forEach(f => {
+                  if (!f || f.type === 'divider' || f.type === 'spacer' || f.type === 'heading') return;
+                  if (f.type === 'stat') {
+                    collected.push(Number(f.current) > 0);
+                  } else if (f.type === 'number' || f.type === 'scale' || f.type === 'rating') {
+                    collected.push(f.value !== '' && f.value !== null && f.value !== undefined && Number(f.value) !== 0);
+                  } else if (f.type === 'time_cost') {
+                    collected.push(isVal(f.td) || isVal(f.cd) || isVal(f.cost));
+                  } else if (f.type === 'checklist' || f.type === 'ranking') {
+                    const items = Array.isArray(f.items) ? f.items : [];
+                    collected.push(items.some(it => isVal(it?.text)));
+                  } else if (f.type === 'matrix') {
+                    const rows = Array.isArray(f.rows) ? f.rows : [];
+                    collected.push(rows.some(r => Array.isArray(r?.cells) && r.cells.some(c => isVal(c))));
+                  } else {
+                    collected.push(isVal(f.value));
+                  }
+                });
+              } else if (b.type === 'cards' || b.type === 'attributes' || b.type === 'gallery') {
+                collected.push(Array.isArray(b.items) && b.items.length > 0);
+              } else if (b.type === 'text') {
+                collected.push(isVal(b.content));
               }
-              if (b.type === 'text') {
-                return Boolean(b.content && b.content.trim().length > 0);
-              }
-              return false;
             });
+            fields = collected.length > 0 ? collected : [false];
           } else {
             fields = [false];
           }

@@ -1,27 +1,64 @@
 /**
  * @file src/ui/tabs/tabMind.ts
+ * Pestaña Mente y Psicología — Estilo B con personalidad: cabeceras con acento,
+ * indicador vivo de sanidad con píldoras clicables, chips de temperamento/defensas/manías,
+ * y filtros rápidos por categoría en Ejes de Personalidad.
  */
 
 export function renderTabMind(): string {
   return `<!-- =========================================================
-           PESTAÑA 3: MENTE y PSICOLOGÍA
+           PESTAÑA 3: MENTE Y PSICOLOGÍA (ESTILO B CON PERSONALIDAD)
            ========================================================= -->
-          <div x-show="$store.app.currentTab === 'mind'" class="space-y-6" data-tab-section="mind" x-data="{
+          <div x-show="$store.app.currentTab === 'mind'" class="space-y-5" data-tab-section="mind" x-data="{
               categoryFilter: 'all',
               showAddAxisModal: false,
               newAxisLeft: '',
               newAxisRight: '',
               newAxisValue: 50,
               newAxisCategory: 'Emocional',
+              temperamentPresets: ['Sereno', 'Analítico', 'Impulsivo', 'Empático', 'Cínico', 'Obsesivo', 'Melancólico', 'Resiliente'],
+              defensePresets: ['Sarcasmo', 'Evasión', 'Hipercontrol', 'Aislamiento', 'Intelectualización', 'Negación', 'Proyección'],
+              habitPresets: ['Tamborilear dedos', 'Revisar entorno', 'Morder labios', 'Ritual de orden', 'Evitar mirada'],
               sanityPresets: [
-                { label: 'Estable / Equilibrado', color: 'emerald', dotClass: 'sanity-dot-emerald', border: 'border-emerald-500/40', bg: 'bg-emerald-500/15', text: 'text-emerald-400' },
-                { label: 'Lúcido / Hiperalerta', color: 'cyan', dotClass: 'sanity-dot-cyan', border: 'border-accent-cyan/40', bg: 'bg-accent-cyan/15', text: 'text-accent-cyan' },
-                { label: 'Bajo Estrés / Fatigado', color: 'amber', dotClass: 'sanity-dot-amber', border: 'border-amber-500/40', bg: 'bg-amber-500/15', text: 'text-amber-300' },
-                { label: 'Inestable / Ansioso', color: 'orange', dotClass: 'sanity-dot-orange', border: 'border-orange-500/40', bg: 'bg-orange-500/15', text: 'text-orange-400' },
-                { label: 'Fragmentado / Traumatizado', color: 'rose', dotClass: 'sanity-dot-rose', border: 'border-rose-500/40', bg: 'bg-rose-500/15', text: 'text-rose-400' },
-                { label: 'Al Borde del Colapso', color: 'purple', dotClass: 'sanity-dot-purple', border: 'border-purple-500/40', bg: 'bg-purple-500/15', text: 'text-purple-400' },
-                { label: 'Ruptura Mental / Psicosis', color: 'red', dotClass: 'sanity-dot-red', border: 'border-red-600/40', bg: 'bg-red-600/15', text: 'text-red-400' }
+                { label: 'Estable / Equilibrado', short: 'Estable', hex: '#10b981', dotClass: 'sanity-dot-emerald' },
+                { label: 'Lúcido / Hiperalerta', short: 'Hiperalerta', hex: '#38bdf8', dotClass: 'sanity-dot-cyan' },
+                { label: 'Bajo Estrés / Fatigado', short: 'Bajo estrés', hex: '#f59e0b', dotClass: 'sanity-dot-amber' },
+                { label: 'Inestable / Ansioso', short: 'Inestable', hex: '#f97316', dotClass: 'sanity-dot-orange' },
+                { label: 'Fragmentado / Traumatizado', short: 'Fragmentado', hex: '#f43f5e', dotClass: 'sanity-dot-rose' },
+                { label: 'Al Borde del Colapso', short: 'Colapso', hex: '#a855f7', dotClass: 'sanity-dot-purple' },
+                { label: 'Ruptura Mental / Psicosis', short: 'Ruptura', hex: '#ef4444', dotClass: 'sanity-dot-red' }
               ],
+              countFilled(keys) {
+                const m = $store.characters.active?.mind || {};
+                return keys.filter(k => typeof m[k] === 'string' && m[k].trim().length > 0).length;
+              },
+              hasToken(fieldKey, token) {
+                const raw = String($store.characters.active?.mind?.[fieldKey] || '');
+                const parts = raw.split(',').map(p => p.trim().toLowerCase()).filter(Boolean);
+                return parts.includes(token.toLowerCase());
+              },
+              toggleToken(fieldKey, token) {
+                const m = $store.characters.active?.mind;
+                if (!m) return;
+                const parts = String(m[fieldKey] || '').split(',').map(p => p.trim()).filter(Boolean);
+                const idx = parts.findIndex(p => p.toLowerCase() === token.toLowerCase());
+                if (idx >= 0) parts.splice(idx, 1);
+                else parts.push(token);
+                m[fieldKey] = parts.join(', ');
+                $store.characters.scheduleAutoSave();
+              },
+              getSanityColor(status) {
+                const s = String(status || '').toLowerCase();
+                if (!s) return '#94a3b8';
+                if (s.includes('estable') || s.includes('equilibrad')) return '#10b981';
+                if (s.includes('lúcid') || s.includes('lucid') || s.includes('hiperalerta')) return '#38bdf8';
+                if (s.includes('estrés') || s.includes('estres') || s.includes('fatig')) return '#f59e0b';
+                if (s.includes('inestable') || s.includes('ansios')) return '#f97316';
+                if (s.includes('fragment') || s.includes('trauma')) return '#f43f5e';
+                if (s.includes('colapso') || s.includes('borde')) return '#a855f7';
+                if (s.includes('ruptura') || s.includes('psicosis')) return '#ef4444';
+                return '#C8AA6E';
+              },
               getAvailableCategories() {
                 const axes = $store.characters.active?.mind?.axes || [];
                 const map = new Map();
@@ -44,6 +81,15 @@ export function renderTabMind(): string {
                 const axes = $store.characters.active?.mind?.axes || [];
                 if (this.categoryFilter === 'all') return axes;
                 return axes.filter(a => (a.category || 'General').trim().toLowerCase() === this.categoryFilter.toLowerCase());
+              },
+              getCategoryColor(cat) {
+                const c = (cat || 'Emocional').toLowerCase();
+                if (c.includes('emocional')) return '#fb7185';
+                if (c.includes('social')) return '#38bdf8';
+                if (c.includes('intelectual')) return '#fbbf24';
+                if (c.includes('conductual')) return '#34d399';
+                if (c.includes('moral')) return '#c084fc';
+                return '#38bdf8';
               },
               getCategoryBadgeClass(cat) {
                 const c = (cat || 'Emocional').toLowerCase();
@@ -74,273 +120,313 @@ export function renderTabMind(): string {
                 this.showAddAxisModal = false;
               }
             }">
-            <div class="form-card space-y-6">
-              <!-- Encabezado Principal de la Pestaña -->
-              <div class="flex items-center justify-between border-b border-parchment-brown/20 pb-3">
-                <div class="flex items-center gap-3">
-                  <div
-                    class="category-header-icon-box w-9 h-9 rounded-xl bg-accent-cyan/15 border border-accent-cyan/40 flex items-center justify-center text-accent-cyan shrink-0"
-                    style="box-shadow: 0 0 12px var(--accent-glow);">
-                    <i data-lucide="brain" class="w-4.5 h-4.5"></i>
-                  </div>
-                  <div>
-                    <h3 class="category-header-title">Psicología, Sanidad y Ejes de Personalidad</h3>
-                    <p class="category-header-desc">Arquitectura cognitiva, estabilidad emocional, mecanismos de defensa
-                      y espectro bipolar.</p>
+
+            <!-- ──── TARJETA 1: PERFIL PSICOLÓGICO Y ARQUETIPO ──── -->
+            <section class="form-card !p-5 sm:!p-6 space-y-5"
+              style="border-left: 3px solid var(--wiki-accent, #C8AA6E);">
+              <header class="flex items-start justify-between gap-3 pb-3.5 border-b" style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+                <div class="flex items-start gap-3 min-w-0">
+                  <i data-lucide="brain" class="w-5 h-5 shrink-0 mt-0.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
+                  <div class="min-w-0">
+                    <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
+                      style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
+                      Perfil psicológico y arquetipo
+                    </h4>
+                    <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
+                      Temperamento base, carácter cotidiano, fortalezas internas y aristas oscuras.
+                    </p>
                   </div>
                 </div>
-                <span
-                  class="text-[11px] font-mono text-ink-slate/80 uppercase tracking-widest px-2.5 py-1 rounded-md bg-white/[0.03] border border-white/5 hidden sm:inline-block">Estructura
-                  Psíquica y Conductual</span>
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-0.5 rounded-full shrink-0"
+                  style="background: rgba(255,255,255,0.04); color: var(--wiki-text-muted, #94a3b8);">
+                  <span class="w-1.5 h-1.5 rounded-full transition-colors"
+                    :style="countFilled(['personalitySummary','virtues','flaws']) > 0 ? 'background: var(--wiki-accent, #C8AA6E);' : 'background: rgba(255,255,255,0.2);'"></span>
+                  <span x-text="countFilled(['personalitySummary','virtues','flaws']) + ' / 3'"></span>
+                </span>
+              </header>
+
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <label class="form-label !mb-0 flex items-center gap-1.5">
+                    <i data-lucide="smile" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Resumen de personalidad y temperamento
+                  </label>
+                  <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap">
+                    <template x-for="trait in temperamentPresets" :key="trait">
+                      <button type="button"
+                        @click="toggleToken('personalitySummary', trait)"
+                        class="px-2 py-0.5 rounded-full text-[10.5px] font-medium border transition-all cursor-pointer"
+                        :style="hasToken('personalitySummary', trait)
+                          ? 'background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 22%, transparent); border-color: var(--wiki-accent, #C8AA6E); color: var(--wiki-text-main, #ffffff);'
+                          : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted, #94a3b8);'"
+                        x-text="trait"></button>
+                    </template>
+                  </div>
+                </div>
+                <textarea class="form-textarea text-xs min-h-[85px]"
+                  x-model="$store.characters.active.mind.personalitySummary"
+                  @input="$store.characters.scheduleAutoSave()"
+                  placeholder="Marca rasgos rápidos arriba o describe cómo piensa, siente y trata a los demás..."></textarea>
               </div>
 
-              <div class="space-y-6">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="space-y-1.5 pt-2.5 border-t-2 border-emerald-400/50">
+                  <label class="form-label flex items-center gap-1.5 text-emerald-400">
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Virtudes / Rasgos positivos
+                  </label>
+                  <textarea class="form-textarea text-xs" rows="3" x-model="$store.characters.active.mind.virtues"
+                    @input="$store.characters.scheduleAutoSave()"
+                    placeholder="Cualidades positivas y fortalezas personales..."></textarea>
+                </div>
 
-                <!-- ──── MÓDULO 1: PERFIL PSICOLÓGICO y ARQUETIPO (Dorado y Cian) ──── -->
-                <div class="p-4 rounded-xl border border-accent-gold/25 bg-black/40 space-y-4">
-                  <div class="flex items-center gap-2 border-b border-white/10 pb-2">
-                    <i data-lucide="brain" class="w-4 h-4 text-accent-gold"></i>
-                    <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-accent-gold">Perfil Psicológico
-                      y Arquetipo</h4>
+                <div class="space-y-1.5 pt-2.5 border-t-2 border-rose-500/50">
+                  <label class="form-label flex items-center gap-1.5 text-rose-400">
+                    <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> Defectos / Rasgos negativos
+                  </label>
+                  <textarea class="form-textarea text-xs" rows="3" x-model="$store.characters.active.mind.flaws"
+                    @input="$store.characters.scheduleAutoSave()"
+                    placeholder="Debilidades de carácter, errores frecuentes o vicios..."></textarea>
+                </div>
+              </div>
+            </section>
+
+            <!-- ──── TARJETA 2: ESTABILIDAD EMOCIONAL, SANIDAD Y VULNERABILIDADES ──── -->
+            <section class="form-card !p-5 sm:!p-6 space-y-5"
+              style="border-left: 3px solid var(--wiki-accent, #C8AA6E);">
+              <header class="flex items-start justify-between gap-3 pb-3.5 border-b flex-wrap" style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+                <div class="flex items-start gap-3 min-w-0">
+                  <i data-lucide="shield-alert" class="w-5 h-5 shrink-0 mt-0.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
+                  <div class="min-w-0">
+                    <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
+                      style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
+                      Estabilidad emocional, sanidad y vulnerabilidades
+                    </h4>
+                    <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
+                      Estado mental actual, heridas abiertas, detonantes y aquello que lo mantiene a flote.
+                    </p>
                   </div>
+                </div>
+                <!-- Píldora viva de estado de sanidad -->
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full border shrink-0 max-w-[220px]"
+                  :style="\`background: color-mix(in srgb, \${getSanityColor($store.characters.active?.mind?.sanityStatus)} 14%, transparent); border-color: color-mix(in srgb, \${getSanityColor($store.characters.active?.mind?.sanityStatus)} 42%, transparent); color: \${getSanityColor($store.characters.active?.mind?.sanityStatus)};\`">
+                  <span class="w-2 h-2 rounded-full shrink-0"
+                    :style="\`background: \${getSanityColor($store.characters.active?.mind?.sanityStatus)}; box-shadow: 0 0 7px \${getSanityColor($store.characters.active?.mind?.sanityStatus)};\`"></span>
+                  <span class="truncate" x-text="$store.characters.active?.mind?.sanityStatus?.trim() || 'Sin evaluar'"></span>
+                </span>
+              </header>
 
-                  <div>
-                    <label class="form-label text-accent-gold flex items-center gap-1.5 font-bold">
-                      <i data-lucide="smile" class="w-3.5 h-3.5"></i> Resumen de Personalidad y Temperamento
+              <!-- Selector visual rápido de 7 estados de sanidad + notas clínicas -->
+              <div class="space-y-3">
+                <div data-quick-chips="true" class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-mono opacity-60 mr-0.5" style="color: var(--wiki-text-muted);">Estado rápido:</span>
+                  <template x-for="preset in sanityPresets" :key="preset.label">
+                    <button type="button"
+                      @click="$store.characters.active.mind.sanityStatus = preset.label; $store.characters.scheduleAutoSave()"
+                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-all cursor-pointer"
+                      :style="$store.characters.active?.mind?.sanityStatus === preset.label
+                        ? \`background: color-mix(in srgb, \${preset.hex} 20%, transparent); border-color: \${preset.hex}; color: \${preset.hex};\`
+                        : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted, #94a3b8);'">
+                      <span class="w-1.5 h-1.5 rounded-full shrink-0" :style="\`background: \${preset.hex};\`"></span>
+                      <span x-text="preset.short"></span>
+                    </button>
+                  </template>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="space-y-1.5">
+                    <label class="form-label flex items-center gap-1.5">
+                      <i data-lucide="activity" class="w-3.5 h-3.5" :style="\`color: \${getSanityColor($store.characters.active?.mind?.sanityStatus)};\`"></i> Estado de sanidad / Estabilidad
                     </label>
-                    <textarea class="form-textarea text-xs min-h-[85px]"
-                      x-model="$store.characters.active.mind.personalitySummary"
+                    <input type="text" class="form-input text-xs font-mono"
+                      x-model="$store.characters.active.mind.sanityStatus"
                       @input="$store.characters.scheduleAutoSave()"
-                      placeholder="Cómo se comporta, qué carácter tiene y cómo trata a los demás..."></textarea>
+                      placeholder="Elige un estado arriba o escribe uno personalizado..." />
                   </div>
 
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label class="form-label text-emerald-400 flex items-center gap-1.5">
-                        <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Virtudes / Rasgos Positivos
-                      </label>
-                      <textarea class="form-textarea text-xs" rows="3" x-model="$store.characters.active.mind.virtues"
-                        @input="$store.characters.scheduleAutoSave()"
-                        placeholder="Cualidades positivas y fortalezas personales..."></textarea>
-                    </div>
-
-                    <div>
-                      <label class="form-label text-accent-ruby flex items-center gap-1.5">
-                        <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> Defectos / Rasgos Negativos
-                      </label>
-                      <textarea class="form-textarea text-xs" rows="3" x-model="$store.characters.active.mind.flaws"
-                        @input="$store.characters.scheduleAutoSave()"
-                        placeholder="Debilidades de carácter, errores frecuentes o vicios..."></textarea>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- ──── MÓDULO 2: ESTABILIDAD EMOCIONAL, SANIDAD y TRAUMAS (Rubí y Púrpura) ──── -->
-                <div class="p-4 rounded-xl border border-accent-ruby/25 bg-black/40 space-y-4">
-                  <div class="flex items-center gap-2 border-b border-white/10 pb-2">
-                    <i data-lucide="shield-alert" class="w-4 h-4 text-accent-ruby"></i>
-                    <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-accent-ruby">Estabilidad
-                      Emocional, Sanidad y Vulnerabilidades</h4>
-                  </div>
-
-                  <!-- Selector Compacto de Sanidad y Notas Clínicas -->
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" x-data="{ showSanityMenu: false }">
-                    <!-- Campo 1: Estado de Sanidad con Selector Desplegable Compacto -->
-                    <div>
-                      <div class="flex items-center justify-between mb-1.5">
-                        <label class="form-label text-rose-300 flex items-center gap-1.5 font-bold mb-0">
-                          <i data-lucide="activity" class="w-3.5 h-3.5"></i> Estado de Sanidad / Estabilidad
-                        </label>
-
-                        <!-- Botón Desplegable de Plantillas -->
-                        <div class="relative">
-                          <button type="button" @click="showSanityMenu = !showSanityMenu"
-                            class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 transition-colors flex items-center gap-1 cursor-pointer"
-                            title="Seleccionar plantilla de estado clínico">
-                            <span>Plantillas</span>
-                            <i data-lucide="chevron-down" class="w-3 h-3"></i>
-                          </button>
-
-                          <!-- Menú Desplegable Flotante de Plantillas de Sanidad -->
-                          <div x-show="showSanityMenu" @click.outside="showSanityMenu = false"
-                            data-protect-contrast="true" class="absolute right-0 top-full mt-1 w-60 p-1.5 rounded-xl bg-black/95 border border-rose-500/30 shadow-2xl backdrop-blur-md z-30 space-y-1"
-                            x-transition>
-                            <div
-                              class="text-[9px] font-mono font-bold uppercase text-ink-slate px-2 py-1 border-b border-white/10 flex items-center justify-between">
-                              <span>Plantillas de Estabilidad</span>
-                              <span class="text-[8px] text-ink-slate/60">7 Estados</span>
-                            </div>
-                            <template x-for="preset in sanityPresets" :key="preset.label">
-                              <button type="button"
-                                class="w-full text-left px-2 py-1.5 rounded-lg text-xs font-mono flex items-center justify-between hover:bg-white/10 transition-colors cursor-pointer"
-                                :class="$store.characters.active.mind.sanityStatus === preset.label ? preset.text + ' font-bold ' + preset.bg : 'text-parchment-cream'"
-                                @click="$store.characters.active.mind.sanityStatus = preset.label; showSanityMenu = false; $store.characters.scheduleAutoSave()">
-                                <div class="flex items-center gap-2">
-                                  <span class="sanity-dot" :class="preset.dotClass"></span>
-                                  <span x-text="preset.label"></span>
-                                </div>
-                                <i data-lucide="check" class="w-3.5 h-3.5 shrink-0"
-                                  x-show="$store.characters.active.mind.sanityStatus === preset.label"></i>
-                              </button>
-                            </template>
-                          </div>
-                        </div>
-                      </div>
-
-                      <input type="text" class="form-input text-xs font-mono text-parchment-cream bg-black/50"
-                        x-model="$store.characters.active.mind.sanityStatus"
-                        @input="$store.characters.scheduleAutoSave()"
-                        placeholder="Ej. Estable, bajo estrés, inestable..." />
-                    </div>
-
-                    <!-- Campo 2: Notas Clínicas / Síntomas -->
-                    <div>
-                      <label class="form-label text-ink-slate flex items-center gap-1.5 font-bold mb-1.5">
-                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Notas Clínicas / Síntomas
-                      </label>
-                      <input type="text" class="form-input text-xs text-parchment-cream bg-black/50"
-                        x-model="$store.characters.active.mind.sanityNotes"
-                        @input="$store.characters.scheduleAutoSave()"
-                        placeholder="Insomnio, ansiedad, hipervigilancia o notas breves..." />
-                    </div>
-                  </div>
-
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-white/10">
-                    <div>
-                      <label class="form-label text-accent-copper flex items-center gap-1.5">
-                        <i data-lucide="shield-x" class="w-3.5 h-3.5"></i> Fobias, Traumas y Puntos Débiles
-                        Emocionales
-                      </label>
-                      <textarea class="form-textarea text-xs" rows="3"
-                        x-model="$store.characters.active.mind.fobiasTraumas"
-                        @input="$store.characters.scheduleAutoSave()"
-                        placeholder="Miedos intensos, traumas o heridas emocionales..."></textarea>
-                    </div>
-
-                    <div>
-                      <label class="form-label text-rose-400 flex items-center gap-1.5">
-                        <i data-lucide="zap" class="w-3.5 h-3.5"></i> Desencadenantes (Triggers)
-                      </label>
-                      <textarea class="form-textarea text-xs" rows="3" x-model="$store.characters.active.mind.triggers"
-                        @input="$store.characters.scheduleAutoSave()"
-                        placeholder="Situaciones, palabras o recuerdos que lo desestabilizan..."></textarea>
-                    </div>
-                  </div>
-
-                  <div class="pt-2 border-t border-white/10">
-                    <label class="form-label text-emerald-400 flex items-center gap-1.5 font-bold mb-1.5">
-                      <i data-lucide="anchor" class="w-3.5 h-3.5"></i> Anclaje de Cordura / Refugio Emocional
+                  <div class="space-y-1.5">
+                    <label class="form-label flex items-center gap-1.5">
+                      <i data-lucide="file-text" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Notas clínicas / Síntomas
                     </label>
-                    <textarea class="form-textarea text-xs" rows="2"
-                      x-model="$store.characters.active.mind.sanityAnchor"
+                    <input type="text" class="form-input text-xs"
+                      x-model="$store.characters.active.mind.sanityNotes"
                       @input="$store.characters.scheduleAutoSave()"
-                      placeholder="Persona, rutina, recuerdo u objeto que le ayuda a mantener la calma..."></textarea>
+                      placeholder="Insomnio, ansiedad, hipervigilancia o notas breves..." />
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+                <div class="space-y-1.5 pt-2.5 border-t-2 border-rose-500/50">
+                  <label class="form-label flex items-center gap-1.5 text-rose-400">
+                    <i data-lucide="shield-x" class="w-3.5 h-3.5"></i> Fobias, traumas y puntos débiles
+                  </label>
+                  <textarea class="form-textarea text-xs" rows="3"
+                    x-model="$store.characters.active.mind.fobiasTraumas"
+                    @input="$store.characters.scheduleAutoSave()"
+                    placeholder="Miedos intensos, traumas o heridas emocionales..."></textarea>
+                </div>
+
+                <div class="space-y-1.5 pt-2.5 border-t-2 border-amber-400/50">
+                  <label class="form-label flex items-center gap-1.5 text-amber-300">
+                    <i data-lucide="zap" class="w-3.5 h-3.5"></i> Desencadenantes (Triggers)
+                  </label>
+                  <textarea class="form-textarea text-xs" rows="3" x-model="$store.characters.active.mind.triggers"
+                    @input="$store.characters.scheduleAutoSave()"
+                    placeholder="Situaciones, palabras o recuerdos que lo desestabilizan..."></textarea>
+                </div>
+              </div>
+
+              <!-- Anclaje de cordura destacado en esmeralda calmante -->
+              <div class="pl-3.5 py-2 pr-3 rounded-r-xl border-l-2 border-emerald-400/75 space-y-1.5"
+                style="background: rgba(16, 185, 129, 0.05);">
+                <label class="form-label flex items-center gap-1.5 text-emerald-400 font-semibold">
+                  <i data-lucide="anchor" class="w-3.5 h-3.5"></i> Anclaje de cordura / Refugio emocional
+                </label>
+                <textarea class="form-textarea text-xs" rows="2"
+                  x-model="$store.characters.active.mind.sanityAnchor"
+                  @input="$store.characters.scheduleAutoSave()"
+                  placeholder="Persona, rutina, recuerdo u objeto que le devuelve la calma cuando todo tiembla..."></textarea>
+              </div>
+            </section>
+
+            <!-- ──── TARJETA 3: MECANISMOS DE DEFENSA Y HÁBITOS COMPULSIVOS ──── -->
+            <section class="form-card !p-5 sm:!p-6 space-y-5"
+              style="border-left: 3px solid var(--wiki-accent, #C8AA6E);">
+              <header class="flex items-start justify-between gap-3 pb-3.5 border-b" style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+                <div class="flex items-start gap-3 min-w-0">
+                  <i data-lucide="shield" class="w-5 h-5 shrink-0 mt-0.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
+                  <div class="min-w-0">
+                    <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
+                      style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
+                      Mecanismos de defensa y hábitos compulsivos
+                    </h4>
+                    <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
+                      Escudos psicológicos bajo presión y pequeños rituales o tics involuntarios.
+                    </p>
+                  </div>
+                </div>
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-0.5 rounded-full shrink-0"
+                  style="background: rgba(255,255,255,0.04); color: var(--wiki-text-muted, #94a3b8);">
+                  <span class="w-1.5 h-1.5 rounded-full transition-colors"
+                    :style="countFilled(['defenseMechanisms','habitsCompulsions']) > 0 ? 'background: var(--wiki-accent, #C8AA6E);' : 'background: rgba(255,255,255,0.2);'"></span>
+                  <span x-text="countFilled(['defenseMechanisms','habitsCompulsions']) + ' / 2'"></span>
+                </span>
+              </header>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div class="space-y-2">
+                  <label class="form-label !mb-0 flex items-center gap-1.5">
+                    <i data-lucide="lock" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Mecanismos de defensa / Respuesta al estrés
+                  </label>
+                  <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap">
+                    <template x-for="def in defensePresets" :key="def">
+                      <button type="button"
+                        @click="toggleToken('defenseMechanisms', def)"
+                        class="px-2 py-0.5 rounded-full text-[10.5px] font-medium border transition-all cursor-pointer"
+                        :style="hasToken('defenseMechanisms', def)
+                          ? 'background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 22%, transparent); border-color: var(--wiki-accent, #C8AA6E); color: var(--wiki-text-main, #ffffff);'
+                          : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted, #94a3b8);'"
+                        x-text="def"></button>
+                    </template>
+                  </div>
+                  <textarea class="form-textarea text-xs" rows="3"
+                    x-model="$store.characters.active.mind.defenseMechanisms"
+                    @input="$store.characters.scheduleAutoSave()"
+                    placeholder="Cómo reacciona bajo presión (evasión, sarcasmo, control, aislamiento...)"></textarea>
+                </div>
+
+                <div class="space-y-2">
+                  <label class="form-label !mb-0 flex items-center gap-1.5">
+                    <i data-lucide="repeat" class="w-3.5 h-3.5 text-sky-300"></i> Manías, tics y hábitos compulsivos
+                  </label>
+                  <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap">
+                    <template x-for="hab in habitPresets" :key="hab">
+                      <button type="button"
+                        @click="toggleToken('habitsCompulsions', hab)"
+                        class="px-2 py-0.5 rounded-full text-[10.5px] font-medium border transition-all cursor-pointer"
+                        :style="hasToken('habitsCompulsions', hab)
+                          ? 'background: rgba(56,189,248,0.18); border-color: rgba(56,189,248,0.55); color: #7dd3fc;'
+                          : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted, #94a3b8);'"
+                        x-text="hab"></button>
+                    </template>
+                  </div>
+                  <textarea class="form-textarea text-xs" rows="3"
+                    x-model="$store.characters.active.mind.habitsCompulsions"
+                    @input="$store.characters.scheduleAutoSave()"
+                    placeholder="Costumbres repetitivas, gestos nerviosos o rituales diarios..."></textarea>
+                </div>
+              </div>
+            </section>
+
+            <!-- ──── TARJETA 4: EJES DE PERSONALIDAD (ESPECTRO BIPOLAR) ──── -->
+            <section class="form-card !p-5 sm:!p-6 space-y-4"
+              style="border-left: 3px solid var(--wiki-accent, #C8AA6E);">
+              <header class="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b" style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+                <div class="flex items-start gap-3 min-w-0">
+                  <i data-lucide="sliders" class="w-5 h-5 shrink-0 mt-0.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
+                  <div class="min-w-0">
+                    <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
+                      style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
+                      Ejes de personalidad
+                    </h4>
+                    <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
+                      Espectro bipolar interactivo para calibrar tendencias emocionales, morales y conductuales.
+                    </p>
                   </div>
                 </div>
 
-                <!-- ──── MÓDULO 3: RESPUESTA AL ESTRÉS y HÁBITOS COMPULSIVOS (Cobre y Ámbar) ──── -->
-                <div class="p-4 rounded-xl border border-accent-copper/25 bg-black/40 space-y-4">
-                  <div class="flex items-center gap-2 border-b border-white/10 pb-2">
-                    <i data-lucide="shield" class="w-4 h-4 text-accent-copper"></i>
-                    <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-accent-copper">Mecanismos de
-                      Defensa y Hábitos Compulsivos</h4>
-                  </div>
+                <div class="flex items-center gap-2 flex-wrap shrink-0">
+                  <span class="text-[11px] font-mono px-2.5 py-0.5 rounded-full"
+                    style="background: rgba(255,255,255,0.05); color: var(--wiki-text-muted);"
+                    x-text="($store.characters.active?.mind?.axes || []).length + ' ejes'"></span>
 
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label class="form-label text-amber-300 flex items-center gap-1.5">
-                        <i data-lucide="lock" class="w-3.5 h-3.5"></i> Mecanismos de Defensa / Respuesta al Estrés
-                      </label>
-                      <textarea class="form-textarea text-xs" rows="3"
-                        x-model="$store.characters.active.mind.defenseMechanisms"
-                        @input="$store.characters.scheduleAutoSave()"
-                        placeholder="Cómo reacciona bajo presión (evasión, sarcasmo, control, aislamiento...)"></textarea>
-                    </div>
-
-                    <div>
-                      <label class="form-label text-ink-teal flex items-center gap-1.5">
-                        <i data-lucide="repeat" class="w-3.5 h-3.5"></i> Manías, Tics y Hábitos Compulsivos
-                      </label>
-                      <textarea class="form-textarea text-xs" rows="3"
-                        x-model="$store.characters.active.mind.habitsCompulsions"
-                        @input="$store.characters.scheduleAutoSave()"
-                        placeholder="Costumbres repetitivas, gestos nerviosos o rituales diarios..."></textarea>
-                    </div>
-                  </div>
+                  <button type="button"
+                    class="souls-btn !py-1 !px-2.5 text-xs"
+                    @click="$store.characters.resetPersonalityAxes()"
+                    title="Restaurar la lista predeterminada de 15 ejes">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span>Restaurar</span>
+                  </button>
+                  <button type="button"
+                    class="souls-btn souls-btn-primary !py-1 !px-2.5 text-xs"
+                    @click="showAddAxisModal = !showAddAxisModal">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>Nuevo eje</span>
+                  </button>
                 </div>
+              </header>
 
-                <!-- ──── MÓDULO 4: EJES DE PERSONALIDAD (Espectro Bipolar Avanzado) ──── -->
-                <div class="p-4 rounded-xl border border-accent-cyan/25 bg-black/40 space-y-4">
-                  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
-                    <div class="flex items-center gap-2">
-                      <i data-lucide="sliders" class="w-4 h-4 text-accent-cyan"></i>
-                      <div>
-                        <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-accent-cyan">Ejes de
-                          Personalidad (Espectro Bipolar)</h4>
-                        <p class="text-[11px] text-ink-slate font-sans">Gradientes bipolares categorizados con polos,
-                          etiquetas y porcentaje iniciales configurables.</p>
-                      </div>
-                    </div>
+              <!-- Barra horizontal de filtros rápidos por categoría con color semántico -->
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button"
+                  @click="categoryFilter = 'all'"
+                  class="px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border transition-all cursor-pointer"
+                  :style="categoryFilter === 'all'
+                    ? 'background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 20%, transparent); border-color: var(--wiki-accent, #C8AA6E); color: var(--wiki-text-main, #ffffff);'
+                    : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted, #94a3b8);'">
+                  Todas (<span x-text="($store.characters.active?.mind?.axes || []).length"></span>)
+                </button>
+                <template x-for="cat in getAvailableCategories()" :key="cat">
+                  <button type="button"
+                    @click="categoryFilter = cat"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border transition-all cursor-pointer"
+                    :style="categoryFilter.toLowerCase() === cat.toLowerCase()
+                      ? \`background: color-mix(in srgb, \${getCategoryColor(cat)} 18%, transparent); border-color: \${getCategoryColor(cat)}; color: \${getCategoryColor(cat)};\`
+                      : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted, #94a3b8);'">
+                    <span class="w-1.5 h-1.5 rounded-full shrink-0" :style="\`background: \${getCategoryColor(cat)};\`"></span>
+                    <span x-text="cat"></span>
+                  </button>
+                </template>
+              </div>
 
-                    <div class="flex items-center gap-2">
-                      <!-- Selector Compacto de Filtrado por Categoría (Sin duplicados y normalizado) -->
-                      <div class="relative" x-data="{ showFilterDropdown: false }">
-                        <button type="button" @click="showFilterDropdown = !showFilterDropdown"
-                          class="px-2.5 py-1 rounded-lg border border-white/15 bg-black/50 text-[11px] font-mono font-semibold text-parchment-cream hover:border-accent-cyan/40 hover:text-accent-cyan transition-all flex items-center gap-1.5 cursor-pointer shadow-sm">
-                          <i data-lucide="filter" class="w-3 h-3 text-accent-cyan"></i>
-                          <span>Filtro: <strong class="text-accent-cyan"
-                              x-text="categoryFilter === 'all' ? \`Todas (\${($store.characters.active?.mind?.axes || []).length})\` : categoryFilter"></strong></span>
-                          <i data-lucide="chevron-down" class="w-3 h-3 opacity-70"></i>
-                        </button>
-
-                        <!-- Dropdown de Filtros Normalizados -->
-                        <div x-show="showFilterDropdown" @click.outside="showFilterDropdown = false"
-                          data-protect-contrast="true" class="absolute right-0 top-full mt-1 w-48 p-1.5 rounded-xl bg-black/95 border border-accent-cyan/30 shadow-2xl backdrop-blur-md z-30 space-y-1"
-                          x-transition>
-                          <button type="button"
-                            class="w-full text-left px-2 py-1 rounded text-xs font-mono flex items-center justify-between hover:bg-white/10 cursor-pointer"
-                            :class="categoryFilter === 'all' ? 'text-accent-cyan font-bold bg-accent-cyan/15' : 'text-parchment-cream'"
-                            @click="categoryFilter = 'all'; showFilterDropdown = false">
-                            <span>Todas las categorías</span>
-                            <span class="text-[10px] text-ink-slate"
-                              x-text="\`(\${($store.characters.active?.mind?.axes || []).length})\`"></span>
-                          </button>
-                          <template x-for="cat in getAvailableCategories()" :key="cat">
-                            <button type="button"
-                              class="w-full text-left px-2 py-1 rounded text-xs font-mono flex items-center justify-between hover:bg-white/10 cursor-pointer"
-                              :class="categoryFilter.toLowerCase() === cat.toLowerCase() ? 'text-accent-cyan font-bold bg-accent-cyan/15' : 'text-parchment-cream'"
-                              @click="categoryFilter = cat; showFilterDropdown = false">
-                              <span x-text="cat"></span>
-                              <i data-lucide="check" class="w-3 h-3 text-accent-cyan"
-                                x-show="categoryFilter.toLowerCase() === cat.toLowerCase()"></i>
-                            </button>
-                          </template>
-                        </div>
-                      </div>
-
-                      <button type="button"
-                        class="text-xs text-ink-sage hover:text-accent-gold transition-colors underline flex items-center gap-1 cursor-pointer"
-                        @click="$store.characters.resetPersonalityAxes()"
-                        title="Restaurar la lista predeterminada de 15 ejes">
-                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Restaurar
-                      </button>
-                      <button type="button"
-                        class="header-btn-secondary text-xs py-1 px-3 flex items-center gap-1.5 cursor-pointer"
-                        @click="showAddAxisModal = !showAddAxisModal">
-                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nuevo Eje
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- Formulario Inline / Desplegable para Crear Nuevo Eje Personalizado -->
-                  <div x-show="showAddAxisModal"
-                    class="p-3.5 rounded-xl border border-accent-cyan/40 bg-accent-cyan/5 space-y-3" x-transition>
+              <!-- Formulario Inline para Crear Nuevo Eje Personalizado -->
+              <div x-show="showAddAxisModal"
+                class="p-3.5 rounded-xl border border-white/10 bg-white/[0.03] space-y-3" x-transition>
                     <div class="flex items-center justify-between border-b border-accent-cyan/20 pb-1.5">
                       <span class="text-xs font-mono font-bold text-accent-cyan flex items-center gap-1.5">
                         <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Crear Eje Personalizado con Polos y Valor
                         Inicial
                       </span>
-                      <button type="button" class="text-ink-slate hover:text-white" @click="showAddAxisModal = false">
+                      <button type="button" class="text-ink-slate hover:text-white cursor-pointer" @click="showAddAxisModal = false">
                         <i data-lucide="x" class="w-3.5 h-3.5"></i>
                       </button>
                     </div>
@@ -395,10 +481,10 @@ export function renderTabMind(): string {
                     </div>
                   </div>
 
-                  <!-- Lista de Ejes Dinámicos -->
-                  <div class="space-y-2.5 pt-1">
+                  <!-- Lista plana de Ejes Dinámicos (separados por líneas finas, sin sub-tarjetas) -->
+                  <div class="divide-y pt-1" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
                     <template x-for="(axis, idx) in getFilteredAxes()" :key="axis.id">
-                      <div class="p-3 rounded-xl border border-parchment-brown/25 bg-black/50 space-y-2 group"
+                      <div class="py-3 first:pt-1 last:pb-0 space-y-2 group"
                         x-data="{ showCatDropdown: false }">
                         <div class="flex flex-col sm:flex-row items-center gap-2">
                           <!-- Polo Izquierdo y su Porcentaje Dinámico -->
@@ -476,7 +562,6 @@ export function renderTabMind(): string {
                               <button type="button" @click="showCatDropdown = !showCatDropdown"
                                 class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-lg border transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-sm select-none"
                                 :class="getCategoryBadgeClass(axis.category)">
-                                <!-- Icono representativo de cada categoría -->
                                 <template x-if="(axis.category || 'Emocional').toLowerCase().includes('emocional')">
                                   <svg class="w-3 h-3 text-rose-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
                                 </template>
@@ -540,7 +625,7 @@ export function renderTabMind(): string {
                                 <!-- Escribir categoría propia -->
                                 <div class="pt-1 border-t border-white/10">
                                   <input type="text"
-                                    class="w-full px-2 py-1 text-[10px] font-mono bg-black/60 border border-white/20 rounded text-parchment-cream placeholder-ink-slate focus:border-accent-cyan focus:outline-none"
+                                    class="no-multiline w-full px-2 py-1 text-[10px] font-mono bg-black/60 border border-white/20 rounded text-parchment-cream placeholder-ink-slate focus:border-accent-cyan focus:outline-none"
                                     placeholder="Nueva categoría..."
                                     @keydown.enter.prevent="if ($el.value.trim()) { axis.category = $el.value.trim().charAt(0).toUpperCase() + $el.value.trim().slice(1); $el.value = ''; showCatDropdown = false; $store.characters.scheduleAutoSave(); }" />
                                 </div>
@@ -566,18 +651,14 @@ export function renderTabMind(): string {
 
                     <!-- Estado Vacío -->
                     <div x-show="getFilteredAxes().length === 0"
-                      class="text-center py-6 text-ink-slate space-y-2 border border-dashed border-white/10 rounded-xl bg-black/20">
-                      <i data-lucide="sliders" class="w-7 h-7 mx-auto opacity-30"></i>
-                      <p class="text-xs">No hay ejes en la categoría seleccionada.</p>
-                      <button type="button" class="header-btn-accent text-xs mx-auto" @click="categoryFilter = 'all'">
+                      class="text-center py-6 text-ink-slate space-y-2">
+                      <p class="text-xs italic opacity-70 m-0">No hay ejes en la categoría seleccionada.</p>
+                      <button type="button" class="souls-btn !py-1 !px-3 text-xs mx-auto" @click="categoryFilter = 'all'">
                         <i data-lucide="filter" class="w-3.5 h-3.5"></i> Mostrar todos los ejes
                       </button>
                     </div>
                   </div>
-                </div>
-
-              </div>
-            </div>
+            </section>
           </div>
 `;
 }

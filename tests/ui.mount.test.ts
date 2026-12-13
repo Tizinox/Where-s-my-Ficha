@@ -146,9 +146,9 @@ describe('Modular TS UI mounting and parity', () => {
     expect(combinedHtml).toContain('id="btn-classic-convert-sheet"');
     expect(combinedHtml).toContain('id="sheet-converter-modal"');
 
-    // cyber-color-popover debe expandirse en Diseñador de Temas, Tier List y Arsenal (los 6 duplicados de Apariencia fueron consolidados)
+    // cyber-color-popover debe expandirse en Diseñador de Temas, Tier List, Arsenal y Creador de Sección Personalizada
     const popoverMatches = combinedHtml.match(/class="cyber-color-popover/g) || [];
-    expect(popoverMatches.length).toBe(3);
+    expect(popoverMatches.length).toBe(4);
   });
 
   it('mounts #app and #modals-root synchronously into the DOM', () => {

@@ -322,19 +322,24 @@ export function createModalMethods() {
 
 
         // 4. Ctrl + Z / Cmd + Z (sin Shift): Deshacer snapshot
+        const isEmptyStudioFreeWrite = Boolean(
+          document.activeElement?.dataset?.studioFreeWrite === 'true' &&
+          !(document.activeElement.value || '').trim()
+        );
         if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z') && !e.shiftKey) {
-          if (!isInputField) {
+          if (!isInputField || isEmptyStudioFreeWrite) {
             e.preventDefault();
             const appStore = window.Alpine?.store('app');
-            if (appStore?.activeView === 'tierlist') {
+            const charStore = window.Alpine?.store('characters');
+            if (appStore?.activeView === 'tierlist' && !charStore?.studioOpen) {
               const tierStore = window.Alpine?.store('tierlist');
               if (tierStore && typeof tierStore.undo === 'function') {
                 tierStore.undo();
               }
-            } else {
-              const charStore = window.Alpine?.store('characters');
-              if (charStore && typeof charStore.undo === 'function') {
-                charStore.undo();
+            } else if (charStore && typeof charStore.undo === 'function') {
+              charStore.undo();
+              if (charStore.studioOpen) {
+                setTimeout(() => window.lucide?.createIcons?.(), 50);
               }
             }
           }
@@ -344,18 +349,19 @@ export function createModalMethods() {
         // 5. Ctrl + Y / Cmd + Shift + Z: Rehacer snapshot
         if (((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) ||
             ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'z' || e.key === 'Z'))) {
-          if (!isInputField) {
+          if (!isInputField || isEmptyStudioFreeWrite) {
             e.preventDefault();
             const appStore = window.Alpine?.store('app');
-            if (appStore?.activeView === 'tierlist') {
+            const charStore = window.Alpine?.store('characters');
+            if (appStore?.activeView === 'tierlist' && !charStore?.studioOpen) {
               const tierStore = window.Alpine?.store('tierlist');
               if (tierStore && typeof tierStore.redo === 'function') {
                 tierStore.redo();
               }
-            } else {
-              const charStore = window.Alpine?.store('characters');
-              if (charStore && typeof charStore.redo === 'function') {
-                charStore.redo();
+            } else if (charStore && typeof charStore.redo === 'function') {
+              charStore.redo();
+              if (charStore.studioOpen) {
+                setTimeout(() => window.lucide?.createIcons?.(), 50);
               }
             }
           }

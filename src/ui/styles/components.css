@@ -540,109 +540,104 @@
 
 
 /* ══════════════════════════════════════════════════════════
-   GALLERY (Extras)
+   GALLERY (Extras) — Grid limpio sin límites ni recortes rotos
    ══════════════════════════════════════════════════════════ */
 .gallery-grid {
-  column-count: 1;
-  column-gap: 12px;
-}
-
-@media (min-width: 640px) {
-  .gallery-grid {
-    column-count: 2;
-  }
-}
-
-@media (min-width: 768px) {
-  .gallery-grid {
-    column-count: 3;
-  }
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 14px;
 }
 
 .gallery-cell {
-  break-inside: avoid;
-  margin-bottom: 12px;
   position: relative;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
-  padding: 5px;
-  min-height: 140px;
-  contain: layout;
-  transition: border-color 0.2s;
+  display: flex;
+  flex-direction: column;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--wiki-border, rgba(255, 255, 255, 0.1));
+  border-radius: 12px;
+  overflow: hidden;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .gallery-cell:hover {
-  border-color: var(--border-accent);
+  border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 55%, transparent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
 .gallery-cell img {
-  width: 100%;
-  height: auto;
-  object-fit: contain;
   display: block;
   cursor: pointer;
-  transition: transform 0.2s;
+  transition: transform 0.22s ease;
 }
 
-.gallery-cell img:hover {
-  transform: scale(1.01);
+.gallery-cell:hover img {
+  transform: scale(1.02);
 }
 
 .gallery-cell-remove {
-  position: absolute;
-  top: 8px;
-  right: 8px;
   width: 26px;
   height: 26px;
-  background: rgba(0, 0, 0, 0.85);
-  display: flex;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(6px);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #FF003C;
-  border: 1px solid rgba(255, 0, 60, 0.35);
-  clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 0 100%);
+  color: #fb7185;
+  border: 1px solid rgba(244, 63, 94, 0.35);
   cursor: pointer;
-  z-index: 10;
-  opacity: 0;
-  transition: opacity 0.15s, background 0.15s;
-}
-
-.gallery-cell:hover .gallery-cell-remove {
-  opacity: 1;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .gallery-cell-remove:hover {
-  background: #FF003C;
+  background: #f43f5e;
+  border-color: #f43f5e;
   color: #fff;
 }
 
 .gallery-add-btn {
-  break-inside: avoid;
-  margin-bottom: 12px;
-  min-height: 140px;
-  border: 1px dashed var(--border-accent);
-  background: var(--bg-panel);
+  min-height: 218px;
+  border: 1.5px dashed var(--wiki-border-strong, rgba(255, 255, 255, 0.18));
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  gap: 8px;
+  color: var(--wiki-text-muted, #94a3b8);
   cursor: pointer;
   padding: 20px;
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  text-align: center;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
-.gallery-add-btn:hover {
-  color: var(--accent);
-  border-color: var(--accent);
-  background: var(--accent-dim);
+.gallery-add-btn:hover,
+.gallery-add-btn.is-dragover {
+  color: var(--wiki-accent, #C8AA6E);
+  border-color: var(--wiki-accent, #C8AA6E);
+  background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 9%, transparent);
+}
+
+.gallery-dropzone-empty {
+  border: 1.5px dashed var(--wiki-border-strong, rgba(255, 255, 255, 0.18));
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.gallery-dropzone-empty:hover,
+.gallery-dropzone-empty.is-dragover {
+  border-color: var(--wiki-accent, #C8AA6E);
+  background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 8%, transparent);
 }
 
 

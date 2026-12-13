@@ -4,222 +4,138 @@
 
 export function renderSettingsExtras(): string {
   return `<!-- SUB-PESTAÑA 6: TIER LIST Y SISTEMA (1 COLUMNA CLARA Y DIRECTA) -->
-<div x-data="{ showAdvTierlist: false, activeRadiusCategory: 'registered' }" class="space-y-5">
+<div class="space-y-5">
 
   <div class="wiki-settings-pane-head">
     <h2 class="wiki-settings-pane-title">Tier List y Sistema</h2>
-    <p class="wiki-settings-pane-desc">Personaliza cómo se comporta tu Tier List, la animación inicial y herramientas de la app.</p>
+    <p class="wiki-settings-pane-desc">Comportamiento, etiquetas de la Tier List, pantalla de carga y herramientas del sistema.</p>
   </div>
 
-  <!-- 1. TIER LIST (SIMPLE PRIMERO) -->
-  <section class="wiki-settings-section space-y-4">
-    <div class="text-sm font-semibold text-[var(--wiki-text-main)]">Tablero Tier List</div>
-
-    <!-- Tamaño de fichas en Tier List -->
-    <div class="space-y-2.5">
-      <div class="flex items-center justify-between text-xs">
-        <span style="color: var(--wiki-text-muted);">Tamaño de las imágenes</span>
-        <span class="font-mono font-semibold" style="color: var(--wiki-accent);"
-          x-text="$store.tierlist?.tokenSizeLabel || '72px'"></span>
-      </div>
-
-      <div class="wiki-segmented w-full">
-        <button type="button" @click="$store.tierlist?.setTokenSize(56)" class="wiki-segmented-btn flex-1 justify-center"
-          :class="{ 'is-active': ($store.tierlist?.tokenSize || 72) === 56 }">Pequeño</button>
-        <button type="button" @click="$store.tierlist?.setTokenSize(72)" class="wiki-segmented-btn flex-1 justify-center"
-          :class="{ 'is-active': ($store.tierlist?.tokenSize || 72) === 72 }">Mediano</button>
-        <button type="button" @click="$store.tierlist?.setTokenSize(88)" class="wiki-segmented-btn flex-1 justify-center"
-          :class="{ 'is-active': ($store.tierlist?.tokenSize || 72) === 88 }">Grande</button>
-        <button type="button" @click="$store.tierlist?.setTokenSize(104)" class="wiki-segmented-btn flex-1 justify-center"
-          :class="{ 'is-active': ($store.tierlist?.tokenSize || 72) === 104 }">Extra</button>
-      </div>
-
-      <input type="range" min="48" max="112" step="4"
-        :value="$store.tierlist?.tokenSize || 72"
-        @input="$store.tierlist?.setTokenSize($event.target.value)"
-        class="wiki-range" />
-    </div>
-
-    <!-- Opciones principales -->
-    <div class="pt-2 border-t" style="border-color: var(--wiki-border);">
-      <div class="wiki-settings-row">
-        <div>
-          <div class="text-sm font-medium text-[var(--wiki-text-main)]">Guardar personajes sin ficha (Invitados)</div>
-          <div class="text-xs text-[var(--wiki-text-muted)]">Mantiene en la Tier List imágenes sueltas que añadas aunque no tengan ficha.</div>
-        </div>
-        <button type="button" role="switch"
-          @click="$store.settings.togglePersistGuestCharacters()"
-          :aria-checked="$store.settings.persistGuestCharacters"
-          :class="{ 'is-on': $store.settings.persistGuestCharacters }"
-          class="wiki-switch">
-          <span class="wiki-switch-thumb"></span>
-        </button>
-      </div>
-
-      <div class="wiki-settings-row">
-        <div>
-          <div class="text-sm font-medium text-[var(--wiki-text-main)]">Ocultar contadores en cada fila</div>
-          <div class="text-xs text-[var(--wiki-text-muted)]">Esconde el número de personajes debajo del título de cada rango.</div>
-        </div>
-        <button type="button" role="switch"
-          @click="$store.settings.toggleHideTierCharacterCount()"
-          :aria-checked="$store.settings.hideTierCharacterCount"
-          :class="{ 'is-on': $store.settings.hideTierCharacterCount }"
-          class="wiki-switch">
-          <span class="wiki-switch-thumb"></span>
-        </button>
-      </div>
-
-      <div class="wiki-settings-row">
-        <div>
-          <div class="text-sm font-medium text-[var(--wiki-text-main)]">Ocultar etiqueta «Plantilla»</div>
-          <div class="text-xs text-[var(--wiki-text-muted)]">Quita la etiqueta y el borde amarillo en imágenes importadas de TierMaker.</div>
-        </div>
-        <button type="button" role="switch"
-          @click="$store.settings.toggleHideTemplateBadge()"
-          :aria-checked="$store.settings.hideTemplateBadge"
-          :class="{ 'is-on': $store.settings.hideTemplateBadge }"
-          class="wiki-switch">
-          <span class="wiki-switch-thumb"></span>
-        </button>
-      </div>
-
-      <div class="wiki-settings-row">
-        <div>
-          <div class="text-sm font-medium text-[var(--wiki-text-main)]">Ocultar etiqueta «Invitado»</div>
-          <div class="text-xs text-[var(--wiki-text-muted)]">Quita la etiqueta y el borde morado en personajes sin ficha.</div>
-        </div>
-        <button type="button" role="switch"
-          @click="$store.settings.toggleHideGuestBadge()"
-          :aria-checked="$store.settings.hideGuestBadge"
-          :class="{ 'is-on': $store.settings.hideGuestBadge }"
-          class="wiki-switch">
-          <span class="wiki-switch-thumb"></span>
-        </button>
-      </div>
-
-      <div class="wiki-settings-row">
-        <div>
-          <div class="text-sm font-medium text-[var(--wiki-text-main)]">Caja de herramientas de calificación</div>
-          <div class="text-xs text-[var(--wiki-text-muted)]">Muestra conectores (=, &gt;, ≈), insignias y sellos avanzados en la Tier List.</div>
-        </div>
-        <button type="button" role="switch"
-          @click="$store.settings.toggleEnableTierlistToolbox()"
-          :aria-checked="$store.settings.enableTierlistToolbox"
-          :class="{ 'is-on': $store.settings.enableTierlistToolbox }"
-          class="wiki-switch">
-          <span class="wiki-switch-thumb"></span>
-        </button>
+  <!-- Acceso directo a la apariencia en vivo de la Tier List (evita duplicados y ajustes a ciegas) -->
+  <section class="wiki-settings-section flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="flex items-start gap-2.5 min-w-0">
+      <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0 mt-0.5" style="color: var(--wiki-accent);"></i>
+      <div>
+        <div class="text-sm font-semibold text-[var(--wiki-text-main)]">¿Buscas tamaño, proporción, marcos o redondeo?</div>
+        <p class="text-xs mt-0.5 m-0" style="color: var(--wiki-text-muted);">
+          Todos los ajustes visuales de las fichas y filas se editan en tiempo real desde <strong>Tier List → Apariencia</strong>.
+        </p>
       </div>
     </div>
+    <button type="button" @click="$store.settings.closeModal(); $store.app.setView('tierlist')"
+      class="souls-btn shrink-0">
+      <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
+      <span>Abrir Tier List</span>
+    </button>
+  </section>
 
-    <!-- Redondeo de esquinas (colapsado) -->
-    <div>
-      <button type="button" @click="showAdvTierlist = !showAdvTierlist" class="wiki-accordion-header">
-        <div class="flex items-center gap-2.5">
-          <i data-lucide="shapes" class="w-4 h-4 text-[var(--wiki-accent)]"></i>
-          <div>
-            <span class="text-sm font-semibold block">Redondeo de esquinas de fichas</span>
-            <span class="text-xs text-[var(--wiki-text-muted)] font-normal block">Cuadrado, suave o círculo según origen</span>
-          </div>
-        </div>
-        <i data-lucide="chevron-down" class="w-4 h-4 text-[var(--wiki-text-muted)] transition-transform shrink-0"
-          :class="showAdvTierlist ? 'rotate-180' : ''"></i>
+  <!-- 1. COMPORTAMIENTO Y FUNCIONES DE TIER LIST -->
+  <section class="wiki-settings-section space-y-1">
+    <div class="text-sm font-semibold text-[var(--wiki-text-main)] pb-1">Comportamiento de Tier List</div>
+
+    <div class="wiki-settings-row">
+      <div>
+        <div class="text-sm font-medium text-[var(--wiki-text-main)]">Guardar personajes sin ficha (Invitados)</div>
+        <div class="text-xs text-[var(--wiki-text-muted)]">Mantiene en la Tier List imágenes sueltas que añadas aunque no tengan ficha.</div>
+      </div>
+      <button type="button" role="switch"
+        @click="$store.settings.togglePersistGuestCharacters()"
+        :aria-checked="$store.settings.persistGuestCharacters"
+        :class="{ 'is-on': $store.settings.persistGuestCharacters }"
+        class="wiki-switch shrink-0">
+        <span class="wiki-switch-thumb"></span>
       </button>
+    </div>
 
-      <div x-show="showAdvTierlist" x-collapse class="wiki-accordion-body space-y-4">
-        <div class="space-y-3">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div class="wiki-segmented">
-              <button type="button" @click="activeRadiusCategory = 'registered'"
-                :class="{ 'is-active': activeRadiusCategory === 'registered' }"
-                class="wiki-segmented-btn">Con ficha</button>
-              <button type="button" @click="activeRadiusCategory = 'template'"
-                :class="{ 'is-active': activeRadiusCategory === 'template' }"
-                class="wiki-segmented-btn">Plantilla</button>
-              <button type="button" @click="activeRadiusCategory = 'guest'"
-                :class="{ 'is-active': activeRadiusCategory === 'guest' }"
-                class="wiki-segmented-btn">Invitados</button>
-            </div>
-
-            <button type="button" @click="$store.settings.toggleTierlistBorderRadiusSync()"
-              class="souls-btn !px-2.5 !py-1 text-xs"
-              :class="{ 'souls-btn-primary': $store.settings.tierlistBorderRadiusSync }"
-              title="Aplicar la misma forma a los 3 tipos">
-              <i data-lucide="link" class="w-3 h-3"></i>
-              <span x-text="$store.settings.tierlistBorderRadiusSync ? 'Sincronizados' : 'Sincronizar'"></span>
-            </button>
-          </div>
-
-          <div class="grid grid-cols-5 gap-1.5 text-xs">
-            <button type="button" @click="$store.settings.setTierlistBorderRadius(activeRadiusCategory, 0)"
-              class="souls-btn !px-1 !py-1.5"
-              :class="{ 'souls-btn-primary': $store.settings.getTierlistBorderRadius(activeRadiusCategory) === 0 }">Cuadrado</button>
-            <button type="button" @click="$store.settings.setTierlistBorderRadius(activeRadiusCategory, 12)"
-              class="souls-btn !px-1 !py-1.5"
-              :class="{ 'souls-btn-primary': $store.settings.getTierlistBorderRadius(activeRadiusCategory) === 12 }">Suave</button>
-            <button type="button" @click="$store.settings.setTierlistBorderRadius(activeRadiusCategory, 25)"
-              class="souls-btn !px-1 !py-1.5"
-              :class="{ 'souls-btn-primary': $store.settings.getTierlistBorderRadius(activeRadiusCategory) === 25 }">Medio</button>
-            <button type="button" @click="$store.settings.setTierlistBorderRadius(activeRadiusCategory, 38)"
-              class="souls-btn !px-1 !py-1.5"
-              :class="{ 'souls-btn-primary': $store.settings.getTierlistBorderRadius(activeRadiusCategory) === 38 }">Curvo</button>
-            <button type="button" @click="$store.settings.setTierlistBorderRadius(activeRadiusCategory, 50)"
-              class="souls-btn !px-1 !py-1.5"
-              :class="{ 'souls-btn-primary': $store.settings.getTierlistBorderRadius(activeRadiusCategory) === 50 }">Círculo</button>
-          </div>
-
-          <div class="flex items-center gap-3 text-xs">
-            <input type="range" min="0" max="50" step="1"
-              :value="$store.settings.getTierlistBorderRadius(activeRadiusCategory)"
-              @input="$store.settings.setTierlistBorderRadius(activeRadiusCategory, $event.target.value)"
-              class="wiki-range flex-1" />
-            <span class="font-mono w-10 text-right" style="color: var(--wiki-accent);"
-              x-text="$store.settings.getTierlistBorderRadius(activeRadiusCategory) + '%'"></span>
-          </div>
-        </div>
+    <div class="wiki-settings-row">
+      <div>
+        <div class="text-sm font-medium text-[var(--wiki-text-main)]">Caja de herramientas de calificación</div>
+        <div class="text-xs text-[var(--wiki-text-muted)]">Muestra conectores (=, &gt;, ≈), insignias y sellos avanzados en la Tier List.</div>
       </div>
+      <button type="button" role="switch"
+        @click="$store.settings.toggleEnableTierlistToolbox()"
+        :aria-checked="$store.settings.enableTierlistToolbox"
+        :class="{ 'is-on': $store.settings.enableTierlistToolbox }"
+        class="wiki-switch shrink-0">
+        <span class="wiki-switch-thumb"></span>
+      </button>
     </div>
   </section>
 
-  <!-- 2. ANIMACIÓN DE CARGA Y HERRAMIENTAS -->
+  <!-- 2. VISIBILIDAD Y ETIQUETAS DEL TABLERO -->
+  <section class="wiki-settings-section space-y-1">
+    <div class="text-sm font-semibold text-[var(--wiki-text-main)] pb-1">Visibilidad y Etiquetas</div>
+
+    <div class="wiki-settings-row">
+      <div>
+        <div class="text-sm font-medium text-[var(--wiki-text-main)]">Ocultar contadores en cada fila</div>
+        <div class="text-xs text-[var(--wiki-text-muted)]">Esconde el número de personajes debajo del título de cada rango.</div>
+      </div>
+      <button type="button" role="switch"
+        @click="$store.settings.toggleHideTierCharacterCount()"
+        :aria-checked="$store.settings.hideTierCharacterCount"
+        :class="{ 'is-on': $store.settings.hideTierCharacterCount }"
+        class="wiki-switch shrink-0">
+        <span class="wiki-switch-thumb"></span>
+      </button>
+    </div>
+
+    <div class="wiki-settings-row">
+      <div>
+        <div class="text-sm font-medium text-[var(--wiki-text-main)]">Ocultar etiqueta «Plantilla»</div>
+        <div class="text-xs text-[var(--wiki-text-muted)]">Quita la etiqueta y el borde amarillo en imágenes importadas de TierMaker.</div>
+      </div>
+      <button type="button" role="switch"
+        @click="$store.settings.toggleHideTemplateBadge()"
+        :aria-checked="$store.settings.hideTemplateBadge"
+        :class="{ 'is-on': $store.settings.hideTemplateBadge }"
+        class="wiki-switch shrink-0">
+        <span class="wiki-switch-thumb"></span>
+      </button>
+    </div>
+
+    <div class="wiki-settings-row">
+      <div>
+        <div class="text-sm font-medium text-[var(--wiki-text-main)]">Ocultar etiqueta «Invitado»</div>
+        <div class="text-xs text-[var(--wiki-text-muted)]">Quita la etiqueta y el borde morado en personajes sin ficha.</div>
+      </div>
+      <button type="button" role="switch"
+        @click="$store.settings.toggleHideGuestBadge()"
+        :aria-checked="$store.settings.hideGuestBadge"
+        :class="{ 'is-on': $store.settings.hideGuestBadge }"
+        class="wiki-switch shrink-0">
+        <span class="wiki-switch-thumb"></span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 2. INICIO Y HERRAMIENTAS -->
   <section class="wiki-settings-section space-y-4">
     <div class="text-sm font-semibold text-[var(--wiki-text-main)]">Inicio y Herramientas</div>
 
-    <div class="space-y-2.5">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="space-y-3">
+      <div class="wiki-settings-row">
         <div>
-          <div class="text-sm font-medium text-[var(--wiki-text-main)]">Animación al abrir la aplicación</div>
-          <div class="text-xs text-[var(--wiki-text-muted)]">Elige la pantalla de carga que prefieras ver al entrar.</div>
+          <div class="text-sm font-medium text-[var(--wiki-text-main)]">Pantalla de carga</div>
+          <div class="text-xs text-[var(--wiki-text-muted)]">Túnel 3D con animación de entrada mientras cargan tus fichas.</div>
         </div>
-        <button type="button" @click="if (window.retriggerBiosBoot) { window.retriggerBiosBoot(); }" class="souls-btn !py-1 text-xs">
-          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+        <button type="button" @click="window.previewLoadingScreen?.()" class="souls-btn shrink-0">
+          <i data-lucide="play" class="w-3.5 h-3.5"></i>
           <span>Probar ahora</span>
         </button>
       </div>
 
-      <div class="wiki-segmented w-full">
-        <button type="button"
-          @click="if (!$store.settings.showSplashScreen) $store.settings.toggleSplashScreen()"
-          :class="{ 'is-active': $store.settings.showSplashScreen }"
-          class="wiki-segmented-btn flex-1 justify-center">Terminal Retro BIOS</button>
-        <button type="button"
-          @click="if ($store.settings.showSplashScreen) $store.settings.toggleSplashScreen()"
-          :class="{ 'is-active': !$store.settings.showSplashScreen }"
-          class="wiki-segmented-btn flex-1 justify-center">Cubo 3D limpio</button>
+      <div class="wiki-settings-row">
+        <div>
+          <div class="text-sm font-medium text-[var(--wiki-text-main)]">Usar fichas registradas</div>
+          <div class="text-xs text-[var(--wiki-text-muted)]">Muestra los retratos de tus fichas en el túnel 3D. Desactívalo para ver solo bloques de colores sólidos.</div>
+        </div>
+        <button type="button" role="switch" :aria-checked="String(Boolean($store.settings.loadingScreenUseCharacters))"
+          @click="$store.settings.toggleLoadingScreenUseCharacters()" class="wiki-switch shrink-0"
+          :class="{ 'is-on': $store.settings.loadingScreenUseCharacters }" aria-label="Usar fichas registradas en la pantalla de carga">
+          <span class="wiki-switch-thumb"></span>
+        </button>
       </div>
-    </div>
-
-    <div class="wiki-settings-row pt-3 border-t" style="border-color: var(--wiki-border);">
-      <div>
-        <div class="text-sm font-medium text-[var(--wiki-text-main)]">Sonido al iniciar</div>
-        <div class="text-xs text-[var(--wiki-text-muted)]">Reproduce el efecto acústico táctico durante la pantalla de carga.</div>
-      </div>
-      <button type="button" role="switch" :aria-checked="String(Boolean($store.settings.bootSound))"
-        @click="$store.settings.toggleBootSound()" class="wiki-switch shrink-0"
-        :class="{ 'is-on': $store.settings.bootSound }" aria-label="Alternar sonido al iniciar">
-        <span class="wiki-switch-thumb"></span>
-      </button>
     </div>
 
     <div class="wiki-settings-row pt-3 border-t" style="border-color: var(--wiki-border);">

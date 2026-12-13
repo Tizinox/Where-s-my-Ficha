@@ -1,18 +1,71 @@
 /**
  * @file src/ui/modals/modalCreateCustomTab.ts
+ * Modal rediseñado para crear y configurar secciones personalizadas en Ficha B.
+ * - Usa el CyberColorPicker nativo del sistema (teletransportado al body, opaco y sin recorte)
+ * - Permite subir ícono propio con Cropper 1:1 (zoom, rotación, espejo, GIF) si el usuario desbloqueó el secreto "Where is my favicon"
+ * - Aviso Beta discreto sin carteles invasivos
  */
 
+const CUSTOM_TAB_ICONS: Array<{ id: string; label: string }> = [
+  { id: 'layers', label: 'Capas' },
+  { id: 'sparkles', label: 'Magia' },
+  { id: 'book-open', label: 'Grimorio' },
+  { id: 'scroll-text', label: 'Crónica' },
+  { id: 'sword', label: 'Combate' },
+  { id: 'shield', label: 'Defensa' },
+  { id: 'flame', label: 'Fuego' },
+  { id: 'zap', label: 'Energía' },
+  { id: 'gem', label: 'Reliquia' },
+  { id: 'crown', label: 'Realeza' },
+  { id: 'heart', label: 'Vínculos' },
+  { id: 'skull', label: 'Peligro' },
+  { id: 'ghost', label: 'Espíritu' },
+  { id: 'eye', label: 'Visión' },
+  { id: 'compass', label: 'Viaje' },
+  { id: 'map-pin', label: 'Ubicación' },
+  { id: 'dna', label: 'Genética' },
+  { id: 'bot', label: 'Implante' },
+  { id: 'target', label: 'Objetivo' },
+  { id: 'crosshair', label: 'Precisión' },
+  { id: 'package', label: 'Inventario' },
+  { id: 'boxes', label: 'Colección' },
+  { id: 'coins', label: 'Economía' },
+  { id: 'briefcase', label: 'Equipo' },
+  { id: 'trophy', label: 'Logros' },
+  { id: 'dice-5', label: 'Azar' },
+  { id: 'gamepad-2', label: 'Juego' },
+  { id: 'palette', label: 'Arte' },
+  { id: 'activity', label: 'Estado' },
+  { id: 'clover', label: 'Suerte' },
+  { id: 'bomb', label: 'Explosivo' },
+  { id: 'coffee', label: 'Descanso' },
+  { id: 'clapperboard', label: 'Escenas' },
+];
+
 export function renderModalCreateCustomTab(): string {
+  const iconButtonsHtml = CUSTOM_TAB_ICONS.map(
+    (ic) => `
+      <button type="button"
+        @click="$store.characters.customTabForm.icon = '${ic.id}'; if ($store.characters.customTabForm.customIconUrl) $store.characters.clearCustomTabIcon();"
+        title="${ic.label}"
+        class="h-9 rounded-lg flex items-center justify-center border transition-all cursor-pointer"
+        :style="!$store.characters.customTabForm.customIconUrl && $store.characters.customTabForm.icon === '${ic.id}'
+          ? \`background-color: color-mix(in srgb, \${$store.characters.customTabForm.accentColor || 'var(--wiki-accent, #C8AA6E)'} 18%, transparent); border-color: \${$store.characters.customTabForm.accentColor || 'var(--wiki-accent, #C8AA6E)'}; color: \${$store.characters.customTabForm.accentColor || 'var(--wiki-accent, #C8AA6E)'};\`
+          : 'background-color: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.09); color: rgba(203,213,225,0.75);'">
+        <i data-lucide="${ic.id}" class="w-4 h-4 pointer-events-none"></i>
+      </button>`,
+  ).join('');
+
   return `<!-- ==============================================================
-     MODAL: Creador y Configurador de Sección Personalizada
+     MODAL: Creador y Configurador de Sección Personalizada (Ficha B)
      ============================================================== -->
 <div id="modal-create-custom-tab" x-data class="fixed inset-0 z-[99999] flex items-center justify-center p-4 sm:p-6"
   x-show="$store.characters.customTabModalOpen" x-cloak
-  @keydown.escape.window="$store.characters.closeCustomTabModal()"
-  role="dialog" aria-modal="true">
+  @keydown.escape.window="if (!$store.app.showCropper) $store.characters.closeCustomTabModal()"
+  role="dialog" aria-modal="true" aria-labelledby="custom-tab-modal-title">
 
-  <!-- Backdrop con desenfoque de cristal -->
-  <div class="fixed inset-0 bg-black/85 backdrop-blur-md transition-opacity"
+  <!-- Backdrop -->
+  <div class="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
     x-show="$store.characters.customTabModalOpen"
     x-transition:enter="ease-out duration-200"
     x-transition:enter-start="opacity-0"
@@ -22,350 +75,391 @@ export function renderModalCreateCustomTab(): string {
     x-transition:leave-end="opacity-0"
     @click="$store.characters.closeCustomTabModal()"></div>
 
-  <!-- Contenedor del Modal (Renderizado dinámico con template x-if) -->
+  <!-- Contenedor del Modal -->
   <template x-if="$store.characters.customTabModalOpen">
-    <div data-protect-contrast="true" class="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-accent-primary/40 bg-ink-dark/95 p-6 shadow-2xl shadow-black/95 backdrop-blur-xl transition-all space-y-6"
-      x-init="$nextTick(() => window.lucide?.createIcons?.())"
+    <div data-protect-contrast="true"
+      class="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border shadow-2xl p-5 sm:p-6 space-y-5 custom-scrollbar"
+      style="background-color: var(--wiki-bg-panel, #181a22); border-color: var(--wiki-border-strong, rgba(255,255,255,0.14));"
+      x-init="$nextTick(() => window.lucide?.createIcons?.({ root: $el }))"
       x-transition:enter="ease-out duration-200"
-      x-transition:enter-start="opacity-0 scale-95 translate-y-4"
+      x-transition:enter-start="opacity-0 scale-95 translate-y-3"
       x-transition:enter-end="opacity-100 scale-100 translate-y-0"
       x-transition:leave="ease-in duration-150"
       x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-      x-transition:leave-end="opacity-0 scale-95 translate-y-4">
+      x-transition:leave-end="opacity-0 scale-95 translate-y-3">
 
-      <!-- Encabezado del Modal -->
-      <div class="flex items-center justify-between border-b border-white/10 pb-4">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 transition-colors"
-            :style="\`background-color: \${($store.characters.customTabForm.accentColor || 'var(--accent, #00F0FF)') + '20'}; border-color: \${($store.characters.customTabForm.accentColor || 'var(--accent, #00F0FF)') + '60'};\`">
-            <i :data-lucide="$store.characters.customTabForm.icon || 'layers'" class="w-5 h-5"
-              :style="\`color: \${$store.characters.customTabForm.accentColor || 'var(--accent, #00F0FF)'};\`"></i>
+      <!-- Encabezado con vista previa en vivo -->
+      <div class="flex items-center justify-between gap-3 pb-4 border-b" style="border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Vista previa en vivo del ícono sin marco (personalizado o Lucide reactivo) -->
+          <div class="w-9 h-9 flex items-center justify-center shrink-0 overflow-hidden relative select-none transition-colors"
+            :style="\`color: \${$store.characters.customTabForm.accentColor || 'var(--wiki-accent, #C8AA6E)'};\`">
+            <template x-if="$store.characters.customTabForm.customIconUrl">
+              <div class="w-full h-full relative overflow-hidden flex items-center justify-center">
+                <img :src="$store.characters.customTabForm.customIconUrl"
+                  alt="Ícono de sección"
+                  :class="$store.characters.customTabForm.customIconIsGif ? '' : 'w-full h-full object-contain'"
+                  :style="$store.characters.customTabForm.customIconIsGif ? ($store.characters.customTabForm.customIconTransform || 'width:100%;height:100%;object-fit:contain;') : ''" />
+              </div>
+            </template>
+            <template x-if="!$store.characters.customTabForm.customIconUrl">
+              <span class="w-6 h-6 flex items-center justify-center"
+                x-effect="(() => { const ic = $store.characters.customTabForm.icon || 'layers'; $el.innerHTML = '<i data-lucide=&quot;' + ic + '&quot; class=&quot;w-6 h-6&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
+            </template>
           </div>
-          <div>
-            <h3 class="text-base font-bold text-parchment-cream font-mono tracking-wide"
-              x-text="$store.characters.customTabEditingId ? 'Configurar Sección' : 'Nueva Sección Personalizada'"></h3>
-            <p class="text-xs text-text-muted">Crea una pestaña independiente para esta ficha</p>
+
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h3 id="custom-tab-modal-title" class="text-base font-bold truncate" style="color: var(--wiki-text-main, #f1f5f9);"
+                x-text="$store.characters.customTabEditingId ? 'Configurar Sección' : ($store.characters.customTabForm.label?.trim() || 'Nueva Sección')"></h3>
+              <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold uppercase tracking-wider shrink-0 border"
+                style="background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 12%, transparent); border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 35%, transparent); color: var(--wiki-accent, #C8AA6E);"
+                title="Función modular en evolución">Beta</span>
+            </div>
+            <p class="text-xs truncate m-0 mt-0.5" style="color: var(--wiki-text-muted, #94a3b8);"
+              x-text="$store.characters.customTabForm.description?.trim() || 'Pestaña modular independiente para esta ficha'"></p>
           </div>
         </div>
+
         <button type="button" @click="$store.characters.closeCustomTabModal()"
-          class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer">
-          <i data-lucide="x" class="w-5 h-5"></i>
+          class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+          aria-label="Cerrar">
+          <i data-lucide="x" class="w-4.5 h-4.5"></i>
         </button>
-      </div>
-
-      <!-- Cartel de Advertencia: Mecánica en Fase Beta -->
-      <div class="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-start gap-3 text-amber-200 shadow-inner">
-        <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-400 shrink-0 mt-0.5"></i>
-        <div class="text-xs space-y-1">
-          <p class="font-bold text-amber-300 font-mono uppercase tracking-wider text-[11px] flex items-center gap-2">
-            <span>Aviso: Mecánica en Fase Beta</span>
-            <span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 border border-amber-400/50 text-[9px]">EXPERIMENTAL</span>
-          </p>
-          <p class="text-amber-200/90 leading-relaxed font-sans text-xs">
-            Esta mecánica está en fase beta y es muy propensa a fallar, bugearse, verse mal visualmente o directamente romperse en caso de ser usada. Te recomendamos proceder con precaución y mantener respaldos de tus fichas.
-          </p>
-        </div>
       </div>
 
       <!-- Formulario -->
       <form @submit.prevent="$store.characters.saveCustomTabModal()" class="space-y-5">
 
-        <!-- Nombre de la Sección -->
-        <div class="space-y-1.5">
-          <label class="block text-xs font-mono font-bold uppercase tracking-wider text-parchment-cream">
-            Nombre de la Sección <span class="text-rose-400">*</span>
-          </label>
-          <input type="text" x-model="$store.characters.customTabForm.label"
-            placeholder="Ej: Grimorio de Hechizos, Implantes, Vehículo, Mascotas..."
-            required autofocus
-            class="w-full px-3.5 py-2.5 rounded-xl border border-white/15 bg-black/40 text-sm text-parchment-cream placeholder-slate-500 focus:outline-none focus:border-accent-primary transition-colors font-sans">
-        </div>
+        <!-- Nombre y Descripción -->
+        <div class="grid grid-cols-1 gap-3.5">
+          <div class="space-y-1.5">
+            <label class="block text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);">
+              Nombre de la sección <span class="text-rose-400">*</span>
+            </label>
+            <input type="text" x-model="$store.characters.customTabForm.label"
+              placeholder="Ej: Grimorio de Hechizos, Implantes, Vehículo, Mascotas..."
+              required autofocus
+              class="souls-input w-full text-sm" />
+          </div>
 
-        <!-- Descripción / Lema -->
-        <div class="space-y-1.5">
-          <label class="block text-xs font-mono font-bold uppercase tracking-wider text-parchment-cream">
-            Descripción o Lema (Opcional)
-          </label>
-          <input type="text" x-model="$store.characters.customTabForm.description"
-            placeholder="Ej: Fórmulas arcanas y conjuros del pacto antiguo"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-white/15 bg-black/40 text-xs text-parchment-cream placeholder-slate-500 focus:outline-none focus:border-accent-primary transition-colors font-mono">
-        </div>
-
-        <!-- Selector de Ícono -->
-        <div class="space-y-2">
-          <label class="block text-xs font-mono font-bold uppercase tracking-wider text-parchment-cream">
-            Ícono Representativo
-          </label>
-          <div class="grid grid-cols-7 sm:grid-cols-9 gap-2 p-3 rounded-xl border border-white/10 bg-black/40 max-h-36 overflow-y-auto custom-scrollbar"
-            x-data="{
-              icons: [
-                'sparkles', 'sword', 'shield', 'book-open', 'bot', 'flame', 'skull', 'gem', 'zap',
-                'compass', 'layers', 'heart', 'crosshair', 'target', 'dna', 'crown', 'coins',
-                'package', 'scroll-text', 'map-pin', 'boxes', 'eye', 'ghost', 'bomb', 'clover',
-                'gamepad-2', 'palette', 'briefcase', 'dice-5', 'trophy', 'coffee', 'activity', 'clapperboard'
-              ]
-            }">
-            <template x-for="ic in icons" :key="ic">
-              <button type="button"
-                @click="$store.characters.customTabForm.icon = ic; $nextTick(() => window.lucide?.createIcons())"
-                class="w-9 h-9 rounded-lg flex items-center justify-center border transition-all cursor-pointer"
-                :class="$store.characters.customTabForm.icon === ic
-                  ? 'bg-accent-primary/25 border-accent-primary shadow-sm scale-105'
-                  : 'border-white/10 bg-white/5 hover:bg-white/15 hover:border-white/20 text-slate-400 hover:text-white'">
-                <i :data-lucide="ic" class="w-4.5 h-4.5"
-                  :class="$store.characters.customTabForm.icon === ic ? 'text-accent-primary' : ''"></i>
-              </button>
-            </template>
+          <div class="space-y-1.5">
+            <label class="block text-xs font-semibold" style="color: var(--wiki-text-muted, #94a3b8);">
+              Descripción o lema <span class="font-normal opacity-70">(opcional)</span>
+            </label>
+            <input type="text" x-model="$store.characters.customTabForm.description"
+              placeholder="Ej: Fórmulas arcanas y conjuros del pacto antiguo"
+              class="souls-input w-full text-xs" />
           </div>
         </div>
 
-        <!-- Color de Acento Temático con Cyber HUD Selector -->
-        <div class="space-y-2 relative"
+        <!-- Ícono Representativo (+ Subida Custom si el secreto "Where is my favicon" está desbloqueado) -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <label class="text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);">
+              Ícono
+            </label>
+
+            <!-- Desbloqueado con el secreto "Where is my favicon" -->
+            <div x-show="$store.settings.faviconEasterEggUnlocked" x-cloak class="flex items-center gap-1.5">
+              <input type="file" accept="image/*" class="hidden" x-ref="customTabIconInput"
+                @change="$store.characters.uploadCustomTabIcon($event)" />
+              <button type="button" @click="$refs.customTabIconInput.click()"
+                class="souls-btn !py-1 !px-2.5 text-[11px]">
+                <i data-lucide="upload" class="w-3 h-3"></i>
+                <span x-text="$store.characters.customTabForm.customIconUrl ? 'Cambiar imagen' : 'Subir ícono propio'"></span>
+              </button>
+              <button type="button" x-show="$store.characters.customTabForm.customIconUrl" x-cloak
+                @click="$store.characters.reCropCustomTabIcon()"
+                class="souls-btn !py-1 !px-2 text-[11px]" title="Ajustar zoom, rotación y encuadre">
+                <i data-lucide="crop" class="w-3 h-3"></i>
+              </button>
+              <button type="button" x-show="$store.characters.customTabForm.customIconUrl" x-cloak
+                @click="$store.characters.clearCustomTabIcon()"
+                class="souls-btn !py-1 !px-2 text-[11px] text-rose-400 hover:text-rose-300" title="Volver a ícono estándar">
+                <i data-lucide="trash-2" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Aviso compacto cuando hay un ícono personalizado subido -->
+          <div x-show="$store.characters.customTabForm.customIconUrl" x-cloak
+            class="flex items-center justify-between gap-3 px-3 py-2 rounded-xl border"
+            style="background: rgba(255,255,255,0.03); border-color: var(--wiki-border-strong, rgba(255,255,255,0.14));">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-7 h-7 overflow-hidden relative shrink-0 flex items-center justify-center">
+                <img :src="$store.characters.customTabForm.customIconUrl" alt="Ícono propio"
+                  :class="$store.characters.customTabForm.customIconIsGif ? '' : 'w-full h-full object-contain'"
+                  :style="$store.characters.customTabForm.customIconIsGif ? ($store.characters.customTabForm.customIconTransform || 'width:100%;height:100%;object-fit:contain;') : ''" />
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-medium truncate" style="color: var(--wiki-text-main, #f1f5f9);">Ícono personalizado activo</div>
+                <div class="text-[11px] truncate" style="color: var(--wiki-text-muted, #94a3b8);">Haz clic en cualquier ícono de abajo para reemplazarlo.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rejilla limpia de íconos -->
+          <div class="grid grid-cols-7 sm:grid-cols-11 gap-1.5 p-2.5 rounded-xl border max-h-36 overflow-y-auto custom-scrollbar"
+            style="background: rgba(0,0,0,0.22); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+            ${iconButtonsHtml}
+          </div>
+        </div>
+
+        <!-- Color de Acento (CyberColorPicker del sistema teletransportado al body) -->
+        <div class="space-y-2.5"
           x-data="cyberColorPicker({
             label: 'Color de Sección',
-            defaultColor: '#00F0FF',
-            value: () => $store.characters.customTabForm.accentColor,
+            defaultColor: '#C8AA6E',
+            liveUpdate: true,
+            value: () => $store.characters.customTabForm.accentColor || '#C8AA6E',
             onSelect: (c) => { $store.characters.customTabForm.accentColor = c; }
           })">
-          <div class="flex items-center justify-between">
-            <label class="block text-xs font-mono font-bold uppercase tracking-wider text-parchment-cream">
-              Color de Acento Distintivo
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);">
+              Color de acento
             </label>
-            <button type="button" @click="toggle()"
-              class="text-[11px] font-mono font-bold text-accent-cyan hover:underline cursor-pointer flex items-center gap-1">
-              <i data-lucide="palette" class="w-3 h-3"></i>
-              <span>Selector Personalizado</span>
+            <button type="button"
+              @click="$store.characters.customTabForm.accentColor = ''; close();"
+              class="text-[11px] font-medium px-2 py-0.5 rounded-md border transition-colors cursor-pointer"
+              :style="!$store.characters.customTabForm.accentColor
+                ? 'background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 18%, transparent); border-color: var(--wiki-accent, #C8AA6E); color: var(--wiki-accent, #C8AA6E);'
+                : 'background: transparent; border-color: var(--wiki-border, rgba(255,255,255,0.12)); color: var(--wiki-text-muted, #94a3b8);'">
+              Usar tema global
             </button>
           </div>
 
-          <div class="flex items-center gap-2.5 flex-wrap p-2.5 rounded-xl border border-white/10 bg-black/40">
-            <!-- Botón Trigger Cyber HUD -->
-            <button type="button" @click="toggle()" data-protect-circle data-protect-radius
-              class="w-7 h-7 rounded-full border-2 transition-transform cursor-pointer flex items-center justify-center shrink-0 relative overflow-hidden group shadow-md"
-              :style="\`background-color: \${currentHex}; border-color: \${$store.characters.customTabForm.accentColor === currentHex ? '#ffffff' : 'rgba(255,255,255,0.4)'};\`"
-              title="Abrir selector de color Cyber HUD">
-              <i data-lucide="palette" class="w-3.5 h-3.5 text-white drop-shadow"></i>
-            </button>
+          <div class="flex flex-wrap items-center gap-2.5 p-2.5 rounded-xl border"
+            style="background: rgba(0,0,0,0.22); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
 
-            <!-- Muestras Rápidas -->
-            <template x-for="sw in [
-              { label: 'Tema Global', color: '' },
-              { label: 'Cyan Neón', color: '#00F0FF' },
-              { label: 'Púrpura Arcano', color: '#A855F7' },
-              { label: 'Oro Legendario', color: '#F59E0B' },
-              { label: 'Rubí Carmesí', color: '#EF4444' },
-              { label: 'Esmeralda', color: '#10B981' },
-              { label: 'Rosa Neón', color: '#F43F5E' },
-              { label: 'Azul Zafiro', color: '#3B82F6' },
-              { label: 'Platino', color: '#E2E8F0' }
-            ]" :key="sw.label">
-              <button type="button" @click="$store.characters.customTabForm.accentColor = sw.color; if (sw.color) setFromHex(sw.color, true);"
-                :title="sw.label"
-                data-protect-circle data-protect-radius class="w-7 h-7 rounded-full border-2 transition-transform cursor-pointer flex items-center justify-center shrink-0"
-                :class="$store.characters.customTabForm.accentColor === sw.color ? 'scale-125 border-white shadow-md ring-2 ring-white/40' : 'border-transparent hover:scale-110'"
-                :style="\`background-color: \${sw.color || 'var(--accent, #00F0FF)'};\`">
-                <span x-show="!sw.color" class="text-[9px] font-bold text-black font-mono">G</span>
-              </button>
-            </template>
-          </div>
-
-          <!-- POPOVER CYBER HUD DEL SELECTOR PROFESIONAL -->
-          <div x-show="isOpen"
-            x-cloak
-            @click.outside="close()"
-            @keydown.escape.window="close()"
-            x-transition:enter="transition cubic-bezier(0.16, 1, 0.3, 1) duration-200"
-            x-transition:enter-start="opacity-0 translate-y-2 scale-95"
-            x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-            x-transition:leave="transition cubic-bezier(0.16, 1, 0.3, 1) duration-150"
-            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-            x-transition:leave-end="opacity-0 translate-y-2 scale-95"
-            class="absolute top-full left-0 mt-2 z-[999999] p-3.5 rounded-2xl flex flex-col gap-2.5 transition-all w-72 bg-[#0b0e14]/98 backdrop-blur-xl border border-white/20 shadow-[0_24px_60px_rgba(0,0,0,0.98),0_0_20px_rgba(0,0,0,0.8)]">
-
-            <!-- Encabezado con muestra actual, título y botón Quitar -->
-            <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
-              <div class="flex items-center gap-2">
-                <span class="w-6 h-6 rounded-full border border-white/60 shadow-inner shrink-0" :style="\`background-color: \${currentHex};\`"></span>
-                <span class="text-xs font-semibold text-white tracking-wide font-sans" x-text="label"></span>
-              </div>
-              <button type="button" @click="resetColor()"
-                class="text-[11px] font-medium font-sans text-white/70 hover:text-white px-2.5 py-0.5 rounded-md bg-white/5 hover:bg-white/15 border border-white/15 transition-colors cursor-pointer"
-                title="Restablecer color">Quitar</button>
-            </div>
-
-            <!-- Cuadro 2D: Saturación y Brillo (SV Box) -->
-            <div class="w-full h-28 rounded-lg relative overflow-hidden cursor-crosshair border border-white/20 select-none touch-none"
-              :style="\`background-color: hsl(\${h}, 100%, 50%); background-image: linear-gradient(to bottom, transparent, #000000), linear-gradient(to right, #ffffff, transparent);\`"
-              @pointerdown="handleSvPointerDown($event)">
-              <div class="absolute w-4 h-4 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.9),0_0_4px_rgba(0,0,0,0.8)] -translate-x-1/2 -translate-y-1/2 pointer-events-none bg-transparent"
-                :style="\`left: \${s}%; top: \${100 - v}%;\`"></div>
-            </div>
-
-            <!-- Barra Horizontal: Hue (Tono 0 - 360°) -->
-            <div class="flex flex-col gap-1">
-              <div class="flex items-center justify-between text-[10px] text-white/50 font-mono">
-                <span>Tono</span>
-                <span x-text="\`\${h}°\`"></span>
-              </div>
-              <div class="w-full h-3.5 rounded-full relative cursor-pointer border border-black/70 select-none touch-none"
-                style="background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);"
-                @pointerdown="handleHuePointerDown($event)">
-                <div class="absolute top-1/2 -translate-y-1/2 w-4.5 h-4.5 rounded-full bg-white border border-black/80 shadow-[0_0_4px_rgba(0,0,0,0.8)] -translate-x-1/2 pointer-events-none"
-                  :style="\`left: \${(h / 360) * 100}%;\`"></div>
-              </div>
-            </div>
-
-            <!-- Fila de Inputs Multimodo (HEX / RGB / HSL) con Pipeta y selector de formato -->
-            <div class="flex items-center gap-1.5 p-1 rounded-xl bg-[#06080d] border border-white/15">
-              <!-- Modo HEX -->
-              <div x-show="mode === 'hex'" class="flex-1 flex items-center gap-1.5 px-2">
-                <span class="text-[10px] font-mono font-bold text-amber-400 select-none">HEX</span>
-                <input type="text" class="w-full px-1.5 py-0.5 rounded bg-transparent border-none text-xs font-mono font-bold text-white focus:outline-none text-center"
-                  maxlength="7"
-                  x-model="hexInput"
-                  @input="onHexInput($event)"
-                  @keydown.enter.prevent="applyColor()"
-                  spellcheck="false" />
-              </div>
-
-              <!-- Modo RGB -->
-              <div x-show="mode === 'rgb'" class="flex-1 flex items-center justify-between gap-1 px-1">
-                <div class="flex flex-col items-center flex-1">
-                  <input type="number" min="0" max="255" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
-                    x-model.number="rgbR" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
-                  <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">R</span>
-                </div>
-                <div class="flex flex-col items-center flex-1">
-                  <input type="number" min="0" max="255" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
-                    x-model.number="rgbG" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
-                  <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">G</span>
-                </div>
-                <div class="flex flex-col items-center flex-1">
-                  <input type="number" min="0" max="255" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
-                    x-model.number="rgbB" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
-                  <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">B</span>
-                </div>
-              </div>
-
-              <!-- Modo HSL -->
-              <div x-show="mode === 'hsl'" class="flex-1 flex items-center justify-between gap-1 px-1">
-                <div class="flex flex-col items-center flex-1">
-                  <input type="number" min="0" max="360" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
-                    x-model.number="hslH" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
-                  <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">H°</span>
-                </div>
-                <div class="flex flex-col items-center flex-1">
-                  <input type="number" min="0" max="100" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
-                    x-model.number="hslS" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
-                  <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">S%</span>
-                </div>
-                <div class="flex flex-col items-center flex-1">
-                  <input type="number" min="0" max="100" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
-                    x-model.number="hslL" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
-                  <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">L%</span>
-                </div>
-              </div>
-
-              <!-- Botón Pipeta -->
-              <button type="button" @click="pickWithEyeDropper()"
-                class="p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors"
-                title="Cuentagotas (Capturar color)">
-                <i data-lucide="pipette" class="w-3.5 h-3.5"></i>
+            <!-- Trigger + Input HEX (idéntico al Diseñador de Temas del sistema) -->
+            <div class="flex items-center gap-2">
+              <button type="button"
+                @click.stop="openAtAnchor($el, {
+                  channelKey: 'customTabAccent',
+                  label: 'Color de Sección',
+                  defaultColor: '#C8AA6E',
+                  swatches: ($store.settings?.popularAccentSwatches || []).map(s => ({ color: s.color, title: s.name }))
+                })"
+                class="relative w-8 h-8 rounded-lg border border-white/25 hover:border-white cursor-pointer shrink-0 flex items-center justify-center group transition-transform active:scale-95"
+                :style="\`background-color: \${$store.characters.customTabForm.accentColor || 'var(--wiki-accent, #C8AA6E)'};\`"
+                title="Abrir selector de color del sistema">
+                <i data-lucide="pipette" class="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none text-white drop-shadow"></i>
               </button>
 
-              <!-- Botón Copiar -->
-              <button type="button" @click="copyColor()"
-                class="p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors"
-                title="Copiar código HEX">
-                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-              </button>
-
-              <!-- Botón Alternar Formato -->
-              <button type="button" @click="cycleMode()"
-                class="p-1.5 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors"
-                title="Cambiar formato (HEX / RGB / HSL)">
-                <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
-              </button>
+              <input type="text"
+                :value="$store.characters.customTabForm.accentColor || ''"
+                @input="const v = $event.target.value.trim(); $store.characters.customTabForm.accentColor = v; if (/^#[0-9a-fA-F]{6}$/.test(v)) setFromHex(v, true);"
+                placeholder="Tema global"
+                maxlength="7"
+                spellcheck="false"
+                class="souls-input !py-1.5 !px-2.5 text-xs font-mono uppercase w-28" />
             </div>
 
-            <!-- Muestras Rápidas -->
-            <div class="grid grid-cols-6 gap-1.5 pt-0.5">
-              <template x-for="sw in swatches" :key="sw.color || sw">
-                <button type="button" @click="setFromHex(sw.color || sw, true)"
-                  class="h-6 rounded-md border border-white/20 hover:scale-105 transition-transform"
-                  :style="\`background-color: \${sw.color || sw};\`"
-                  :title="sw.title || sw"></button>
+            <div class="hidden sm:block h-5 w-px bg-white/10"></div>
+
+            <!-- Muestras rápidas compactas -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <template x-for="sw in [
+                { label: 'Oro', color: '#C8AA6E' },
+                { label: 'Cyan', color: '#00F0FF' },
+                { label: 'Violeta', color: '#A855F7' },
+                { label: 'Ámbar', color: '#F59E0B' },
+                { label: 'Rubí', color: '#EF4444' },
+                { label: 'Esmeralda', color: '#10B981' },
+                { label: 'Rosa', color: '#F43F5E' },
+                { label: 'Azul', color: '#3B82F6' }
+              ]" :key="sw.color">
+                <button type="button"
+                  @click="$store.characters.customTabForm.accentColor = sw.color; setFromHex(sw.color, true);"
+                  :title="sw.label"
+                  data-protect-circle data-protect-radius
+                  class="w-5 h-5 rounded-full border transition-transform cursor-pointer shrink-0"
+                  :class="($store.characters.customTabForm.accentColor || '').toUpperCase() === sw.color ? 'scale-125 border-white ring-2 ring-white/30' : 'border-white/20 hover:scale-110'"
+                  :style="\`background-color: \${sw.color};\`"></button>
               </template>
             </div>
-
-            <!-- Botón Aplicar Color -->
-            <button type="button" @click="applyColor()"
-              class="w-full py-2.5 rounded-xl text-xs font-bold font-serif uppercase tracking-wider text-amber-300 border border-amber-500/60 bg-amber-950/40 hover:bg-amber-900/50 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg">
-              <i data-lucide="check" class="w-4 h-4"></i>
-              <span>APLICAR COLOR</span>
-            </button>
           </div>
+
+          <!-- Popover del sistema teletransportado al body (100% opaco, sin solaparse ni recortarse) -->
+          <template x-teleport="body">
+            <div x-show="isOpen"
+              x-cloak
+              @click.stop
+              @click.outside="close()"
+              @keydown.escape.window="close()"
+              :style="popoverStyle"
+              data-protect-contrast="true"
+              class="cyber-color-popover p-3.5 rounded-2xl flex flex-col gap-2.5 w-72 backdrop-blur-xl border border-white/20 shadow-[0_24px_60px_rgba(0,0,0,0.95)]">
+
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-6 h-6 rounded-full border border-white/60 shadow-inner shrink-0" data-protect-circle data-protect-radius :style="\`background-color: \${currentHex};\`"></span>
+                  <span class="text-xs font-semibold text-white tracking-wide font-sans truncate" x-text="label"></span>
+                </div>
+                <button type="button" @click="$store.characters.customTabForm.accentColor = ''; close();"
+                  class="text-[11px] font-medium font-sans text-white/75 hover:text-white px-2.5 py-0.5 rounded-md bg-white/5 hover:bg-white/15 border border-white/15 transition-colors cursor-pointer shrink-0"
+                  title="Usar color del tema global">Tema global</button>
+              </div>
+
+              <div class="w-full h-28 rounded-lg relative overflow-hidden cursor-crosshair border border-white/20 select-none touch-none"
+                :style="\`background-color: hsl(\${h}, 100%, 50%); background-image: linear-gradient(to bottom, transparent, #000000), linear-gradient(to right, #ffffff, transparent);\`"
+                @pointerdown="handleSvPointerDown($event)">
+                <div class="absolute w-4 h-4 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.9),0_0_4px_rgba(0,0,0,0.8)] -translate-x-1/2 -translate-y-1/2 pointer-events-none bg-transparent"
+                  data-protect-circle data-protect-radius
+                  :style="\`left: \${s}%; top: \${100 - v}%;\`"></div>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between text-[10px] text-white/50 font-mono">
+                  <span>Tono Espectral</span>
+                  <span x-text="\`\${h}°\`"></span>
+                </div>
+                <div class="w-full h-3.5 rounded-full relative cursor-pointer border border-black/70 select-none touch-none"
+                  style="background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);"
+                  @pointerdown="handleHuePointerDown($event)">
+                  <div class="absolute top-1/2 -translate-y-1/2 w-4.5 h-4.5 rounded-full bg-white border border-black/80 shadow-[0_0_4px_rgba(0,0,0,0.8)] -translate-x-1/2 pointer-events-none"
+                    data-protect-circle data-protect-radius
+                    :style="\`left: \${(h / 360) * 100}%;\`"></div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 p-1 rounded-xl bg-[#06080d] border border-white/15">
+                <div x-show="mode === 'hex'" class="flex-1 flex items-center gap-1.5 px-2">
+                  <span class="text-[10px] font-mono font-bold text-amber-400 select-none">HEX</span>
+                  <input type="text" class="w-full px-1.5 py-0.5 rounded bg-transparent border-none text-xs font-mono font-bold text-white focus:outline-none text-center uppercase"
+                    maxlength="7" x-model="hexInput" @input="onHexInput($event)" @keydown.enter.prevent="applyColor()" spellcheck="false" />
+                </div>
+
+                <div x-show="mode === 'rgb'" class="flex-1 flex items-center justify-between gap-1 px-1">
+                  <div class="flex flex-col items-center flex-1">
+                    <input type="number" min="0" max="255" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:outline-none"
+                      x-model.number="rgbR" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
+                    <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">R</span>
+                  </div>
+                  <div class="flex flex-col items-center flex-1">
+                    <input type="number" min="0" max="255" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:outline-none"
+                      x-model.number="rgbG" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
+                    <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">G</span>
+                  </div>
+                  <div class="flex flex-col items-center flex-1">
+                    <input type="number" min="0" max="255" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:outline-none"
+                      x-model.number="rgbB" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
+                    <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">B</span>
+                  </div>
+                </div>
+
+                <div x-show="mode === 'hsl'" class="flex-1 flex items-center justify-between gap-1 px-1">
+                  <div class="flex flex-col items-center flex-1">
+                    <input type="number" min="0" max="360" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:outline-none"
+                      x-model.number="hslH" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
+                    <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">H°</span>
+                  </div>
+                  <div class="flex flex-col items-center flex-1">
+                    <input type="number" min="0" max="100" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:outline-none"
+                      x-model.number="hslS" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
+                    <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">S%</span>
+                  </div>
+                  <div class="flex flex-col items-center flex-1">
+                    <input type="number" min="0" max="100" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:outline-none"
+                      x-model.number="hslL" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
+                    <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">L%</span>
+                  </div>
+                </div>
+
+                <button type="button" @click="pickWithEyeDropper()"
+                  class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-white/70 hover:text-amber-300 transition-colors cursor-pointer shrink-0 border border-white/10"
+                  title="Cuentagotas">
+                  <i data-lucide="pipette" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" @click="copyColor()"
+                  class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-white/70 hover:text-white transition-colors cursor-pointer shrink-0 border border-white/10"
+                  title="Copiar código">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" @click="cycleMode()"
+                  class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-white/70 hover:text-white transition-colors cursor-pointer shrink-0 border border-white/10"
+                  title="Cambiar formato (HEX / RGB / HSL)">
+                  <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+
+              <template x-if="swatches && swatches.length > 0">
+                <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/10">
+                  <template x-for="swatch in swatches" :key="swatch.color">
+                    <button type="button" class="w-5 h-5 rounded-md border border-white/20 hover:scale-125 transition-transform cursor-pointer shadow-sm"
+                      :style="\`background-color: \${swatch.color};\`"
+                      :title="swatch.title || swatch.color"
+                      @click.prevent="setFromHex(swatch.color, true)"></button>
+                  </template>
+                </div>
+              </template>
+
+              <button type="button" @click="applyColor()"
+                class="w-full py-2 rounded-xl text-xs font-semibold text-white border border-white/20 bg-white/10 hover:bg-white/15 transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                <span>Aplicar color</span>
+              </button>
+            </div>
+          </template>
         </div>
 
-        <!-- Plantilla Inicial (Solo en modo creación) -->
+        <!-- Estructura Inicial (Solo al crear) -->
         <template x-if="!$store.characters.customTabEditingId">
           <div class="space-y-2">
-            <label class="block text-xs font-mono font-bold uppercase tracking-wider text-parchment-cream">
-              Estructura Inicial
+            <label class="block text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);">
+              Estructura inicial
             </label>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <!-- En Blanco -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <button type="button" @click="$store.characters.customTabForm.template = 'blank'"
-                class="p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1.5"
-                :class="$store.characters.customTabForm.template === 'blank'
-                  ? 'border-accent-primary bg-accent-primary/15 text-white ring-1 ring-accent-primary/40'
-                  : 'border-white/10 bg-white/5 hover:bg-white/10 text-slate-400'">
-                <div class="flex items-center gap-2 font-mono text-xs font-bold text-parchment-cream">
-                  <i data-lucide="layers" class="w-4 h-4 text-accent-cyan"></i>
-                  <span>En Blanco</span>
+                class="p-3 rounded-xl border text-left transition-all cursor-pointer space-y-1"
+                :style="$store.characters.customTabForm.template === 'blank'
+                  ? \`background: color-mix(in srgb, \${$store.characters.customTabForm.accentColor || 'var(--wiki-accent, #C8AA6E)'} 14%, transparent); border-color: \${$store.characters.customTabForm.accentColor || 'var(--wiki-accent, #C8AA6E)'};\`
+                  : 'background: rgba(255,255,255,0.03); border-color: var(--wiki-border, rgba(255,255,255,0.1));'">
+                <div class="flex items-center gap-1.5 text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);">
+                  <i data-lucide="layers" class="w-3.5 h-3.5 shrink-0" style="color: var(--wiki-accent, #C8AA6E);"></i>
+                  <span>En blanco</span>
                 </div>
-                <p class="text-[10px] text-text-muted">Sección vacía lista para añadir tus propios bloques.</p>
+                <p class="text-[11px] m-0 leading-snug" style="color: var(--wiki-text-muted, #94a3b8);">Vacía, lista para diseñar tus bloques.</p>
               </button>
 
-              <!-- Colección de Tarjetas -->
               <button type="button" @click="$store.characters.customTabForm.template = 'cards'"
-                class="p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1.5"
-                :class="$store.characters.customTabForm.template === 'cards'
-                  ? 'border-accent-primary bg-accent-primary/15 text-white ring-1 ring-accent-primary/40'
-                  : 'border-white/10 bg-white/5 hover:bg-white/10 text-slate-400'">
-                <div class="flex items-center gap-2 font-mono text-xs font-bold text-parchment-cream">
-                  <i data-lucide="boxes" class="w-4 h-4 text-accent-gold"></i>
-                  <span>Tarjetas</span>
+                class="p-3 rounded-xl border text-left transition-all cursor-pointer space-y-1"
+                :style="$store.characters.customTabForm.template === 'cards'
+                  ? \`background: color-mix(in srgb, \${$store.characters.customTabForm.accentColor || 'var(--wiki-accent, #C8AA6E)'} 14%, transparent); border-color: \${$store.characters.customTabForm.accentColor || 'var(--wiki-accent, #C8AA6E)'};\`
+                  : 'background: rgba(255,255,255,0.03); border-color: var(--wiki-border, rgba(255,255,255,0.1));'">
+                <div class="flex items-center gap-1.5 text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);">
+                  <i data-lucide="boxes" class="w-3.5 h-3.5 shrink-0" style="color: var(--wiki-accent, #C8AA6E);"></i>
+                  <span>Ficha / Tarjeta</span>
                 </div>
-                <p class="text-[10px] text-text-muted">Lista de entradas para hechizos, artefactos o técnicas.</p>
+                <p class="text-[11px] m-0 leading-snug" style="color: var(--wiki-text-muted, #94a3b8);">Nombre, categoría y descripción listos.</p>
               </button>
 
-              <!-- Atributos y Recursos -->
               <button type="button" @click="$store.characters.customTabForm.template = 'attributes'"
-                class="p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1.5"
-                :class="$store.characters.customTabForm.template === 'attributes'
-                  ? 'border-accent-primary bg-accent-primary/15 text-white ring-1 ring-accent-primary/40'
-                  : 'border-white/10 bg-white/5 hover:bg-white/10 text-slate-400'">
-                <div class="flex items-center gap-2 font-mono text-xs font-bold text-parchment-cream">
-                  <i data-lucide="gauge" class="w-4 h-4 text-purple-400"></i>
+                class="p-3 rounded-xl border text-left transition-all cursor-pointer space-y-1"
+                :style="$store.characters.customTabForm.template === 'attributes'
+                  ? \`background: color-mix(in srgb, \${$store.characters.customTabForm.accentColor || 'var(--wiki-accent, #C8AA6E)'} 14%, transparent); border-color: \${$store.characters.customTabForm.accentColor || 'var(--wiki-accent, #C8AA6E)'};\`
+                  : 'background: rgba(255,255,255,0.03); border-color: var(--wiki-border, rgba(255,255,255,0.1));'">
+                <div class="flex items-center gap-1.5 text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);">
+                  <i data-lucide="gauge" class="w-3.5 h-3.5 shrink-0" style="color: var(--wiki-accent, #C8AA6E);"></i>
                   <span>Atributos</span>
                 </div>
-                <p class="text-[10px] text-text-muted">Parámetros numéricos con barras de progreso y +/-.</p>
+                <p class="text-[11px] m-0 leading-snug" style="color: var(--wiki-text-muted, #94a3b8);">3 medidores numéricos con barras +/-.</p>
               </button>
             </div>
           </div>
         </template>
 
         <!-- Botones de Acción -->
-        <div class="flex items-center justify-end gap-3 pt-4 border-t border-white/10">
+        <div class="flex items-center justify-end gap-2.5 pt-4 border-t" style="border-color: var(--wiki-border, rgba(255,255,255,0.1));">
           <button type="button" @click="$store.characters.closeCustomTabModal()"
-            class="px-4 py-2.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-xs font-mono font-bold text-slate-300 transition-colors cursor-pointer">
-            CANCELAR
+            class="souls-btn">
+            <span>Cancelar</span>
           </button>
           <button type="submit"
-            class="header-btn-accent px-5 py-2.5 rounded-xl font-mono text-xs font-bold flex items-center gap-2 shadow-lg cursor-pointer">
-            <i :data-lucide="$store.characters.customTabEditingId ? 'check' : 'plus'" class="w-4 h-4"></i>
-            <span x-text="$store.characters.customTabEditingId ? 'GUARDAR CAMBIOS' : 'CREAR SECCIÓN'"></span>
+            class="souls-btn souls-btn-primary">
+            <i :data-lucide="$store.characters.customTabEditingId ? 'check' : 'plus'" class="w-3.5 h-3.5"></i>
+            <span x-text="$store.characters.customTabEditingId ? 'Guardar cambios' : 'Crear sección'"></span>
           </button>
         </div>
 

@@ -373,31 +373,94 @@ export function createSubmodelMethods() {
       });
     },
 
-    // ── Galería Extras ──────────────────────────────────────────
-    async uploadGalleryImage(event) {
-      const file = event.target.files?.[0];
-      if (!file || !this.active) return;
-      if (!this.active.extras.gallery) this.active.extras.gallery = [];
-      if (!file.type.startsWith('image/')) {
-        window.Alpine?.store('app')?.toast('Selecciona un archivo de imagen válido.', 'warning');
+    // ── Galería Extras (Sin límite, carga múltiple, GIF y reordenado) ──
+    async uploadGalleryFiles(fileList) {
+      if (!this._ensureSubmodelUnlocked()) return;
+      const files = Array.from(fileList || []).filter(f => f && f.type && f.type.startsWith('image/'));
+      if (files.length === 0) {
+        window.Alpine?.store('app')?.toast('Selecciona una o más imágenes válidas (PNG, JPG, WebP o GIF).', 'warning');
         return;
       }
-      try {
-        const { dataUrl, originalKB, compressedKB } = await compressImageWithStats(file);
-        this.active.extras.gallery.push({ id: crypto.randomUUID(), dataUrl, originalKB, compressedKB, imageFit: 'contain' });
-        this.scheduleAutoSave();
-        window.Alpine?.store('app')?.toast(`Imagen añadida a la galería (${compressedKB} KB).`, 'success');
-      } catch (e) {
-        window.Alpine?.store('app')?.toast('Error al procesar la imagen.', 'error');
+      if (!this.active.extras) this.active.extras = {};
+      if (!Array.isArray(this.active.extras.gallery)) this.active.extras.gallery = [];
+
+      let addedCount = 0;
+      let lastKB = 0;
+
+      for (const file of files) {
+        try {
+          if (file.type === 'image/gif' && file.size <= 8 * 1024 * 1024) {
+            const dataUrl = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result || ''));
+              reader.onerror = reject;
+              reader.readAsDataURL(file);
+            });
+            const kb = Math.max(1, Math.round(file.size / 1024));
+            this.active.extras.gallery.push({
+              id: crypto.randomUUID(),
+              dataUrl,
+              originalKB: kb,
+              compressedKB: kb,
+              imageFit: 'contain',
+              isGif: true,
+              caption: '',
+            });
+            addedCount++;
+            lastKB = kb;
+          } else {
+            const { dataUrl, originalKB, compressedKB } = await compressImageWithStats(file);
+            this.active.extras.gallery.push({
+              id: crypto.randomUUID(),
+              dataUrl,
+              originalKB,
+              compressedKB,
+              imageFit: 'contain',
+              isGif: false,
+              caption: '',
+            });
+            addedCount++;
+            lastKB = compressedKB;
+          }
+        } catch {
+          // Continuar con el resto si un archivo puntual falla
+        }
       }
-      event.target.value = '';
+
+      if (addedCount > 0) {
+        this.scheduleAutoSave();
+        const msg = addedCount === 1
+          ? `Imagen añadida a la galería (${lastKB} KB).`
+          : `${addedCount} imágenes añadidas a la galería.`;
+        window.Alpine?.store('app')?.toast(msg, 'success');
+      } else {
+        window.Alpine?.store('app')?.toast('Error al procesar las imágenes seleccionadas.', 'error');
+      }
+    },
+
+    async uploadGalleryImage(event) {
+      const files = event?.target?.files;
+      if (files && files.length > 0) {
+        await this.uploadGalleryFiles(files);
+      }
+      if (event?.target) event.target.value = '';
     },
 
     async processCroppedGallery(file) {
-      if (!this.active) return;
+      if (!this._ensureSubmodelUnlocked()) return;
+      if (!this.active.extras) this.active.extras = {};
+      if (!Array.isArray(this.active.extras.gallery)) this.active.extras.gallery = [];
       try {
         const { dataUrl, originalKB, compressedKB } = await compressImageWithStats(file);
-        this.active.extras.gallery.push({ id: crypto.randomUUID(), dataUrl, originalKB, compressedKB, imageFit: 'contain' });
+        this.active.extras.gallery.push({
+          id: crypto.randomUUID(),
+          dataUrl,
+          originalKB,
+          compressedKB,
+          imageFit: 'contain',
+          isGif: false,
+          caption: '',
+        });
         this.scheduleAutoSave();
         window.Alpine?.store('app')?.toast(`Imagen añadida a la galería (${compressedKB} KB).`, 'success');
       } catch (e) {
@@ -405,8 +468,19 @@ export function createSubmodelMethods() {
       }
     },
 
+    moveGalleryImage(imgId, delta) {
+      if (!this._ensureSubmodelUnlocked() || !Array.isArray(this.active.extras?.gallery)) return;
+      const list = this.active.extras.gallery;
+      const idx = list.findIndex(g => g.id === imgId);
+      const target = idx + delta;
+      if (idx === -1 || target < 0 || target >= list.length) return;
+      const [moved] = list.splice(idx, 1);
+      list.splice(target, 0, moved);
+      this.scheduleAutoSave();
+    },
+
     removeGalleryImage(imgId) {
-      if (!this.active || !Array.isArray(this.active.extras.gallery)) return;
+      if (!this._ensureSubmodelUnlocked() || !Array.isArray(this.active.extras?.gallery)) return;
       if (typeof this.pushUndoSnapshot === 'function') {
         this.pushUndoSnapshot('Eliminar imagen de galería');
       }
@@ -420,7 +494,7 @@ export function createSubmodelMethods() {
     },
 
     toggleGalleryImageFit(imgId) {
-      if (!this.active || !Array.isArray(this.active.extras.gallery)) return;
+      if (!this._ensureSubmodelUnlocked() || !Array.isArray(this.active.extras?.gallery)) return;
       const img = this.active.extras.gallery.find(g => g.id === imgId);
       if (img) {
         img.imageFit = img.imageFit === 'cover' ? 'contain' : 'cover';
@@ -431,7 +505,7 @@ export function createSubmodelMethods() {
     },
 
     // ── Matriz de Relaciones ────────────────────────────────────
-    addRelation() {
+    addRelation(initialBondType = 'Aliado') {
       if (!this.active) return;
       if (!this.active.social) this.active.social = {};
       if (!Array.isArray(this.active.social.relations)) {
@@ -440,7 +514,7 @@ export function createSubmodelMethods() {
       this.active.social.relations.push({
         id: crypto.randomUUID(),
         name: '',
-        bondType: 'Aliado',
+        bondType: typeof initialBondType === 'string' && initialBondType.trim() ? initialBondType.trim() : 'Aliado',
         status: '',
         description: '',
       });
@@ -929,7 +1003,7 @@ export function createSubmodelMethods() {
     },
 
     // ── Objetivos Secundarios (Prioridades) ─────────────────────
-    addSecondaryGoal() {
+    addSecondaryGoal(initialStatus = 'in_progress') {
       if (!this.active) return;
       if (!this.active.priorities) {
         this.active.priorities = {
@@ -954,10 +1028,13 @@ export function createSubmodelMethods() {
         }
       }
 
+      const validStatuses = ['in_progress', 'completed', 'pending', 'abandoned'];
+      const normalizedStatus = validStatuses.includes(initialStatus) ? initialStatus : 'in_progress';
+
       const newGoal = {
         id: 'goal_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
         text: '',
-        status: 'in_progress',
+        status: normalizedStatus,
       };
 
       this.active.priorities.secondaryGoals.push(newGoal);

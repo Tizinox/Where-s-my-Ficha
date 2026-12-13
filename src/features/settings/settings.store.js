@@ -299,6 +299,7 @@ export function registerSettingsStore(Alpine) {
     hideAnimatedFrames: cached.hideAnimatedFrames !== undefined ? cached.hideAnimatedFrames : (DEFAULT_SETTINGS.hideAnimatedFrames || false),
     hideKeyboardBadges: cached.hideKeyboardBadges !== undefined ? cached.hideKeyboardBadges : (DEFAULT_SETTINGS.hideKeyboardBadges || false),
     disableSettingsInteractiveGrid: cached.disableSettingsInteractiveGrid !== undefined ? cached.disableSettingsInteractiveGrid : (DEFAULT_SETTINGS.disableSettingsInteractiveGrid || false),
+    loadingScreenUseCharacters: cached.loadingScreenUseCharacters !== undefined ? Boolean(cached.loadingScreenUseCharacters) : Boolean(DEFAULT_SETTINGS.loadingScreenUseCharacters ?? true),
     bannerScrimOpacity: cached.bannerScrimOpacity !== undefined ? Math.max(0, Math.min(100, Number(cached.bannerScrimOpacity))) : (DEFAULT_SETTINGS.bannerScrimOpacity ?? 100),
     hidePowerScalingTierBadge: cached.hidePowerScalingTierBadge !== undefined ? cached.hidePowerScalingTierBadge : (DEFAULT_SETTINGS.hidePowerScalingTierBadge || false),
 
@@ -308,6 +309,7 @@ export function registerSettingsStore(Alpine) {
     // Botón Abrir Ficha Reciente en Header al estar en Dashboard / Tier List
     hideRecentSheetButton: cached.hideRecentSheetButton !== undefined ? cached.hideRecentSheetButton : (DEFAULT_SETTINGS.hideRecentSheetButton || false),
     hideTabFieldCounters: cached.hideTabFieldCounters !== undefined ? cached.hideTabFieldCounters : (DEFAULT_SETTINGS.hideTabFieldCounters || false),
+    hideQuickChips: cached.hideQuickChips !== undefined ? cached.hideQuickChips : (DEFAULT_SETTINGS.hideQuickChips || false),
 
     // Opciones de Tier List y Memoria de Invitados
     persistGuestCharacters: cached.persistGuestCharacters !== undefined ? cached.persistGuestCharacters : (DEFAULT_SETTINGS.persistGuestCharacters !== undefined ? DEFAULT_SETTINGS.persistGuestCharacters : true),
@@ -326,16 +328,7 @@ export function registerSettingsStore(Alpine) {
     faviconEngineExpanded: cached.faviconEngineExpanded !== undefined ? cached.faviconEngineExpanded : (DEFAULT_SETTINGS.faviconEngineExpanded || false),
     dataCenterExpanded: cached.dataCenterExpanded !== undefined ? cached.dataCenterExpanded : (DEFAULT_SETTINGS.dataCenterExpanded !== undefined ? DEFAULT_SETTINGS.dataCenterExpanded : true),
     folderExportExpanded: cached.folderExportExpanded !== undefined ? cached.folderExportExpanded : (DEFAULT_SETTINGS.folderExportExpanded !== undefined ? DEFAULT_SETTINGS.folderExportExpanded : true),
-    bootSettingsExpanded: cached.bootSettingsExpanded !== undefined ? cached.bootSettingsExpanded : (DEFAULT_SETTINGS.bootSettingsExpanded !== undefined ? DEFAULT_SETTINGS.bootSettingsExpanded : true),
     iconHierarchyExpanded: cached.iconHierarchyExpanded !== undefined ? cached.iconHierarchyExpanded : (DEFAULT_SETTINGS.iconHierarchyExpanded || false),
-
-    // Arranque del Sistema y Pantalla BIOS
-    fastBoot: cached.fastBoot !== undefined ? cached.fastBoot : (DEFAULT_SETTINGS.fastBoot || false),
-    showSplashScreen: cached.showSplashScreen !== undefined ? cached.showSplashScreen : (DEFAULT_SETTINGS.showSplashScreen !== undefined ? DEFAULT_SETTINGS.showSplashScreen : true),
-    showSplashQuotes: cached.showSplashQuotes !== undefined ? cached.showSplashQuotes : (DEFAULT_SETTINGS.showSplashQuotes !== undefined ? DEFAULT_SETTINGS.showSplashQuotes : true),
-    bootSound: cached.bootSound !== undefined ? cached.bootSound : (DEFAULT_SETTINGS.bootSound !== undefined ? DEFAULT_SETTINGS.bootSound : true),
-    bootQuotesCategory: cached.bootQuotesCategory || DEFAULT_SETTINGS.bootQuotesCategory || 'minecraft',
-    customBootQuotes: cached.customBootQuotes || DEFAULT_SETTINGS.customBootQuotes || [],
 
     // Historial de Fuentes Personalizadas Escritas
     recentCustomFonts: [],
@@ -424,6 +417,7 @@ export function registerSettingsStore(Alpine) {
         const _hideIconsLabels = this.hideIconsLabels;
         const _hideAnimatedFrames = this.hideAnimatedFrames;
         const _hideKeyboardBadges = this.hideKeyboardBadges;
+        const _hideQuickChips = this.hideQuickChips;
 
         this.applySettings();
         if (!_isInitialEffectRun) {
@@ -591,11 +585,13 @@ export function registerSettingsStore(Alpine) {
       if (saved.hideCompletenessBar !== undefined) this.hideCompletenessBar = saved.hideCompletenessBar;
       if (saved.hideRecentSheetButton !== undefined) this.hideRecentSheetButton = saved.hideRecentSheetButton;
       if (saved.hideTabFieldCounters !== undefined) this.hideTabFieldCounters = saved.hideTabFieldCounters;
+      if (saved.hideQuickChips !== undefined) this.hideQuickChips = saved.hideQuickChips;
       if (saved.disableCustomColors !== undefined) this.disableCustomColors = saved.disableCustomColors;
       if (saved.disableGlowEffects !== undefined) this.disableGlowEffects = saved.disableGlowEffects;
       if (saved.hideAnimatedFrames !== undefined) this.hideAnimatedFrames = saved.hideAnimatedFrames;
       if (saved.hideKeyboardBadges !== undefined) this.hideKeyboardBadges = saved.hideKeyboardBadges;
       if (saved.disableSettingsInteractiveGrid !== undefined) this.disableSettingsInteractiveGrid = saved.disableSettingsInteractiveGrid;
+      if (saved.loadingScreenUseCharacters !== undefined) this.loadingScreenUseCharacters = Boolean(saved.loadingScreenUseCharacters);
       if (saved.bannerScrimOpacity !== undefined && Number.isFinite(Number(saved.bannerScrimOpacity))) {
         this.bannerScrimOpacity = Math.max(0, Math.min(100, Math.round(Number(saved.bannerScrimOpacity))));
       }
@@ -616,15 +612,7 @@ export function registerSettingsStore(Alpine) {
       if (saved.faviconEngineExpanded !== undefined) this.faviconEngineExpanded = saved.faviconEngineExpanded;
       if (saved.dataCenterExpanded !== undefined) this.dataCenterExpanded = saved.dataCenterExpanded;
       if (saved.folderExportExpanded !== undefined) this.folderExportExpanded = saved.folderExportExpanded;
-      if (saved.bootSettingsExpanded !== undefined) this.bootSettingsExpanded = saved.bootSettingsExpanded;
       if (saved.iconHierarchyExpanded !== undefined) this.iconHierarchyExpanded = saved.iconHierarchyExpanded;
-
-      if (saved.fastBoot !== undefined) this.fastBoot = saved.fastBoot;
-      if (saved.showSplashScreen !== undefined) this.showSplashScreen = saved.showSplashScreen;
-      if (saved.showSplashQuotes !== undefined) this.showSplashQuotes = saved.showSplashQuotes;
-      if (saved.bootSound !== undefined) this.bootSound = saved.bootSound;
-      if (saved.bootQuotesCategory !== undefined) this.bootQuotesCategory = saved.bootQuotesCategory === 'mafalda' ? 'minecraft' : saved.bootQuotesCategory;
-      if (saved.customBootQuotes !== undefined) this.customBootQuotes = saved.customBootQuotes;
       if (saved.showPlaceholders !== undefined) this.showPlaceholders = !!saved.showPlaceholders;
     },
 
@@ -696,11 +684,13 @@ export function registerSettingsStore(Alpine) {
           hideCompletenessBar: this.hideCompletenessBar,
           hideRecentSheetButton: this.hideRecentSheetButton,
           hideTabFieldCounters: this.hideTabFieldCounters,
+          hideQuickChips: this.hideQuickChips,
           disableCustomColors: this.disableCustomColors,
           disableGlowEffects: this.disableGlowEffects,
           hideAnimatedFrames: this.hideAnimatedFrames,
           hideKeyboardBadges: this.hideKeyboardBadges,
           disableSettingsInteractiveGrid: this.disableSettingsInteractiveGrid,
+          loadingScreenUseCharacters: Boolean(this.loadingScreenUseCharacters),
           bannerScrimOpacity: this.bannerScrimOpacity,
           hidePowerScalingTierBadge: this.hidePowerScalingTierBadge,
           persistGuestCharacters: this.persistGuestCharacters,
@@ -719,14 +709,7 @@ export function registerSettingsStore(Alpine) {
           faviconEngineExpanded: this.faviconEngineExpanded,
           dataCenterExpanded: this.dataCenterExpanded,
           folderExportExpanded: this.folderExportExpanded,
-          bootSettingsExpanded: this.bootSettingsExpanded,
           iconHierarchyExpanded: this.iconHierarchyExpanded,
-          fastBoot: this.fastBoot,
-          showSplashScreen: this.showSplashScreen,
-          showSplashQuotes: this.showSplashQuotes,
-          bootSound: this.bootSound,
-          bootQuotesCategory: this.bootQuotesCategory,
-          customBootQuotes: this.customBootQuotes,
           showPlaceholders: !!this.showPlaceholders,
         };
         const raw = window.Alpine?.raw ? window.Alpine.raw(toSave) : toSave;
@@ -844,11 +827,13 @@ export function registerSettingsStore(Alpine) {
       this.hideCompletenessBar = DEFAULT_SETTINGS.hideCompletenessBar;
       this.hideRecentSheetButton = DEFAULT_SETTINGS.hideRecentSheetButton;
       this.hideTabFieldCounters = DEFAULT_SETTINGS.hideTabFieldCounters;
+      this.hideQuickChips = DEFAULT_SETTINGS.hideQuickChips || false;
       this.disableCustomColors = DEFAULT_SETTINGS.disableCustomColors;
       this.disableGlowEffects = DEFAULT_SETTINGS.disableGlowEffects ?? true;
       this.hideAnimatedFrames = DEFAULT_SETTINGS.hideAnimatedFrames || false;
       this.hideKeyboardBadges = DEFAULT_SETTINGS.hideKeyboardBadges ?? true;
       this.disableSettingsInteractiveGrid = DEFAULT_SETTINGS.disableSettingsInteractiveGrid || false;
+      this.loadingScreenUseCharacters = Boolean(DEFAULT_SETTINGS.loadingScreenUseCharacters ?? true);
       this.bannerScrimOpacity = DEFAULT_SETTINGS.bannerScrimOpacity ?? 100;
       this.hidePowerScalingTierBadge = DEFAULT_SETTINGS.hidePowerScalingTierBadge || false;
       this.persistGuestCharacters = DEFAULT_SETTINGS.persistGuestCharacters;
@@ -867,14 +852,7 @@ export function registerSettingsStore(Alpine) {
       this.faviconEngineExpanded = DEFAULT_SETTINGS.faviconEngineExpanded;
       this.dataCenterExpanded = DEFAULT_SETTINGS.dataCenterExpanded;
       this.folderExportExpanded = DEFAULT_SETTINGS.folderExportExpanded;
-      this.bootSettingsExpanded = DEFAULT_SETTINGS.bootSettingsExpanded;
       this.iconHierarchyExpanded = DEFAULT_SETTINGS.iconHierarchyExpanded;
-      this.fastBoot = DEFAULT_SETTINGS.fastBoot || false;
-      this.showSplashScreen = DEFAULT_SETTINGS.showSplashScreen !== undefined ? DEFAULT_SETTINGS.showSplashScreen : true;
-      this.showSplashQuotes = DEFAULT_SETTINGS.showSplashQuotes !== undefined ? DEFAULT_SETTINGS.showSplashQuotes : true;
-      this.bootSound = DEFAULT_SETTINGS.bootSound !== undefined ? DEFAULT_SETTINGS.bootSound : true;
-      this.bootQuotesCategory = DEFAULT_SETTINGS.bootQuotesCategory || 'minecraft';
-      this.customBootQuotes = Array.isArray(DEFAULT_SETTINGS.customBootQuotes) ? [...DEFAULT_SETTINGS.customBootQuotes] : [];
       this.showPlaceholders = !!DEFAULT_SETTINGS.showPlaceholders;
 
       await this.saveGlobalSettings();
@@ -1045,68 +1023,10 @@ export function registerSettingsStore(Alpine) {
       setTimeout(() => window.lucide?.createIcons?.(), 50);
     },
 
-    toggleBootSettingsExpanded() {
-      this.bootSettingsExpanded = !this.bootSettingsExpanded;
-      this.saveGlobalSettings();
-      setTimeout(() => window.lucide?.createIcons?.(), 50);
-    },
-
     toggleIconHierarchyExpanded() {
       this.iconHierarchyExpanded = !this.iconHierarchyExpanded;
       this.saveGlobalSettings();
       setTimeout(() => window.lucide?.createIcons?.(), 50);
-    },
-
-    // ── Métodos de Arranque del Sistema, BIOS y Splash Screen ──────
-    toggleFastBoot() {
-      this.fastBoot = !this.fastBoot;
-      this.showSplashScreen = !this.fastBoot;
-      if (typeof document !== 'undefined') {
-        if (this.showSplashScreen) {
-          document.documentElement.classList.remove('no-splash');
-        } else {
-          document.documentElement.classList.add('no-splash');
-        }
-      }
-      this.saveGlobalSettings();
-      Alpine.store('app')?.toast?.(
-        this.fastBoot
-          ? 'Arranque rápido activado: La pantalla BIOS se omitirá al cargar.'
-          : 'Arranque estándar activado: La pantalla BIOS se mostrará al cargar.',
-        'info'
-      );
-    },
-
-    toggleSplashScreen() {
-      this.showSplashScreen = !this.showSplashScreen;
-      this.fastBoot = !this.showSplashScreen;
-      if (typeof document !== 'undefined' && document.documentElement) {
-        if (this.showSplashScreen) {
-          document.documentElement.classList.remove('boot-mode-generic');
-          document.documentElement.classList.add('boot-mode-bios');
-        } else {
-          document.documentElement.classList.remove('boot-mode-bios');
-          document.documentElement.classList.add('boot-mode-generic');
-        }
-      }
-      this.saveGlobalSettings();
-      Alpine.store('app')?.toast?.(
-        this.showSplashScreen
-          ? 'Pantalla de arranque Retro BIOS activada.'
-          : 'Pantalla de carga genérica 3D activada.',
-        'info'
-      );
-    },
-
-    toggleBootSound() {
-      this.bootSound = !this.bootSound;
-      this.saveGlobalSettings();
-      Alpine.store('app')?.toast?.(
-        this.bootSound
-          ? 'Altavoz de arranque activado (Beep POST 890Hz).'
-          : 'Altavoz de arranque silenciado.',
-        'info'
-      );
     },
 
     // ── Métodos de Visibilidad de Íconos y Modo Monocromático ────
@@ -1241,6 +1161,17 @@ export function registerSettingsStore(Alpine) {
       );
     },
 
+    toggleLoadingScreenUseCharacters() {
+      this.loadingScreenUseCharacters = !this.loadingScreenUseCharacters;
+      this.saveGlobalSettings();
+      Alpine.store('app')?.toast?.(
+        this.loadingScreenUseCharacters
+          ? 'Pantalla de carga: mostrando retratos de tus fichas registradas.'
+          : 'Pantalla de carga: usando solo bloques de colores sólidos.',
+        'info'
+      );
+    },
+
     setBannerScrimOpacity(val) {
       const parsed = Math.max(0, Math.min(100, Math.round(Number(val) || 0)));
       this.bannerScrimOpacity = parsed;
@@ -1253,8 +1184,18 @@ export function registerSettingsStore(Alpine) {
       document.body.classList.toggle('hide-steam-frames', !!this.hideAnimatedFrames);
       document.body.classList.toggle('hide-kbd-badges', !!this.hideKeyboardBadges);
       document.body.classList.toggle('no-glow-effects', !!this.disableGlowEffects);
+      document.body.classList.toggle('hide-quick-chips', !!this.hideQuickChips);
       const scrimRatio = Math.max(0, Math.min(100, Number(this.bannerScrimOpacity ?? 100))) / 100;
       document.documentElement.style.setProperty('--banner-scrim-opacity', String(scrimRatio));
+    },
+    toggleHideQuickChips() {
+      this.hideQuickChips = !this.hideQuickChips;
+      this.saveGlobalSettings();
+      this._syncDocumentThemeClasses();
+      Alpine.store('app')?.toast?.(
+        this.hideQuickChips ? 'Pastillas de sugerencias rápidas ocultas en las fichas.' : 'Pastillas de sugerencias rápidas visibles en las fichas.',
+        'info'
+      );
     },
     toggleHideTabFieldCounters() {
       this.hideTabFieldCounters = !this.hideTabFieldCounters;

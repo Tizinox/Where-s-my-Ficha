@@ -128,10 +128,8 @@ export function renderSettingsCredits(): string {
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <!-- Creador -->
       <div class="wiki-settings-card flex items-start gap-3">
-        <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
-          style="background: var(--wiki-accent-dim, rgba(255,255,255,0.08)); border: 1px solid var(--wiki-accent); color: var(--wiki-accent);">
-          <i data-lucide="crown" class="w-4 h-4"></i>
-        </div>
+        <img src="/assets/credits/tizinox.png" alt="Tizinox"
+          class="w-10 h-10 object-contain shrink-0 select-none mt-0.5" draggable="false" />
         <div class="min-w-0">
           <div class="text-sm font-semibold text-[var(--wiki-text-main)]">Tizinox</div>
           <div class="text-[11px] font-mono uppercase tracking-wider mt-0.5" style="color: var(--wiki-accent);">Creador del proyecto</div>
@@ -143,10 +141,8 @@ export function renderSettingsCredits(): string {
 
       <!-- Co-creador y Programador Principal -->
       <div class="wiki-settings-card flex items-start gap-3">
-        <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
-          style="background: var(--wiki-accent-dim, rgba(255,255,255,0.08)); border: 1px solid var(--wiki-border-strong, var(--wiki-border)); color: var(--wiki-accent);">
-          <i data-lucide="bot" class="w-4 h-4"></i>
-        </div>
+        <img src="/assets/credits/antigravity.png" alt="Antigravity"
+          class="w-10 h-10 object-contain shrink-0 select-none mt-0.5" draggable="false" />
         <div class="min-w-0">
           <div class="text-sm font-semibold text-[var(--wiki-text-main)]">Antigravity</div>
           <div class="text-[11px] font-mono uppercase tracking-wider mt-0.5" style="color: var(--wiki-accent);">Co-creador y programador principal</div>

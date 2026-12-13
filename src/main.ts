@@ -80,9 +80,9 @@ function bootstrapEarlyPlaceholders(): void {
   }
 }
 
-// Iniciar pantalla de arranque retro BIOS / CMD (Anti-FOUC)
+// Iniciar pantalla de carga única (OriginKit hero-13 · Túnel 3D + FocusReveal)
 bootScreen.init();
-window.retriggerBiosBoot = () => bootScreen.init();
+window.previewLoadingScreen = () => bootScreen.preview();
 
 // Ejecutar inicialización temprana antes del render de Alpine
 bootstrapFactoryReset();
@@ -156,9 +156,19 @@ Alpine.effect(() => {
 });
 
 Alpine.effect(() => {
-  const _rgb = Alpine.store('settings')?.rgbChannels;
-  const _surface = Alpine.store('settings')?.surfaceColor;
-  if (Alpine.store('app')?.activeView === 'settings') {
+  const s = Alpine.store('settings');
+  const _deps = [
+    s?.rgbChannels,
+    s?.accentColor,
+    s?.secondaryColor,
+    s?.tertiaryColor,
+    s?.surfaceColor,
+    s?.disableCustomColors,
+    s?.disableGlowEffects,
+    s?.cornerStyle,
+  ];
+  void _deps;
+  if (Alpine.store('app')?.activeView === 'settings' && !s?.disableSettingsInteractiveGrid) {
     settingsInteractiveGrid.draw();
   }
 });
@@ -166,6 +176,16 @@ Alpine.effect(() => {
 // ── 5. Lucide Icons y Animaciones SVG nativas ─────────────────────────────────
 initIconObserver();
 initAnimateIconObserver();
+
+// Notificar a la pantalla de carga cuando el store principal y Dexie terminen de hidratar
+let bootReadyNotified = false;
+Alpine.effect(() => {
+  const charsLoading = Alpine.store('characters')?.loading;
+  if (!bootReadyNotified && charsLoading === false) {
+    bootReadyNotified = true;
+    bootScreen.markAppReady();
+  }
+});
 
 // ── 6. Salvaguarda de Persistencia ────────────────────────────────────────────
 const saveAllPendingNow = (): void => {

@@ -26,6 +26,7 @@ export const DEFAULT_SETTINGS = {
   hideCompletenessBar: false,
   hideRecentSheetButton: false,
   hideTabFieldCounters: false,
+  hideQuickChips: false,
   showPlaceholders: true,
   hideAllIcons: false,
   hideIconsH1: false,
@@ -37,6 +38,7 @@ export const DEFAULT_SETTINGS = {
   hideAnimatedFrames: false,
   hideKeyboardBadges: true,
   disableSettingsInteractiveGrid: false,
+  loadingScreenUseCharacters: true,
   bannerScrimOpacity: 100,
   hidePowerScalingTierBadge: false,
   persistGuestCharacters: true,
@@ -55,14 +57,7 @@ export const DEFAULT_SETTINGS = {
   faviconEngineExpanded: false,
   dataCenterExpanded: true,
   folderExportExpanded: true,
-  bootSettingsExpanded: true,
   iconHierarchyExpanded: false,
-  fastBoot: false,
-  showSplashScreen: true,
-  showSplashQuotes: true,
-  bootSound: true,
-  bootQuotesCategory: 'roleplay', // 'all' | 'minecraft' | 'roleplay' | 'scifi'
-  customBootQuotes: [],
 };
 
 export const POPULAR_ACCENT_SWATCHES = [

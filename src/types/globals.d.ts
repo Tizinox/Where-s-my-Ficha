@@ -18,12 +18,22 @@ declare global {
       wakeUp: () => void;
       sleep: () => void;
       draw: () => void;
+      handlePointerMove?: (event: MouseEvent | PointerEvent) => void;
+      handlePointerDown?: (event: MouseEvent | PointerEvent) => void;
+      handlePointerUp?: () => void;
+      handlePointerLeave?: () => void;
     };
     settingsMagneticRail?: {
       init: () => void;
       setActive: (tab: string, animate?: boolean) => void;
     };
-    retriggerBiosBoot?: () => void;
+    previewLoadingScreen?: () => void;
+    bootScreen?: {
+      init: (options?: { preview?: boolean }) => void;
+      preview: () => void;
+      markAppReady: () => void;
+      dismiss: (immediate?: boolean) => void;
+    };
     __NEEDS_FACTORY_RESET__?: boolean;
     _blobUrlCache?: Map<string, string>;
     _hotkeysInitialized?: boolean;

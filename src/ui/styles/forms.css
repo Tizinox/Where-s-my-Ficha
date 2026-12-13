@@ -252,6 +252,11 @@ body.hide-icons-labels .read-label svg {
   display: none !important;
 }
 
+/* ── Ocultar pastillas de sugerencias rápidas en fichas ── */
+body.hide-quick-chips [data-quick-chips="true"] {
+  display: none !important;
+}
+
 /* ── Neutralización Cromática / Modo Sobrio de Textos y Títulos ── */
 body.disable-custom-colors .section-title,
 body.disable-custom-colors .category-header-title,

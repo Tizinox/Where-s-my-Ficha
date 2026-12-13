@@ -1,4 +1,24 @@
 import { compressImageWithStats } from '@core/media/imageCompressor.js';
+import { formatRichText } from '@core/rich-text/textFormatterEngine.js';
+import {
+  STUDIO_BLOCK_CATALOG,
+  CORE_STUDIO_BLOCKS,
+  FIELD_STUDIO_BLOCKS,
+  LAYOUT_STUDIO_BLOCKS,
+  MEDIA_STUDIO_BLOCKS,
+  RPG_STUDIO_BLOCKS,
+  STUDIO_WIDTH_OPTIONS,
+  STUDIO_IMAGE_ASPECTS,
+  filterStudioBlocks,
+  createStudioField,
+  sanitizeExternalUrl,
+  parseVideoEmbedUrl,
+  parseAudioEmbedInfo,
+  parseLinkPreview,
+  getStudioWidthOption,
+  ratioToStudioWidth,
+  getStudioImageAspectClass,
+} from './customStudioCatalog.ts';
 
 export function createCustomTabMethods() {
   return {
@@ -8,8 +28,11 @@ export function createCustomTabMethods() {
     customTabForm: {
       label: '',
       icon: 'layers',
+      customIconUrl: '',
+      customIconTransform: '',
+      customIconIsGif: false,
       description: '',
-      accentColor: '#00F0FF',
+      accentColor: '',
       template: 'blank'
     },
 
@@ -30,27 +53,87 @@ export function createCustomTabMethods() {
           this.customTabForm = {
             label: existing.label || '',
             icon: existing.icon || 'layers',
+            customIconUrl: existing.customIconUrl || '',
+            customIconTransform: existing.customIconTransform || '',
+            customIconIsGif: Boolean(existing.customIconIsGif),
             description: existing.description || '',
-            accentColor: existing.accentColor || '#00F0FF',
+            accentColor: typeof existing.accentColor === 'string' ? existing.accentColor : '',
             template: 'blank'
           };
           this.customTabModalOpen = true;
-          setTimeout(() => window.lucide?.createIcons?.(), 50);
+          setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
           return;
         }
       }
 
-      // Modo creación nueva
+      // Modo creación nueva (por defecto hereda el color del Tema Global: '')
       this.customTabEditingId = null;
       this.customTabForm = {
         label: '',
         icon: 'layers',
+        customIconUrl: '',
+        customIconTransform: '',
+        customIconIsGif: false,
         description: '',
-        accentColor: '#00F0FF',
+        accentColor: '',
         template: 'blank'
       };
       this.customTabModalOpen = true;
-      setTimeout(() => window.lucide?.createIcons?.(), 50);
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+    },
+
+    uploadCustomTabIcon(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        window.Alpine?.store('app')?.toast?.('Selecciona una imagen o GIF válido.', 'warning');
+        event.target.value = '';
+        return;
+      }
+      window.Alpine?.store('app')?.openCropper?.(file, 'custom_tab_icon', this.customTabEditingId || 'new');
+      event.target.value = '';
+    },
+
+    async processCroppedCustomTabIcon(file) {
+      try {
+        const { dataUrl, compressedKB } = await compressImageWithStats(file, 160, 160);
+        this.customTabForm.customIconUrl = dataUrl;
+        this.customTabForm.customIconTransform = '';
+        this.customTabForm.customIconIsGif = false;
+        window.Alpine?.store('app')?.toast?.(`Ícono personalizado listo (${compressedKB}KB).`, 'success');
+      } catch (e) {
+        console.error('[customTabs] Error al procesar ícono personalizado:', e);
+        window.Alpine?.store('app')?.toast?.('No se pudo procesar la imagen del ícono.', 'error');
+      }
+    },
+
+    async processCroppedCustomTabIconGif(dataUrl, cssTransform) {
+      this.customTabForm.customIconUrl = dataUrl;
+      this.customTabForm.customIconTransform = cssTransform || '';
+      this.customTabForm.customIconIsGif = true;
+      window.Alpine?.store('app')?.toast?.('Ícono GIF personalizado configurado.', 'success');
+    },
+
+    reCropCustomTabIcon() {
+      const dataUrl = this.customTabForm?.customIconUrl;
+      if (!dataUrl) return;
+      const isGif = this.customTabForm.customIconIsGif || dataUrl.startsWith('data:image/gif');
+      fetch(dataUrl)
+        .then(res => res.blob())
+        .then(blob => {
+          const file = new File([blob], isGif ? 'tab-icon.gif' : 'tab-icon.png', { type: isGif ? 'image/gif' : 'image/png' });
+          window.Alpine?.store('app')?.openCropper?.(file, 'custom_tab_icon', this.customTabEditingId || 'new');
+        })
+        .catch(() => {
+          window.Alpine?.store('app')?.toast?.('No se pudo re-encuadrar el ícono.', 'error');
+        });
+    },
+
+    clearCustomTabIcon() {
+      this.customTabForm.customIconUrl = '';
+      this.customTabForm.customIconTransform = '';
+      this.customTabForm.customIconIsGif = false;
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 40);
     },
 
     closeCustomTabModal() {
@@ -67,8 +150,11 @@ export function createCustomTabMethods() {
       const form = this.customTabForm;
       const label = (form.label || '').trim() || 'Nueva Sección';
       const icon = form.icon || 'layers';
+      const customIconUrl = typeof form.customIconUrl === 'string' ? form.customIconUrl.trim() : '';
+      const customIconTransform = customIconUrl ? (form.customIconTransform || '') : '';
+      const customIconIsGif = customIconUrl ? Boolean(form.customIconIsGif) : false;
       const description = (form.description || '').trim();
-      const accentColor = form.accentColor || '#00F0FF';
+      const accentColor = typeof form.accentColor === 'string' ? form.accentColor.trim() : '';
 
       const appStore = window.Alpine?.store('app');
 
@@ -78,6 +164,9 @@ export function createCustomTabMethods() {
         if (target) {
           target.label = label;
           target.icon = icon;
+          target.customIconUrl = customIconUrl;
+          target.customIconTransform = customIconTransform;
+          target.customIconIsGif = customIconIsGif;
           target.description = description;
           target.accentColor = accentColor;
           this.scheduleAutoSave();
@@ -89,15 +178,107 @@ export function createCustomTabMethods() {
       } else {
         // Crear nueva sección
         const newId = `custom_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+        const effectiveColor = accentColor || '#C8AA6E';
         let initialBlocks = [];
 
-        // Plantilla inicial opcional para la pestaña completa
-        if (form.template === 'mind') {
+        // Plantilla inicial real y compatible con el motor modular de bloques (fields[])
+        if (form.template === 'cards') {
+          initialBlocks.push({
+            id: `blk_${crypto.randomUUID().slice(0, 8)}`,
+            title: 'Entrada Principal',
+            icon: icon,
+            accentColor: effectiveColor,
+            isCollapsed: false,
+            fields: [
+              {
+                id: `fld_${crypto.randomUUID().slice(0, 8)}`,
+                label: 'Título o Nombre',
+                icon: 'tag',
+                type: 'input',
+                width: 'half',
+                placeholder: 'Ej: Hechizo, reliquia, compañero...',
+                color: effectiveColor,
+                value: ''
+              },
+              {
+                id: `fld_${crypto.randomUUID().slice(0, 8)}`,
+                label: 'Categoría / Estado',
+                icon: 'tags',
+                type: 'badge_select',
+                width: 'half',
+                placeholder: 'Activa, Pasiva, Especial',
+                optionsText: 'Activa, Pasiva, Especial',
+                color: effectiveColor,
+                value: 'Activa'
+              },
+              {
+                id: `fld_${crypto.randomUUID().slice(0, 8)}`,
+                label: 'Descripción y Efectos',
+                icon: 'scroll-text',
+                type: 'textarea',
+                width: 'full',
+                placeholder: 'Detalles, funcionamiento, historia o condiciones de uso...',
+                color: effectiveColor,
+                value: ''
+              }
+            ]
+          });
+        } else if (form.template === 'attributes') {
+          initialBlocks.push({
+            id: `blk_${crypto.randomUUID().slice(0, 8)}`,
+            title: 'Atributos y Recursos',
+            icon: 'gauge',
+            accentColor: effectiveColor,
+            isCollapsed: false,
+            fields: [
+              {
+                id: `fld_${crypto.randomUUID().slice(0, 8)}`,
+                label: 'Recurso Principal',
+                icon: 'heart',
+                type: 'stat',
+                width: 'third',
+                current: 10,
+                max: 20,
+                unit: 'pts',
+                color: '#10b981',
+                placeholder: '',
+                value: ''
+              },
+              {
+                id: `fld_${crypto.randomUUID().slice(0, 8)}`,
+                label: 'Energía / Cargas',
+                icon: 'zap',
+                type: 'stat',
+                width: 'third',
+                current: 5,
+                max: 10,
+                unit: 'pts',
+                color: '#a855f7',
+                placeholder: '',
+                value: ''
+              },
+              {
+                id: `fld_${crypto.randomUUID().slice(0, 8)}`,
+                label: 'Progreso / Maestría',
+                icon: 'shield',
+                type: 'stat',
+                width: 'third',
+                current: 50,
+                max: 100,
+                unit: '%',
+                color: effectiveColor,
+                placeholder: '',
+                value: ''
+              }
+            ]
+          });
+        } else if (form.template === 'mind') {
           initialBlocks.push({
             id: `blk_${crypto.randomUUID().slice(0, 8)}`,
             title: 'Perfil Psicológico y Arquetipo',
             icon: 'brain',
             accentColor: '#eab308',
+            isCollapsed: false,
             fields: [
               {
                 id: `fld_${crypto.randomUUID().slice(0, 8)}`,
@@ -114,7 +295,7 @@ export function createCustomTabMethods() {
                 label: 'Virtudes / Rasgos Positivos',
                 icon: 'check-circle',
                 type: 'textarea',
-                width: 'third',
+                width: 'half',
                 placeholder: 'Ej: Leal, perseverante, empático, disciplinado...',
                 color: '#10b981',
                 value: ''
@@ -137,6 +318,9 @@ export function createCustomTabMethods() {
           id: newId,
           label,
           icon,
+          customIconUrl,
+          customIconTransform,
+          customIconIsGif,
           description,
           accentColor,
           blocks: initialBlocks
@@ -210,6 +394,761 @@ export function createCustomTabMethods() {
       return this.active.customTabs.find(t => t.id === tabId) || null;
     },
 
+    // ── ESTUDIO DE SECCIÓN ESTILO TALLY (PÁGINA CONTINUA A PANTALLA COMPLETA) ──
+    studioOpen: false,
+    studioTabId: null,
+
+    getStudioCatalog(query = '', includeRpg = false) {
+      return filterStudioBlocks(query, includeRpg);
+    },
+
+    getStudioCoreBlocks() {
+      return CORE_STUDIO_BLOCKS;
+    },
+
+    getStudioFieldBlocks() {
+      return FIELD_STUDIO_BLOCKS;
+    },
+
+    getStudioLayoutBlocks() {
+      return LAYOUT_STUDIO_BLOCKS;
+    },
+
+    getStudioMediaBlocks() {
+      return MEDIA_STUDIO_BLOCKS;
+    },
+
+    getStudioRpgBlocks() {
+      return RPG_STUDIO_BLOCKS;
+    },
+
+    getStudioAllBlocks() {
+      return STUDIO_BLOCK_CATALOG;
+    },
+
+    sanitizeStudioUrl(raw) {
+      return sanitizeExternalUrl(raw);
+    },
+
+    getStudioVideoEmbed(raw) {
+      return parseVideoEmbedUrl(raw);
+    },
+
+    getStudioAudioEmbed(raw) {
+      return parseAudioEmbedInfo(raw);
+    },
+
+    getStudioWidthOptions() {
+      return STUDIO_WIDTH_OPTIONS;
+    },
+
+    getStudioWidthLabel(width) {
+      return getStudioWidthOption(width).label;
+    },
+
+    ratioToStudioWidth(ratio) {
+      return ratioToStudioWidth(ratio);
+    },
+
+    getStudioImageAspects() {
+      return STUDIO_IMAGE_ASPECTS;
+    },
+
+    getStudioImageAspectClass(ratio) {
+      return getStudioImageAspectClass(ratio);
+    },
+
+    setStudioImageAspect(field, ratio) {
+      if (!field) return;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Cambiar proporción de imagen');
+      }
+      field.aspectRatio = ratio || '16/9';
+      this.scheduleAutoSave();
+    },
+
+    getStudioLinkPreview(field) {
+      if (!field) return parseLinkPreview('');
+      return parseLinkPreview(field.value || '', field.linkMeta || null);
+    },
+
+    async enrichStudioLinkMeta(field) {
+      if (!field || typeof fetch === 'undefined') return;
+      const url = sanitizeExternalUrl(field.value || '');
+      if (!url) {
+        field.linkMeta = null;
+        return;
+      }
+      if (field.linkMeta && field.linkMeta.url === url && field.linkMeta.title) return;
+      if (field._enrichingUrl === url) return;
+      field._enrichingUrl = url;
+      try {
+        const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(url)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || data.error) return;
+        if (sanitizeExternalUrl(field.value || '') !== url) return;
+        const meta = {
+          url,
+          title: typeof data.title === 'string' ? data.title.trim() : '',
+          author: typeof data.author_name === 'string' ? data.author_name.trim() : '',
+          thumbnail: typeof data.thumbnail_url === 'string' ? sanitizeExternalUrl(data.thumbnail_url) : '',
+          provider: typeof data.provider_name === 'string' ? data.provider_name.trim() : '',
+        };
+        if (meta.title || meta.thumbnail || meta.author) {
+          field.linkMeta = meta;
+          if (!field.linkTitle && meta.title) {
+            field.linkTitle = meta.title;
+          }
+          this.scheduleAutoSave();
+        }
+      } catch {
+        // Silencioso si está offline o el dominio no soporta oEmbed
+      } finally {
+        if (field._enrichingUrl === url) delete field._enrichingUrl;
+      }
+    },
+
+    bindStudioBentoItem(itemEl, innerEl) {
+      if (!itemEl || !innerEl || typeof window === 'undefined') return;
+      if (itemEl._bentoRo) {
+        try { itemEl._bentoRo.disconnect(); } catch {}
+        itemEl._bentoRo = null;
+      }
+      const update = () => {
+        if (!itemEl.isConnected || !innerEl.isConnected) {
+          if (itemEl._bentoRo) {
+            try { itemEl._bentoRo.disconnect(); } catch {}
+            itemEl._bentoRo = null;
+          }
+          return;
+        }
+        const h = innerEl.getBoundingClientRect().height || innerEl.offsetHeight || 0;
+        if (h > 0) {
+          const span = Math.max(1, Math.ceil(h / 8));
+          itemEl.style.setProperty('--bento-row-span', String(span));
+        }
+      };
+      update();
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => update());
+        ro.observe(innerEl);
+        itemEl._bentoRo = ro;
+      }
+    },
+
+    formatStudioRichText(raw) {
+      return formatRichText(raw || '');
+    },
+
+    ensureStudioPageRoot(tab) {
+      if (!tab) return null;
+      if (!Array.isArray(tab.blocks)) tab.blocks = [];
+
+      // Si ya es una página continua moderna (1 bloque con fields[]), devolverlo directo
+      if (tab.blocks.length === 1 && Array.isArray(tab.blocks[0]?.fields)) {
+        tab.blocks[0].isPageRoot = true;
+        return tab.blocks[0];
+      }
+
+      // Si está vacía, crear la raíz de página continua
+      if (tab.blocks.length === 0) {
+        const root = {
+          id: `blk_page_${crypto.randomUUID().slice(0, 8)}`,
+          title: tab.label || 'Página',
+          icon: tab.icon || 'layers',
+          accentColor: tab.accentColor || '',
+          isCollapsed: false,
+          isPageRoot: true,
+          fields: [],
+        };
+        tab.blocks.push(root);
+        return root;
+      }
+
+      // Consolidar bloques múltiples o legados en una sola página continua sin perder ningún dato
+      const mergedFields = [];
+      for (const blk of tab.blocks) {
+        if (!blk) continue;
+        const blkTitle = (blk.title || '').trim();
+        if (blkTitle && tab.blocks.length > 1) {
+          mergedFields.push({
+            id: `fld_${crypto.randomUUID().slice(0, 8)}`,
+            type: 'heading',
+            label: blkTitle,
+            icon: 'heading',
+            width: 'full',
+            placeholder: 'Título del bloque...',
+            color: blk.accentColor || tab.accentColor || '',
+            value: '',
+          });
+        }
+        if (Array.isArray(blk.fields)) {
+          blk.fields.filter(Boolean).forEach((f) => mergedFields.push(f));
+        } else if (blk.type === 'text') {
+          mergedFields.push({
+            id: `fld_${crypto.randomUUID().slice(0, 8)}`,
+            type: 'textarea',
+            label: blkTitle || 'Notas',
+            icon: 'file-text',
+            width: 'full',
+            placeholder: 'Escribe aquí...',
+            color: blk.accentColor || tab.accentColor || '',
+            value: blk.content || '',
+          });
+        } else if (blk.type === 'attributes' && Array.isArray(blk.items)) {
+          blk.items.filter(Boolean).forEach((it) => {
+            mergedFields.push({
+              id: it.id || `fld_${crypto.randomUUID().slice(0, 8)}`,
+              type: 'stat',
+              label: it.label || 'Recurso',
+              icon: 'gauge',
+              width: 'third',
+              current: it.current ?? 0,
+              max: it.max ?? 100,
+              unit: it.unit || 'pts',
+              color: it.color || tab.accentColor || '',
+              value: '',
+            });
+          });
+        } else if (blk.type === 'cards' && Array.isArray(blk.items)) {
+          blk.items.filter(Boolean).forEach((card) => {
+            mergedFields.push({
+              id: card.id || `fld_${crypto.randomUUID().slice(0, 8)}`,
+              type: 'textarea',
+              label: card.title || 'Entrada',
+              icon: 'file-text',
+              width: 'half',
+              placeholder: 'Descripción...',
+              color: card.tagColor || tab.accentColor || '',
+              value: card.description || '',
+            });
+          });
+        }
+      }
+
+      const unifiedRoot = {
+        id: tab.blocks[0]?.id || `blk_page_${crypto.randomUUID().slice(0, 8)}`,
+        title: tab.label || 'Página',
+        icon: tab.icon || 'layers',
+        accentColor: tab.accentColor || '',
+        isCollapsed: false,
+        isPageRoot: true,
+        fields: mergedFields,
+      };
+      tab.blocks = [unifiedRoot];
+      return unifiedRoot;
+    },
+
+    openSectionStudio(tabId) {
+      const tab = this.getCustomTab(tabId);
+      if (!tab) {
+        window.Alpine?.store('app')?.toast?.('No se encontró la sección activa.', 'warning');
+        return;
+      }
+      this.ensureStudioPageRoot(tab);
+      this.studioTabId = tabId;
+      this.studioOpen = true;
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+    },
+
+    closeSectionStudio() {
+      if (!this.studioOpen) return;
+      this.studioOpen = false;
+      this.scheduleAutoSave();
+      const appStore = window.Alpine?.store('app');
+      if (appStore) appStore.tabsVersion++;
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 60);
+    },
+
+    getStudioTab() {
+      if (!this.studioTabId) return null;
+      return this.getCustomTab(this.studioTabId);
+    },
+
+    getStudioFields() {
+      const tab = this.getStudioTab();
+      if (!tab) return [];
+      const root = this.ensureStudioPageRoot(tab);
+      return Array.isArray(root?.fields) ? root.fields : [];
+    },
+
+    getStudioFieldCols(field) {
+      if (!field) return 12;
+      if (['heading', 'text_block', 'callout', 'divider', 'spacer', 'matrix'].includes(field.type)) {
+        return 12;
+      }
+      return getStudioWidthOption(field.width).cols;
+    },
+
+    isStudioCatalogBlockFullWidth(blockId) {
+      const def =
+        STUDIO_BLOCK_CATALOG.find((b) => b.id === blockId) ||
+        STUDIO_BLOCK_CATALOG.find((b) => b.type === blockId);
+      if (!def) return true;
+      return !def.supportsWidth || def.defaultWidth === 'full';
+    },
+
+    _startsBalancedRow(fields, startIdx) {
+      if (!Array.isArray(fields) || startIdx < 0 || startIdx >= fields.length) return false;
+      let sum = 0;
+      let count = 0;
+      for (let i = startIdx; i < fields.length; i++) {
+        const f = fields[i];
+        if (!f) break;
+        const cols = this.getStudioFieldCols(f);
+        if (cols >= 12) return false;
+        sum += cols;
+        count += 1;
+        if (sum === 12) return count >= 2;
+        if (sum > 12 || f.breakAfter) return false;
+      }
+      return false;
+    },
+
+    _applySmartRowBreak(fields, placedIdx) {
+      if (!Array.isArray(fields) || placedIdx < 0 || placedIdx >= fields.length) return;
+      const placed = fields[placedIdx];
+      if (!placed) return;
+      const placedCols = this.getStudioFieldCols(placed);
+      if (placedCols >= 12) {
+        placed.breakAfter = false;
+        return;
+      }
+
+      const prev = placedIdx > 0 ? fields[placedIdx - 1] : null;
+      const prevCols = prev ? this.getStudioFieldCols(prev) : 12;
+
+      // Si el bloque anterior era una fila parcial aislada y ambos caben juntos, emparejarlos limpiamente
+      if (prev && prevCols < 12 && prev.breakAfter && prevCols + placedCols <= 12) {
+        prev.breakAfter = false;
+      }
+
+      const startsFreshRow = placedIdx === 0 || prevCols >= 12 || Boolean(prev?.breakAfter);
+      if (startsFreshRow && this._startsBalancedRow(fields, placedIdx + 1)) {
+        placed.breakAfter = true;
+      } else if (placed.breakAfter && !this._startsBalancedRow(fields, placedIdx + 1)) {
+        placed.breakAfter = false;
+      }
+    },
+
+    pushStudioUndoSnapshot(label = 'Editar sección') {
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot(label);
+      }
+    },
+
+    insertStudioField(type = 'textarea', afterIndex = null) {
+      const tab = this.getStudioTab();
+      if (!tab) return null;
+      const root = this.ensureStudioPageRoot(tab);
+      if (!root) return null;
+
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Añadir bloque');
+      }
+
+      const field = createStudioField(type, tab.accentColor || '');
+      let insertedIdx = root.fields.length;
+      if (afterIndex === -1) {
+        root.fields.splice(0, 0, field);
+        insertedIdx = 0;
+      } else if (afterIndex !== null && afterIndex >= 0 && afterIndex < root.fields.length) {
+        root.fields.splice(afterIndex + 1, 0, field);
+        insertedIdx = afterIndex + 1;
+      } else {
+        root.fields.push(field);
+        insertedIdx = root.fields.length - 1;
+      }
+      this._applySmartRowBreak(root.fields, insertedIdx);
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+      return field.id;
+    },
+
+    insertStudioFreeText(text = '', afterIndex = null) {
+      const tab = this.getStudioTab();
+      if (!tab) return null;
+      const root = this.ensureStudioPageRoot(tab);
+      if (!root) return null;
+
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Añadir texto libre');
+      }
+
+      const field = createStudioField('text_block', tab.accentColor || '');
+      field.value = String(text ?? '');
+      if (afterIndex === -1) {
+        root.fields.splice(0, 0, field);
+      } else if (afterIndex !== null && afterIndex >= 0 && afterIndex < root.fields.length) {
+        root.fields.splice(afterIndex + 1, 0, field);
+      } else {
+        root.fields.push(field);
+      }
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+      return field.id;
+    },
+
+    replaceStudioField(index, blockId = 'textarea') {
+      const tab = this.getStudioTab();
+      if (!tab) return null;
+      const root = this.ensureStudioPageRoot(tab);
+      if (!root || index < 0 || index >= root.fields.length) return this.insertStudioField(blockId, null);
+
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Cambiar tipo de bloque');
+      }
+
+      const field = createStudioField(blockId, tab.accentColor || '');
+      root.fields.splice(index, 1, field);
+      this._applySmartRowBreak(root.fields, index);
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+      return field.id;
+    },
+
+    removeStudioFieldSilent(index) {
+      const fields = this.getStudioFields();
+      if (index < 0 || index >= fields.length) return;
+      fields.splice(index, 1);
+      this.scheduleAutoSave();
+    },
+
+    moveStudioFieldRelative(fromIndex, targetIndex, position = 'after') {
+      const fields = this.getStudioFields();
+      if (fromIndex < 0 || fromIndex >= fields.length) return;
+      if (targetIndex < 0 || targetIndex >= fields.length) return;
+
+      const rawInsertIdx = position === 'before' ? targetIndex : targetIndex + 1;
+      const destIdx = rawInsertIdx > fromIndex ? rawInsertIdx - 1 : rawInsertIdx;
+      if (destIdx === fromIndex) return;
+
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Mover bloque');
+      }
+
+      const [moved] = fields.splice(fromIndex, 1);
+      moved.breakAfter = false;
+      fields.splice(destIdx, 0, moved);
+      this._applySmartRowBreak(fields, destIdx);
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 60);
+    },
+
+    duplicateStudioField(index) {
+      const fields = this.getStudioFields();
+      if (index < 0 || index >= fields.length) return;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Duplicar bloque');
+      }
+      const clone = JSON.parse(JSON.stringify(fields[index]));
+      clone.id = `fld_${crypto.randomUUID().slice(0, 8)}`;
+      clone.breakAfter = false;
+      if (clone.label) clone.label = `${clone.label} (copia)`;
+      if (Array.isArray(clone.items)) {
+        clone.items = clone.items.map((it) => ({ ...it, id: `chk_${crypto.randomUUID().slice(0, 6)}` }));
+      }
+      fields.splice(index + 1, 0, clone);
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+    },
+
+    removeStudioField(index) {
+      const fields = this.getStudioFields();
+      if (index < 0 || index >= fields.length) return;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Eliminar bloque');
+      }
+      fields.splice(index, 1);
+      this.scheduleAutoSave();
+      window.Alpine?.store('app')?.toast?.('Bloque eliminado.', 'info', {
+        label: 'DESHACER (Ctrl+Z)',
+        onClick: () => this.undo(),
+        duration: 5000,
+      });
+    },
+
+    moveStudioField(fromIndex, toIndex) {
+      const fields = this.getStudioFields();
+      if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0) return;
+      if (fromIndex >= fields.length || toIndex >= fields.length) return;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Mover bloque');
+      }
+      const [moved] = fields.splice(fromIndex, 1);
+      fields.splice(toIndex, 0, moved);
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+    },
+
+    setStudioFieldWidth(index, width, skipUndo = false) {
+      const fields = this.getStudioFields();
+      if (!fields[index]) return;
+      if (!skipUndo && typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Cambiar proporción del bloque');
+      }
+      fields[index].width = width;
+      if (width === 'full') fields[index].breakAfter = false;
+      this.scheduleAutoSave();
+    },
+
+    toggleStudioFieldBreakAfter(index) {
+      const fields = this.getStudioFields();
+      if (!fields[index]) return;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Cambiar salto de fila');
+      }
+      fields[index].breakAfter = !fields[index].breakAfter;
+      this.scheduleAutoSave();
+    },
+
+    // ── REWORK DE ETIQUETAS / SELECTOR (badge_select) ────────────────
+    getFieldTagOptions(field) {
+      if (!field) return [];
+      if (Array.isArray(field.options) && field.options.length > 0) {
+        return field.options.filter((o) => typeof o === 'string' && o.trim().length > 0);
+      }
+      if (typeof field.optionsText === 'string' && field.optionsText.trim()) {
+        return field.optionsText.split(',').map((s) => s.trim()).filter(Boolean);
+      }
+      return ['Opción 1', 'Opción 2'];
+    },
+
+    getFieldSelectedTags(field) {
+      if (!field) return [];
+      if (field.multiSelect) {
+        if (Array.isArray(field.selectedValues)) return field.selectedValues;
+        if (typeof field.value === 'string' && field.value.trim()) {
+          return field.value.split(',').map((s) => s.trim()).filter(Boolean);
+        }
+        return [];
+      }
+      return field.value ? [String(field.value)] : [];
+    },
+
+    isFieldTagSelected(field, option) {
+      return this.getFieldSelectedTags(field).includes(option);
+    },
+
+    toggleFieldTagSelection(field, option) {
+      if (!field || !option) return;
+      if (field.multiSelect) {
+        const current = [...this.getFieldSelectedTags(field)];
+        const idx = current.indexOf(option);
+        if (idx >= 0) current.splice(idx, 1);
+        else current.push(option);
+        field.selectedValues = current;
+        field.value = current.join(', ');
+      } else {
+        const next = field.value === option ? '' : option;
+        field.value = next;
+        field.selectedValues = next ? [next] : [];
+      }
+      this.scheduleAutoSave();
+    },
+
+    addFieldTagOption(field, rawOption) {
+      if (!field) return false;
+      const clean = String(rawOption || '').trim();
+      if (!clean) return false;
+      const existing = this.getFieldTagOptions(field);
+      if (!existing.includes(clean)) {
+        const updated = [...existing, clean];
+        field.options = updated;
+        field.optionsText = updated.join(', ');
+      }
+      if (field.multiSelect) {
+        const sel = this.getFieldSelectedTags(field);
+        if (!sel.includes(clean)) {
+          field.selectedValues = [...sel, clean];
+          field.value = field.selectedValues.join(', ');
+        }
+      } else if (!field.value) {
+        field.value = clean;
+        field.selectedValues = [clean];
+      }
+      this.scheduleAutoSave();
+      return true;
+    },
+
+    removeFieldTagOption(field, option) {
+      if (!field) return;
+      const updated = this.getFieldTagOptions(field).filter((o) => o !== option);
+      field.options = updated;
+      field.optionsText = updated.join(', ');
+      if (field.multiSelect) {
+        field.selectedValues = this.getFieldSelectedTags(field).filter((v) => v !== option);
+        field.value = field.selectedValues.join(', ');
+      } else if (field.value === option) {
+        field.value = '';
+        field.selectedValues = [];
+      }
+      this.scheduleAutoSave();
+    },
+
+    toggleFieldMultiSelect(field) {
+      if (!field) return;
+      field.multiSelect = !field.multiSelect;
+      if (field.multiSelect) {
+        field.selectedValues = field.value ? String(field.value).split(',').map((s) => s.trim()).filter(Boolean) : [];
+      } else {
+        const first = this.getFieldSelectedTags(field)[0] || '';
+        field.value = first;
+        field.selectedValues = first ? [first] : [];
+      }
+      this.scheduleAutoSave();
+    },
+
+    // ── NUEVO BLOQUE: LISTA / CHECKLIST ──────────────────────────────
+    syncChecklistSummary(field) {
+      if (!field) return;
+      const items = Array.isArray(field.items) ? field.items : [];
+      field.value = items
+        .filter((it) => it && String(it.text || '').trim())
+        .map((it) => `${it.done ? '[x]' : '[ ]'} ${String(it.text).trim()}`)
+        .join('\n');
+    },
+
+    addChecklistItem(field, text = '') {
+      if (!field) return null;
+      if (!Array.isArray(field.items)) field.items = [];
+      const item = {
+        id: `chk_${crypto.randomUUID().slice(0, 6)}`,
+        text: String(text || ''),
+        done: false,
+      };
+      field.items.push(item);
+      this.syncChecklistSummary(field);
+      this.scheduleAutoSave();
+      return item.id;
+    },
+
+    toggleChecklistItem(field, itemId) {
+      if (!field || !Array.isArray(field.items)) return;
+      const target = field.items.find((it) => it && it.id === itemId);
+      if (!target) return;
+      target.done = !target.done;
+      this.syncChecklistSummary(field);
+      this.scheduleAutoSave();
+    },
+
+    removeChecklistItem(field, itemId) {
+      if (!field || !Array.isArray(field.items)) return;
+      field.items = field.items.filter((it) => it && it.id !== itemId);
+      this.syncChecklistSummary(field);
+      this.scheduleAutoSave();
+    },
+
+    // ── BLOQUE RANKING / PRIORIDADES ─────────────────────────────────
+    syncRankingSummary(field) {
+      if (!field) return;
+      const items = Array.isArray(field.items) ? field.items : [];
+      field.value = items
+        .filter((it) => it && String(it.text || '').trim())
+        .map((it, idx) => `${idx + 1}. ${String(it.text).trim()}`)
+        .join('\n');
+    },
+
+    addRankingItem(field, text = '') {
+      if (!field) return;
+      if (!Array.isArray(field.items)) field.items = [];
+      field.items.push({ id: `rnk_${crypto.randomUUID().slice(0, 6)}`, text: String(text || '') });
+      this.syncRankingSummary(field);
+      this.scheduleAutoSave();
+    },
+
+    moveRankingItem(field, fromIdx, toIdx) {
+      if (!field || !Array.isArray(field.items)) return;
+      if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= field.items.length || toIdx >= field.items.length) return;
+      const [moved] = field.items.splice(fromIdx, 1);
+      field.items.splice(toIdx, 0, moved);
+      this.syncRankingSummary(field);
+      this.scheduleAutoSave();
+    },
+
+    removeRankingItem(field, itemId) {
+      if (!field || !Array.isArray(field.items)) return;
+      field.items = field.items.filter((it) => it && it.id !== itemId);
+      this.syncRankingSummary(field);
+      this.scheduleAutoSave();
+    },
+
+    // ── BLOQUE TABLA / MATRIZ ────────────────────────────────────────
+    syncMatrixSummary(field) {
+      if (!field) return;
+      const rows = Array.isArray(field.rows) ? field.rows : [];
+      const cols = Array.isArray(field.columns) ? field.columns : [];
+      field.value = rows
+        .map((r) => {
+          const vals = (r.cells || []).map((c, idx) => (String(c || '').trim() ? `${cols[idx] || ''}: ${String(c).trim()}` : '')).filter(Boolean);
+          return vals.length ? `${r.label || 'Fila'} (${vals.join(', ')})` : '';
+        })
+        .filter(Boolean)
+        .join(' · ');
+    },
+
+    addMatrixRow(field) {
+      if (!field) return;
+      if (!Array.isArray(field.columns) || field.columns.length === 0) field.columns = ['Columna 1', 'Columna 2'];
+      if (!Array.isArray(field.rows)) field.rows = [];
+      field.rows.push({
+        id: `row_${crypto.randomUUID().slice(0, 6)}`,
+        label: `Fila ${field.rows.length + 1}`,
+        cells: field.columns.map(() => ''),
+      });
+      this.syncMatrixSummary(field);
+      this.scheduleAutoSave();
+    },
+
+    removeMatrixRow(field, rowIdx) {
+      if (!field || !Array.isArray(field.rows) || field.rows.length <= 1) return;
+      field.rows.splice(rowIdx, 1);
+      this.syncMatrixSummary(field);
+      this.scheduleAutoSave();
+    },
+
+    addMatrixCol(field) {
+      if (!field) return;
+      if (!Array.isArray(field.columns)) field.columns = [];
+      if (field.columns.length >= 6) return;
+      field.columns.push(`Col ${field.columns.length + 1}`);
+      (field.rows || []).forEach((r) => {
+        if (!Array.isArray(r.cells)) r.cells = [];
+        r.cells.push('');
+      });
+      this.syncMatrixSummary(field);
+      this.scheduleAutoSave();
+    },
+
+    removeMatrixCol(field, colIdx) {
+      if (!field || !Array.isArray(field.columns) || field.columns.length <= 1) return;
+      field.columns.splice(colIdx, 1);
+      (field.rows || []).forEach((r) => {
+        if (Array.isArray(r.cells)) r.cells.splice(colIdx, 1);
+      });
+      this.syncMatrixSummary(field);
+      this.scheduleAutoSave();
+    },
+
+    // ── BLOQUE NÚMERO / ESCALA ───────────────────────────────────────
+    stepNumberField(field, delta) {
+      if (!field) return;
+      const cur = Number(field.value) || 0;
+      const step = Number(field.step) || 1;
+      field.value = cur + delta * step;
+      this.scheduleAutoSave();
+    },
+
+    getScaleSteps(field) {
+      const min = Number.isFinite(Number(field?.min)) ? Number(field.min) : 1;
+      const max = Number.isFinite(Number(field?.max)) ? Number(field.max) : 5;
+      const safeMax = Math.min(min + 10, Math.max(min + 1, max));
+      const out = [];
+      for (let i = min; i <= safeMax; i++) out.push(i);
+      return out;
+    },
+
     // ── CAJA DE HERRAMIENTAS: DISEÑADOR DE SUB-SECCIÓN / BLOQUE ─────
     blockBuilderModalOpen: false,
     blockBuilderTabId: null,
@@ -221,7 +1160,12 @@ export function createCustomTabMethods() {
       fields: []
     },
 
-    openBlockBuilder(tabId, blockIndex = null) {
+    openBlockBuilder(tabId, _blockIndex = null) {
+      // Redirige al nuevo Estudio de Sección estilo Tally a pantalla completa
+      this.openSectionStudio(tabId);
+    },
+
+    _openLegacyBlockBuilder(tabId, blockIndex = null) {
       const tab = this.getCustomTab(tabId);
       if (!tab) {
         window.Alpine?.store('app')?.toast?.('No se encontró la sección activa.', 'warning');
@@ -336,7 +1280,7 @@ export function createCustomTabMethods() {
       }
 
       this.blockBuilderModalOpen = true;
-      setTimeout(() => window.lucide?.createIcons?.(), 60);
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 60);
     },
 
     closeBlockBuilder() {
@@ -550,7 +1494,7 @@ export function createCustomTabMethods() {
         ];
       }
 
-      setTimeout(() => window.lucide?.createIcons?.(), 60);
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 60);
     },
 
     addBlockBuilderField(type = 'textarea', width = null, targetIndex = null, side = 'left') {
@@ -638,7 +1582,7 @@ export function createCustomTabMethods() {
       } else {
         this.blockBuilderForm.fields.push(newField);
       }
-      setTimeout(() => window.lucide?.createIcons?.(), 60);
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 60);
     },
 
     duplicateBlockBuilderField(index) {
@@ -648,7 +1592,7 @@ export function createCustomTabMethods() {
         clone.id = `fld_${crypto.randomUUID().slice(0, 8)}`;
         clone.label = `${clone.label || 'Campo'} (Copia)`;
         this.blockBuilderForm.fields.splice(index + 1, 0, clone);
-        setTimeout(() => window.lucide?.createIcons?.(), 60);
+        setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 60);
       }
     },
 
@@ -691,7 +1635,7 @@ export function createCustomTabMethods() {
       if (!Array.isArray(fields) || fromIndex >= fields.length) return;
       const [moved] = fields.splice(fromIndex, 1);
       fields.push(moved);
-      setTimeout(() => window.lucide?.createIcons?.(), 60);
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 60);
     },
 
     saveBlockBuilder() {
@@ -793,7 +1737,7 @@ export function createCustomTabMethods() {
       });
 
       this.scheduleAutoSave();
-      setTimeout(() => window.lucide?.createIcons?.(), 60);
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 60);
     },
 
     removeCustomFieldFromBlock(tabId, blockIndex, fieldIndex) {
@@ -851,7 +1795,7 @@ export function createCustomTabMethods() {
       const [moved] = tab.blocks.splice(fromIndex, 1);
       tab.blocks.splice(toIndex, 0, moved);
       this.scheduleAutoSave();
-      setTimeout(() => window.lucide?.createIcons?.(), 60);
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 60);
     },
 
     toggleCustomBlockCollapse(tabId, blockIndex) {
@@ -859,7 +1803,7 @@ export function createCustomTabMethods() {
       if (!tab || !Array.isArray(tab.blocks) || !tab.blocks[blockIndex]) return;
       tab.blocks[blockIndex].isCollapsed = !tab.blocks[blockIndex].isCollapsed;
       this.scheduleAutoSave();
-      setTimeout(() => window.lucide?.createIcons?.(), 60);
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 60);
     },
 
     // ── GESTIÓN DE IMÁGENES / GIFS EN CAMPOS PERSONALIZADOS ────────

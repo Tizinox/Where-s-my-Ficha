@@ -56,7 +56,17 @@ export function renderSidebar(): string {
             </svg>
           </span>
 
-          <span :data-animate-icon="tab.icon" data-size="16" class="w-4 h-4 shrink-0 flex items-center justify-center pointer-events-none"></span>
+          <template x-if="tab.customIconUrl">
+            <span class="w-4 h-4 shrink-0 overflow-hidden relative flex items-center justify-center pointer-events-none">
+              <img :src="tab.customIconUrl" alt=""
+                :class="tab.customIconIsGif ? '' : 'w-full h-full object-contain'"
+                :style="tab.customIconIsGif ? (tab.customIconTransform || 'width:100%;height:100%;object-fit:contain;') : ''" />
+            </span>
+          </template>
+          <template x-if="!tab.customIconUrl">
+            <span :data-animate-icon="tab.icon" data-size="16" class="w-4 h-4 shrink-0 flex items-center justify-center pointer-events-none"
+              :style="tab.isCustom && tab.accentColor ? \`color: \${tab.accentColor};\` : ''"></span>
+          </template>
           <span class="truncate text-left flex-1 pointer-events-none" x-text="tab.label"></span>
 
           <!-- Medidor de Completitud de la Sección -->
@@ -102,29 +112,20 @@ export function renderSidebar(): string {
           x-transition:leave-start="opacity-100 translate-y-0 scale-100"
           x-transition:leave-end="opacity-0 translate-y-[-6px] scale-95" style="transform-origin: top center;">
 
-          <!-- ACCIÓN PRINCIPAL: CREAR SECCIÓN PERSONALIZADA CON AVISO BETA -->
-          <div class="space-y-1.5 p-0.5">
+          <!-- ACCIÓN PRINCIPAL: CREAR SECCIÓN PERSONALIZADA -->
+          <div class="p-0.5">
             <button type="button"
               class="add-tab-item w-full flex items-center justify-between gap-2 cursor-pointer hover:bg-white/10 text-accent-cyan hover:text-white transition-colors"
               @click.stop="$store.app.openCreateCustomTabModal()"
-              title="Aviso: Mecánica en Fase Beta. Muy propensa a fallar, bugearse, verse mal visualmente o romperse al usarse.">
+              title="Crear una sección modular personalizada para esta ficha (Beta)">
               <div class="flex items-center gap-2 min-w-0">
                 <i data-lucide="folder-plus" class="w-4 h-4 text-accent-cyan shrink-0"></i>
-                <span class="truncate font-bold">Nueva Sección</span>
-                <span class="px-1.5 py-0.5 rounded text-[8.5px] font-mono font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-400/40 shrink-0 shadow-sm">BETA</span>
+                <span class="font-semibold whitespace-nowrap">Nueva sección</span>
+                <span class="px-1 py-0.5 rounded text-[8px] font-mono font-bold uppercase tracking-wider shrink-0"
+                  style="background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 14%, transparent); color: var(--wiki-accent, #C8AA6E); border: 1px solid color-mix(in srgb, var(--wiki-accent, #C8AA6E) 35%, transparent);">Beta</span>
               </div>
               <i data-lucide="plus" class="w-3.5 h-3.5 text-accent-cyan shrink-0"></i>
             </button>
-
-            <div class="p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-200/90 text-[10px] leading-snug space-y-1 select-none font-sans">
-              <div class="flex items-center gap-1.5 font-bold text-amber-400 font-mono uppercase text-[9.5px]">
-                <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
-                <span>Mecánica en Beta</span>
-              </div>
-              <p class="text-amber-200/80 leading-tight">
-                Muy propensa a fallar, bugearse, verse mal visualmente o directamente romperse en caso de ser usada.
-              </p>
-            </div>
           </div>
 
           <div class="my-1 border-t border-white/10"></div>
@@ -139,7 +140,16 @@ export function renderSidebar(): string {
                 <button type="button" class="add-tab-item w-full flex items-center justify-between gap-2 cursor-pointer hover:bg-white/10"
                   @click="$store.app.addTab(tab.id)">
                   <div class="flex items-center gap-2 min-w-0">
-                    <span :data-animate-icon="tab.icon" data-size="16" class="w-4 h-4 shrink-0 flex items-center justify-center pointer-events-none" :style="\`color: \${tab.accentColor || 'var(--accent, #00F0FF)'};\`"></span>
+                    <template x-if="tab.customIconUrl">
+                      <span class="w-4 h-4 shrink-0 overflow-hidden relative flex items-center justify-center pointer-events-none">
+                        <img :src="tab.customIconUrl" alt=""
+                          :class="tab.customIconIsGif ? '' : 'w-full h-full object-contain'"
+                          :style="tab.customIconIsGif ? (tab.customIconTransform || 'width:100%;height:100%;object-fit:contain;') : ''" />
+                      </span>
+                    </template>
+                    <template x-if="!tab.customIconUrl">
+                      <span :data-animate-icon="tab.icon" data-size="16" class="w-4 h-4 shrink-0 flex items-center justify-center pointer-events-none" :style="tab.accentColor ? \`color: \${tab.accentColor};\` : ''"></span>
+                    </template>
                     <span class="truncate" x-text="tab.label"></span>
                   </div>
                   <i data-lucide="plus" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>

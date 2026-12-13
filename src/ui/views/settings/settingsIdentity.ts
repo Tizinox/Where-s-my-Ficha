@@ -12,9 +12,10 @@ export function renderSettingsIdentity(): string {
       { prop: 'showPlaceholders', toggle: 'toggleShowPlaceholders', title: 'Mostrar textos de ejemplo (Placeholders)', desc: 'Muestra sugerencias breves dentro de los campos vacíos en Ficha A y Ficha B.' },
       { prop: 'hideAnimatedFrames', toggle: 'toggleHideAnimatedFrames', title: 'Ocultar marcos animados', desc: 'Desactiva las animaciones en marcos de avatar.' },
       { prop: 'hideRecentSheetButton', toggle: 'toggleHideRecentSheetButton', title: 'Ocultar botón de última ficha abierta', desc: 'Quita el acceso rápido a la ficha editada recientemente.' },
-      { prop: 'disableSettingsInteractiveGrid', toggle: 'toggleDisableSettingsInteractiveGrid', title: 'Desactivar grilla interactiva de Configuración', desc: 'Mantiene fijo el fondo al navegar por los ajustes.' }
+      { prop: 'disableSettingsInteractiveGrid', toggle: 'toggleDisableSettingsInteractiveGrid', title: 'Desactivar fondo animado de Configuración', desc: 'Mantiene un fondo sólido estático al navegar por los ajustes.' }
     ],
     sheetToggles: [
+      { prop: 'hideQuickChips', toggle: 'toggleHideQuickChips', title: 'Ocultar pastillas de sugerencias rápidas', desc: 'Esconde las pastillas clicables de rasgos y opciones rápidas encima de los campos en las fichas.' },
       { prop: 'hidePowerScalingTierBadge', toggle: 'toggleHidePowerScalingTierBadge', title: 'Ocultar etiqueta de Tier de Poder', desc: 'Esconde el rango en las tarjetas y cabecera de cada ficha.' },
       { prop: 'hideCompletenessBar', toggle: 'toggleHideCompletenessBar', title: 'Ocultar barra de completitud', desc: 'Esconde el porcentaje de progreso dentro de las fichas.' },
       { prop: 'hideTabFieldCounters', toggle: 'toggleHideTabFieldCounters', title: 'Ocultar contadores de secciones (0/8, 1/6)', desc: 'Esconde el conteo de campos llenos junto a cada sección en la barra lateral de Ficha B.' }

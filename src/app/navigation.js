@@ -270,9 +270,12 @@ export function createNavigationMethods() {
           id: ct.id,
           label: ct.label || 'Nueva Sección',
           icon: ct.icon || 'layers',
+          customIconUrl: ct.customIconUrl || '',
+          customIconTransform: ct.customIconTransform || '',
+          customIconIsGif: Boolean(ct.customIconIsGif),
           isCustom: true,
-          accentColor: ct.accentColor,
-          description: ct.description
+          accentColor: ct.accentColor || '',
+          description: ct.description || ''
         }))
       ];
     },
@@ -352,7 +355,7 @@ export function createNavigationMethods() {
       }
       this.saveNavigationState();
 
-      const movedTab = ALL_TABS.find(t => t.id === movedId);
+      const movedTab = this.allAvailableTabObjects.find(t => t.id === movedId) || ALL_TABS.find(t => t.id === movedId);
       this.toast(`Sección "${movedTab?.label || movedId}" reordenada.`, 'info');
     },
 

@@ -1,6 +1,6 @@
 /**
  * styles/modals.css
- * Ventanas modales, diálogos de confirmación, toasts y Splash Screen.
+ * Ventanas modales, diálogos de confirmación y toasts.
  */
 
 /* ══════════════════════════════════════════════════════════
@@ -311,6 +311,12 @@ body:not(.no-glow-effects) .modal-box {
   box-shadow: 0 8px 24px -4px var(--accent-glow-lg, rgba(0, 240, 255, 0.2));
 }
 
+
+/* Popover flotante de CyberColorPicker (fondo sólido garantizado sin transparencia accidental) */
+.cyber-color-popover {
+  background-color: rgba(11, 14, 20, 0.98) !important;
+  color: #f8fafc;
+}
 
 /* ══════════════════════════════════════════════════════════
    MODO EXPORTACIÓN: Ocultar elementos de UI durante captura de imagen

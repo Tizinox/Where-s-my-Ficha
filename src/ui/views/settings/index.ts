@@ -78,6 +78,8 @@ export function renderSettingsView(): string {
   x-show="$store.app.activeView === 'settings'"
   x-cloak
   @mousemove="window.settingsInteractiveGrid?.handlePointerMove($event)"
+  @mousedown="window.settingsInteractiveGrid?.handlePointerDown($event)"
+  @mouseup="window.settingsInteractiveGrid?.handlePointerUp()"
   @mouseleave="window.settingsInteractiveGrid?.handlePointerLeave()"
   @keydown.escape.window="if ($store.app.activeView === 'settings') $store.settings.closeModal()"
   class="settings-fullscreen-view"

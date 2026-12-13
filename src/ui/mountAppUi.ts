@@ -12,6 +12,7 @@ import { renderToasts } from '@ui/layout/toasts';
 import { renderDashboardView } from '@ui/views/dashboard';
 import { renderSettingsView } from '@ui/views/settings';
 import { renderTierlistView } from '@ui/views/tierlist';
+import { renderCustomSectionStudio } from '@ui/views/customStudio';
 import { renderSheetSkeleton } from '@ui/views/sheetSkeleton';
 import { renderUnifiedSheet } from '@ui/views/sheetUnified';
 import { renderClassicSheet } from '@ui/views/sheetClassic';
@@ -27,6 +28,7 @@ export function renderAppShellHtml(): string {
     ${renderDashboardView()}
     ${renderSettingsView()}
     ${renderTierlistView()}
+    ${renderCustomSectionStudio()}
     ${renderSidebar()}
 
     <!-- =======================================================

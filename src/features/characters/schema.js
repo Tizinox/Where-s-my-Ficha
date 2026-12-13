@@ -462,8 +462,11 @@ export function ensureCharacterDefaults(char) {
     id: ct.id || `custom_${crypto.randomUUID().slice(0, 8)}`,
     label: ct.label || 'Nueva Sección',
     icon: ct.icon || 'layers',
+    customIconUrl: typeof ct.customIconUrl === 'string' ? ct.customIconUrl : '',
+    customIconTransform: typeof ct.customIconTransform === 'string' ? ct.customIconTransform : '',
+    customIconIsGif: Boolean(ct.customIconIsGif),
     description: ct.description || '',
-    accentColor: ct.accentColor || '',
+    accentColor: typeof ct.accentColor === 'string' ? ct.accentColor : '',
     blocks: Array.isArray(ct.blocks) ? ct.blocks : []
   })) : [];
 

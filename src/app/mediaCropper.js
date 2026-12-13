@@ -240,8 +240,8 @@ export function createCropperMethods() {
               let aspectRatio = NaN;
               if (targetType === 'avatar') {
                 aspectRatio = 3 / 4; // 3:4 Vertical Retrato para Avatar
-              } else if (targetType === 'icon' || targetType === 'tierlist_icon' || targetType === 'folder_icon' || targetType === 'custom_emoji' || targetType === 'favicon') {
-                aspectRatio = 1; // 1:1 Cuadrado para Ícono, Emblema, Carpetas, Emoticonos y Favicon
+              } else if (targetType === 'icon' || targetType === 'tierlist_icon' || targetType === 'folder_icon' || targetType === 'custom_emoji' || targetType === 'favicon' || targetType === 'custom_tab_icon') {
+                aspectRatio = 1; // 1:1 Cuadrado para Ícono, Emblema, Carpetas, Emoticonos, Favicon e Ícono de Sección
               } else if (targetType === 'tierlist_guest') {
                 if (this.cropperAspectRatioMode === 'standard') aspectRatio = 4 / 3;
                 else if (this.cropperAspectRatioMode === 'vertical') aspectRatio = 3 / 4;
@@ -399,6 +399,8 @@ export function createCropperMethods() {
           await charsStore.processCroppedSkillGif(this.cropperRawDataUrl, cssTransform, this.cropperTargetCharId);
         } else if (this.cropperTargetType === 'custom_field') {
           await charsStore.processCroppedCustomFieldGif(this.cropperRawDataUrl, cssTransform, this.cropperTargetCharId);
+        } else if (this.cropperTargetType === 'custom_tab_icon') {
+          await charsStore.processCroppedCustomTabIconGif(this.cropperRawDataUrl, cssTransform);
         } else if (this.cropperTargetType === 'tierlist_guest') {
           const tierlistStore = window.Alpine?.store('tierlist');
           if (tierlistStore) {
@@ -473,6 +475,8 @@ export function createCropperMethods() {
           await charsStore.processCroppedSkill(file, this.cropperTargetCharId);
         } else if (this.cropperTargetType === 'custom_field') {
           await charsStore.processCroppedCustomField(file, this.cropperTargetCharId);
+        } else if (this.cropperTargetType === 'custom_tab_icon') {
+          await charsStore.processCroppedCustomTabIcon(file);
         } else if (this.cropperTargetType === 'tierlist_guest') {
           const tierlistStore = window.Alpine?.store('tierlist');
           if (tierlistStore) {

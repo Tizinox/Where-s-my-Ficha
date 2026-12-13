@@ -1,237 +1,322 @@
 /**
- * utils/bootScreen.js
- * Pantalla de Arranque: Secuencia Retro BIOS o Pantalla de Carga Genérica 3D
- * 
- * - Modo Retro BIOS: Recrea la estética icónica de la BIOS Award Modular v4.51PG
- *   con comprobación de memoria RAM, carga de componentes de sistema y pitido POST.
- * - Modo Carga Genérica 3D: Animación isométrica futurista con cubos 3D generados por CSS.
- * 
- * Previene totalmente el parpadeo de contenido sin estilizar (Anti-FOUC).
+ * src/core/ui/bootScreen.js
+ * Pantalla de carga única inspirada en OriginKit hero-13:
+ * - Túnel 3D en perspectiva WebGL nativo (#131313 + retratos reales del usuario desde IndexedDB)
+ * - Título limpio "Where is my Ficha" con animación FocusReveal carácter por carácter
+ * - Permanece activa hasta que la aplicación y la base de datos terminan de cargar por completo
  */
 
-// ── Síntesis de Audio de Altavoz de PC (Web Audio API) ─────────────
-export function playBiosBeep(type = 'boot') {
-  try {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-    const ctx = new AudioContext();
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
+import { db } from '@core/db/dexie.ts';
+import { GalleryTunnelController } from './galleryTunnel.ts';
+
+export const LOADING_TITLE = 'Where is my Ficha';
+
+const MIN_REVEAL_MS = 1200;
+const POST_READY_WINDOW_LOAD_CAP_MS = 1800;
+const HARD_SAFETY_TIMEOUT_MS = 8000;
+const PREVIEW_DURATION_MS = 2800;
+const FADE_OUT_MS = 480;
+const MAX_TUNNEL_PORTRAITS = 12;
+
+export function renderFocusRevealTitle(container, text = LOADING_TITLE, forceRebuild = false) {
+  if (!container) return;
+  if (!forceRebuild && container.querySelector('.focus-char')) {
+    container.setAttribute('aria-label', text);
+    return;
+  }
+
+  container.setAttribute('aria-label', text);
+  container.textContent = '';
+
+  const tokens = text.split(/(\s+)/);
+  let charIndex = 0;
+
+  for (const token of tokens) {
+    if (!token) continue;
+    const isWhitespace = /^\s+$/.test(token);
+    const wordSpan = document.createElement('span');
+    wordSpan.setAttribute('aria-hidden', 'true');
+    if (!isWhitespace) {
+      wordSpan.className = 'focus-word';
     }
 
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    if (type === 'boot') {
-      // Clásico pitido POST Award BIOS: 890Hz durante 120ms (Onda cuadrada pura)
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(890, ctx.currentTime);
-      gain.gain.setValueAtTime(0.08, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.13);
+    for (const ch of token) {
+      const charSpan = document.createElement('span');
+      charSpan.className = 'focus-char';
+      charSpan.style.setProperty('--char-index', String(charIndex));
+      charSpan.textContent = ch === ' ' ? '\u00A0' : ch;
+      wordSpan.appendChild(charSpan);
+      charIndex += 1;
     }
-  } catch (_) {
-    // Si el navegador bloquea la reproducción hasta interacción del usuario
+
+    container.appendChild(wordSpan);
   }
 }
 
-// ── Clase BootScreen ──────────────────────────────────────────────
+function shouldUseRegisteredCharacters() {
+  try {
+    const storeVal = window.Alpine?.store?.('settings')?.loadingScreenUseCharacters;
+    if (typeof storeVal === 'boolean') return storeVal;
+  } catch {
+    // Store aún no inicializado en arranque temprano
+  }
+  try {
+    const raw = localStorage.getItem('superficha_global_settings');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.loadingScreenUseCharacters === 'boolean') {
+        return parsed.loadingScreenUseCharacters;
+      }
+    }
+  } catch {
+    // Fallback al valor por defecto
+  }
+  return true;
+}
+
+async function fetchUserPortraitUrls() {
+  try {
+    if (!db?.characters?.toArray) return [];
+    const chars = await db.characters.toArray();
+    if (!Array.isArray(chars) || chars.length === 0) return [];
+
+    const seen = new Set();
+    const urls = [];
+
+    for (const char of chars) {
+      const candidates = [
+        char?.basics?.avatarDataUrl,
+        char?.basics?.iconDataUrl,
+        char?.basics?.bannerDataUrl,
+      ];
+      for (const candidate of candidates) {
+        if (typeof candidate !== 'string') continue;
+        const trimmed = candidate.trim();
+        if (!trimmed || seen.has(trimmed)) continue;
+        if (!/^(data:image\/|https?:\/\/|\/|blob:)/i.test(trimmed)) continue;
+        seen.add(trimmed);
+        urls.push(trimmed);
+        break;
+      }
+      if (urls.length >= MAX_TUNNEL_PORTRAITS) break;
+    }
+
+    return urls;
+  } catch {
+    return [];
+  }
+}
+
 export class BootScreen {
   constructor() {
-    this.biosScreen = null;
-    this.genericScreen = null;
+    this.screenEl = null;
+    this.canvasEl = null;
+    this.titleEl = null;
+    this.tunnel = null;
     this.isDone = false;
-    this.skipHandler = null;
+    this.isPreview = false;
+    this.appReady = false;
+    this.startedAt = 0;
+    this._minTimer = null;
+    this._windowLoadCapTimer = null;
+    this._safetyTimer = null;
+    this._previewTimer = null;
+    this._fadeTimer = null;
+    this._windowLoadHandler = null;
+    this._previewKeyHandler = null;
+    this._sessionId = 0;
   }
 
-  init() {
-    this.isDone = false;
-    this.biosScreen = document.getElementById('bios-boot-screen');
-    this.genericScreen = document.getElementById('generic-loading-screen');
+  init(options = {}) {
+    const isPreview = Boolean(options?.preview);
+    this._clearTimersAndListeners();
+    this._destroyTunnel();
 
-    // Limpiar listeners previos si los hubiera
-    if (this.skipHandler) {
-      window.removeEventListener('keydown', this.skipHandler);
-      if (this.biosScreen) this.biosScreen.removeEventListener('click', this.skipHandler);
-      if (this.genericScreen) this.genericScreen.removeEventListener('click', this.skipHandler);
-    }
+    this._sessionId += 1;
+    const sessionId = this._sessionId;
 
-    // 1. Determinar modo según configuración del usuario
-    const saved = this._getSavedSettings();
-    const useBios = saved.showSplashScreen !== false && !saved.fastBoot;
+    this.screenEl = document.getElementById('app-loading-screen');
+    this.canvasEl = document.getElementById('app-loading-tunnel-canvas');
+    this.titleEl = document.getElementById('app-loading-title');
 
-    // Actualizar clases de modo en <html> para consistencia
-    if (typeof document !== 'undefined' && document.documentElement) {
-      if (useBios) {
-        document.documentElement.classList.remove('boot-mode-generic');
-        document.documentElement.classList.add('boot-mode-bios');
-      } else {
-        document.documentElement.classList.remove('boot-mode-bios');
-        document.documentElement.classList.add('boot-mode-generic');
-      }
-    }
-
-    // 2. Controlador de salto rápido (Click o teclas Space, Enter, Escape)
-    this.skipHandler = (e) => {
-      if (e.type === 'keydown') {
-        if (!['Space', 'Enter', 'Escape'].includes(e.code) && e.key !== ' ' && e.key !== 'Escape' && e.key !== 'Enter') {
-          return;
-        }
-        e.preventDefault();
-      }
-      this.dismiss(true);
-    };
-
-    window.addEventListener('keydown', this.skipHandler);
-
-    if (useBios) {
-      if (this.genericScreen) this.genericScreen.style.display = 'none';
-      if (this.biosScreen) {
-        this.biosScreen.style.display = 'flex';
-        this.biosScreen.style.opacity = '1';
-        this.biosScreen.addEventListener('click', this.skipHandler);
-
-        const skipBtn = document.getElementById('bios-skip-btn');
-        if (skipBtn) {
-          skipBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            this.dismiss(true);
-          });
-        }
-
-        this.runBiosSequence(saved);
-      }
-    } else {
-      if (this.biosScreen) this.biosScreen.style.display = 'none';
-      if (this.genericScreen) {
-        this.genericScreen.style.display = 'flex';
-        this.genericScreen.style.opacity = '1';
-        this.genericScreen.addEventListener('click', this.skipHandler);
-
-        this.runGenericSequence();
-      }
-    }
-  }
-
-  async runBiosSequence(savedSettings = {}) {
-    const memCount = document.getElementById('bios-mem-count');
-    const logContainer = document.getElementById('bios-log-lines');
-    if (!memCount || !logContainer) {
-      this.dismiss();
+    if (!this.screenEl) {
+      this.isDone = true;
       return;
     }
 
-    logContainer.innerHTML = '';
-    memCount.textContent = '0';
+    this.isDone = false;
+    this.isPreview = isPreview;
+    this.appReady = isPreview;
+    this.startedAt = Date.now();
 
-    // Conteo rápido de memoria RAM (0 -> 65536 KB)
-    const targets = [0, 8192, 16384, 32768, 49152, 65536];
-    for (const val of targets) {
-      if (this.isDone) return;
-      memCount.textContent = val.toString();
-      await this._sleep(35);
-    }
+    // Asegurar estado visible inmediato
+    this.screenEl.style.transition = 'none';
+    this.screenEl.style.display = 'flex';
+    this.screenEl.style.opacity = '1';
+    this.screenEl.style.pointerEvents = 'auto';
 
-    // Líneas secuenciales de inicialización del kernel y subsistemas
-    const lines = [
-      { text: 'Award Plug and Play BIOS Extension v1.0A', color: '#c0c0c0', delay: 50 },
-      { text: 'Copyright (C) 1997-2026, Award Software, Inc.', color: '#888888', delay: 30 },
-      { text: '  Detecting IDE Primary Master   ... IndexedDB [Dexie Core MOUNTED]', color: '#5c7aff', delay: 70 },
-      { text: '  Detecting IDE Primary Slave    ... LocalStorage [Profile Cache OK]', color: '#5c7aff', delay: 50 },
-      { text: '  Detecting IDE Secondary Master ... Audio Engine [Sound Synthesis OK]', color: '#a0aec0', delay: 50 },
-      { text: '  Detecting IDE Secondary Slave  ... Cyber-HUD [Tailwind Engine OK]', color: '#a0aec0', delay: 50 },
-      { text: ' ', delay: 15 },
-      { text: '  Mounting Alpine.js Reactive Kernel ......................... [OK]', color: '#10b981', delay: 60 },
-      { text: '  Calibrating Hardware Acceleration y Canvas ................. [OK]', color: '#10b981', delay: 50 },
-      { text: '  Loading Character Profiles y Steam Catalog ................. [100%]', color: '#00f0ff', delay: 70 },
-      { text: ' ', delay: 15 },
-      { text: 'SYSTEM BOOT COMPLETE — LAUNCHING OPERATIVE INTERFACE...', color: '#ffffff', delay: 90, bold: true }
-    ];
+    // Animación FocusReveal limpia para "Where is my Ficha"
+    renderFocusRevealTitle(this.titleEl, LOADING_TITLE, isPreview);
 
-    for (const item of lines) {
-      if (this.isDone) return;
-      await this._sleep(item.delay || 40);
-      if (this.isDone) return;
+    const useCharacters = shouldUseRegisteredCharacters();
 
-      const p = document.createElement('div');
-      p.style.color = item.color || '#c0c0c0';
-      if (item.bold) {
-        p.style.fontWeight = 'bold';
-        p.style.textShadow = '0 0 8px rgba(255,255,255,0.6)';
+    // Iniciar túnel 3D WebGL (degrada silenciosamente a fondo #131313 si no hay WebGL)
+    if (this.canvasEl) {
+      try {
+        const controller = new GalleryTunnelController(this.canvasEl);
+        if (controller.start([], { solidOnly: !useCharacters })) {
+          this.tunnel = controller;
+        }
+      } catch {
+        this.tunnel = null;
       }
-      p.textContent = item.text;
-      logContainer.appendChild(p);
     }
 
-    // Pitido POST de Altavoz de PC (si está habilitado)
-    if (savedSettings.bootSound !== false && !this.isDone) {
-      playBiosBeep('boot');
+    // Cargar retratos reales de fichas del usuario solo si la opción está activada
+    if (useCharacters) {
+      fetchUserPortraitUrls().then((urls) => {
+        if (this._sessionId !== sessionId || this.isDone || !this.tunnel) return;
+        if (urls.length > 0) {
+          this.tunnel.setImages(urls);
+        }
+      });
     }
 
-    // Pausa de apreciación visual antes de dar paso
-    await this._sleep(1100);
+    if (isPreview) {
+      this._previewKeyHandler = (e) => {
+        if (e.key === 'Escape' || e.code === 'Escape') {
+          e.preventDefault();
+          this.dismiss(true);
+        }
+      };
+      window.addEventListener('keydown', this._previewKeyHandler);
 
+      this._previewTimer = setTimeout(() => {
+        if (this._sessionId === sessionId) this.dismiss(false);
+      }, PREVIEW_DURATION_MS);
+      return;
+    }
+
+    // Carga real: esperar a que la app + DB + página estén listas y FocusReveal haya concluido
     if (document.readyState !== 'complete') {
-      await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
+      this._windowLoadHandler = () => {
+        if (this._sessionId === sessionId) this._checkReadyToDismiss();
+      };
+      window.addEventListener('load', this._windowLoadHandler, { once: true });
     }
 
-    this.dismiss();
+    this._minTimer = setTimeout(() => {
+      if (this._sessionId === sessionId) this._checkReadyToDismiss();
+    }, MIN_REVEAL_MS);
+
+    this._safetyTimer = setTimeout(() => {
+      if (this._sessionId === sessionId) this.dismiss(false);
+    }, HARD_SAFETY_TIMEOUT_MS);
   }
 
-  async runGenericSequence() {
-    // Animación de carga genérica 3D: apreciar ciclo de rotación y dar paso
-    await this._sleep(1400);
+  markAppReady() {
+    if (this.isDone || this.isPreview) return;
+    this.appReady = true;
 
-    if (document.readyState !== 'complete') {
-      await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
+    const sessionId = this._sessionId;
+    if (document.readyState !== 'complete' && !this._windowLoadCapTimer) {
+      // Si el usuario está offline y un recurso externo (ej. Google Fonts) retrasa window.load,
+      // no bloquear indefinidamente una vez que la app y Dexie ya terminaron de cargar.
+      this._windowLoadCapTimer = setTimeout(() => {
+        if (this._sessionId === sessionId && !this.isDone) {
+          this._checkReadyToDismiss(true);
+        }
+      }, POST_READY_WINDOW_LOAD_CAP_MS);
     }
 
-    this.dismiss();
+    this._checkReadyToDismiss(false);
+  }
+
+  preview() {
+    this.init({ preview: true });
+  }
+
+  _checkReadyToDismiss(ignoreWindowLoad = false) {
+    if (this.isDone || this.isPreview || !this.appReady) return;
+    if (!ignoreWindowLoad && document.readyState !== 'complete') return;
+
+    const elapsed = Date.now() - this.startedAt;
+    if (elapsed < MIN_REVEAL_MS) {
+      if (this._minTimer) clearTimeout(this._minTimer);
+      const sessionId = this._sessionId;
+      this._minTimer = setTimeout(() => {
+        if (this._sessionId === sessionId) this._checkReadyToDismiss(ignoreWindowLoad);
+      }, MIN_REVEAL_MS - elapsed);
+      return;
+    }
+
+    this.dismiss(false);
   }
 
   dismiss(immediate = false) {
     if (this.isDone) return;
     this.isDone = true;
+    this._clearTimersAndListeners();
 
-    if (this.skipHandler) {
-      window.removeEventListener('keydown', this.skipHandler);
-      if (this.biosScreen) this.biosScreen.removeEventListener('click', this.skipHandler);
-      if (this.genericScreen) this.genericScreen.removeEventListener('click', this.skipHandler);
+    const screen = this.screenEl;
+    if (!screen) {
+      this._destroyTunnel();
+      return;
     }
 
-    const fadeDuration = immediate ? 180 : 380;
-    const transitionStr = `opacity ${fadeDuration}ms ease-out`;
+    const fadeDuration = immediate ? 200 : FADE_OUT_MS;
+    const sessionId = this._sessionId;
+    screen.style.pointerEvents = 'none';
+    screen.style.transition = `opacity ${fadeDuration}ms cubic-bezier(0.215, 0.61, 0.355, 1)`;
+    screen.style.opacity = '0';
 
-    if (this.biosScreen && this.biosScreen.style.display !== 'none') {
-      this.biosScreen.style.transition = transitionStr;
-      this.biosScreen.style.opacity = '0';
-      setTimeout(() => {
-        if (this.biosScreen) this.biosScreen.style.display = 'none';
-      }, fadeDuration);
+    this._fadeTimer = setTimeout(() => {
+      if (this._sessionId !== sessionId) return;
+      screen.style.display = 'none';
+      this._destroyTunnel();
+    }, fadeDuration);
+  }
+
+  _clearTimersAndListeners() {
+    if (this._minTimer) {
+      clearTimeout(this._minTimer);
+      this._minTimer = null;
     }
-
-    if (this.genericScreen && this.genericScreen.style.display !== 'none') {
-      this.genericScreen.style.transition = transitionStr;
-      this.genericScreen.style.opacity = '0';
-      setTimeout(() => {
-        if (this.genericScreen) this.genericScreen.style.display = 'none';
-      }, fadeDuration);
+    if (this._windowLoadCapTimer) {
+      clearTimeout(this._windowLoadCapTimer);
+      this._windowLoadCapTimer = null;
+    }
+    if (this._safetyTimer) {
+      clearTimeout(this._safetyTimer);
+      this._safetyTimer = null;
+    }
+    if (this._previewTimer) {
+      clearTimeout(this._previewTimer);
+      this._previewTimer = null;
+    }
+    if (this._fadeTimer) {
+      clearTimeout(this._fadeTimer);
+      this._fadeTimer = null;
+    }
+    if (this._windowLoadHandler) {
+      window.removeEventListener('load', this._windowLoadHandler);
+      this._windowLoadHandler = null;
+    }
+    if (this._previewKeyHandler) {
+      window.removeEventListener('keydown', this._previewKeyHandler);
+      this._previewKeyHandler = null;
     }
   }
 
-  _getSavedSettings() {
-    try {
-      return JSON.parse(localStorage.getItem('superficha_global_settings')) || {};
-    } catch (_) {
-      return {};
+  _destroyTunnel() {
+    if (this.tunnel) {
+      try {
+        this.tunnel.destroy();
+      } catch {
+        // Ignorar errores al liberar contexto WebGL
+      }
+      this.tunnel = null;
     }
-  }
-
-  _sleep(ms) {
-    return new Promise(resolve => setTimeout(resolve, ms));
   }
 }
 

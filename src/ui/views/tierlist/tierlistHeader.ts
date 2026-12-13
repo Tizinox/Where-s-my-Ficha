@@ -105,7 +105,7 @@ export function renderTierlistHeader(): string {
       </button>
 
       <!-- 2. Menú Desplegable: Apariencia Visual -->
-      <div class="relative" x-data="{ openAppearance: false, appearanceTab: 'tokens' }">
+      <div class="relative" x-data="{ openAppearance: false, appearanceTab: 'tokens', activeRadiusCategory: 'registered' }">
         <button type="button" @click="openAppearance = !openAppearance"
           class="h-9 px-3 rounded-xl bg-white/[0.04] hover:bg-white/10 border border-white/15 text-slate-200 hover:text-white transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-mono font-bold"
           title="Ajustes visuales de fichas y tablero">
@@ -335,6 +335,73 @@ export function renderTierlistHeader(): string {
                 :style="$store.settings.tierlistShowFrameTemplate ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'"
                 title="Mostrar u ocultar el borde alrededor de personajes importados / de plantilla">
                 Plantilla
+              </button>
+            </div>
+          </div>
+
+          <!-- Redondeo de esquinas en vivo (reubicado desde Configuración → Tier List y Sistema) -->
+          <div class="space-y-2 pt-2 border-t" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-medium" style="color: var(--wiki-text-main);">Redondeo de esquinas</span>
+              <button type="button" @click="$store.settings.toggleTierlistBorderRadiusSync()"
+                class="text-[10.5px] font-mono inline-flex items-center gap-1 hover:underline cursor-pointer"
+                :style="$store.settings.tierlistBorderRadiusSync ? 'color: var(--wiki-accent); font-weight: 700;' : 'color: var(--wiki-text-muted);'"
+                title="Aplicar la misma forma a los 3 tipos de ficha">
+                <i data-lucide="link" class="w-3 h-3"></i>
+                <span x-text="$store.settings.tierlistBorderRadiusSync ? 'Sincronizados' : 'Sincronizar'"></span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1 p-0.5 rounded-lg border text-[10.5px]"
+              style="background: var(--wiki-bg-elevated, rgba(0,0,0,0.35)); border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+              <button type="button" @click="activeRadiusCategory = 'registered'"
+                class="py-1 px-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="activeRadiusCategory === 'registered' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                Con ficha
+              </button>
+              <button type="button" @click="activeRadiusCategory = 'guest'"
+                class="py-1 px-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="activeRadiusCategory === 'guest' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                Invitados
+              </button>
+              <button type="button" @click="activeRadiusCategory = 'template'"
+                class="py-1 px-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="activeRadiusCategory === 'template' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                Plantilla
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input type="range" min="0" max="50" step="1"
+                :value="$store.settings.getTierlistBorderRadius(activeRadiusCategory)"
+                @input="$store.settings.setTierlistBorderRadius(activeRadiusCategory, $el.value)"
+                class="wiki-range flex-1 cursor-pointer"
+                aria-label="Redondeo de esquinas de fichas" />
+              <span class="font-mono text-[11px] font-semibold w-9 text-right" style="color: var(--wiki-accent);"
+                x-text="$store.settings.getTierlistBorderRadius(activeRadiusCategory) + '%'"></span>
+            </div>
+
+            <div class="grid grid-cols-4 gap-1 p-0.5 rounded-lg border text-[10.5px]"
+              style="background: var(--wiki-bg-elevated, rgba(0,0,0,0.35)); border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+              <button type="button" @click="$store.settings.setTierlistBorderRadius(activeRadiusCategory, 0)"
+                class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.settings.getTierlistBorderRadius(activeRadiusCategory) === 0 ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                0%
+              </button>
+              <button type="button" @click="$store.settings.setTierlistBorderRadius(activeRadiusCategory, 12)"
+                class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.settings.getTierlistBorderRadius(activeRadiusCategory) === 12 ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                Suave
+              </button>
+              <button type="button" @click="$store.settings.setTierlistBorderRadius(activeRadiusCategory, 25)"
+                class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.settings.getTierlistBorderRadius(activeRadiusCategory) === 25 ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                Medio
+              </button>
+              <button type="button" @click="$store.settings.setTierlistBorderRadius(activeRadiusCategory, 50)"
+                class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                :style="$store.settings.getTierlistBorderRadius(activeRadiusCategory) === 50 ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                Círculo
               </button>
             </div>
           </div>

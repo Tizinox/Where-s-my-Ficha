@@ -44,7 +44,17 @@ export function renderClassicSheet(): string {
             <template x-for="tab in $store.app.activeTabObjects" :key="tab.id">
               <span x-show="$store.app.currentTab === tab.id">
                 <h2 class="section-title">
-                  <span :data-animate-icon="tab.icon" data-size="24" class="w-6 h-6 flex items-center justify-center shrink-0"></span>
+                  <template x-if="tab.customIconUrl">
+                    <span class="w-6 h-6 flex items-center justify-center shrink-0 overflow-hidden relative select-none">
+                      <img :src="tab.customIconUrl" alt=""
+                        :class="tab.customIconIsGif ? '' : 'w-full h-full object-contain'"
+                        :style="tab.customIconIsGif ? (tab.customIconTransform || 'width:100%;height:100%;object-fit:contain;') : ''" />
+                    </span>
+                  </template>
+                  <template x-if="!tab.customIconUrl">
+                    <span :data-animate-icon="tab.icon" data-size="24" class="w-6 h-6 flex items-center justify-center shrink-0"
+                      :style="tab.isCustom && tab.accentColor ? \`color: \${tab.accentColor};\` : ''"></span>
+                  </template>
                   <span x-text="tab.label"></span>
                 </h2>
               </span>
