@@ -849,6 +849,13 @@ export function createCustomTabMethods() {
       if (Array.isArray(clone.items)) {
         clone.items = clone.items.map((it) => ({ ...it, id: `chk_${crypto.randomUUID().slice(0, 6)}` }));
       }
+      if (clone.type === 'dropdown' && Array.isArray(clone.options)) {
+        clone.options = clone.options.map((opt) =>
+          typeof opt === 'string'
+            ? { id: `opt_${crypto.randomUUID().slice(0, 6)}`, label: opt, description: '' }
+            : { ...opt, id: `opt_${crypto.randomUUID().slice(0, 6)}` }
+        );
+      }
       fields.splice(index + 1, 0, clone);
       this.scheduleAutoSave();
       setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
@@ -907,12 +914,218 @@ export function createCustomTabMethods() {
     getFieldTagOptions(field) {
       if (!field) return [];
       if (Array.isArray(field.options) && field.options.length > 0) {
-        return field.options.filter((o) => typeof o === 'string' && o.trim().length > 0);
+        return field.options
+          .map((o) => (typeof o === 'string' ? o.trim() : String(o?.label || '').trim()))
+          .filter(Boolean);
       }
       if (typeof field.optionsText === 'string' && field.optionsText.trim()) {
         return field.optionsText.split(',').map((s) => s.trim()).filter(Boolean);
       }
       return ['Opción 1', 'Opción 2'];
+    },
+
+    // ── DESPLEGABLE AVANZADO ESTILO POWER SCALING (dropdown) ─────────
+    _syncDropdownOptionsText(field) {
+      if (!field || !Array.isArray(field.options)) return;
+      field.optionsText = field.options
+        .map((o) => (typeof o === 'string' ? o.trim() : String(o?.label || '').trim()))
+        .filter(Boolean)
+        .join(', ');
+    },
+
+    _ensureDropdownRichOptions(field) {
+      if (!field) return [];
+      if (Array.isArray(field.options)) {
+        let needsConvert = false;
+        for (let i = 0; i < field.options.length; i++) {
+          const item = field.options[i];
+          if (!item || typeof item !== 'object' || !item.id || typeof item.label !== 'string' || typeof item.description !== 'string') {
+            needsConvert = true;
+            break;
+          }
+        }
+        if (needsConvert) {
+          field.options = field.options
+            .filter((o) => o !== null && o !== undefined)
+            .map((o) =>
+              typeof o === 'string'
+                ? { id: `opt_${crypto.randomUUID().slice(0, 6)}`, label: o, description: '' }
+                : {
+                    id: o.id || `opt_${crypto.randomUUID().slice(0, 6)}`,
+                    label: String(o.label ?? ''),
+                    description: String(o.description ?? ''),
+                  }
+            );
+          this._syncDropdownOptionsText(field);
+        }
+        return field.options;
+      }
+
+      if (typeof field.optionsText === 'string' && field.optionsText.trim()) {
+        field.options = field.optionsText
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .map((label) => ({
+            id: `opt_${crypto.randomUUID().slice(0, 6)}`,
+            label,
+            description: '',
+          }));
+      } else {
+        field.options = [
+          { id: `opt_${crypto.randomUUID().slice(0, 6)}`, label: 'Opción A', description: '' },
+          { id: `opt_${crypto.randomUUID().slice(0, 6)}`, label: 'Opción B', description: '' },
+        ];
+      }
+      this._syncDropdownOptionsText(field);
+      return field.options;
+    },
+
+    getDropdownOptions(field) {
+      if (!field) return [];
+      if (Array.isArray(field.options)) {
+        return field.options
+          .filter((o) => o !== null && o !== undefined)
+          .map((o, idx) =>
+            typeof o === 'string'
+              ? { id: `opt_str_${idx}`, label: o, description: '' }
+              : {
+                  id: o.id || `opt_obj_${idx}`,
+                  label: String(o.label ?? ''),
+                  description: String(o.description ?? ''),
+                }
+          );
+      }
+      if (typeof field.optionsText === 'string' && field.optionsText.trim()) {
+        return field.optionsText
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .map((label, idx) => ({ id: `opt_txt_${idx}`, label, description: '' }));
+      }
+      return [
+        { id: 'opt_def_0', label: 'Opción A', description: '' },
+        { id: 'opt_def_1', label: 'Opción B', description: '' },
+      ];
+    },
+
+    filterDropdownOptions(field, query = '') {
+      const opts = this.getDropdownOptions(field).filter((o) => o.label.trim().length > 0);
+      const q = String(query || '')
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      if (!q) return opts;
+      return opts.filter((o) => {
+        const hay = `${o.label} ${o.description}`
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+        return hay.includes(q);
+      });
+    },
+
+    getSelectedDropdownOption(field) {
+      if (!field) return null;
+      const val = String(field.value || '').trim();
+      if (!val) return null;
+      return this.getDropdownOptions(field).find((o) => o.label.trim() === val) || null;
+    },
+
+    getSelectedDropdownDescription(field) {
+      const found = this.getSelectedDropdownOption(field);
+      return found?.description ? String(found.description).trim() : '';
+    },
+
+    selectDropdownOption(field, label) {
+      if (!field) return;
+      field.value = String(label || '');
+      this.scheduleAutoSave();
+    },
+
+    addDropdownOption(field, rawLabel, rawDesc = '') {
+      if (!field) return false;
+      const label = String(rawLabel || '').trim();
+      const description = String(rawDesc || '').trim();
+      if (!label) return false;
+
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Añadir opción al desplegable');
+      }
+      const list = this._ensureDropdownRichOptions(field);
+      const existing = list.find((o) => o.label.trim().toLowerCase() === label.toLowerCase());
+      if (existing) {
+        if (description) existing.description = description;
+      } else {
+        list.push({
+          id: `opt_${crypto.randomUUID().slice(0, 6)}`,
+          label,
+          description,
+        });
+      }
+      this._syncDropdownOptionsText(field);
+      this.scheduleAutoSave();
+      return true;
+    },
+
+    updateDropdownOption(field, index, prop, value) {
+      if (!field) return;
+      const list = this._ensureDropdownRichOptions(field);
+      if (index < 0 || index >= list.length) return;
+      const target = list[index];
+      const nextVal = String(value ?? '');
+      if (prop === 'label') {
+        const prevLabel = target.label;
+        target.label = nextVal;
+        if (field.value === prevLabel) {
+          field.value = nextVal;
+        }
+        this._syncDropdownOptionsText(field);
+      } else if (prop === 'description') {
+        target.description = nextVal;
+      }
+      this.scheduleAutoSave();
+    },
+
+    moveDropdownOption(field, fromIdx, toIdx) {
+      if (!field) return;
+      const list = this._ensureDropdownRichOptions(field);
+      if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= list.length || toIdx >= list.length) return;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Reordenar opciones del desplegable');
+      }
+      const [moved] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, moved);
+      this._syncDropdownOptionsText(field);
+      this.scheduleAutoSave();
+    },
+
+    removeDropdownOption(field, index) {
+      if (!field) return;
+      const list = this._ensureDropdownRichOptions(field);
+      if (index < 0 || index >= list.length) return;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Eliminar opción del desplegable');
+      }
+      const [removed] = list.splice(index, 1);
+      if (removed && field.value === removed.label) {
+        field.value = '';
+      }
+      this._syncDropdownOptionsText(field);
+      this.scheduleAutoSave();
+    },
+
+    toggleDropdownCustomNote(field) {
+      if (!field) return;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Cambiar nota libre del desplegable');
+      }
+      field.allowCustomNote = !field.allowCustomNote;
+      if (field.allowCustomNote && typeof field.customNote !== 'string') {
+        field.customNote = '';
+      }
+      this.scheduleAutoSave();
     },
 
     getFieldSelectedTags(field) {

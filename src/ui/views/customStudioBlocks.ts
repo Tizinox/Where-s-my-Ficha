@@ -209,35 +209,225 @@ export function renderStudioBlockTemplates(mode: 'studio' | 'sheet', tabExpr: st
       </div>
     </template>
 
-    <!-- 7. DESPLEGABLE (DROPDOWN) -->
+    <!-- 7. DESPLEGABLE AVANZADO (ESTILO POWER SCALING: BUSCADOR, DESCRIPCIONES Y NOTA LIBRE OPCIONAL) -->
     <template x-if="field?.type === 'dropdown'">
-      <div class="space-y-2" x-data="{ newDropOpt: '' }">
-        <select x-model="field.value" @change="$store.characters.scheduleAutoSave()"
-          class="${isStudio ? 'souls-select' : 'form-select'} text-sm w-full">
-          <option value="">Seleccionar opción...</option>
-          <template x-for="opt in $store.characters.getFieldTagOptions(field)" :key="opt">
-            <option :value="opt" :selected="field.value === opt" x-text="opt"></option>
-          </template>
-        </select>
+      <div class="space-y-2"
+        x-data="{
+          open: false,
+          q: '',
+          editingOpts: true,
+          newOptLabel: '',
+          newOptDesc: ''
+        }"
+        x-init="editingOpts = $store.characters.getDropdownOptions(field).length <= 4">
+
+        <!-- Trigger + menú flotante anclados juntos para que el menú despliegue justo debajo del botón -->
+        <div class="relative custom-dropdown-wrapper"
+          :class="{ 'is-open z-[99999]': open }"
+          @click.outside="open = false; q = ''">
+          <button type="button"
+            data-studio-dropdown-trigger="true"
+            @click="open = !open; if (open) { q = ''; $nextTick(() => $refs.dropSearch?.focus()); }"
+            class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border text-sm transition-colors cursor-pointer"
+            style="background: var(--wiki-bg-canvas, rgba(0,0,0,0.28)); border-color: var(--wiki-border, rgba(255,255,255,0.12)); color: var(--wiki-text-main, #f1f5f9);">
+            <span class="truncate text-left font-medium"
+              :style="field.value ? 'color: var(--wiki-text-main);' : 'color: var(--wiki-text-muted); opacity: 0.75;'"
+              x-text="field.value || field.placeholder || '— Seleccionar opción —'"></span>
+            <i data-lucide="chevron-down"
+              class="w-4 h-4 shrink-0 transition-transform duration-150"
+              :style="\`color: \${${accentExpr}};\`"
+              :class="open ? 'rotate-180' : 'opacity-70'"></i>
+          </button>
+
+          <div x-show="open" x-cloak x-transition.origin.top.duration.150ms
+            data-studio-dropdown-menu="true"
+            class="custom-dropdown-menu p-1.5 space-y-1">
+            <!-- Buscador instantáneo dentro del desplegable -->
+            <div class="sticky top-0 z-10 pb-1.5 mb-1 border-b"
+              style="background: var(--wiki-bg-elevated, #181a22); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+              <div class="relative">
+                <i data-lucide="search" class="w-3 h-3 opacity-55 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  style="color: var(--wiki-text-muted);"></i>
+                <input type="text" x-ref="dropSearch" x-model="q" @click.stop
+                  placeholder="Filtrar opción o descripción..."
+                  style="padding-left: 1.75rem !important;"
+                  class="no-multiline form-input text-[11px] !py-1 !pr-2 w-full" />
+              </div>
+            </div>
+
+            <div class="max-h-56 overflow-y-auto custom-scrollbar space-y-0.5">
+              <div x-show="!q.trim()"
+                @click.stop.prevent="$store.characters.selectDropdownOption(field, ''); open = false; q = '';"
+                class="custom-dropdown-item text-xs italic opacity-75"
+                x-text="field.placeholder || '— Seleccionar opción —'"></div>
+
+              <template x-for="(opt, optIdx) in $store.characters.filterDropdownOptions(field, q)" :key="opt.id || optIdx">
+                <div
+                  @click.stop.prevent="$store.characters.selectDropdownOption(field, opt.label); open = false; q = '';"
+                  class="custom-dropdown-item space-y-0.5 group"
+                  :class="field.value === opt.label ? 'is-selected' : ''">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-semibold text-xs" x-text="opt.label"></span>
+                    <i data-lucide="check" x-show="field.value === opt.label" class="w-3 h-3 shrink-0"></i>
+                  </div>
+                  <p x-show="opt.description" class="text-[10.5px] leading-tight m-0 opacity-75" x-text="opt.description"></p>
+                </div>
+              </template>
+
+              <div x-show="$store.characters.filterDropdownOptions(field, q).length === 0"
+                class="px-2 py-3 text-center text-[11px] italic opacity-65"
+                style="color: var(--wiki-text-muted);">
+                Sin coincidencias para esa búsqueda.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Campo opcional de nota / valor libre (estilo Power Scaling) -->
+        <template x-if="field.allowCustomNote">
+          <input type="text"
+            x-model="field.customNote"
+            @input="$store.characters.scheduleAutoSave()"
+            :placeholder="field.customNotePlaceholder || 'Nota o valor personalizado...'"
+            class="no-multiline ${isStudio ? 'souls-input' : 'form-input'} text-xs w-full" />
+        </template>
+
+        <!-- Descripción contextual de la opción seleccionada -->
+        <p x-show="$store.characters.getSelectedDropdownDescription(field)"
+          data-studio-dropdown-selected-desc="true"
+          class="text-[11px] italic m-0 pt-1.5 border-t opacity-75 leading-snug"
+          style="border-color: var(--wiki-border, rgba(255,255,255,0.08)); color: var(--wiki-text-muted);"
+          x-text="$store.characters.getSelectedDropdownDescription(field)"></p>
+
         ${
           isStudio
-            ? `<div class="flex items-center gap-1.5 flex-wrap pt-0.5">
-                <template x-for="opt in $store.characters.getFieldTagOptions(field)" :key="opt">
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] border"
-                    style="background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted);">
-                    <span x-text="opt"></span>
-                    <button type="button" @click="$store.characters.removeFieldTagOption(field, opt)" class="opacity-55 hover:opacity-100 hover:text-rose-400 cursor-pointer">×</button>
-                  </span>
-                </template>
-                <div class="inline-flex items-center gap-1 rounded-md border border-dashed px-2 py-0.5"
-                  style="border-color: var(--wiki-border-strong, rgba(255,255,255,0.16));">
-                  <input type="text" x-model="newDropOpt"
-                    @keydown.enter.prevent="if ($store.characters.addFieldTagOption(field, newDropOpt)) newDropOpt = '';"
-                    placeholder="+ Añadir opción"
-                    class="no-multiline bg-transparent border-none text-[11px] w-24 focus:outline-none placeholder-white/35"
-                    style="color: var(--wiki-text-main, #f1f5f9);" />
-                  <button type="button" @click="if ($store.characters.addFieldTagOption(field, newDropOpt)) newDropOpt = '';"
-                    class="text-xs font-bold cursor-pointer" style="color: var(--wiki-accent, #C8AA6E);">+</button>
+            ? `<!-- Gestor plegable de opciones con título y descripción (solo en Estudio) -->
+              <div data-studio-dropdown-manager="true"
+                class="rounded-lg border overflow-hidden"
+                style="background: ${panelBg}; border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+                <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 border-b"
+                  :class="editingOpts ? '' : 'border-b-0'"
+                  style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+                  <button type="button"
+                    @click="editingOpts = !editingOpts; ${inlineRootRefresh}"
+                    class="flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer min-w-0"
+                    style="color: var(--wiki-text-main, #f1f5f9);">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 shrink-0 opacity-75"
+                      :style="\`color: \${${accentExpr}};\`"></i>
+                    <span class="truncate">Opciones y descripciones</span>
+                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded opacity-75"
+                      style="background: rgba(255,255,255,0.06); color: var(--wiki-text-muted);"
+                      x-text="$store.characters.getDropdownOptions(field).length"></span>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 shrink-0 opacity-65 transition-transform duration-150"
+                      :class="editingOpts ? 'rotate-180' : ''"></i>
+                  </button>
+
+                  <button type="button"
+                    data-dropdown-note-toggle="true"
+                    @click="$store.characters.toggleDropdownCustomNote(field)"
+                    class="inline-flex items-center gap-1 text-[10.5px] font-mono px-2 py-0.5 rounded border transition-colors cursor-pointer shrink-0"
+                    :style="field.allowCustomNote
+                      ? \`background: color-mix(in srgb, \${${accentExpr}} 16%, transparent); border-color: \${${accentExpr}}; color: \${${accentExpr}};\`
+                      : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted);'"
+                    title="Mostrar u ocultar el campo de nota personalizada debajo del desplegable">
+                    <i data-lucide="pen-line" class="w-3 h-3"></i>
+                    <span x-text="field.allowCustomNote ? 'Nota libre: Sí' : 'Nota libre: No'"></span>
+                  </button>
+                </div>
+
+                <div x-show="editingOpts" x-cloak class="p-2.5 space-y-2">
+                  <!-- Personalización rápida de textos guía -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    <input type="text"
+                      x-model="field.placeholder"
+                      @input="$store.characters.scheduleAutoSave()"
+                      placeholder="Texto vacío (ej. — Seleccionar nivel —)"
+                      class="no-multiline bg-black/25 border rounded px-2 py-1 text-[11px] focus:outline-none placeholder-white/30"
+                      style="border-color: var(--wiki-border, rgba(255,255,255,0.09)); color: var(--wiki-text-muted);" />
+                    <input type="text"
+                      x-show="field.allowCustomNote"
+                      x-model="field.customNotePlaceholder"
+                      @input="$store.characters.scheduleAutoSave()"
+                      placeholder="Guía de nota (ej. Nivel o nota de potencia...)"
+                      class="no-multiline bg-black/25 border rounded px-2 py-1 text-[11px] focus:outline-none placeholder-white/30"
+                      style="border-color: var(--wiki-border, rgba(255,255,255,0.09)); color: var(--wiki-text-muted);" />
+                  </div>
+
+                  <!-- Lista editable de opciones (Título + Descripción + Reordenar) -->
+                  <div class="max-h-60 overflow-y-auto custom-scrollbar space-y-1.5 pr-0.5">
+                    <template x-for="(opt, oIdx) in $store.characters.getDropdownOptions(field)" :key="opt.id || oIdx">
+                      <div class="px-2.5 py-2 rounded-lg border space-y-1 group/dopt"
+                        style="background: rgba(0,0,0,0.22); border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+                        <div class="flex items-center gap-1.5">
+                          <span class="text-[10px] font-mono font-bold w-4 text-center opacity-50 shrink-0"
+                            style="color: var(--wiki-text-muted);"
+                            x-text="oIdx + 1"></span>
+                          <input type="text"
+                            :value="opt.label"
+                            @input="$store.characters.updateDropdownOption(field, oIdx, 'label', $event.target.value)"
+                            placeholder="Título de la opción (ej. Tier 11-C)..."
+                            class="no-multiline flex-1 min-w-0 bg-transparent border-none text-xs font-semibold focus:outline-none placeholder-white/30"
+                            style="color: var(--wiki-text-main, #f1f5f9);" />
+                          <div class="flex items-center gap-0.5 opacity-60 group-hover/dopt:opacity-100 shrink-0">
+                            <button type="button"
+                              @click="$store.characters.moveDropdownOption(field, oIdx, oIdx - 1)"
+                              :disabled="oIdx === 0"
+                              class="p-0.5 rounded hover:bg-white/10 disabled:opacity-20 cursor-pointer"
+                              title="Subir opción">
+                              <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button"
+                              @click="$store.characters.moveDropdownOption(field, oIdx, oIdx + 1)"
+                              :disabled="oIdx === $store.characters.getDropdownOptions(field).length - 1"
+                              class="p-0.5 rounded hover:bg-white/10 disabled:opacity-20 cursor-pointer"
+                              title="Bajar opción">
+                              <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button"
+                              @click="$store.characters.removeDropdownOption(field, oIdx)"
+                              class="p-0.5 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer"
+                              title="Eliminar opción">
+                              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                          </div>
+                        </div>
+                        <input type="text"
+                          :value="opt.description"
+                          @input="$store.characters.updateDropdownOption(field, oIdx, 'description', $event.target.value)"
+                          placeholder="Descripción o subtexto opcional (se muestra en el menú y al elegirla)..."
+                          class="no-multiline w-full bg-transparent border-none text-[11px] focus:outline-none placeholder-white/25 pl-5"
+                          style="color: var(--wiki-text-muted, #94a3b8);" />
+                      </div>
+                    </template>
+                  </div>
+
+                  <!-- Añadir nueva opción con título + descripción opcional -->
+                  <div class="p-2 rounded-lg border border-dashed space-y-1.5"
+                    style="border-color: var(--wiki-border-strong, rgba(255,255,255,0.16)); background: rgba(0,0,0,0.14);">
+                    <div class="flex items-center gap-1.5">
+                      <input type="text"
+                        x-ref="newOptLabelInput"
+                        x-model="newOptLabel"
+                        @keydown.enter.prevent="if ($store.characters.addDropdownOption(field, newOptLabel, newOptDesc)) { newOptLabel = ''; newOptDesc = ''; ${inlineRootRefresh}; $nextTick(() => $refs.newOptLabelInput?.focus()); }"
+                        placeholder="Nueva opción (ej. Tier 8-C, Rango S)..."
+                        class="no-multiline flex-1 min-w-0 bg-transparent border-none text-xs font-medium focus:outline-none placeholder-white/35"
+                        style="color: var(--wiki-text-main, #f1f5f9);" />
+                      <button type="button"
+                        @click="if ($store.characters.addDropdownOption(field, newOptLabel, newOptDesc)) { newOptLabel = ''; newOptDesc = ''; ${inlineRootRefresh}; $nextTick(() => $refs.newOptLabelInput?.focus()); }"
+                        class="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold cursor-pointer transition-colors shrink-0"
+                        :style="\`background: color-mix(in srgb, \${${accentExpr}} 20%, transparent); color: \${${accentExpr}};\`"
+                        title="Añadir opción al desplegable">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <span>Añadir</span>
+                      </button>
+                    </div>
+                    <input type="text"
+                      x-model="newOptDesc"
+                      @keydown.enter.prevent="if ($store.characters.addDropdownOption(field, newOptLabel, newOptDesc)) { newOptLabel = ''; newOptDesc = ''; ${inlineRootRefresh}; $nextTick(() => $refs.newOptLabelInput?.focus()); }"
+                      placeholder="Descripción opcional (ej. Punto / Hipoverso Bajo 0-D)..."
+                      class="no-multiline w-full bg-transparent border-none text-[11px] focus:outline-none placeholder-white/25"
+                      style="color: var(--wiki-text-muted, #94a3b8);" />
+                  </div>
                 </div>
               </div>`
             : ''

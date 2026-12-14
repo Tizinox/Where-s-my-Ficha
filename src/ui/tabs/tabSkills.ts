@@ -1,10 +1,12 @@
 /**
  * @file src/ui/tabs/tabSkills.ts
+ * Pestaña Habilidades — Rework armónico Estilo B: 2 columnas simétricas con Armas,
+ * acento semántico por tipo, dropzone clicable limpia y parámetros compactos integrados al tema.
  */
 
 export function renderTabSkills(): string {
   return `<!-- =========================================================
-           PESTAÑA 7: HABILIDADES
+           PESTAÑA 7: HABILIDADES (REWORK ARMÓNICO ESTILO B)
            ========================================================= -->
           <div x-show="$store.app.currentTab === 'skills'" class="space-y-6" data-tab-section="skills" x-data="{
               searchQuery: '',
@@ -50,6 +52,14 @@ export function renderTabSkills(): string {
                   clearTimeout(this._highlightTimer);
                   this._highlightTimer = null;
                 }
+              },
+
+              getSkillTypeAccent(type) {
+                if (type === 'passive') return '#10b981';
+                if (type === 'ultimate') return '#f43f5e';
+                if (type === 'reaction') return '#38bdf8';
+                if (type === 'transformation') return '#a855f7';
+                return 'var(--wiki-accent, #C8AA6E)';
               },
 
               focusSkillCard(skillId) {
@@ -258,128 +268,125 @@ export function renderTabSkills(): string {
               }
             }">
 
-            <!-- Toolbar Superior: Encabezado, Contador y Acciones Globales -->
-            <div class="flex items-center justify-between flex-wrap gap-3">
-              <div class="flex items-center gap-3">
-                <div
-                  class="category-header-icon-box w-9 h-9 rounded-xl bg-accent-cyan/15 border border-accent-cyan/40 flex items-center justify-center text-accent-cyan shrink-0"
-                  style="box-shadow: 0 0 12px var(--accent-glow);">
-                  <i data-lucide="zap" class="w-4.5 h-4.5"></i>
-                </div>
-                <div>
-                  <div class="flex items-center gap-2">
-                    <h3 class="category-header-title">Habilidades del Personaje</h3>
-                    <span class="text-xs px-2 py-0.5 rounded bg-accent-cyan/10 border border-accent-cyan/30 text-accent-cyan font-mono font-bold"
+            <!-- Toolbar Superior Editorial -->
+            <div class="flex items-start sm:items-center justify-between flex-wrap gap-3">
+              <div class="flex items-start gap-3 min-w-0">
+                <i data-lucide="zap" class="w-5 h-5 shrink-0 mt-0.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2.5 flex-wrap">
+                    <h3 class="text-base sm:text-lg font-bold tracking-tight m-0 leading-snug"
+                      style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
+                      Habilidades del personaje
+                    </h3>
+                    <span class="text-[11px] font-mono px-2.5 py-0.5 rounded-full"
+                      style="background: rgba(255,255,255,0.05); color: var(--wiki-text-muted, #94a3b8);"
                       x-text="\`\${$store.characters.active?.skills?.length || 0} \${($store.characters.active?.skills?.length === 1) ? 'habilidad' : 'habilidades'}\`"></span>
                   </div>
-                  <p class="category-header-desc">Gestiona las habilidades activas, pasivas, técnicas y dones de combate.</p>
+                  <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
+                    Técnicas activas, rasgos pasivos, definitivas, reacciones y transformaciones.
+                  </p>
                 </div>
               </div>
 
               <!-- Botones de Acción Global -->
               <div class="flex items-center flex-wrap gap-2">
-                <!-- Expandir todo / Colapsar todo -->
                 <div x-show="($store.characters.active?.skills?.length ?? 0) > 0"
-                  class="flex items-center gap-1 bg-black/50 p-1 rounded-xl border border-white/10 shadow-sm">
+                  class="flex items-center gap-1 p-1 rounded-lg border no-print"
+                  style="background: var(--wiki-bg-canvas, rgba(0,0,0,0.35)); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
                   <button type="button"
-                    class="text-xs py-1 px-2.5 gap-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 font-mono font-bold transition-all flex items-center cursor-pointer"
+                    class="text-xs py-1 px-2 gap-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10 font-mono transition-colors flex items-center cursor-pointer"
                     @click="expandAll()" title="Expandir todas las tarjetas">
                     <i data-lucide="chevrons-down-up" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">Expandir todo</span>
+                    <span class="hidden sm:inline">Expandir</span>
                   </button>
                   <button type="button"
-                    class="text-xs py-1 px-2.5 gap-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 font-mono font-bold transition-all flex items-center cursor-pointer"
+                    class="text-xs py-1 px-2 gap-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10 font-mono transition-colors flex items-center cursor-pointer"
                     @click="collapseAll()" title="Colapsar todas las tarjetas">
                     <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">Colapsar todo</span>
+                    <span class="hidden sm:inline">Colapsar</span>
                   </button>
                 </div>
 
                 <!-- Añadir Pasiva / Activa -->
-                <button type="button" class="header-btn-secondary text-xs gap-1.5" @click="onAddSkill('passive')">
-                  <i data-lucide="shield" class="w-3.5 h-3.5"></i>
-                  + Pasiva
+                <button type="button" class="souls-btn !py-1.5 !px-3 text-xs gap-1.5 no-print" @click="onAddSkill('passive')">
+                  <i data-lucide="shield" class="w-3.5 h-3.5 text-emerald-400"></i>
+                  <span>+ Pasiva</span>
                 </button>
-                <button type="button" class="header-btn-accent text-xs gap-1.5" @click="onAddSkill('active')">
+                <button type="button" class="souls-btn souls-btn-primary !py-1.5 !px-3 text-xs gap-1.5 no-print" @click="onAddSkill('active')">
                   <i data-lucide="zap" class="w-3.5 h-3.5"></i>
-                  + Activa
+                  <span>+ Activa</span>
                 </button>
               </div>
             </div>
 
-            <!-- Barra de Búsqueda y Filtros por Tags / Tipo -->
+            <!-- Barra de Búsqueda y Filtros por Tipo / Tags -->
             <div x-show="($store.characters.active?.skills?.length ?? 0) > 0"
-              class="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-2.5">
+              class="form-card !p-3.5 space-y-2.5 no-print">
               <div class="flex items-center flex-wrap gap-2.5">
-                <!-- Buscador por texto -->
                 <div class="relative flex-1 min-w-[200px]">
                   <i data-lucide="search"
-                    class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    class="w-3.5 h-3.5 opacity-60 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    style="color: var(--wiki-text-muted);"></i>
                   <input type="text" x-model="searchQuery"
                     placeholder="Buscar habilidad por nombre, efecto, elemento o tag..."
                     style="padding-left: 2.25rem !important; padding-right: 2rem !important;"
-                    class="form-input text-xs !pl-9 !pr-8 py-1.5 w-full bg-black/50 border-white/15 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+                    class="no-multiline form-input text-xs !pl-9 !pr-8 py-1.5 w-full" />
                   <button x-show="searchQuery" type="button" @click="searchQuery = ''"
-                    class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs cursor-pointer">
+                    class="absolute right-2.5 top-1/2 -translate-y-1/2 opacity-60 hover:opacity-100 text-xs cursor-pointer"
+                    style="color: var(--wiki-text-muted);">
                     <i data-lucide="x" class="w-3.5 h-3.5"></i>
                   </button>
                 </div>
 
                 <!-- Filtro por Tipo -->
-                <div
-                  class="flex items-center flex-wrap gap-1 bg-black/50 p-1 rounded-xl border border-white/10 text-xs">
-                  <button type="button" class="px-2.5 py-1 rounded-lg font-mono font-bold transition-all cursor-pointer"
-                    :class="typeFilter === 'all' ? 'shadow-sm' : 'text-slate-400 hover:text-white hover:bg-white/5'"
-                    :style="typeFilter === 'all' ? \`background-color: \${$store.settings.accentColor || '#00F0FF'}; color: #000000; box-shadow: 0 0 12px \${$store.app.hexToRgba($store.settings.accentColor || '#00F0FF', 0.45)};\` : ''"
+                <div class="flex items-center flex-wrap gap-1">
+                  <button type="button" class="weapon-filter-chip"
+                    :class="typeFilter === 'all' ? 'is-active' : ''"
                     @click="typeFilter = 'all'">
                     Todas (<span x-text="($store.characters.active?.skills ?? []).length"></span>)
                   </button>
-                  <button type="button" class="px-2.5 py-1 rounded-lg font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer"
-                    :class="typeFilter === 'active' ? 'shadow-sm' : 'text-slate-400 hover:text-white hover:bg-white/5'"
-                    :style="typeFilter === 'active' ? \`background-color: \${$store.settings.accentColor || '#00F0FF'}; color: #000000; box-shadow: 0 0 12px \${$store.app.hexToRgba($store.settings.accentColor || '#00F0FF', 0.45)};\` : ''"
-                    @click="typeFilter = 'active'">
-                    <i data-lucide="zap" class="w-3 h-3"></i>
-                    Activas (<span x-text="countSkillsByType('active')"></span>)
+                  <button type="button" class="weapon-filter-chip inline-flex items-center gap-1.5"
+                    :class="typeFilter === 'active' ? 'is-active' : ''"
+                    @click="typeFilter = (typeFilter === 'active' ? 'all' : 'active')">
+                    <span class="w-1.5 h-1.5 rounded-full" data-protect-circle data-protect-radius style="background: var(--wiki-accent, #C8AA6E);"></span>
+                    <span>Activas (<span x-text="countSkillsByType('active')"></span>)</span>
                   </button>
-                  <button type="button" class="px-2.5 py-1 rounded-lg font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer"
-                    :class="typeFilter === 'passive' ? 'shadow-sm' : 'text-slate-400 hover:text-white hover:bg-white/5'"
-                    :style="typeFilter === 'passive' ? \`background-color: \${$store.settings.secondaryColor || '#FF0077'}; color: #000000; box-shadow: 0 0 12px \${$store.app.hexToRgba($store.settings.secondaryColor || '#FF0077', 0.45)};\` : ''"
-                    @click="typeFilter = 'passive'">
-                    <i data-lucide="shield" class="w-3 h-3"></i>
-                    Pasivas (<span x-text="countSkillsByType('passive')"></span>)
+                  <button type="button" class="weapon-filter-chip inline-flex items-center gap-1.5"
+                    :style="typeFilter === 'passive' ? 'background: rgba(16,185,129,0.18); border-color: #10b981; color: #34d399;' : ''"
+                    @click="typeFilter = (typeFilter === 'passive' ? 'all' : 'passive')">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400" data-protect-circle data-protect-radius></span>
+                    <span>Pasivas (<span x-text="countSkillsByType('passive')"></span>)</span>
                   </button>
                   <button type="button" x-show="countSkillsByType('ultimate') > 0" x-cloak
-                    class="px-2.5 py-1 rounded-lg font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer"
-                    :class="typeFilter === 'ultimate' ? 'shadow-sm' : 'text-rose-300/80 hover:text-white hover:bg-white/5'"
-                    :style="typeFilter === 'ultimate' ? 'background-color: #f43f5e; color: #ffffff; box-shadow: 0 0 12px rgba(244, 63, 94, 0.45);' : ''"
+                    class="weapon-filter-chip inline-flex items-center gap-1.5"
+                    :style="typeFilter === 'ultimate' ? 'background: rgba(244,63,94,0.18); border-color: #f43f5e; color: #fda4af;' : ''"
                     @click="typeFilter = (typeFilter === 'ultimate' ? 'all' : 'ultimate')">
-                    <i data-lucide="flame" class="w-3 h-3"></i>
-                    Definitivas (<span x-text="countSkillsByType('ultimate')"></span>)
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-400" data-protect-circle data-protect-radius></span>
+                    <span>Definitivas (<span x-text="countSkillsByType('ultimate')"></span>)</span>
                   </button>
                   <button type="button" x-show="countSkillsByType('reaction') > 0" x-cloak
-                    class="px-2.5 py-1 rounded-lg font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer"
-                    :class="typeFilter === 'reaction' ? 'shadow-sm' : 'text-sky-300/80 hover:text-white hover:bg-white/5'"
-                    :style="typeFilter === 'reaction' ? 'background-color: #38bdf8; color: #000000; box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);' : ''"
+                    class="weapon-filter-chip inline-flex items-center gap-1.5"
+                    :style="typeFilter === 'reaction' ? 'background: rgba(56,189,248,0.18); border-color: #38bdf8; color: #7dd3fc;' : ''"
                     @click="typeFilter = (typeFilter === 'reaction' ? 'all' : 'reaction')">
-                    <i data-lucide="refresh-cw" class="w-3 h-3"></i>
-                    Reacciones (<span x-text="countSkillsByType('reaction')"></span>)
+                    <span class="w-1.5 h-1.5 rounded-full bg-sky-400" data-protect-circle data-protect-radius></span>
+                    <span>Reacciones (<span x-text="countSkillsByType('reaction')"></span>)</span>
                   </button>
                   <button type="button" x-show="countSkillsByType('transformation') > 0" x-cloak
-                    class="px-2.5 py-1 rounded-lg font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer"
-                    :class="typeFilter === 'transformation' ? 'shadow-sm' : 'text-purple-300/80 hover:text-white hover:bg-white/5'"
-                    :style="typeFilter === 'transformation' ? 'background-color: #a855f7; color: #ffffff; box-shadow: 0 0 12px rgba(168, 85, 247, 0.45);' : ''"
+                    class="weapon-filter-chip inline-flex items-center gap-1.5"
+                    :style="typeFilter === 'transformation' ? 'background: rgba(168,85,247,0.18); border-color: #a855f7; color: #d8b4fe;' : ''"
                     @click="typeFilter = (typeFilter === 'transformation' ? 'all' : 'transformation')">
-                    <i data-lucide="sparkles" class="w-3 h-3"></i>
-                    Transformaciones (<span x-text="countSkillsByType('transformation')"></span>)
+                    <span class="w-1.5 h-1.5 rounded-full bg-purple-400" data-protect-circle data-protect-radius></span>
+                    <span>Transformaciones (<span x-text="countSkillsByType('transformation')"></span>)</span>
                   </button>
                 </div>
               </div>
 
-              <!-- Nube de Tags para filtrado rápido -->
+              <!-- Nube de Tags -->
               <div x-show="allTags.length > 0"
-                class="flex items-center flex-wrap gap-1.5 pt-1.5 border-t border-white/10">
-                <span class="text-[11px] text-ink-slate font-medium mr-1 flex items-center gap-1">
-                  <i data-lucide="tags" class="w-3 h-3 text-accent-gold"></i> Tags:
+                class="flex items-center flex-wrap gap-1.5 pt-2 border-t"
+                style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+                <span class="text-[11px] font-medium mr-1 flex items-center gap-1" style="color: var(--wiki-text-muted);">
+                  <i data-lucide="tags" class="w-3 h-3" style="color: var(--wiki-accent);"></i> Tags:
                 </span>
                 <button type="button" class="skill-tag-filter" :class="tagFilter === null ? 'active' : ''"
                   @click="tagFilter = null">
@@ -396,11 +403,13 @@ export function renderTabSkills(): string {
 
             <!-- Estado: Sin habilidades -->
             <div x-show="!$store.characters.active?.skills?.length"
-              class="flex flex-col items-center justify-center py-16 gap-4 text-ink-slate form-card text-center">
-              <i data-lucide="zap" class="w-14 h-14 opacity-20 text-accent-gold"></i>
-              <div class="text-center space-y-1">
-                <p class="font-title text-xl text-parchment-peach/60">Sin habilidades registradas</p>
-                <p class="text-sm">
+              class="flex flex-col items-center justify-center py-14 gap-3 form-card text-center">
+              <i data-lucide="zap" class="w-10 h-10 opacity-30" style="color: var(--wiki-accent);"></i>
+              <div class="space-y-1">
+                <p class="text-base font-bold m-0" style="color: var(--wiki-text-main); font-family: var(--font-wiki-heading, inherit);">
+                  Sin habilidades registradas
+                </p>
+                <p class="text-xs m-0 opacity-75" style="color: var(--wiki-text-muted);">
                   Usa los botones superiores para añadir una habilidad activa o pasiva a este personaje.
                 </p>
               </div>
@@ -409,12 +418,12 @@ export function renderTabSkills(): string {
             <!-- Estado: Búsqueda sin resultados -->
             <div x-show="($store.characters.active?.skills?.length > 0) && filteredSkills.length === 0"
               class="form-card text-center py-10 space-y-2">
-              <i data-lucide="search-x" class="w-8 h-8 mx-auto text-ink-slate opacity-40"></i>
-              <p class="text-sm text-ink-slate">No se encontraron habilidades que coincidan con los filtros aplicados.
-              </p>
-              <button type="button" class="header-btn-ghost text-xs mx-auto gap-1"
+              <i data-lucide="search-x" class="w-8 h-8 mx-auto opacity-40" style="color: var(--wiki-text-muted);"></i>
+              <p class="text-xs m-0" style="color: var(--wiki-text-muted);">No se encontraron habilidades que coincidan con los filtros aplicados.</p>
+              <button type="button" class="souls-btn !py-1 !px-3 text-xs mx-auto"
                 @click="searchQuery = ''; typeFilter = 'all'; tagFilter = null">
-                <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Restablecer filtros
+                <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                <span>Restablecer filtros</span>
               </button>
             </div>
 
@@ -432,15 +441,14 @@ export function renderTabSkills(): string {
                   ]"
                   @dragover="onDragOver($event, skill.id)" @drop="onDrop($event, skill.id)" @dragend="onDragEnd()">
 
-                  <!-- ════ CABECERA DE LA TARJETA (ZONA EXCLUSIVA DE ARRASTRE) ════ -->
+                  <!-- ════ CABECERA DE LA TARJETA (ZONA DE ARRASTRE) ════ -->
                   <div class="skill-card-header flex items-center justify-between gap-3 select-none cursor-pointer"
                     draggable="true"
                     @dragstart="onDragStart($event, skill.id)"
                     @click="toggleSkill(skill.id)">
 
-                    <!-- Lado Izquierdo: Handle drag + Thumbnail + Título + Resumen preview -->
+                    <!-- Lado Izquierdo: Handle drag + Thumbnail o Emblema de Tipo + Título + Badges -->
                     <div class="flex items-center gap-3 min-w-0 flex-1">
-                      <!-- Handle Drag y Drop -->
                       <div class="skill-drag-handle p-1 shrink-0 cursor-grab active:cursor-grabbing"
                         title="Arrastrar para reordenar" @click.stop>
                         <svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -449,7 +457,7 @@ export function renderTabSkills(): string {
                         </svg>
                       </div>
 
-                      <!-- Thumbnail Miniatura (si tiene imagen) -->
+                      <!-- Miniatura si tiene imagen -->
                       <template x-if="skill.imageDataUrl">
                         <div class="skill-thumb-mini relative overflow-hidden"
                           draggable="false"
@@ -463,16 +471,23 @@ export function renderTabSkills(): string {
                         </div>
                       </template>
 
+                      <!-- Indicador semántico limpio si no tiene imagen -->
+                      <template x-if="!skill.imageDataUrl">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" data-protect-circle data-protect-radius
+                          :style="\`background: \${getSkillTypeAccent(skill.type)};\`"></span>
+                      </template>
+
                       <!-- Textos del Header -->
                       <div class="min-w-0 flex-1 space-y-0.5">
                         <div class="flex items-center gap-2 flex-wrap">
-                          <h4 class="font-title text-base font-bold text-parchment-peach truncate"
-                            x-text="skill.title || 'Nueva Habilidad (Sin título)'"></h4>
+                          <h4 class="text-sm sm:text-base font-bold truncate m-0"
+                            style="color: var(--wiki-text-main, #f1f5f9); font-family: var(--font-wiki-heading, inherit);"
+                            x-text="skill.title || 'Nueva habilidad (sin título)'"></h4>
 
-                          <!-- Badge de Tipo Especial (Definitiva / Reacción / Transformación) -->
+                          <!-- Badge de Tipo Especial -->
                           <template x-if="['ultimate', 'reaction', 'transformation'].includes(skill.type)">
                             <span
-                              class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold border shrink-0"
+                              class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-semibold border shrink-0"
                               :class="{
                                 'bg-rose-500/15 border-rose-500/40 text-rose-300': skill.type === 'ultimate',
                                 'bg-sky-500/15 border-sky-500/40 text-sky-300': skill.type === 'reaction',
@@ -481,34 +496,28 @@ export function renderTabSkills(): string {
                               x-text="$store.app.getSkillTypeLabel(skill.type)"></span>
                           </template>
 
-                          <!-- Badge de Rango en Header si existe -->
+                          <!-- Badge de Rango -->
                           <template x-if="skill.tier && String(skill.tier).trim()">
                             <span
-                              class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-accent-gold/15 border border-accent-gold/30 text-accent-gold shrink-0">
-                              <svg class="w-3 h-3 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="12" cy="8" r="6"/>
-                                <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
-                              </svg>
+                              class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-semibold border shrink-0"
+                              style="background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 14%, transparent); border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 38%, transparent); color: var(--wiki-accent, #C8AA6E);">
                               <span x-text="skill.tier"></span>
                             </span>
                           </template>
 
-                          <!-- Badge de Elemento si existe -->
+                          <!-- Badge de Elemento -->
                           <template x-if="skill.elementType && String(skill.elementType).trim()">
                             <span
-                              class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-accent-copper/15 border border-accent-copper/30 text-accent-copper shrink-0">
-                              <svg class="w-3 h-3 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
-                              </svg>
+                              class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-semibold bg-amber-500/12 border border-amber-500/35 text-amber-300 shrink-0">
                               <span x-text="skill.elementType"></span>
                             </span>
                           </template>
 
-                          <!-- Badges Bidireccionales de Armas / Artefactos Vinculados -->
+                          <!-- Badges Bidireccionales de Armas Vinculadas -->
                           <template x-for="lw in getLinkedWeapons(skill.id)" :key="lw.id">
                             <button type="button"
                               @click.stop="$store.app.focusWeaponById(lw.id)"
-                              class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold border shrink-0 max-w-[190px] transition-all hover:brightness-125 cursor-pointer"
+                              class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10.5px] font-semibold border shrink-0 max-w-[190px] transition-all hover:brightness-125 cursor-pointer"
                               :style="'color: ' + $store.app.getWeaponRarityColor(lw) + '; border-color: ' + $store.app.hexToRgba($store.app.getWeaponRarityColor(lw), 0.55) + '; background-color: ' + $store.app.hexToRgba($store.app.getWeaponRarityColor(lw), 0.14)"
                               :title="'Ver arma vinculada en Arsenal: ' + (lw.name || 'Arma / Artefacto')">
                               <svg class="w-3 h-3 pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -523,7 +532,8 @@ export function renderTabSkills(): string {
                         </div>
 
                         <!-- Resumen corto cuando está colapsada -->
-                        <p x-show="isSkillCollapsed(skill)" class="text-xs text-ink-slate truncate italic font-sans"
+                        <p x-show="isSkillCollapsed(skill)" class="text-xs truncate italic m-0 opacity-75"
+                          style="color: var(--wiki-text-muted);"
                           x-text="skill.summary || skill.effect || 'Sin descripción detallada...'"></p>
 
                         <!-- Mini resumen de stats (Coste, CD, TD, Alcance) en vista colapsada -->
@@ -560,16 +570,16 @@ export function renderTabSkills(): string {
                           class="flex items-center flex-wrap gap-1 pt-0.5">
                           <template x-for="t in skill.tags" :key="t">
                             <span
-                              class="text-[10px] px-1.5 py-0.2 rounded bg-parchment-brown/20 text-ink-slate font-sans"
+                              class="text-[10px] px-1.5 py-0.2 rounded bg-white/[0.05] opacity-75"
+                              style="color: var(--wiki-text-muted);"
                               x-text="'#' + t"></span>
                           </template>
                         </div>
                       </div>
                     </div>
 
-                    <!-- Lado Derecho: Selector Tipo + Reordenar + Duplicar + Borrar + Chevron Colapso -->
+                    <!-- Lado Derecho: Selector Tipo + Reordenar + Duplicar + Borrar + Chevron -->
                     <div class="flex items-center gap-1.5 shrink-0" @click.stop draggable="false">
-                      <!-- Selector Unificado de Tipo de Habilidad -->
                       <select class="skill-type-select" x-model="skill.type"
                         @change="$store.characters.scheduleAutoSave()">
                         <option value="active">Activa</option>
@@ -579,11 +589,12 @@ export function renderTabSkills(): string {
                         <option value="transformation">Transformación</option>
                       </select>
 
-                      <!-- Flechas de Reordenamiento Rápido (usa índice real en active.skills) -->
+                      <!-- Flechas de Reordenamiento Rápido -->
                       <template x-if="($store.characters.active?.skills?.length || 0) > 1">
-                        <div class="flex items-center gap-0.5 bg-black/40 border border-white/10 rounded p-0.5 no-print">
+                        <div class="flex items-center gap-0.5 border rounded p-0.5 no-print"
+                          style="background: var(--wiki-bg-elevated, rgba(0,0,0,0.35)); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
                           <button type="button"
-                            class="p-1 rounded text-ink-slate hover:text-accent-gold hover:bg-white/10 transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                            class="p-1 rounded text-ink-slate hover:text-white hover:bg-white/10 transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
                             :disabled="getSkillRealIndex(skill.id) <= 0"
                             @click.stop="$store.characters.moveSkillById(skill.id, -1)"
                             title="Mover arriba">
@@ -592,7 +603,7 @@ export function renderTabSkills(): string {
                             </svg>
                           </button>
                           <button type="button"
-                            class="p-1 rounded text-ink-slate hover:text-accent-gold hover:bg-white/10 transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
+                            class="p-1 rounded text-ink-slate hover:text-white hover:bg-white/10 transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
                             :disabled="getSkillRealIndex(skill.id) >= ($store.characters.active?.skills?.length || 1) - 1"
                             @click.stop="$store.characters.moveSkillById(skill.id, 1)"
                             title="Mover abajo">
@@ -603,7 +614,7 @@ export function renderTabSkills(): string {
                         </div>
                       </template>
 
-                      <!-- Botón Duplicar Habilidad -->
+                      <!-- Duplicar -->
                       <button type="button"
                         class="header-btn-ghost p-1.5 rounded hover:text-accent-gold transition-colors cursor-pointer"
                         @click.stop="onDuplicateSkill(skill.id)" title="Duplicar habilidad">
@@ -613,7 +624,7 @@ export function renderTabSkills(): string {
                         </svg>
                       </button>
 
-                      <!-- Botón Eliminar con Confirmación Visible -->
+                      <!-- Eliminar con Confirmación -->
                       <div class="relative">
                         <template x-if="confirmDeleteId !== skill.id">
                           <button type="button"
@@ -646,175 +657,165 @@ export function renderTabSkills(): string {
                         </template>
                       </div>
 
-                      <!-- Botón Chevron para Colapsar / Expandir -->
+                      <!-- Chevron -->
                       <button type="button"
                         class="header-btn-ghost p-1.5 rounded text-ink-slate hover:text-parchment-cream cursor-pointer"
                         @click.stop="toggleSkill(skill.id)"
                         :title="isSkillCollapsed(skill) ? 'Expandir habilidad' : 'Colapsar habilidad'">
-                        <svg x-show="isSkillCollapsed(skill)" class="w-4 h-4 text-accent-gold pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg x-show="isSkillCollapsed(skill)" class="w-4 h-4 pointer-events-none" style="color: var(--wiki-accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                           <path d="m6 9 6 6 6-6"/>
                         </svg>
-                        <svg x-show="!isSkillCollapsed(skill)" class="w-4 h-4 text-accent-gold pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg x-show="!isSkillCollapsed(skill)" class="w-4 h-4 pointer-events-none" style="color: var(--wiki-accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                           <path d="m18 15-6-6-6 6"/>
                         </svg>
                       </button>
                     </div>
                   </div>
 
-                  <!-- ════ CUERPO EXPANDIDO DE LA TARJETA ════ -->
+                  <!-- ════ CUERPO EXPANDIDO (IDENTIDAD + 2 COLUMNAS ARMÓNICAS CON ARMAS) ════ -->
                   <div x-show="!isSkillCollapsed(skill)" x-collapse x-cloak
-                    class="mt-2.5 pt-2.5 border-t border-parchment-brown/25">
+                    class="mt-4 pt-4 border-t space-y-5"
+                    style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
 
-                    <!-- Formulario completo aplanado -->
-                    <div class="space-y-4">
-
-                      <!-- Fila 1: Título y Resumen corto (1 línea) -->
-                      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <label class="form-label">Título de la Habilidad</label>
-                          <input type="text" class="form-input"
-                            placeholder="Nombre de la habilidad o técnica..." x-model="skill.title"
-                            @input="$store.characters.scheduleAutoSave()" />
-                        </div>
-                        <div>
-                          <label class="form-label">
-                            Resumen corto <span class="normal-case opacity-60">(1 línea para vista rápida)</span>
-                          </label>
-                          <input type="text" class="form-input"
-                            placeholder="Resumen breve en una línea..." x-model="skill.summary"
-                            @input="$store.characters.scheduleAutoSave()" />
-                        </div>
+                    <!-- Fila 1: Identidad (Título y Resumen corto) -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div class="space-y-1.5">
+                        <label class="form-label !mb-0">Título de la habilidad</label>
+                        <input type="text" class="form-input text-sm font-semibold"
+                          placeholder="Nombre de la habilidad o técnica..." x-model="skill.title"
+                          @input="$store.characters.scheduleAutoSave()" />
                       </div>
-
-                      <!-- Fila 2: Explicación / Efecto y Condición de Activación -->
-                      <div class="grid grid-cols-1 gap-4" :class="['passive', 'reaction', 'transformation'].includes(skill.type) ? 'md:grid-cols-2' : ''">
-                        <div>
-                          <label class="form-label">Explicación / Efecto</label>
-                          <textarea class="form-textarea" rows="3"
-                            placeholder="Describe qué hace la habilidad, cómo se usa y sus efectos..."
-                            x-model="skill.effect" @input="$store.characters.scheduleAutoSave()"></textarea>
-                        </div>
-
-                        <!-- Condición de activación (Pasivas, Reacciones y Transformaciones) -->
-                        <div x-show="['passive', 'reaction', 'transformation'].includes(skill.type)">
-                          <label class="form-label flex items-center gap-1">
-                            <svg class="w-3 h-3 text-accent-gold pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                              <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
-                              <path d="M12 8v4"/>
-                              <path d="M12 16h.01"/>
-                            </svg>
-                            Condición de Activación <span class="normal-case opacity-60">(Opcional)</span>
-                          </label>
-                          <textarea class="form-textarea text-xs" rows="3"
-                            placeholder="Cuándo o bajo qué circunstancia se activa..."
-                            x-model="skill.condicion" @input="$store.characters.scheduleAutoSave()"></textarea>
-                        </div>
+                      <div class="space-y-1.5">
+                        <label class="form-label !mb-0">
+                          Resumen corto <span class="normal-case opacity-60 font-normal">(1 línea para vista colapsada)</span>
+                        </label>
+                        <input type="text" class="form-input text-sm"
+                          placeholder="Resumen breve en una línea..." x-model="skill.summary"
+                          @input="$store.characters.scheduleAutoSave()" />
                       </div>
+                    </div>
 
-                      <!-- Fila 3: TD, CD, Coste/Recurso (3 Columnas compartidas - Todas excepto Pasivas) -->
-                      <div x-show="skill.type !== 'passive'" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <!-- TD: Duración -->
-                        <div>
-                          <label class="form-label flex items-center gap-1">
-                            <svg class="w-3 h-3 text-ink-slate pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                              <circle cx="12" cy="12" r="10"/>
-                              <polyline points="12 6 12 12 16 14"/>
-                            </svg> TD (Duración)
-                            <span class="normal-case ml-1 opacity-60">[Opcional]</span>
-                          </label>
-                          <input type="text" class="form-input" placeholder="Ej. 3 turnos, 10 s..."
-                            x-model="skill.td" @input="$store.characters.scheduleAutoSave()" />
+                    <!-- Grid 2 Columnas (Izquierda: Visual + Tags | Derecha: Efecto + Parámetros + Repercusión) -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+                      <!-- COLUMNA IZQUIERDA (4 cols): Visual 16:9 clicable + Etiquetas -->
+                      <div class="lg:col-span-4 space-y-4">
+                        <div class="space-y-2">
+                          <div class="flex items-center justify-between gap-2">
+                            <label class="form-label !mb-0 flex items-center gap-1.5">
+                              <i data-lucide="image" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
+                              <span>Imagen o GIF</span>
+                            </label>
+                            <span x-show="skill.imageDataUrl"
+                              class="text-[10.5px] font-mono cursor-pointer hover:underline inline-flex items-center gap-1"
+                              style="color: var(--wiki-accent);"
+                              @click="$store.app.openLightbox(skill.imageDataUrl)">
+                              <i data-lucide="maximize-2" class="w-3 h-3"></i>
+                              <span>Ampliar</span>
+                            </span>
+                          </div>
+
+                          <input :id="'skill-upload-' + skill.id" type="file" accept="image/*,image/gif" class="hidden"
+                            @change="$store.characters.uploadSkillImage($event, skill.id)" />
+
+                          <!-- Dropzone / Visor 16:9 (clic directo para subir cuando está vacío, lightbox si ya tiene imagen) -->
+                          <div class="skill-thumb-box group cursor-pointer relative overflow-hidden transition-all duration-200"
+                            :class="{
+                              'ring-2 ring-accent-gold shadow-lg shadow-accent-gold/20 scale-[1.01]': isDraggingSkillImg === skill.id,
+                              '!border-solid': Boolean(skill.imageDataUrl)
+                            }"
+                            @dragover.prevent="isDraggingSkillImg = skill.id"
+                            @dragleave.prevent="if (isDraggingSkillImg === skill.id) isDraggingSkillImg = null"
+                            @drop.prevent="
+                              isDraggingSkillImg = null;
+                              const f = $event.dataTransfer?.files?.[0];
+                              if (f && f.type.startsWith('image/')) {
+                                $store.app.openCropper(f, 'skill', skill.id);
+                              } else {
+                                $store.app.toast('Arrastra un archivo de imagen o GIF válido.', 'warning');
+                              }
+                            "
+                            @click="skill.imageDataUrl ? $store.app.openLightbox(skill.imageDataUrl) : document.getElementById('skill-upload-' + skill.id)?.click()"
+                            :title="skill.imageDataUrl ? 'Clic para ampliar a pantalla completa' : 'Clic o arrastra una imagen o GIF aquí'">
+
+                            <!-- Imagen cargada -->
+                            <div x-show="skill.imageDataUrl" class="w-full h-full relative">
+                              <img :src="skill.imageDataUrl" class="thumb-blur-backdrop" alt="" />
+                              <img :src="skill.imageDataUrl" :alt="skill.title || 'Imagen de habilidad'"
+                                class="relative z-10 w-full h-full object-center transition-transform duration-200"
+                                :style="skill.imageTransform || ''"
+                                :class="(skill.imageFit || 'cover') === 'contain' ? 'fit-contain' : 'fit-cover'" />
+                              <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity z-10 flex items-center justify-center pointer-events-none">
+                                <span class="px-2.5 py-1 rounded bg-black/80 border border-white/20 text-white text-[10.5px] font-medium flex items-center gap-1.5">
+                                  <i data-lucide="zoom-in" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
+                                  <span>Ver a pantalla completa</span>
+                                </span>
+                              </div>
+                            </div>
+
+                            <!-- Vacío: clicable y arrastrable directo sin botón gigante -->
+                            <div x-show="!skill.imageDataUrl"
+                              class="flex flex-col items-center justify-center gap-1.5 p-4 w-full h-full text-center select-none">
+                              <i data-lucide="image-plus" class="w-6 h-6 opacity-60 group-hover:opacity-100 transition-opacity" style="color: var(--wiki-accent);"></i>
+                              <span class="text-[11px] font-semibold" style="color: var(--wiki-text-main);">
+                                Clic o arrastra una imagen / GIF
+                              </span>
+                              <span class="text-[10px] font-mono opacity-60" style="color: var(--wiki-text-muted);">
+                                16:9 · PNG, JPG, WebP o GIF
+                              </span>
+                            </div>
+
+                            <!-- Indicador DragOver -->
+                            <div x-show="isDraggingSkillImg === skill.id"
+                              class="absolute inset-0 bg-accent-gold/20 backdrop-blur-[2px] z-30 flex items-center justify-center border-2 border-dashed border-accent-gold">
+                              <span class="px-2.5 py-1 rounded bg-black/90 text-accent-gold text-[10.5px] font-bold uppercase tracking-wider flex items-center gap-1">
+                                <i data-lucide="download" class="w-3.5 h-3.5 animate-bounce"></i>
+                                <span>Soltar para recortar</span>
+                              </span>
+                            </div>
+                          </div>
+
+                          <!-- Herramientas compactas cuando ya hay imagen -->
+                          <div x-show="skill.imageDataUrl" class="flex items-center gap-1.5 flex-wrap pt-0.5 no-print">
+                            <button type="button" class="visual-tool-btn" @click="$store.characters.reCropSkillImage(skill.id)"
+                              title="Recortar, rotar o espejar imagen">
+                              <i data-lucide="crop" class="w-3.5 h-3.5"></i>
+                              <span>Encuadrar</span>
+                            </button>
+
+                            <button type="button" class="visual-tool-btn"
+                              @click="$store.characters.toggleSkillImageFit(skill.id)"
+                              :title="(skill.imageFit || 'cover') === 'cover' ? 'Modo actual: Rellenar. Clic para Encajar' : 'Modo actual: Encajar. Clic para Rellenar'">
+                              <span x-show="(skill.imageFit || 'cover') === 'cover'" class="inline-flex items-center justify-center shrink-0">
+                                <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+                              </span>
+                              <span x-show="(skill.imageFit || 'cover') !== 'cover'" x-cloak class="inline-flex items-center justify-center shrink-0">
+                                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                              </span>
+                              <span x-text="(skill.imageFit || 'cover') === 'cover' ? 'Encajar' : 'Rellenar'"></span>
+                            </button>
+
+                            <label :for="'skill-upload-' + skill.id" class="visual-tool-btn cursor-pointer" title="Subir otra imagen">
+                              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                              <span>Cambiar</span>
+                            </label>
+
+                            <button type="button" class="visual-tool-btn danger"
+                              @click="$store.characters.removeSkillImage(skill.id)" title="Eliminar imagen de la habilidad">
+                              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                              <span>Quitar</span>
+                            </button>
+                          </div>
                         </div>
 
-                        <!-- CD: Enfriamiento -->
-                        <div>
-                          <label class="form-label flex items-center gap-1">
-                            <svg class="w-3 h-3 text-ink-slate pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-                              <path d="M3 3v5h5"/>
-                              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
-                              <path d="M16 21h5v-5"/>
-                            </svg> CD (Enfriamiento)
-                            <span class="normal-case ml-1 opacity-60">[Opcional]</span>
+                        <!-- Etiquetas / Tags libres -->
+                        <div class="pt-3 border-t space-y-1.5" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+                          <label class="form-label !mb-0 flex items-center gap-1.5">
+                            <i data-lucide="tags" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
+                            <span>Etiquetas</span>
+                            <span class="normal-case opacity-60 font-normal text-[11px]">(Enter)</span>
                           </label>
-                          <input type="text" class="form-input" placeholder="Ej. 2 turnos, 1 uso por combate..."
-                            x-model="skill.cd" @input="$store.characters.scheduleAutoSave()" />
-                        </div>
-
-                        <!-- Coste / Recurso -->
-                        <div>
-                          <label class="form-label flex items-center gap-1">
-                            <svg class="w-3 h-3 text-accent-gold pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                              <path d="M6 3h12l4 6-10 13L2 9Z"/>
-                              <path d="M11 3 8 9l4 13 4-13-3-6"/>
-                              <path d="M2 9h20"/>
-                            </svg> Coste / Recurso
-                            <span class="normal-case ml-1 opacity-60">[Opcional]</span>
-                          </label>
-                          <input type="text" class="form-input" placeholder="Ej. Energía, maná, aguante..."
-                            x-model="skill.cost" @input="$store.characters.scheduleAutoSave()" />
-                        </div>
-                      </div>
-
-                      <!-- Fila 4: Rango de Habilidad, Alcance, Elemento (3 Columnas) -->
-                      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <!-- Rango de la Habilidad -->
-                        <div>
-                          <label class="form-label flex items-center gap-1">
-                            <svg class="w-3 h-3 text-accent-gold pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                              <circle cx="12" cy="8" r="6"/>
-                              <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
-                            </svg>
-                            Rango de la Habilidad <span class="normal-case opacity-60">(Opcional)</span>
-                          </label>
-                          <input type="text" class="form-input text-xs"
-                            placeholder="Ej. Básico, Avanzado, Rango A..." x-model="skill.tier"
-                            @input="$store.characters.scheduleAutoSave()" />
-                        </div>
-
-                        <!-- Alcance / Rango -->
-                        <div>
-                          <label class="form-label flex items-center gap-1">
-                            <svg class="w-3 h-3 text-ink-teal pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                              <circle cx="12" cy="12" r="10"/>
-                              <circle cx="12" cy="12" r="6"/>
-                              <circle cx="12" cy="12" r="2"/>
-                            </svg>
-                            Alcance / Rango <span class="normal-case opacity-60">(Opcional)</span>
-                          </label>
-                          <input type="text" class="form-input text-xs"
-                            placeholder="Ej. Cuerpo a cuerpo, 15 m..." x-model="skill.range"
-                            @input="$store.characters.scheduleAutoSave()" />
-                        </div>
-
-                        <!-- Elemento / Tipo de Daño -->
-                        <div>
-                          <label class="form-label flex items-center gap-1">
-                            <svg class="w-3 h-3 text-accent-copper pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                              <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
-                            </svg>
-                            Elemento / Daño <span class="normal-case opacity-60">(Opcional)</span>
-                          </label>
-                          <input type="text" class="form-input text-xs"
-                            placeholder="Ej. Físico, fuego, mental..." x-model="skill.elementType"
-                            @input="$store.characters.scheduleAutoSave()" />
-                        </div>
-                      </div>
-
-                      <!-- Fila 5: Sistema de Tags Libres y Repercusión / Desventaja -->
-                      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <!-- Chips de Tags libres -->
-                        <div>
-                          <label class="form-label flex items-center gap-1">
-                            <svg class="w-3 h-3 text-accent-gold pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                              <path d="m15 5 6.3 6.3a2.4 2.4 0 0 1 0 3.4L17 19a2.4 2.4 0 0 1-3.4 0L7.3 12.7A2 2 0 0 1 6.7 11.3V5a2 2 0 0 1 2-2h6.3a2 2 0 0 1 1.4.6Z"/>
-                              <path d="m10 8 .01 0"/>
-                            </svg>
-                            Etiquetas / Categorías <span class="normal-case opacity-60">(Tags libres)</span>
-                          </label>
-                          <div
-                            class="form-input flex items-center flex-wrap gap-1.5 p-2 min-h-[42px] bg-parchment-brown/10">
-                            <!-- Chips añadidos -->
+                          <div class="form-input flex items-center flex-wrap gap-1.5 p-2 min-h-[40px]">
                             <template x-for="(t, tIndex) in (skill.tags ?? [])" :key="tIndex">
                               <span class="skill-tag-chip" :class="skill.type === 'passive' ? 'passive-tag' : ''">
                                 <span x-text="'#' + t"></span>
@@ -828,21 +829,105 @@ export function renderTabSkills(): string {
                               </span>
                             </template>
 
-                            <!-- Input inline para añadir tag -->
-                            <input type="text" class="skill-tag-input" placeholder="Añadir etiqueta..."
+                            <input type="text" class="no-multiline skill-tag-input text-xs" placeholder="Añadir etiqueta..."
                               @keydown.enter.prevent="addTag(skill, $event)" @blur="addTag(skill, $event)" />
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- COLUMNA DERECHA (8 cols): Efecto + Parámetros compactos + Repercusión -->
+                      <div class="lg:col-span-8 space-y-4">
+                        <!-- Explicación / Efecto y Condición de Activación -->
+                        <div class="grid grid-cols-1 gap-4" :class="['passive', 'reaction', 'transformation'].includes(skill.type) ? 'md:grid-cols-2' : ''">
+                          <div class="pl-3 border-l-2 space-y-1.5" :style="\`border-color: \${getSkillTypeAccent(skill.type)};\`">
+                            <label class="form-label !mb-0 flex items-center gap-1.5">
+                              <i data-lucide="zap" class="w-3.5 h-3.5" :style="\`color: \${getSkillTypeAccent(skill.type)};\`"></i>
+                              <span>Explicación / Efecto</span>
+                            </label>
+                            <textarea class="form-textarea text-xs" rows="3"
+                              placeholder="Describe qué hace la habilidad, cómo se usa y sus efectos..."
+                              x-model="skill.effect" @input="$store.characters.scheduleAutoSave()"></textarea>
+                          </div>
+
+                          <div x-show="['passive', 'reaction', 'transformation'].includes(skill.type)"
+                            class="pl-3 border-l-2 border-amber-400/60 space-y-1.5">
+                            <label class="form-label !mb-0 flex items-center gap-1.5 text-amber-300">
+                              <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+                              <span>Condición de activación</span>
+                            </label>
+                            <textarea class="form-textarea text-xs" rows="3"
+                              placeholder="Cuándo o bajo qué circunstancia se activa..."
+                              x-model="skill.condicion" @input="$store.characters.scheduleAutoSave()"></textarea>
+                          </div>
+                        </div>
+
+                        <!-- Parámetros técnicos compactos (mismo estilo de tiles integrados al tema que Armas) -->
+                        <div class="space-y-2.5">
+                          <div x-show="skill.type !== 'passive'" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div class="weapon-stat-tile">
+                              <div class="weapon-stat-tile-label text-purple-300">
+                                <i data-lucide="clock" class="w-3.5 h-3.5 text-purple-400"></i>
+                                <span>TD (Duración)</span>
+                              </div>
+                              <input type="text" class="weapon-stat-tile-input" placeholder="Ej. 3 turnos, 10 s..."
+                                x-model="skill.td" @input="$store.characters.scheduleAutoSave()" />
+                            </div>
+
+                            <div class="weapon-stat-tile">
+                              <div class="weapon-stat-tile-label text-sky-300">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-sky-400"></i>
+                                <span>CD (Enfriamiento)</span>
+                              </div>
+                              <input type="text" class="weapon-stat-tile-input" placeholder="Ej. 2 turnos..."
+                                x-model="skill.cd" @input="$store.characters.scheduleAutoSave()" />
+                            </div>
+
+                            <div class="weapon-stat-tile">
+                              <div class="weapon-stat-tile-label text-amber-300">
+                                <i data-lucide="gem" class="w-3.5 h-3.5 text-amber-400"></i>
+                                <span>Coste / Recurso</span>
+                              </div>
+                              <input type="text" class="weapon-stat-tile-input" placeholder="Ej. Maná, energía..."
+                                x-model="skill.cost" @input="$store.characters.scheduleAutoSave()" />
+                            </div>
+                          </div>
+
+                          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div class="weapon-stat-tile">
+                              <div class="weapon-stat-tile-label">
+                                <i data-lucide="award" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
+                                <span>Rango</span>
+                              </div>
+                              <input type="text" class="weapon-stat-tile-input" placeholder="Ej. Básico, Rango A..."
+                                x-model="skill.tier" @input="$store.characters.scheduleAutoSave()" />
+                            </div>
+
+                            <div class="weapon-stat-tile">
+                              <div class="weapon-stat-tile-label text-cyan-300">
+                                <i data-lucide="target" class="w-3.5 h-3.5 text-cyan-400"></i>
+                                <span>Alcance</span>
+                              </div>
+                              <input type="text" class="weapon-stat-tile-input" placeholder="Ej. Cuerpo a cuerpo, 15 m..."
+                                x-model="skill.range" @input="$store.characters.scheduleAutoSave()" />
+                            </div>
+
+                            <div class="weapon-stat-tile">
+                              <div class="weapon-stat-tile-label text-orange-300">
+                                <i data-lucide="flame" class="w-3.5 h-3.5 text-orange-400"></i>
+                                <span>Elemento / Daño</span>
+                              </div>
+                              <input type="text" class="weapon-stat-tile-input" placeholder="Ej. Físico, fuego..."
+                                x-model="skill.elementType" @input="$store.characters.scheduleAutoSave()" />
+                            </div>
                           </div>
                         </div>
 
                         <!-- Repercusión / Desventaja -->
-                        <div>
-                          <label class="form-label flex items-center gap-1">
-                            <svg class="w-3 h-3 text-accent-copper pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                              <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
-                              <line x1="12" y1="9" x2="12" y2="13"/>
-                              <line x1="12" y1="17" x2="12.01" y2="17"/>
-                            </svg>
-                            Repercusión / Desventaja <span class="normal-case opacity-60">(Opcional)</span>
+                        <div class="pl-3 border-l-2 border-rose-500/60 space-y-1.5">
+                          <label class="form-label !mb-0 flex items-center gap-1.5 text-rose-400">
+                            <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+                            <span>Repercusión / Desventaja</span>
+                            <span class="normal-case opacity-60 font-normal text-[11px]" style="color: var(--wiki-text-muted);">(Opcional)</span>
                           </label>
                           <textarea class="form-textarea text-xs" rows="2"
                             placeholder="Agotamiento, riesgo o límite de uso..."
@@ -850,127 +935,7 @@ export function renderTabSkills(): string {
                         </div>
                       </div>
 
-                      <!-- Fila 6: Visualizador Completo y Carga de Imagen / GIF -->
-                      <div class="pt-3 border-t border-parchment-brown/20">
-                        <label class="form-label flex items-center gap-1 mb-2">
-                          <i data-lucide="image" class="w-3.5 h-3.5 text-accent-gold"></i>
-                          Imagen o GIF Demostrativo <span class="normal-case opacity-60">(Vista completa sin cortes con
-                            opción de zoom)</span>
-                        </label>
-
-                        <div class="flex items-start flex-wrap sm:flex-nowrap gap-4">
-                          <!-- Visualizador Box con Widescreen 16:9, Drag y Drop Activo y Fondo Oscuro -->
-                          <div class="skill-thumb-box group cursor-pointer relative overflow-hidden transition-all duration-200"
-                            :class="{ 'ring-2 ring-accent-gold shadow-lg shadow-accent-gold/20 scale-[1.01]': isDraggingSkillImg === skill.id }"
-                            @dragover.prevent="isDraggingSkillImg = skill.id"
-                            @dragleave.prevent="if (isDraggingSkillImg === skill.id) isDraggingSkillImg = null"
-                            @drop.prevent="
-                              isDraggingSkillImg = null;
-                              const f = $event.dataTransfer?.files?.[0];
-                              if (f && f.type.startsWith('image/')) {
-                                $store.app.openCropper(f, 'skill', skill.id);
-                              } else {
-                                $store.app.toast('Arrastra un archivo de imagen o GIF válido.', 'warning');
-                              }
-                            "
-                            @click="skill.imageDataUrl ? $store.app.openLightbox(skill.imageDataUrl) : null"
-                            :title="skill.imageDataUrl ? 'Clic para ampliar a pantalla completa' : 'Arrastra una imagen o GIF aquí'">
-
-                            <!-- Imagen presente -->
-                            <div x-show="skill.imageDataUrl" class="w-full h-full relative">
-                              <img :src="skill.imageDataUrl" class="thumb-blur-backdrop" alt="" />
-                              <img :src="skill.imageDataUrl" :alt="skill.title || 'Imagen de habilidad'"
-                                class="relative z-10 w-full h-full object-center transition-transform duration-200"
-                                :style="skill.imageTransform || ''"
-                                :class="(skill.imageFit || 'cover') === 'contain' ? 'fit-contain' : 'fit-cover'" />
-
-                              <!-- Overlay sutil de Lightbox -->
-                              <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity z-10 flex items-center justify-center pointer-events-none">
-                                <span class="px-2 py-0.5 rounded bg-black/75 border border-white/20 text-white font-hud text-[10px] tracking-wider uppercase flex items-center gap-1 shadow-lg">
-                                  <i data-lucide="zoom-in" class="w-3 h-3 text-accent-gold"></i>
-                                  <span>Lightbox</span>
-                                </span>
-                              </div>
-                            </div>
-
-                            <!-- Fallback sin imagen (Placeholder interactivo con Drag y Drop) -->
-                            <div x-show="!skill.imageDataUrl"
-                              class="flex flex-col items-center justify-center gap-1 text-ink-slate p-3 pointer-events-none text-center select-none">
-                              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round" class="w-6 h-6 text-accent-gold/60 transition-transform group-hover:scale-110">
-                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"></path>
-                                <line x1="16" x2="22" y1="5" y2="5"></line>
-                                <line x1="19" x2="19" y1="2" y2="8"></line>
-                                <circle cx="9" cy="9" r="2"></circle>
-                                <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>
-                              </svg>
-                              <span class="text-[10px] font-hud font-bold text-white/70 uppercase tracking-wider">
-                                Arrastra Imagen / GIF
-                              </span>
-                              <span class="text-[9px] font-mono text-ink-slate">16:9 Widescreen</span>
-                            </div>
-
-                            <!-- Indicador visual flotante de DragOver -->
-                            <div x-show="isDraggingSkillImg === skill.id"
-                              class="absolute inset-0 bg-accent-gold/20 backdrop-blur-[2px] z-30 flex items-center justify-center border-2 border-dashed border-accent-gold rounded-[inherit]">
-                              <span class="px-2.5 py-1 rounded-lg bg-black/90 text-accent-gold font-hud text-[10px] font-bold uppercase tracking-wider flex items-center gap-1 shadow-xl">
-                                <i data-lucide="download" class="w-3.5 h-3.5 animate-bounce"></i>
-                                <span>Soltar para Recortar</span>
-                              </span>
-                            </div>
-                          </div>
-
-                          <!-- Controles de la Suite Universal de Manipulación -->
-                          <div class="space-y-2.5 flex-1 min-w-[220px]">
-                            <!-- Barra compacta de herramientas (Encuadrar incluye recorte, rotación y espejo) -->
-                            <div x-show="skill.imageDataUrl" class="flex items-center gap-1.5 flex-wrap">
-                              <!-- Encuadrar / Editar en Cropper -->
-                              <button type="button" class="visual-tool-btn" @click="$store.characters.reCropSkillImage(skill.id)"
-                                title="Recortar, rotar o espejar imagen en el editor">
-                                <i data-lucide="crop" class="w-3.5 h-3.5"></i>
-                                <span>Encuadrar</span>
-                              </button>
-
-                              <!-- Toggle Modo de Ajuste (Encajar vs Rellenar) con íconos estáticos -->
-                              <button type="button" class="visual-tool-btn"
-                                @click="$store.characters.toggleSkillImageFit(skill.id)"
-                                :title="(skill.imageFit || 'cover') === 'cover' ? 'Modo actual: Rellenar (Cover). Clic para Encajar (Contain)' : 'Modo actual: Encajar (Contain). Clic para Rellenar (Cover)'">
-                                <span x-show="(skill.imageFit || 'cover') === 'cover'" class="inline-flex items-center justify-center shrink-0">
-                                  <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
-                                </span>
-                                <span x-show="(skill.imageFit || 'cover') !== 'cover'" x-cloak class="inline-flex items-center justify-center shrink-0">
-                                  <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-                                </span>
-                                <span
-                                  x-text="(skill.imageFit || 'cover') === 'cover' ? 'Encajar' : 'Rellenar'"></span>
-                              </button>
-
-                              <!-- Quitar -->
-                              <button type="button" class="visual-tool-btn danger"
-                                @click="$store.characters.removeSkillImage(skill.id)" title="Eliminar imagen de la habilidad">
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                <span>Quitar</span>
-                              </button>
-                            </div>
-
-                            <!-- Botón Principal de Carga: Archivo Local -->
-                            <div class="w-full">
-                              <label class="chamfer-btn-primary w-full cursor-pointer select-none text-xs py-1.5">
-                                <i data-lucide="upload" class="w-3.5 h-3.5 shrink-0"></i>
-                                <span class="truncate"
-                                  x-text="skill.imageDataUrl ? 'CAMBIAR' : 'SUBIR ARCHIVO'"></span>
-                                <input type="file" accept="image/*,image/gif" class="hidden"
-                                  @change="$store.characters.uploadSkillImage($event, skill.id)" />
-                              </label>
-                            </div>
-
-                            
-                          </div>
-                        </div>
-                      </div>
                     </div>
-
                   </div>
                 </div>
               </template>

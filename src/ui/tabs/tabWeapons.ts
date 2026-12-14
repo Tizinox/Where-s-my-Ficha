@@ -337,46 +337,45 @@ export function renderTabWeapons(): string {
     }
   }">
 
-  <!-- ════ TOOLBAR SUPERIOR: ENCABEZADO, CONTADOR Y ACCIONES GLOBALES ════ -->
-  <div class="flex items-center justify-between flex-wrap gap-3">
-    <div class="flex items-center gap-3">
-      <div
-        class="category-header-icon-box w-9 h-9 rounded-xl bg-accent-cyan/15 border border-accent-cyan/40 flex items-center justify-center text-accent-cyan shrink-0"
-        style="box-shadow: 0 0 12px var(--accent-glow);">
-        <i data-lucide="sword" class="w-4.5 h-4.5"></i>
-      </div>
-      <div>
-        <div class="flex items-center gap-2">
-          <h3 class="category-header-title">Arsenal y Artefactos del Personaje</h3>
-          <span class="text-xs px-2 py-0.5 rounded bg-accent-cyan/10 border border-accent-cyan/30 text-accent-cyan font-mono font-bold"
-            x-text="\`\${$store.characters.active?.weapons?.length || 0} \${($store.characters.active?.weapons?.length === 1) ? 'item' : 'items'}\`"></span>
+  <!-- ════ TOOLBAR SUPERIOR EDITORIAL ════ -->
+  <div class="flex items-start sm:items-center justify-between flex-wrap gap-3">
+    <div class="flex items-start gap-3 min-w-0">
+      <i data-lucide="sword" class="w-5 h-5 shrink-0 mt-0.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h3 class="text-base sm:text-lg font-bold tracking-tight m-0 leading-snug"
+            style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
+            Arsenal y artefactos
+          </h3>
+          <span class="text-[11px] font-mono px-2.5 py-0.5 rounded-full"
+            style="background: rgba(255,255,255,0.05); color: var(--wiki-text-muted, #94a3b8);"
+            x-text="\`\${$store.characters.active?.weapons?.length || 0} \${($store.characters.active?.weapons?.length === 1) ? 'ítem' : 'ítems'}\`"></span>
         </div>
-        <p class="category-header-desc">
-          Gestiona armas, reliquias arcanas, tecnología y artefactos en tarjetas horizontales de alta legibilidad.
+        <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
+          Armas, reliquias arcanas, equipo y artefactos clave con rareza y vínculo directo a habilidades.
         </p>
       </div>
     </div>
 
     <!-- Botones de Acción Global -->
     <div class="flex items-center flex-wrap gap-2">
-      <!-- Expandir / Colapsar todo -->
       <div x-show="($store.characters.active?.weapons?.length || 0) > 0"
-        class="flex items-center gap-1 bg-black/50 p-1 rounded-xl border border-white/10 shadow-sm no-print">
-        <button type="button" class="text-xs py-1 px-2.5 gap-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 font-mono font-bold transition-all flex items-center cursor-pointer"
+        class="flex items-center gap-1 p-1 rounded-lg border no-print"
+        style="background: var(--wiki-bg-canvas, rgba(0,0,0,0.35)); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+        <button type="button" class="text-xs py-1 px-2 gap-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10 font-mono transition-colors flex items-center cursor-pointer"
           @click="expandAll()" title="Expandir todas las tarjetas">
           <i data-lucide="chevrons-down-up" class="w-3.5 h-3.5"></i>
-          <span class="hidden sm:inline">Expandir todo</span>
+          <span class="hidden sm:inline">Expandir</span>
         </button>
-        <button type="button" class="text-xs py-1 px-2.5 gap-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 font-mono font-bold transition-all flex items-center cursor-pointer"
+        <button type="button" class="text-xs py-1 px-2 gap-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10 font-mono transition-colors flex items-center cursor-pointer"
           @click="collapseAll()" title="Colapsar todas las tarjetas">
           <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
-          <span class="hidden sm:inline">Colapsar todo</span>
+          <span class="hidden sm:inline">Colapsar</span>
         </button>
       </div>
 
-      <!-- Botón Añadir Arma -->
       <button type="button"
-        class="header-btn-accent text-xs gap-1.5 no-print cursor-pointer"
+        class="souls-btn souls-btn-primary !py-1.5 !px-3 text-xs gap-1.5 no-print cursor-pointer"
         @click="onAddWeapon()">
         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
         <span>Añadir Arma / Artefacto</span>
@@ -386,58 +385,57 @@ export function renderTabWeapons(): string {
 
   <!-- ════ BARRA DE BÚSQUEDA Y FILTROS ════ -->
   <div x-show="($store.characters.active?.weapons?.length || 0) > 0"
-    class="p-3.5 rounded-xl bg-black/40 border border-white/10 space-y-3 no-print">
+    class="form-card !p-3.5 space-y-2.5 no-print">
     <div class="flex items-center flex-wrap gap-2.5">
-      <!-- Buscador por texto -->
-      <div class="relative flex-1 min-w-[220px]">
+      <div class="relative flex-1 min-w-[200px]">
         <i data-lucide="search"
-          class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          class="w-3.5 h-3.5 opacity-60 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          style="color: var(--wiki-text-muted);"></i>
         <input type="text" x-model="searchQuery"
           placeholder="Buscar arma por nombre, tipo, daño, lore o etiqueta..."
           style="padding-left: 2.25rem !important; padding-right: 2rem !important;"
-          class="form-input text-xs !pl-9 !pr-8 py-1.5 w-full bg-black/50 border-white/15 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+          class="no-multiline form-input text-xs !pl-9 !pr-8 py-1.5 w-full" />
         <button x-show="searchQuery" type="button" @click="searchQuery = ''"
-          class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs cursor-pointer">
+          class="absolute right-2.5 top-1/2 -translate-y-1/2 opacity-60 hover:opacity-100 text-xs cursor-pointer"
+          style="color: var(--wiki-text-muted);">
           <i data-lucide="x" class="w-3.5 h-3.5"></i>
         </button>
       </div>
 
-      <!-- Filtro por Rareza Rápido -->
-      <div class="flex items-center gap-1 bg-black/50 p-1 rounded-xl border border-white/10 text-xs overflow-x-auto max-w-full">
+      <!-- Filtro por Rareza -->
+      <div class="flex items-center flex-wrap gap-1">
         <button type="button" class="weapon-filter-chip"
           :class="rarityFilter === 'all' ? 'is-active' : ''"
-          :style="rarityFilter === 'all' ? \`background-color: \${$store.settings.accentColor || '#00F0FF'}; color: #000000; font-weight: 800;\` : ''"
           @click="rarityFilter = 'all'">
           Todas (<span x-text="($store.characters.active?.weapons || []).length"></span>)
         </button>
         <template x-for="r in availableRarities" :key="r">
-          <button type="button" class="weapon-filter-chip shrink-0 flex items-center gap-1.5"
+          <button type="button" class="weapon-filter-chip shrink-0 inline-flex items-center gap-1.5"
             :class="rarityFilter === r ? 'is-active' : ''"
             @click="rarityFilter = (rarityFilter === r ? 'all' : r)">
-            <span class="w-1.5 h-1.5 rounded-full" :style="'background-color: ' + getRarityChipColor(r)"></span>
+            <span class="w-1.5 h-1.5 rounded-full" data-protect-circle data-protect-radius :style="'background-color: ' + getRarityChipColor(r)"></span>
             <span x-text="r"></span>
           </button>
         </template>
       </div>
 
-      <!-- Filtro rápido: Equipadas (solo aparece si alguna está equipada o secundaria) -->
+      <!-- Filtro rápido: Equipadas -->
       <button type="button" x-show="equippedCount > 0" x-cloak
-        class="px-2.5 py-1.5 rounded-xl border text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer shrink-0"
-        :class="equipFilter === 'equipped'
-          ? 'bg-emerald-500/25 border-emerald-400/70 text-emerald-200 shadow-[0_0_12px_rgba(16,185,129,0.3)]'
-          : 'bg-black/50 border-white/10 text-slate-300 hover:text-white hover:border-emerald-500/40'"
+        class="weapon-filter-chip inline-flex items-center gap-1.5 shrink-0"
+        :style="equipFilter === 'equipped' ? 'background: rgba(16,185,129,0.18); border-color: #10b981; color: #34d399;' : ''"
         @click="equipFilter = (equipFilter === 'equipped' ? 'all' : 'equipped')"
         title="Mostrar solo armas y artefactos equipados (principal o secundario)">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400" data-protect-circle data-protect-radius></span>
         <span>Equipadas (<span x-text="equippedCount"></span>)</span>
       </button>
     </div>
 
-    <!-- Nube de Tags para filtrado rápido -->
+    <!-- Nube de Tags -->
     <div x-show="allTags.length > 0"
-      class="flex items-center flex-wrap gap-1.5 pt-2 border-t border-white/10">
-      <span class="text-[11px] text-ink-slate font-medium mr-1 flex items-center gap-1">
-        <i data-lucide="tags" class="w-3 h-3 text-accent-gold"></i> Tags:
+      class="flex items-center flex-wrap gap-1.5 pt-2 border-t"
+      style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+      <span class="text-[11px] font-medium mr-1 flex items-center gap-1" style="color: var(--wiki-text-muted);">
+        <i data-lucide="tags" class="w-3 h-3" style="color: var(--wiki-accent);"></i> Tags:
       </span>
       <button type="button" class="skill-tag-filter" :class="tagFilter === null ? 'active' : ''"
         @click="tagFilter = null">
@@ -454,11 +452,13 @@ export function renderTabWeapons(): string {
 
   <!-- ════ ESTADO VACÍO: SIN ARMAS REGISTRADAS ════ -->
   <div x-show="!$store.characters.active?.weapons || $store.characters.active?.weapons.length === 0"
-    class="flex flex-col items-center justify-center py-16 gap-4 text-ink-slate form-card text-center">
-    <i data-lucide="sword" class="w-14 h-14 opacity-20 text-accent-gold"></i>
-    <div class="text-center space-y-1">
-      <p class="font-title text-xl text-parchment-peach/60">Sin armas ni artefactos registrados</p>
-      <p class="text-sm">
+    class="flex flex-col items-center justify-center py-14 gap-3 form-card text-center">
+    <i data-lucide="sword" class="w-10 h-10 opacity-30" style="color: var(--wiki-accent);"></i>
+    <div class="space-y-1">
+      <p class="text-base font-bold m-0" style="color: var(--wiki-text-main); font-family: var(--font-wiki-heading, inherit);">
+        Sin armas ni artefactos registrados
+      </p>
+      <p class="text-xs m-0 opacity-75" style="color: var(--wiki-text-muted);">
         Usa el botón superior para añadir un arma, objeto o artefacto a este personaje.
       </p>
     </div>
@@ -466,12 +466,13 @@ export function renderTabWeapons(): string {
 
   <!-- ════ ESTADO: BÚSQUEDA SIN RESULTADOS ════ -->
   <div x-show="($store.characters.active?.weapons?.length > 0) && filteredWeapons.length === 0"
-    class="form-card text-center py-12 space-y-2">
-    <i data-lucide="search-x" class="w-8 h-8 mx-auto text-ink-slate opacity-40"></i>
-    <p class="text-sm text-ink-slate font-sans">No se encontraron armas o artefactos que coincidan con los filtros aplicados.</p>
-    <button type="button" class="header-btn-ghost text-xs mx-auto gap-1"
+    class="form-card text-center py-10 space-y-2">
+    <i data-lucide="search-x" class="w-8 h-8 mx-auto opacity-40" style="color: var(--wiki-text-muted);"></i>
+    <p class="text-xs m-0" style="color: var(--wiki-text-muted);">No se encontraron armas o artefactos que coincidan con los filtros aplicados.</p>
+    <button type="button" class="souls-btn !py-1 !px-3 text-xs mx-auto"
       @click="searchQuery = ''; rarityFilter = 'all'; equipFilter = 'all'; tagFilter = null">
-      <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Restablecer filtros
+      <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+      <span>Restablecer filtros</span>
     </button>
   </div>
 
@@ -541,7 +542,8 @@ export function renderTabWeapons(): string {
             <!-- Textos y Badges del Header -->
             <div class="min-w-0 flex-1 space-y-0.5">
               <div class="flex items-center gap-2 flex-wrap">
-                <h4 class="font-title text-base font-bold text-parchment-peach truncate"
+                <h4 class="text-sm sm:text-base font-bold truncate m-0"
+                  style="color: var(--wiki-text-main, #f1f5f9); font-family: var(--font-wiki-heading, inherit);"
                   x-text="weapon.name || 'Arma / Artefacto sin nombre'"></h4>
 
                 <!-- Badge de Cantidad (solo si > 1) -->
@@ -697,19 +699,21 @@ export function renderTabWeapons(): string {
           </div>
         </div>
 
-        <!-- ════ CUERPO EXPANDIDO DE LA TARJETA (IDENTIDAD PRIMERO + 2 COLUMNAS) ════ -->
-        <div x-show="!isWeaponCollapsed(weapon)" x-collapse x-cloak class="mt-4 pt-4 border-t border-white/10 space-y-4">
+        <!-- ════ CUERPO EXPANDIDO DE LA TARJETA (IDENTIDAD PRIMERO + 2 COLUMNAS SIN SOPA DE TARJETAS) ════ -->
+        <div x-show="!isWeaponCollapsed(weapon)" x-collapse x-cloak class="mt-4 pt-4 border-t space-y-5"
+          style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
 
           <!-- Fila Superior (Ancho Completo): Identidad, Estado de Equipamiento y Cantidad -->
           <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5">
             <div class="md:col-span-5">
-              <div class="flex items-center justify-between gap-1 mb-1.5 min-h-[1.4rem]">
-                <label class="form-label mb-0 flex items-center gap-1.5">
-                  <i data-lucide="tag" class="w-3.5 h-3.5 text-accent-gold"></i>
-                  <span>Nombre del Arma / Artefacto</span>
+              <div class="flex items-center justify-between gap-1 mb-1.5 min-h-[1.35rem]">
+                <label class="form-label !mb-0 flex items-center gap-1.5">
+                  <i data-lucide="tag" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
+                  <span>Nombre del arma / artefacto</span>
                 </label>
-                <span class="text-xs font-mono text-ink-slate shrink-0"
-                  :class="(weapon.name || '').length > 60 ? 'text-accent-ruby font-bold' : ''"
+                <span class="text-[11px] font-mono opacity-65 shrink-0"
+                  :class="(weapon.name || '').length > 60 ? 'text-rose-400 font-bold opacity-100' : ''"
+                  style="color: var(--wiki-text-muted);"
                   x-text="\`\${(weapon.name || '').length}/60\`"></span>
               </div>
               <input type="text" class="form-input text-sm font-semibold" maxlength="60"
@@ -718,9 +722,9 @@ export function renderTabWeapons(): string {
             </div>
 
             <div class="md:col-span-3">
-              <div class="flex items-center justify-between gap-1 mb-1.5 min-h-[1.4rem]">
-                <label class="form-label mb-0 flex items-center gap-1.5">
-                  <i data-lucide="layers" class="w-3.5 h-3.5 text-accent-cyan"></i>
+              <div class="flex items-center justify-between gap-1 mb-1.5 min-h-[1.35rem]">
+                <label class="form-label !mb-0 flex items-center gap-1.5">
+                  <i data-lucide="layers" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
                   <span>Tipo / Categoría</span>
                 </label>
               </div>
@@ -730,8 +734,8 @@ export function renderTabWeapons(): string {
             </div>
 
             <div class="md:col-span-2">
-              <div class="flex items-center justify-between gap-1 mb-1.5 min-h-[1.4rem]">
-                <label class="form-label mb-0 flex items-center gap-1.5">
+              <div class="flex items-center justify-between gap-1 mb-1.5 min-h-[1.35rem]">
+                <label class="form-label !mb-0 flex items-center gap-1.5">
                   <i data-lucide="shield" class="w-3.5 h-3.5 text-emerald-400"></i>
                   <span>Estado</span>
                 </label>
@@ -746,9 +750,9 @@ export function renderTabWeapons(): string {
             </div>
 
             <div class="md:col-span-2">
-              <div class="flex items-center justify-between gap-1 mb-1.5 min-h-[1.4rem]">
-                <label class="form-label mb-0 flex items-center gap-1.5">
-                  <i data-lucide="package" class="w-3.5 h-3.5 text-amber-400"></i>
+              <div class="flex items-center justify-between gap-1 mb-1.5 min-h-[1.35rem]">
+                <label class="form-label !mb-0 flex items-center gap-1.5">
+                  <i data-lucide="package" class="w-3.5 h-3.5 text-amber-300"></i>
                   <span>Cantidad</span>
                 </label>
               </div>
@@ -759,34 +763,36 @@ export function renderTabWeapons(): string {
             </div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-              <!-- ══════════════════════════════════════════════════
-                   COLUMNA IZQUIERDA (VISUAL, RAREZA, HABILIDAD y TAGS)
-                   4 Columnas de 12 en monitores grandes
-                   ══════════════════════════════════════════════════ -->
+              <!-- COLUMNA IZQUIERDA (4 cols): Visual clicable, Rareza/Aura, Habilidad Vinculada y Tags -->
               <div class="lg:col-span-4 space-y-4">
 
-                <!-- 1. Visor Multimedia con Soporte Horizontal y Vertical -->
+                <!-- 1. Visor Multimedia clicable y arrastrable (sin botón blanco gigante) -->
                 <div class="space-y-2">
-                  <div class="flex items-center justify-between mb-1">
-                    <label class="form-label mb-0 flex items-center gap-1.5">
-                      <i data-lucide="image" class="w-3.5 h-3.5 text-accent-gold"></i>
+                  <div class="flex items-center justify-between gap-2">
+                    <label class="form-label !mb-0 flex items-center gap-1.5">
+                      <i data-lucide="image" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
                       <span>Demostración Visual</span>
-                      <span class="normal-case opacity-60 text-xs"
-                        x-text="weapon.imageOrientation === 'vertical' ? '(3:4 Vertical)' : (weapon.imageOrientation === 'tall' ? '(9:16 Alargado)' : (weapon.imageOrientation === 'square' ? '(1:1 Cuadrado)' : '(16:9 Horizontal)'))"></span>
+                      <span class="normal-case opacity-60 text-[11px] font-normal"
+                        x-text="weapon.imageOrientation === 'vertical' ? '(3:4)' : (weapon.imageOrientation === 'tall' ? '(9:16)' : (weapon.imageOrientation === 'square' ? '(1:1)' : '(16:9)'))"></span>
                     </label>
-                    <span x-show="weapon.imageDataUrl" class="text-[10px] text-accent-cyan font-mono cursor-pointer hover:underline flex items-center gap-1"
+                    <span x-show="weapon.imageDataUrl"
+                      class="text-[10.5px] font-mono cursor-pointer hover:underline inline-flex items-center gap-1"
+                      style="color: var(--wiki-accent);"
                       @click="$store.app.openLightbox(weapon.imageDataUrl)">
                       <i data-lucide="maximize-2" class="w-3 h-3"></i>
-                      <span>Ampliar [Lightbox]</span>
+                      <span>Ampliar</span>
                     </span>
                   </div>
 
-                  <!-- Frame Adaptable Horizontal y Vertical con Drag y Drop Activo -->
-                  <div class="weapon-media-frame relative group overflow-hidden transition-all duration-200"
-                    :style="'border-color: ' + $store.app.getWeaponRarityColor(weapon)"
+                  <input :id="'weapon-upload-' + weapon.id" type="file" accept="image/*,image/gif" class="hidden"
+                    @change="$store.characters.uploadWeaponImage($event, weapon.id)" />
+
+                  <div class="weapon-media-frame relative group overflow-hidden cursor-pointer transition-all duration-200"
+                    :style="weapon.imageDataUrl ? ('border-color: ' + $store.app.getWeaponRarityColor(weapon)) : ''"
                     :class="{
+                      'has-media': Boolean(weapon.imageDataUrl),
                       'is-vertical': weapon.imageOrientation === 'vertical',
                       'is-tall': weapon.imageOrientation === 'tall',
                       'is-square': weapon.imageOrientation === 'square',
@@ -802,53 +808,50 @@ export function renderTabWeapons(): string {
                       } else {
                         $store.app.toast('Arrastra un archivo de imagen o GIF válido.', 'warning');
                       }
-                    ">
+                    "
+                    @click="weapon.imageDataUrl ? $store.app.openLightbox(weapon.imageDataUrl) : document.getElementById('weapon-upload-' + weapon.id)?.click()"
+                    :title="weapon.imageDataUrl ? 'Clic para ampliar a pantalla completa' : 'Clic o arrastra una imagen o GIF aquí'">
 
                     <!-- Con Imagen Cargada -->
-                    <div x-show="weapon.imageDataUrl" class="w-full h-full relative cursor-pointer"
-                      @click="$store.app.openLightbox(weapon.imageDataUrl)">
+                    <div x-show="weapon.imageDataUrl" class="w-full h-full relative">
                       <img :src="weapon.imageDataUrl" class="thumb-blur-backdrop" alt="" />
                       <img :src="weapon.imageDataUrl" alt="Imagen del arma"
                         class="relative z-10 w-full h-full object-center transition-transform duration-200"
                         :style="weapon.imageTransform || ''"
                         :class="(weapon.imageFit || 'cover') === 'contain' ? 'fit-contain' : 'fit-cover'" />
 
-                      <!-- Overlay sutil con indicador Lightbox -->
                       <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity z-10 flex items-center justify-center pointer-events-none">
-                        <span class="px-2.5 py-1 rounded-lg bg-black/75 border border-white/20 text-white font-hud text-[11px] tracking-wider uppercase flex items-center gap-1.5 shadow-lg">
-                          <i data-lucide="zoom-in" class="w-3.5 h-3.5 text-accent-gold"></i>
-                          <span>Ver en Lightbox</span>
+                        <span class="px-2.5 py-1 rounded bg-black/80 border border-white/20 text-white text-[10.5px] font-medium flex items-center gap-1.5">
+                          <i data-lucide="zoom-in" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
+                          <span>Ver a pantalla completa</span>
                         </span>
                       </div>
                     </div>
 
-                    <!-- Sin Imagen: Placeholder con Drag y Drop -->
+                    <!-- Vacío: clicable y arrastrable directo -->
                     <div x-show="!weapon.imageDataUrl"
-                      class="flex flex-col items-center justify-center w-full h-full p-4 text-center space-y-2 select-none min-h-[140px]">
-                      <div class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-accent-gold/60 transition-transform group-hover:scale-110">
-                        <i data-lucide="sword" class="w-5 h-5"></i>
-                      </div>
-                      <span class="font-hud text-[11px] font-bold text-white/80 uppercase tracking-wider">
-                        Arrastra una imagen o GIF aquí
+                      class="flex flex-col items-center justify-center w-full h-full p-4 text-center gap-1.5 select-none min-h-[132px]">
+                      <i data-lucide="image-plus" class="w-6 h-6 opacity-60 group-hover:opacity-100 transition-opacity" style="color: var(--wiki-accent);"></i>
+                      <span class="text-[11px] font-semibold" style="color: var(--wiki-text-main);">
+                        Clic o arrastra una imagen / GIF
                       </span>
-                      <span class="text-[9px] text-ink-slate font-mono">
-                        Horizontal o Vertical · JPG, PNG, GIF, WebP
+                      <span class="text-[10px] font-mono opacity-60" style="color: var(--wiki-text-muted);">
+                        Horizontal o Vertical · PNG, JPG, WebP, GIF
                       </span>
                     </div>
 
-                    <!-- Indicador visual flotante de DragOver -->
+                    <!-- Indicador DragOver -->
                     <div x-show="isDraggingWeaponImg === weapon.id"
-                      class="absolute inset-0 bg-accent-gold/20 backdrop-blur-[2px] z-30 flex items-center justify-center border-2 border-dashed border-accent-gold rounded-[inherit]">
-                      <span class="px-3 py-1.5 rounded-lg bg-black/90 text-accent-gold font-hud text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-xl">
-                        <i data-lucide="download" class="w-4 h-4 animate-bounce"></i>
-                        <span>Soltar para Recortar</span>
+                      class="absolute inset-0 bg-accent-gold/20 backdrop-blur-[2px] z-30 flex items-center justify-center border-2 border-dashed border-accent-gold">
+                      <span class="px-3 py-1 rounded bg-black/90 text-accent-gold text-[10.5px] font-bold uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="download" class="w-3.5 h-3.5 animate-bounce"></i>
+                        <span>Soltar para recortar</span>
                       </span>
                     </div>
                   </div>
 
-                  <!-- Barra compacta de herramientas (Encuadrar incluye recorte, rotación y espejo) -->
-                  <div x-show="weapon.imageDataUrl" class="flex items-center justify-center gap-1.5 flex-wrap pt-1">
-                    <!-- Alternar Formato Horizontal / Vertical -->
+                  <!-- Barra compacta de herramientas cuando hay imagen -->
+                  <div x-show="weapon.imageDataUrl" class="flex items-center gap-1.5 flex-wrap pt-0.5 no-print">
                     <button type="button" class="visual-tool-btn" @click="$store.characters.toggleWeaponImageOrientation(weapon.id)"
                       :title="'Formato actual: ' + ((weapon.imageOrientation === 'vertical' || weapon.imageOrientation === 'tall') ? 'Vertical' : 'Horizontal') + '. Clic para alternar formato'">
                       <svg x-show="weapon.imageOrientation === 'vertical' || weapon.imageOrientation === 'tall'" class="w-3.5 h-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -860,14 +863,12 @@ export function renderTabWeapons(): string {
                       <span x-text="(weapon.imageOrientation === 'vertical' || weapon.imageOrientation === 'tall') ? 'Vertical' : 'Horizontal'"></span>
                     </button>
 
-                    <!-- Encuadrar / Editar en Cropper -->
                     <button type="button" class="visual-tool-btn" @click="$store.characters.reCropWeaponImage(weapon.id)"
-                      title="Recortar, rotar o espejar imagen en el editor">
+                      title="Recortar, rotar o espejar imagen">
                       <i data-lucide="crop" class="w-3.5 h-3.5"></i>
                       <span>Encuadrar</span>
                     </button>
 
-                    <!-- Modo de Ajuste (Cover / Contain) con íconos estáticos -->
                     <button type="button" class="visual-tool-btn" @click="$store.characters.toggleWeaponImageFit(weapon.id)"
                       :title="(weapon.imageFit || 'cover') === 'cover' ? 'Modo actual: Rellenar. Clic para Encajar' : 'Modo actual: Encajar. Clic para Rellenar'">
                       <span x-show="(weapon.imageFit || 'cover') === 'cover'" class="inline-flex items-center justify-center shrink-0">
@@ -879,38 +880,47 @@ export function renderTabWeapons(): string {
                       <span x-text="(weapon.imageFit || 'cover') === 'cover' ? 'Encajar' : 'Rellenar'"></span>
                     </button>
 
-                    <!-- Eliminar Imagen -->
+                    <label :for="'weapon-upload-' + weapon.id" class="visual-tool-btn cursor-pointer" title="Subir otra imagen">
+                      <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                      <span>Cambiar</span>
+                    </label>
+
                     <button type="button" class="visual-tool-btn danger" @click="$store.characters.removeWeaponImage(weapon.id)"
                       title="Eliminar imagen del arma">
                       <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                       <span>Quitar</span>
                     </button>
                   </div>
-
-                  <!-- Botón de Carga: Archivo Local -->
-                  <div class="w-full pt-1">
-                    <label class="chamfer-btn-primary w-full cursor-pointer select-none text-xs py-1.5">
-                      <i data-lucide="upload" class="w-3.5 h-3.5 shrink-0"></i>
-                      <span class="truncate" x-text="weapon.imageDataUrl ? 'CAMBIAR' : 'SUBIR ARCHIVO'"></span>
-                      <input type="file" accept="image/*,image/gif" class="hidden"
-                        @change="$store.characters.uploadWeaponImage($event, weapon.id)" />
-                    </label>
-                  </div>
                 </div>
 
-                <!-- 2. Rareza y Color de Aura -->
-                <div class="p-3.5 rounded bg-black/40 border border-white/10 space-y-3">
-                  <div class="flex items-center justify-between">
-                    <label class="form-label mb-0 flex items-center gap-1.5">
-                      <i data-lucide="gem" class="w-3.5 h-3.5 text-accent-gold"></i>
-                      <span>Rareza del Objeto</span>
+                <!-- 2. Rareza y Color de Aura (plano con divisor limpio, sin sub-tarjeta anidada) -->
+                <div class="pt-3 border-t space-y-2.5" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+                  <div class="flex items-center justify-between gap-2">
+                    <label class="form-label !mb-0 flex items-center gap-1.5">
+                      <i data-lucide="gem" class="w-3.5 h-3.5" :style="'color: ' + $store.app.getWeaponRarityColor(weapon)"></i>
+                      <span>Rareza y aura</span>
                     </label>
-                    <span class="w-3 h-3 rounded-full border border-white/30 shrink-0 inline-block shadow-sm" data-protect-circle data-protect-radius
-                      :style="'background-color: ' + $store.app.getWeaponRarityColor(weapon)"
-                      :title="'Color de aura: ' + $store.app.getWeaponRarityColor(weapon)"></span>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" x-show="weapon.rarityColor"
+                        @click="$store.characters.setWeaponRarityColor(weapon.id, '')"
+                        class="text-[10px] text-rose-400 hover:underline cursor-pointer"
+                        title="Restablecer al color automático de rareza">
+                        Auto
+                      </button>
+                      <button type="button"
+                        @click="openWeaponColorPicker(weapon.id)"
+                        class="h-6 px-2 rounded border border-white/15 hover:border-white/40 bg-white/[0.04] flex items-center gap-1.5 cursor-pointer transition-colors"
+                        :title="'Personalizar color de aura (' + $store.app.getWeaponRarityColor(weapon).toUpperCase() + ')'">
+                        <span class="w-3 h-3 rounded-sm border border-white/40 shrink-0"
+                          data-swatch
+                          :style="'background-color: ' + $store.app.getWeaponRarityColor(weapon)"></span>
+                        <span class="text-[10px] font-mono font-semibold uppercase" style="color: var(--wiki-text-main);"
+                          x-text="weapon.rarityColor ? weapon.rarityColor.toUpperCase() : 'Auto'"></span>
+                        <i data-lucide="pipette" class="w-2.5 h-2.5 opacity-70 shrink-0"></i>
+                      </button>
+                    </div>
                   </div>
 
-                  <!-- Dropdown de Rarezas -->
                   <select class="form-select text-xs py-1.5"
                     :value="['Común', 'Poco Común', 'Rara', 'Épica', 'Legendaria', 'Mítica', 'Única / Artefacto'].includes(weapon.rarity) ? weapon.rarity : 'Personalizado'"
                     @change="
@@ -936,40 +946,13 @@ export function renderTabWeapons(): string {
                       @input="$store.characters.scheduleAutoSave()"
                       placeholder="Define la rareza..." />
                   </div>
-
-                  <!-- Color de Borde Personalizado (Modal Cyber Color Picker) -->
-                  <div class="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
-                    <span class="text-xs text-ink-slate font-sans flex items-center gap-1">
-                      <i data-lucide="palette" class="w-3 h-3 text-ink-teal"></i>
-                      <span>Color Aura:</span>
-                    </span>
-                    <div class="flex items-center gap-2">
-                      <button type="button" x-show="weapon.rarityColor"
-                        @click="$store.characters.setWeaponRarityColor(weapon.id, '')"
-                        class="text-[10px] text-accent-ruby hover:underline cursor-pointer"
-                        title="Restablecer al color automático de rareza">
-                        Auto
-                      </button>
-                      <button type="button"
-                        @click="openWeaponColorPicker(weapon.id)"
-                        class="h-7 px-2 rounded-lg border border-white/20 hover:border-white/50 bg-black/60 flex items-center gap-1.5 cursor-pointer transition-all hover:scale-[1.03] active:scale-95 shadow-sm group"
-                        :title="'Personalizar color de aura (' + $store.app.getWeaponRarityColor(weapon).toUpperCase() + ')'">
-                        <span class="w-4 h-4 rounded-sm border border-white/40 shrink-0 shadow-inner"
-                          data-swatch
-                          :style="'background-color: ' + $store.app.getWeaponRarityColor(weapon)"></span>
-                        <span class="text-[10px] font-mono font-bold text-slate-200 group-hover:text-white uppercase"
-                          x-text="weapon.rarityColor ? weapon.rarityColor.toUpperCase() : 'Auto'"></span>
-                        <i data-lucide="pipette" class="w-3 h-3 text-slate-400 group-hover:text-white shrink-0"></i>
-                      </button>
-                    </div>
-                  </div>
                 </div>
 
-                <!-- 3. Habilidad Vinculada -->
-                <div class="p-3.5 rounded bg-black/40 border border-white/10 space-y-2.5">
-                  <label class="form-label mb-0 flex items-center gap-1.5">
-                    <i data-lucide="zap" class="w-3.5 h-3.5 text-accent-gold"></i>
-                    <span>Habilidad Vinculada</span>
+                <!-- 3. Habilidad Vinculada (plana con divisor limpio) -->
+                <div class="pt-3 border-t space-y-2" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+                  <label class="form-label !mb-0 flex items-center gap-1.5">
+                    <i data-lucide="zap" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
+                    <span>Habilidad vinculada</span>
                   </label>
                   <select class="form-select text-xs py-1.5" x-model="weapon.linkedSkillId"
                     @change="$store.characters.scheduleAutoSave()">
@@ -981,17 +964,18 @@ export function renderTabWeapons(): string {
                     </template>
                   </select>
 
-                  <!-- Preview si hay habilidad vinculada -->
                   <template x-if="weapon.linkedSkillId && getLinkedSkill(weapon)">
-                    <div class="p-2.5 rounded bg-accent-gold/10 border border-accent-gold/30 flex items-center justify-between gap-2 text-xs">
+                    <div class="pl-2.5 py-1.5 pr-2 border-l-2 flex items-center justify-between gap-2 text-xs"
+                      style="border-color: var(--wiki-accent); background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 8%, transparent);">
                       <div class="min-w-0 flex-1">
-                        <span class="font-bold text-accent-gold truncate block"
+                        <span class="font-semibold truncate block" style="color: var(--wiki-accent);"
                           x-text="getLinkedSkill(weapon).title || 'Habilidad'"></span>
-                        <span class="text-[10px] text-ink-slate truncate block"
+                        <span class="text-[10.5px] opacity-75 truncate block" style="color: var(--wiki-text-muted);"
                           x-text="getLinkedSkill(weapon).summary || getLinkedSkill(weapon).effect || 'Sin descripción'"></span>
                       </div>
                       <button type="button" @click="$store.app.focusSkillById(weapon.linkedSkillId)"
-                        class="p-1 text-accent-gold hover:text-white cursor-pointer shrink-0"
+                        class="p-1 opacity-75 hover:opacity-100 cursor-pointer shrink-0"
+                        style="color: var(--wiki-accent);"
                         title="Saltar directamente a esta habilidad">
                         <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                       </button>
@@ -1000,13 +984,13 @@ export function renderTabWeapons(): string {
                 </div>
 
                 <!-- 4. Etiquetas / Tags -->
-                <div>
-                  <label class="form-label mb-1.5 flex items-center gap-1.5">
-                    <i data-lucide="tags" class="w-3.5 h-3.5 text-accent-gold"></i>
+                <div class="pt-3 border-t space-y-1.5" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+                  <label class="form-label !mb-0 flex items-center gap-1.5">
+                    <i data-lucide="tags" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
                     <span>Etiquetas</span>
-                    <span class="normal-case opacity-60 text-xs">(Enter para añadir)</span>
+                    <span class="normal-case opacity-60 font-normal text-[11px]">(Enter)</span>
                   </label>
-                  <div class="form-input flex items-center flex-wrap gap-1.5 p-2 min-h-[42px] bg-black/30">
+                  <div class="form-input flex items-center flex-wrap gap-1.5 p-2 min-h-[40px]">
                     <template x-for="(t, tIndex) in (weapon.tags ?? [])" :key="tIndex">
                       <span class="weapon-tag-chip">
                         <span x-text="'#' + t"></span>
@@ -1019,7 +1003,7 @@ export function renderTabWeapons(): string {
                         </button>
                       </span>
                     </template>
-                    <input type="text" class="weapon-tag-input text-xs" placeholder="Añadir etiqueta..."
+                    <input type="text" class="no-multiline weapon-tag-input text-xs" placeholder="Añadir etiqueta..."
                       @keydown.enter.prevent="addWeaponTag(weapon, $event)"
                       @blur="addWeaponTag(weapon, $event)" />
                   </div>
@@ -1027,33 +1011,19 @@ export function renderTabWeapons(): string {
 
               </div>
 
-              <!-- ══════════════════════════════════════════════════
-                   COLUMNA DERECHA (COMBATE, PASIVAS Y LORE)
-                   8 Columnas de 12 en monitores grandes
-                   ══════════════════════════════════════════════════ -->
+              <!-- COLUMNA DERECHA (8 cols): Combate integrado al tema, Pasivas y Lore -->
               <div class="lg:col-span-8 space-y-4">
 
-                <!-- Fila 1: Módulo de Combate (HUD) -->
+                <!-- Parámetros de Combate (sin caja azul marino, 100% armonizado al tema) -->
                 <div class="weapon-combat-module space-y-3">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-accent-gold flex items-center gap-1.5">
-                      <i data-lucide="swords" class="w-4 h-4 text-accent-gold"></i>
-                      Parámetros y Estadísticas de Combate
-                    </span>
-                    <span class="text-[10px] text-ink-slate/80 font-mono hidden sm:inline-block">
-                      Admite saltos de línea (Shift+Enter)
-                    </span>
-                  </div>
-
-                  <!-- Daño / Efecto Principal Multilínea -->
                   <div class="weapon-damage-box">
-                    <div class="flex items-center justify-between mb-1">
-                      <div class="weapon-stat-tile-label text-accent-gold/90 mb-0">
-                        <i data-lucide="swords" class="w-3.5 h-3.5 text-accent-gold"></i>
-                        <span>Daño / Efecto Principal</span>
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <div class="weapon-stat-tile-label !mb-0" style="color: var(--wiki-accent);">
+                        <i data-lucide="swords" class="w-3.5 h-3.5"></i>
+                        <span>Daño / Efecto principal</span>
                       </div>
-                      <span class="text-[10px] text-accent-gold/60 font-mono">
-                        Explicaciones y efectos de combate
+                      <span class="text-[10px] font-mono opacity-55 hidden sm:inline" style="color: var(--wiki-text-muted);">
+                        Shift+Enter para saltos de línea
                       </span>
                     </div>
                     <textarea class="weapon-damage-textarea" x-model="weapon.damage"
@@ -1062,12 +1032,11 @@ export function renderTabWeapons(): string {
                       rows="2"></textarea>
                   </div>
 
-                  <!-- 3 Métricas en una Fila Compacta -->
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <!-- Alcance / Rango -->
+                  <!-- 3 Métricas en Fila Compacta -->
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div class="weapon-stat-tile">
-                      <div class="weapon-stat-tile-label text-accent-cyan/90">
-                        <i data-lucide="target" class="w-3.5 h-3.5 text-accent-cyan"></i>
+                      <div class="weapon-stat-tile-label text-cyan-300">
+                        <i data-lucide="target" class="w-3.5 h-3.5 text-cyan-400"></i>
                         <span>Alcance / Rango</span>
                       </div>
                       <input type="text" class="weapon-stat-tile-input" x-model="weapon.range"
@@ -1075,9 +1044,8 @@ export function renderTabWeapons(): string {
                         placeholder="Ej. Corto, 30 m..." />
                     </div>
 
-                    <!-- CD (Enfriamiento) -->
                     <div class="weapon-stat-tile">
-                      <div class="weapon-stat-tile-label text-sky-400">
+                      <div class="weapon-stat-tile-label text-sky-300">
                         <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-sky-400"></i>
                         <span>CD (Enfriamiento)</span>
                       </div>
@@ -1086,9 +1054,8 @@ export function renderTabWeapons(): string {
                         placeholder="Ej. Sin enfriamiento, 2 turnos..." />
                     </div>
 
-                    <!-- TD (Duración) -->
                     <div class="weapon-stat-tile">
-                      <div class="weapon-stat-tile-label text-purple-400">
+                      <div class="weapon-stat-tile-label text-purple-300">
                         <i data-lucide="clock" class="w-3.5 h-3.5 text-purple-400"></i>
                         <span>TD (Duración)</span>
                       </div>
@@ -1099,24 +1066,24 @@ export function renderTabWeapons(): string {
                   </div>
                 </div>
 
-                <!-- Fila 3: Propiedades Únicas y Pasivas del Arma -->
-                <div>
-                  <label class="form-label mb-1.5 flex items-center gap-1.5">
-                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-ink-teal"></i>
-                    <span>Propiedades Únicas y Pasivas</span>
+                <!-- Propiedades Únicas y Pasivas -->
+                <div class="space-y-1.5 pt-2.5 border-t-2 border-emerald-400/45">
+                  <label class="form-label !mb-0 flex items-center gap-1.5 text-emerald-400">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                    <span>Propiedades únicas y pasivas</span>
                   </label>
-                  <textarea class="form-textarea text-sm" rows="2" x-model="weapon.properties"
+                  <textarea class="form-textarea text-xs" rows="2" x-model="weapon.properties"
                     @input="$store.characters.scheduleAutoSave()"
                     placeholder="Efectos pasivos, materiales o rasgos especiales..."></textarea>
                 </div>
 
-                <!-- Fila 4: Historia / Trasfondo del Artefacto -->
-                <div>
-                  <label class="form-label mb-1.5 flex items-center gap-1.5">
-                    <i data-lucide="book-open" class="w-3.5 h-3.5 text-parchment-cream"></i>
-                    <span>Descripción / Historia del Arma o Artefacto</span>
+                <!-- Historia / Trasfondo del Artefacto -->
+                <div class="pl-3 border-l-2 space-y-1.5" style="border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 55%, transparent);">
+                  <label class="form-label !mb-0 flex items-center gap-1.5">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
+                    <span>Descripción / Historia del arma o artefacto</span>
                   </label>
-                  <textarea class="form-textarea min-h-[90px]" x-model="weapon.lore"
+                  <textarea class="form-textarea text-xs min-h-[86px]" x-model="weapon.lore"
                     @input="$store.characters.scheduleAutoSave()"
                     placeholder="Aspecto, origen o historia de cómo consiguió este objeto..."></textarea>
                 </div>

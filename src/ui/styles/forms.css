@@ -33,6 +33,8 @@
 .form-card:has(.is-open-card),
 .form-card:has(.custom-dropdown-wrapper.is-open),
 .form-card:has(.custom-dropdown-menu:not([style*="display: none"])),
+.studio-bento-item:has(.custom-dropdown-wrapper.is-open),
+.studio-bento-item:has(.custom-dropdown-menu:not([style*="display: none"])),
 .form-card.is-open-card,
 .power-attribute-card.is-open-card,
 .form-card:focus-within,
@@ -68,12 +70,10 @@
   top: calc(100% + 4px);
   z-index: 99999 !important;
   background-color: var(--wiki-bg-elevated, var(--bg-panel, #080a0d)) !important;
-  color: var(--text-primary, #f1f5f9);
-  /* 100% SÓLIDO SIN ALFA - SIN SANGRADO DE TEXTO */
-  background-image: var(--diagonal-stripe);
-  border: var(--border-width, 1px) solid var(--border-custom, var(--border-accent, rgba(0, 240, 255, 0.4))) !important;
+  color: var(--wiki-text-main, var(--text-primary, #f1f5f9));
+  border: var(--border-width, 1px) solid var(--wiki-border-strong, var(--border-custom, rgba(255, 255, 255, 0.16))) !important;
   border-radius: var(--wiki-radius-md, 10px);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 24px var(--accent-glow-lg, transparent) !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8) !important;
   overflow-y: auto;
   max-height: 24rem;
   opacity: 1 !important;

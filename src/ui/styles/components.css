@@ -149,15 +149,16 @@
    ══════════════════════════════════════════════════════════ */
 .skill-card {
   position: relative;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
+  background: var(--wiki-bg-canvas, var(--bg-panel));
+  border: 1px solid var(--wiki-border, var(--border-subtle));
+  border-left: 3px solid var(--wiki-accent, var(--accent));
   border-radius: 12px;
   padding: 18px 22px;
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s, opacity 0.2s;
 }
 
 .skill-card:hover {
-  border-color: var(--border-custom);
+  border-color: var(--wiki-border-strong, var(--border-custom));
 }
 
 .skill-card.is-collapsed {
@@ -206,16 +207,16 @@
 
 /* Estabilización al enfocar */
 .skill-card:focus-within {
-  border-color: var(--border-strong) !important;
-  box-shadow: 0 0 20px var(--accent-glow-lg), inset 0 0 40px rgba(var(--accent-primary-rgb, 0, 240, 255), 0.03) !important;
+  border-color: var(--wiki-border-strong, var(--border-strong));
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
 }
 
 .skill-card.is-active {
-  border-left-color: var(--accent);
+  border-left-color: var(--wiki-accent, var(--accent));
 }
 
 .skill-card.is-passive {
-  border-left-color: rgba(255, 140, 0, 0.75);
+  border-left-color: #10b981;
 }
 
 .skill-card.is-ultimate {
@@ -249,7 +250,7 @@
   font-weight: var(--font-weight-hud, 700);
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%);
+  border-radius: 6px;
 }
 
 .skill-type-badge.active-badge {
@@ -259,40 +260,38 @@
 }
 
 .skill-type-badge.passive-badge {
-  background: rgba(255, 140, 0, 0.12);
-  color: #FF8C00;
-  border: 1px solid rgba(255, 140, 0, 0.35);
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.35);
 }
 
 .skill-type-select {
-  background: var(--bg-panel-3);
-  border: 1px solid var(--border-subtle);
-  clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%);
+  background: var(--wiki-bg-elevated, var(--bg-panel-3));
+  border: 1px solid var(--wiki-border, var(--border-subtle));
+  border-radius: 6px;
   padding: 4px 10px;
   font-size: 0.72rem;
   font-weight: 600;
   text-transform: uppercase;
-  color: var(--text-primary);
+  color: var(--wiki-text-main, var(--text-primary));
   cursor: pointer;
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .skill-type-select:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 10px var(--accent-glow);
+  border-color: var(--wiki-accent, var(--accent));
 }
 
 /* Thumbnail y visualizador de imagen / GIF (Widescreen 16:9 con Blur Backdrop) */
 .skill-thumb-mini,
 .weapon-thumb-mini {
-  width: 64px;
-  height: 42px;
-  border-radius: 4px;
-  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
+  width: 60px;
+  height: 40px;
+  border-radius: 6px;
   overflow: hidden;
-  border: 1px solid var(--border-subtle);
-  background: rgba(0, 0, 0, 0.7);
+  border: 1px solid var(--wiki-border, var(--border-subtle));
+  background: rgba(0, 0, 0, 0.55);
   flex-shrink: 0;
   position: relative;
   cursor: pointer;
@@ -349,15 +348,15 @@
 .weapon-thumb-box,
 .tactical-thumb-box {
   position: relative;
-  width: 220px;
+  width: 100%;
   max-width: 100%;
   aspect-ratio: 16 / 9;
   height: auto;
-  min-height: 115px;
-  border-radius: 12px;
+  min-height: 132px;
+  border-radius: 8px;
   overflow: hidden;
-  border: 1px dashed var(--border-accent);
-  background: rgba(0, 0, 0, 0.75);
+  border: 1px dashed var(--wiki-border-strong, var(--border-accent));
+  background: rgba(0, 0, 0, 0.35);
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -936,19 +935,18 @@
    ══════════════════════════════════════════════════════════ */
 .weapon-dossier-card {
   position: relative;
-  background: var(--bg-panel);
-  background-image: var(--diagonal-stripe);
-  border: 1px solid var(--weapon-border-color, var(--border-subtle));
-  border-left: 3px solid var(--weapon-accent-color, var(--border-accent));
-  clip-path: polygon(0 0, calc(100% - var(--cut-md)) 0, 100% var(--cut-md), 100% 100%, 0 100%);
-  padding: 16px 20px;
+  background: var(--wiki-bg-canvas, var(--bg-panel));
+  border: 1px solid var(--weapon-border-color, var(--wiki-border, var(--border-subtle)));
+  border-left: 3px solid var(--weapon-accent-color, var(--wiki-accent, var(--border-accent)));
+  border-radius: 12px;
+  padding: 18px 22px;
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s, opacity 0.2s;
 }
 
 .weapon-dossier-card:hover {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 20px var(--weapon-glow-color, var(--accent-glow-lg));
-  border-color: var(--weapon-border-hover-color, var(--weapon-accent-color, var(--border-accent)));
-  border-left-color: var(--weapon-accent-color, var(--border-accent));
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+  border-color: var(--weapon-border-hover-color, var(--weapon-accent-color, var(--wiki-border-strong)));
+  border-left-color: var(--weapon-accent-color, var(--wiki-accent));
 }
 
 .weapon-dossier-card.is-collapsed {
@@ -968,9 +966,9 @@
 }
 
 .weapon-dossier-card:focus-within {
-  border-color: var(--weapon-border-hover-color, var(--weapon-accent-color, var(--border-strong)));
-  border-left-color: var(--weapon-accent-color, var(--border-strong));
-  box-shadow: 0 0 22px var(--weapon-glow-color, var(--accent-glow-lg)), inset 0 0 36px var(--weapon-inset-glow, rgba(var(--accent-primary-rgb, 0, 240, 255), 0.03));
+  border-color: var(--weapon-border-hover-color, var(--weapon-accent-color, var(--wiki-border-strong)));
+  border-left-color: var(--weapon-accent-color, var(--wiki-accent));
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.32);
 }
 
 .weapon-drag-handle {
@@ -992,13 +990,15 @@
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  border-radius: 4px;
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+  border-radius: 8px;
   overflow: hidden;
-  background: rgba(0, 0, 0, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px dashed var(--wiki-border-strong, rgba(255, 255, 255, 0.16));
   transition: border-color 0.2s ease, box-shadow 0.2s ease, aspect-ratio 0.25s ease, max-width 0.25s ease;
+}
+
+.weapon-media-frame.has-media {
+  border-style: solid;
 }
 
 .weapon-media-frame.is-vertical {
@@ -1024,55 +1024,53 @@
 }
 
 .weapon-filter-chip {
-  padding: 3px 10px;
-  border-radius: 4px;
-  clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 0 100%);
+  padding: 4px 10px;
+  border-radius: 6px;
   font-size: 0.72rem;
   font-weight: 600;
   font-family: var(--font-hud, 'Inter Tight', sans-serif);
-  letter-spacing: 0.04em;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: var(--text-secondary);
+  letter-spacing: 0.03em;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--wiki-border, rgba(255, 255, 255, 0.1));
+  color: var(--wiki-text-muted, var(--text-secondary));
   transition: all 0.15s ease;
   cursor: pointer;
 }
 
 .weapon-filter-chip:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--wiki-text-main, #ffffff);
+  border-color: var(--wiki-border-strong, rgba(255, 255, 255, 0.22));
 }
 
 .weapon-filter-chip.is-active {
-  background: var(--accent-dim, rgba(0, 240, 255, 0.2));
-  color: var(--accent, #00F0FF);
-  border-color: var(--border-accent, #00F0FF);
+  background: var(--wiki-accent-dim, var(--accent-dim));
+  color: var(--wiki-accent, var(--accent));
+  border-color: var(--wiki-accent, var(--border-accent));
   font-weight: 700;
-  box-shadow: 0 0 10px var(--accent-glow-lg, rgba(0, 240, 255, 0.15));
 }
 
-/* Submódulo de Parámetros de Combate */
+/* Submódulo de Parámetros de Combate — armonizado con las superficies del tema */
 .weapon-combat-module {
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 4px;
-  padding: 1rem;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
 }
 
 /* Módulo Amplio de Daño Principal y Efectos Especiales */
 .weapon-damage-box {
-  background: rgba(15, 23, 42, 0.65);
-  border: 1px solid rgba(245, 158, 11, 0.25);
-  border-radius: 4px;
-  padding: 0.75rem 0.95rem;
-  transition: all 0.2s ease;
+  background: var(--wiki-bg-elevated, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--wiki-border, rgba(255, 255, 255, 0.1));
+  border-left: 2px solid var(--weapon-accent-color, var(--wiki-accent, #C8AA6E));
+  border-radius: 8px;
+  padding: 0.7rem 0.9rem;
+  transition: border-color 0.15s ease, background 0.15s ease;
 }
 
 .weapon-damage-box:focus-within {
-  border-color: #f59e0b;
-  background: rgba(15, 23, 42, 0.95);
-  box-shadow: 0 0 16px rgba(245, 158, 11, 0.2);
+  border-color: var(--weapon-accent-color, var(--wiki-accent, #C8AA6E));
+  background: var(--wiki-bg-infobox, rgba(255, 255, 255, 0.05));
 }
 
 .weapon-damage-textarea {
@@ -1080,53 +1078,52 @@
   background: transparent !important;
   border: none !important;
   outline: none !important;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   font-weight: 500;
-  color: #f8fafc;
+  color: var(--wiki-text-main, #f1f5f9);
   line-height: 1.5;
   padding: 0 !important;
   box-shadow: none !important;
   resize: vertical;
-  min-height: 62px;
+  min-height: 54px;
   font-family: inherit;
 }
 
 .weapon-damage-textarea::placeholder {
-  color: #475569;
+  color: var(--wiki-text-dim, #717589);
   font-weight: 400;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   line-height: 1.4;
 }
 
-/* Stat Tile Interactivo de Combate */
+/* Stat Tile Interactivo de Combate (usado por Armas y Habilidades) */
 .weapon-stat-tile {
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 4px;
-  padding: 0.65rem 0.85rem;
-  transition: all 0.15s ease;
+  background: var(--wiki-bg-elevated, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--wiki-border, rgba(255, 255, 255, 0.09));
+  border-radius: 8px;
+  padding: 0.55rem 0.75rem;
+  transition: border-color 0.15s ease, background 0.15s ease;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  min-height: 64px;
+  min-height: 58px;
 }
 
 .weapon-stat-tile:focus-within {
-  border-color: var(--accent, #f59e0b);
-  background: rgba(15, 23, 42, 0.95);
-  box-shadow: 0 0 14px var(--accent-glow, rgba(245, 158, 11, 0.25));
+  border-color: var(--wiki-accent, #C8AA6E);
+  background: var(--wiki-bg-infobox, rgba(255, 255, 255, 0.05));
 }
 
 .weapon-stat-tile-label {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  font-size: 0.72rem;
+  gap: 0.35rem;
+  font-size: 0.68rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #94a3b8;
-  margin-bottom: 0.35rem;
+  letter-spacing: 0.05em;
+  color: var(--wiki-text-muted, #94a3b8);
+  margin-bottom: 0.25rem;
   user-select: none;
   white-space: nowrap;
   overflow: hidden;
@@ -1138,25 +1135,25 @@
   background: transparent !important;
   border: none !important;
   outline: none !important;
-  font-size: 0.88rem;
+  font-size: 0.82rem;
   font-weight: 600;
-  color: #f8fafc;
+  color: var(--wiki-text-main, #f1f5f9);
   padding: 0 !important;
-  line-height: 1.4;
+  line-height: 1.35;
   box-shadow: none !important;
 }
 
 .weapon-stat-tile-input::placeholder {
-  color: #475569;
+  color: var(--wiki-text-dim, #717589);
   font-weight: 400;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
 }
 
 /* Stat Tile en Modo Lectura */
 .weapon-stat-display-tile {
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 4px;
+  background: var(--wiki-bg-elevated, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--wiki-border, rgba(255, 255, 255, 0.09));
+  border-radius: 8px;
   padding: 0.65rem 0.85rem;
   display: flex;
   flex-direction: column;
@@ -1166,7 +1163,7 @@
 .weapon-stat-display-value {
   font-size: 0.92rem;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--wiki-text-main, #f8fafc);
   font-family: var(--font-sans, inherit);
   word-break: break-word;
 }
@@ -1177,28 +1174,28 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 10px;
+  padding: 2px 9px;
+  border-radius: 6px;
   font-family: var(--font-hud, 'Inter Tight', sans-serif);
   font-size: 0.65rem;
   font-weight: var(--font-weight-hud, 700);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%);
+  letter-spacing: 0.07em;
   border-width: 1px;
   border-style: solid;
   transition: all 0.2s ease;
 }
 
-/* Selector de Rareza Biselado */
+/* Selector de Rareza */
 .weapon-rarity-select {
-  background: var(--bg-panel-3);
-  border: 1px solid var(--border-subtle);
-  clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%);
+  background: var(--wiki-bg-elevated, var(--bg-panel-3));
+  border: 1px solid var(--wiki-border, var(--border-subtle));
+  border-radius: 6px;
   padding: 4px 10px;
   font-size: 0.72rem;
   font-weight: 600;
   text-transform: uppercase;
-  color: var(--text-primary);
+  color: var(--wiki-text-main, var(--text-primary));
   cursor: pointer;
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;

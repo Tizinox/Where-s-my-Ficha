@@ -433,4 +433,88 @@ describe('Custom Tabs (Ficha B Nueva Sección) audit & redesign', () => {
     ctx.setStudioFieldWidth(1, 'half');
     expect(pushUndoSpy).toHaveBeenCalledWith('Cambiar proporción del bloque');
   });
+
+  it('powers Power-Scaling-style Studio dropdowns with descriptions, search filtering, reordering, custom note & legacy compatibility', () => {
+    const methods = createCustomTabMethods();
+    const char: any = createEmptyCharacter();
+    const pushUndoSpy = vi.fn();
+    const ctx: any = {
+      ...methods,
+      active: char,
+      scheduleAutoSave: vi.fn(),
+      pushUndoSnapshot: pushUndoSpy,
+    };
+
+    // 1. Newly created dropdown has rich { id, label, description } options and optional custom note
+    const dropField = createStudioField('dropdown', '#C8AA6E');
+    expect(dropField.type).toBe('dropdown');
+    expect(dropField.allowCustomNote).toBe(true);
+    expect(Array.isArray(dropField.options)).toBe(true);
+    expect(dropField.options[0]).toMatchObject({ label: 'Opción A' });
+    expect(typeof dropField.options[0].description).toBe('string');
+
+    // 2. Add, edit, reorder, filter by label & description, select, and remove
+    expect(ctx.addDropdownOption(dropField, 'Tier 11-C', 'Punto / Hipoverso Bajo (0-D)')).toBe(true);
+    expect(ctx.addDropdownOption(dropField, 'Tier 8-C', 'Nivel Edificio (0.25 a 2 toneladas)')).toBe(true);
+    expect(pushUndoSpy).toHaveBeenCalledWith('Añadir opción al desplegable');
+
+    // Search matches both label and description (accent-insensitive)
+    const byDesc = ctx.filterDropdownOptions(dropField, 'hipoverso');
+    expect(byDesc.map((o: any) => o.label)).toEqual(['Tier 11-C']);
+    const byLabel = ctx.filterDropdownOptions(dropField, '8-c');
+    expect(byLabel.map((o: any) => o.label)).toEqual(['Tier 8-C']);
+
+    // Select option -> selected description resolves cleanly
+    ctx.selectDropdownOption(dropField, 'Tier 11-C');
+    expect(dropField.value).toBe('Tier 11-C');
+    expect(ctx.getSelectedDropdownDescription(dropField)).toBe('Punto / Hipoverso Bajo (0-D)');
+
+    // Renaming currently selected option keeps field.value synced
+    const tierIdx = ctx.getDropdownOptions(dropField).findIndex((o: any) => o.label === 'Tier 11-C');
+    ctx.updateDropdownOption(dropField, tierIdx, 'label', 'Tier 11-C (Canónico)');
+    expect(dropField.value).toBe('Tier 11-C (Canónico)');
+    ctx.updateDropdownOption(dropField, tierIdx, 'description', 'Entidad 0-D confirmada');
+    expect(ctx.getSelectedDropdownDescription(dropField)).toBe('Entidad 0-D confirmada');
+
+    // Move option to top
+    ctx.moveDropdownOption(dropField, tierIdx, 0);
+    expect(ctx.getDropdownOptions(dropField)[0].label).toBe('Tier 11-C (Canónico)');
+    expect(pushUndoSpy).toHaveBeenCalledWith('Reordenar opciones del desplegable');
+
+    // Toggle custom note
+    ctx.toggleDropdownCustomNote(dropField);
+    expect(dropField.allowCustomNote).toBe(false);
+
+    // Removing selected option clears field.value
+    ctx.removeDropdownOption(dropField, 0);
+    expect(dropField.value).toBe('');
+    expect(ctx.getSelectedDropdownDescription(dropField)).toBe('');
+
+    // 3. 100% Backwards-compatible with legacy string[] dropdowns
+    const legacyDrop: any = {
+      id: 'fld_legacy_drop',
+      type: 'dropdown',
+      label: 'Facción',
+      options: ['Imperio', 'Rebelión'],
+      value: 'Imperio',
+    };
+    expect(ctx.getDropdownOptions(legacyDrop).map((o: any) => o.label)).toEqual(['Imperio', 'Rebelión']);
+    ctx.updateDropdownOption(legacyDrop, 0, 'description', 'Gobierno galáctico central');
+    expect(ctx.getSelectedDropdownDescription(legacyDrop)).toBe('Gobierno galáctico central');
+    expect(legacyDrop.optionsText).toBe('Imperio, Rebelión');
+
+    // 4. Rendered templates include custom dropdown trigger, menu, selected description & Studio manager
+    const studioHtml = renderCustomSectionStudio();
+    expect(studioHtml).toContain('data-studio-dropdown-trigger="true"');
+    expect(studioHtml).toContain('data-studio-dropdown-menu="true"');
+    expect(studioHtml).toContain('data-studio-dropdown-selected-desc="true"');
+    expect(studioHtml).toContain('data-studio-dropdown-manager="true"');
+    expect(studioHtml).toContain('data-dropdown-note-toggle="true"');
+
+    const sheetHtml = renderTabCustom();
+    expect(sheetHtml).toContain('data-studio-dropdown-trigger="true"');
+    expect(sheetHtml).toContain('data-studio-dropdown-menu="true"');
+    expect(sheetHtml).toContain('data-studio-dropdown-selected-desc="true"');
+    expect(sheetHtml).not.toContain('data-studio-dropdown-manager="true"');
+  });
 });

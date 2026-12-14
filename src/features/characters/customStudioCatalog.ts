@@ -90,12 +90,12 @@ export const STUDIO_BLOCK_CATALOG: StudioBlockDef[] = [
     id: 'dropdown',
     type: 'dropdown',
     label: 'Desplegable',
-    desc: 'Menú compacto cuando tienes muchas opciones',
+    desc: 'Selector con buscador, descripciones por opción y nota libre opcional',
     icon: 'chevron-down',
     group: 'fields',
     defaultWidth: 'half',
     supportsWidth: true,
-    keywords: ['desplegable', 'dropdown', 'select', 'lista', 'menu', 'opcion'],
+    keywords: ['desplegable', 'dropdown', 'select', 'lista', 'menu', 'opcion', 'tier', 'rango', 'escala'],
   },
   {
     id: 'checklist',
@@ -742,9 +742,17 @@ export function createStudioField(blockId: StudioBlockId | StudioFieldType, acce
       break;
     case 'dropdown':
       base.label = 'Selector';
-      base.options = ['Opción A', 'Opción B', 'Opción C'];
+      base.placeholder = '— Seleccionar opción —';
+      base.options = [
+        { id: `opt_${crypto.randomUUID().slice(0, 6)}`, label: 'Opción A', description: 'Descripción breve de esta opción...' },
+        { id: `opt_${crypto.randomUUID().slice(0, 6)}`, label: 'Opción B', description: '' },
+        { id: `opt_${crypto.randomUUID().slice(0, 6)}`, label: 'Opción C', description: '' },
+      ];
       base.optionsText = 'Opción A, Opción B, Opción C';
       base.value = '';
+      base.allowCustomNote = true;
+      base.customNote = '';
+      base.customNotePlaceholder = 'Nota o valor personalizado...';
       break;
     case 'checklist':
       base.label = 'Lista';
