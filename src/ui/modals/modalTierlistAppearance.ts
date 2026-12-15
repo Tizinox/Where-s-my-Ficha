@@ -251,8 +251,7 @@ export function renderModalTierlistAppearance(): string {
                       <!-- 1. Ficha registrada -->
                       <div class="flex flex-col items-center shrink-0" :style="\`width: \${getPreviewDims('registered', getSampleRegistered()).w}px;\`">
                         <div data-protect-radius="true" data-preview-token="registered" class="relative overflow-hidden flex items-center justify-center transition-all duration-150"
-                          :style="getPreviewTokenBoxStyle('registered', 'registered', getSampleRegistered())"
-                          style="background: linear-gradient(145deg, rgba(255,255,255,0.1), rgba(0,0,0,0.5));">
+                          :style="getPreviewTokenBoxStyle('registered', 'registered', getSampleRegistered()) + (getSampleRegistered().img ? ' background: transparent;' : ' background: linear-gradient(145deg, rgba(255,255,255,0.1), rgba(0,0,0,0.5));')">
                           <template x-if="getSampleRegistered().img">
                             <img :src="getSampleRegistered().img" alt=""
                               @load="capturePreviewRatio('registered', getSampleRegistered(), $el)"
@@ -276,8 +275,7 @@ export function renderModalTierlistAppearance(): string {
                       <!-- 2. Invitado -->
                       <div class="flex flex-col items-center shrink-0" :style="\`width: \${getPreviewDims('guest', getSampleGuest()).w}px;\`">
                         <div data-protect-radius="true" data-preview-token="guest" class="relative overflow-hidden flex items-center justify-center transition-all duration-150"
-                          :style="getPreviewTokenBoxStyle('guest', 'guest', getSampleGuest())"
-                          style="background: linear-gradient(145deg, rgba(139,92,246,0.28), rgba(15,10,30,0.75));">
+                          :style="getPreviewTokenBoxStyle('guest', 'guest', getSampleGuest()) + (getSampleGuest().img ? ' background: transparent;' : ' background: linear-gradient(145deg, rgba(139,92,246,0.28), rgba(15,10,30,0.75));')">
                           <template x-if="getSampleGuest().img">
                             <img :src="getSampleGuest().img" alt=""
                               @load="capturePreviewRatio('guest', getSampleGuest(), $el)"
@@ -303,8 +301,7 @@ export function renderModalTierlistAppearance(): string {
                       <!-- 3. Plantilla -->
                       <div class="flex flex-col items-center shrink-0" :style="\`width: \${getPreviewDims('template', getSampleTemplate()).w}px;\`">
                         <div data-protect-radius="true" data-preview-token="template" class="relative overflow-hidden flex items-center justify-center transition-all duration-150"
-                          :style="getPreviewTokenBoxStyle('template', 'template', getSampleTemplate())"
-                          style="background: linear-gradient(145deg, rgba(245,158,11,0.26), rgba(30,20,5,0.78));">
+                          :style="getPreviewTokenBoxStyle('template', 'template', getSampleTemplate()) + (getSampleTemplate().img ? ' background: transparent;' : ' background: linear-gradient(145deg, rgba(245,158,11,0.26), rgba(30,20,5,0.78));')">
                           <template x-if="getSampleTemplate().img">
                             <img :src="getSampleTemplate().img" alt=""
                               @load="capturePreviewRatio('template', getSampleTemplate(), $el)"
@@ -342,8 +339,7 @@ export function renderModalTierlistAppearance(): string {
                       :style="\`gap: \${$store.tierlist.itemGap ?? 10}px;\`">
                       <div class="flex flex-col items-center shrink-0" :style="\`width: \${getPreviewDims('second', getSampleSecond()).w}px;\`">
                         <div data-protect-radius="true" data-preview-token="second" class="relative overflow-hidden flex items-center justify-center transition-all duration-150"
-                          :style="getPreviewTokenBoxStyle('registered', 'second', getSampleSecond())"
-                          style="background: linear-gradient(145deg, rgba(16,185,129,0.22), rgba(0,0,0,0.55));">
+                          :style="getPreviewTokenBoxStyle('registered', 'second', getSampleSecond()) + (getSampleSecond().img ? ' background: transparent;' : ' background: linear-gradient(145deg, rgba(16,185,129,0.22), rgba(0,0,0,0.55));')">
                           <template x-if="getSampleSecond().img">
                             <img :src="getSampleSecond().img" alt=""
                               @load="capturePreviewRatio('second', getSampleSecond(), $el)"

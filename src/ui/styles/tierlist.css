@@ -253,9 +253,13 @@ body.is-tier-dragging {
 }
 
 .tier-token-avatar-box {
-  background: #090c12;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+  background: transparent;
+  box-shadow: none;
   transition: border-color 0.15s ease;
+}
+
+.tier-token-avatar-box:not(.border-0) {
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
 }
 
 .tier-token-avatar-box img {

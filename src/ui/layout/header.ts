@@ -47,23 +47,23 @@ export function renderHeader(): string {
       <div x-show="$store.app.activeView === 'editor'" class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 overflow-hidden pl-2 border-l"
         style="border-color: var(--wiki-header-divider, rgba(255,255,255,0.12));">
         <button id="btn-back-to-dashboard" type="button"
-          class="souls-btn text-[11px] py-1 px-2 shrink-0 whitespace-nowrap"
+          class="wiki-header-action inline-flex !px-1.5"
           @click="$store.app.openDashboardView()" title="Regresar al Archivo de Fichas">
-          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <i data-lucide="arrow-left" class="w-4 h-4 shrink-0"></i>
           <span class="hidden sm:inline md:hidden">Fichas</span>
         </button>
 
-        <!-- Botón móvil para abrir el panel de secciones en Ficha B -->
+        <!-- Botón de Secciones para Ficha B (en PC oculta/muestra el panel lateral; en móvil abre el drawer) -->
         <button id="btn-mobile-sidebar-toggle" type="button"
           x-show="$store.characters.active?.sheetType === 'classic'"
           x-cloak
-          @click="$store.app.toggleMobileSidebar()"
-          :aria-expanded="$store.app.mobileSidebarOpen"
+          @click="$store.app.toggleSidebar()"
+          :aria-expanded="!$store.app.desktopSidebarCollapsed || $store.app.mobileSidebarOpen"
           aria-controls="app-sidebar"
-          class="md:hidden souls-btn text-[11px] py-1 px-2 shrink-0 whitespace-nowrap inline-flex items-center gap-1"
-          :style="$store.app.mobileSidebarOpen ? 'border-color: var(--wiki-accent); color: var(--wiki-accent); background: var(--wiki-accent-dim);' : ''"
-          title="Abrir menú de secciones">
-          <i data-lucide="panel-left" class="w-3.5 h-3.5 shrink-0"></i>
+          class="wiki-header-action sidebar-toggle-btn inline-flex"
+          :class="{ 'is-active': $store.app.mobileSidebarOpen || $store.app.desktopSidebarCollapsed, 'is-collapsed': $store.app.desktopSidebarCollapsed }"
+          :title="$store.app.desktopSidebarCollapsed ? 'Mostrar panel de secciones' : 'Ocultar o abrir panel de secciones'">
+          <i data-lucide="panel-left" class="sidebar-toggle-icon w-3.5 h-3.5 shrink-0"></i>
           <span class="hidden min-[400px]:inline">Secciones</span>
         </button>
 
@@ -76,7 +76,7 @@ export function renderHeader(): string {
         x-show="$store.app.activeView !== 'editor' && $store.app.activeView !== 'settings' && !$store.settings.hideRecentSheetButton && $store.characters.active"
         x-cloak
         @click="$store.app.openEditorView()"
-        class="souls-btn text-[11px] py-1 px-2.5 hidden xl:inline-flex items-center gap-1.5 min-w-0 max-w-[165px] shrink"
+        class="wiki-header-action hidden xl:inline-flex min-w-0 max-w-[165px] !shrink"
         title="Abrir última ficha activa">
         <i data-lucide="history" class="w-3.5 h-3.5 shrink-0"></i>
         <span class="truncate" x-text="$store.characters.active?.name || 'Ficha reciente'"></span>
@@ -93,8 +93,7 @@ export function renderHeader(): string {
         <!-- Barra de Completitud de Ficha -->
         <div id="header-completeness-bar"
           x-show="!$store.settings.hideCompletenessBar"
-          class="hidden xl:flex items-center gap-1.5 px-2 py-0.5 border bg-black/15 text-[10px] font-mono shrink-0 whitespace-nowrap"
-          style="border-color: var(--wiki-header-divider, rgba(255,255,255,0.12));"
+          class="hidden xl:flex items-center gap-1.5 px-1.5 py-0.5 text-[10px] font-mono shrink-0 whitespace-nowrap"
           :title="\`Completitud de la ficha: \${$store.characters.overallCompletion || 0}%\`">
           <div class="w-10 h-1.5 overflow-hidden" data-protect-radius="true" style="background-color: var(--wiki-header-divider, rgba(255,255,255,0.12));">
             <div class="h-full transition-all duration-300"
@@ -105,14 +104,14 @@ export function renderHeader(): string {
 
         <!-- Favorito & Bloqueo -->
         <button type="button" @click="$store.characters.toggleFavorite($store.characters.activeId)"
-          class="p-1 border transition-colors text-xs flex items-center justify-center shrink-0 cursor-pointer"
-          :class="$store.characters.active?.isFavorite ? 'border-amber-400/50 text-amber-300 bg-amber-500/10' : 'border-[var(--wiki-header-divider,rgba(255,255,255,0.12))] text-[var(--wiki-header-muted,#a4aab9)] hover:text-amber-300'"
+          class="wiki-header-action inline-flex !p-1.5"
+          :class="$store.characters.active?.isFavorite ? '!text-amber-300' : 'hover:!text-amber-300'"
           :title="$store.characters.active?.isFavorite ? 'Ficha Favorita ★' : 'Marcar como favorita ★'">
           <i data-lucide="star" class="w-3.5 h-3.5" :class="{ 'fill-amber-400 text-amber-400': $store.characters.active?.isFavorite }"></i>
         </button>
         <button type="button" @click="$store.characters.toggleLocked($store.characters.activeId)"
-          class="p-1 border transition-colors text-xs flex items-center justify-center shrink-0 cursor-pointer"
-          :class="$store.characters.active?.isLocked ? 'border-amber-400/50 text-amber-300 bg-amber-500/10' : 'border-[var(--wiki-header-divider,rgba(255,255,255,0.12))] text-[var(--wiki-header-muted,#a4aab9)] hover:text-[var(--wiki-header-text,#eef0f6)]'"
+          class="wiki-header-action inline-flex !p-1.5"
+          :class="$store.characters.active?.isLocked ? '!text-amber-300' : ''"
           :title="$store.characters.active?.isLocked ? 'Ficha protegida contra edición' : 'Proteger ficha contra edición'">
           <span x-show="$store.characters.active?.isLocked" x-cloak class="inline-flex items-center justify-center">
             <i data-lucide="lock" class="w-3.5 h-3.5"></i>
@@ -127,7 +126,7 @@ export function renderHeader(): string {
       <button id="btn-export-sheet" type="button"
         x-show="$store.app.activeView === 'editor' && $store.characters.active"
         @click="$store.app.openExportModal(null)"
-        class="souls-btn text-[11px] py-1 px-2 cursor-pointer shrink-0 whitespace-nowrap"
+        class="wiki-header-action inline-flex"
         :title="$store.characters.active?.sheetType === 'classic' ? 'Exportar Ficha B como PDF organizado con imágenes' : 'Exportar ficha como imagen legible, PDF o JSON'">
         <i data-lucide="file-image" class="w-3.5 h-3.5 shrink-0"></i>
         <span class="hidden lg:inline" x-text="$store.characters.active?.sheetType === 'classic' ? 'Exportar PDF' : 'Exportar'"></span>
@@ -180,12 +179,12 @@ export function renderHeader(): string {
 
       <!-- Utilidades: Consola de comandos & Atajos (ocultos en móvil para despejar el header) -->
       <button id="btn-dev-console" type="button" @click="$store.devConsole.toggleModal()"
-        class="souls-btn text-xs py-1 px-2 cursor-pointer no-print hidden md:inline-flex shrink-0" title="Consola de Comandos (Ctrl + \`)">
-        <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+        class="wiki-header-action hidden md:inline-flex !px-1.5 no-print" title="Consola de Comandos (Ctrl + \`)">
+        <i data-lucide="terminal" class="w-4 h-4"></i>
       </button>
-      <button type="button" @click="$store.app.toggleHotkeysModal()"
-        class="souls-btn text-xs py-1 px-2 cursor-pointer no-print hidden xl:inline-flex shrink-0" title="Guía de Atajos (Shift + ?)">
-        <i data-lucide="keyboard" class="w-3.5 h-3.5"></i>
+      <button id="btn-hotkeys-guide" type="button" @click="$store.app.toggleHotkeysModal()"
+        class="wiki-header-action hidden xl:inline-flex !px-1.5 no-print" title="Guía de Atajos (Shift + ?)">
+        <i data-lucide="keyboard" class="w-4 h-4"></i>
       </button>
 
     </div>

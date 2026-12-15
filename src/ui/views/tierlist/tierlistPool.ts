@@ -528,7 +528,7 @@ export function renderTierlistPool(): string {
 
               <template
                 x-if="!(char.basics?.useIconForPfp ? Boolean(char.basics?.iconDataUrl || char.basics?.avatarDataUrl) : Boolean(char.basics?.avatarDataUrl || char.basics?.iconDataUrl))">
-                <span class="font-title font-black"
+                <span class="w-full h-full flex items-center justify-center bg-[#090c12]/80 font-title font-black"
                   :style="\`font-size: \${Math.round(($store.tierlist.tokenSize || 72) * 0.32)}px;\`"
                   :class="char.isTemplate ? 'text-amber-300' : (char.isGuest ? 'text-violet-300' : 'text-white/90')"
                   x-text="(char.name || '?').charAt(0).toUpperCase()"></span>

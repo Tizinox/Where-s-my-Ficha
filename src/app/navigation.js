@@ -177,6 +177,7 @@ export function createNavigationMethods() {
     sidebarWidth: 220,
     isResizingSidebar: false,
     mobileSidebarOpen: false,
+    desktopSidebarCollapsed: false,
 
     openMobileSidebar() {
       this.mobileSidebarOpen = true;
@@ -190,6 +191,20 @@ export function createNavigationMethods() {
       this.mobileSidebarOpen = !this.mobileSidebarOpen;
     },
 
+    toggleDesktopSidebar() {
+      this.showAddTabMenu = false;
+      this.desktopSidebarCollapsed = !this.desktopSidebarCollapsed;
+      ls.set('superficha_sidebar_collapsed', this.desktopSidebarCollapsed ? '1' : '0');
+    },
+
+    toggleSidebar() {
+      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+        this.toggleMobileSidebar();
+      } else {
+        this.toggleDesktopSidebar();
+      }
+    },
+
     initSidebar() {
       const saved = ls.get('superficha_sidebar_width');
       if (saved) {
@@ -198,6 +213,7 @@ export function createNavigationMethods() {
           this.sidebarWidth = Math.min(480, Math.max(170, parsed));
         }
       }
+      this.desktopSidebarCollapsed = ls.get('superficha_sidebar_collapsed') === '1';
       document.documentElement.style.setProperty('--sidebar-width', `${this.sidebarWidth}px`);
     },
 

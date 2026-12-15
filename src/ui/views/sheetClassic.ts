@@ -63,7 +63,7 @@ export function renderClassicSheet(): string {
               <button type="button"
                 data-mobile-open-sections="true"
                 @click="$store.app.openMobileSidebar()"
-                class="md:hidden souls-btn !py-1 !px-2.5 text-xs cursor-pointer inline-flex items-center gap-1.5"
+                class="md:!hidden souls-btn !py-1 !px-2.5 text-xs cursor-pointer items-center gap-1.5"
                 title="Cambiar sección de la ficha">
                 <i data-lucide="panel-left" class="w-3.5 h-3.5"></i>
                 <span>Secciones</span>

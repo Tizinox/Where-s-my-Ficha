@@ -139,7 +139,7 @@ function renderTopActionBar(): string {
 function renderBannerHero(): string {
   return `
   <template x-if="$store.characters.active?.basics?.bannerDataUrl">
-    <div class="relative w-full h-32 sm:h-44 border border-[var(--wiki-border-strong)] bg-black/40 mb-4 overflow-hidden group">
+    <div class="relative w-full h-32 sm:h-44 border border-[var(--wiki-border-strong)] bg-transparent mb-4 overflow-hidden group">
       <img :src="$store.app.getOptimizedImageUrl($store.characters.active.basics.bannerDataUrl)"
         alt="Báner del personaje"
         class="w-full h-full object-cover block"
@@ -173,7 +173,7 @@ function renderEditorialHeader(): string {
     <div class="rpg-header-field is-title">
       <div class="flex items-center gap-3 min-w-0">
         <template x-if="$store.characters.active?.basics?.iconDataUrl">
-          <div class="relative w-11 h-11 sm:w-12 sm:h-12 border border-[var(--wiki-border-strong)] bg-black/40 overflow-hidden shrink-0">
+          <div class="relative w-11 h-11 sm:w-12 sm:h-12 border border-[var(--wiki-border-strong)] bg-transparent overflow-hidden shrink-0">
             <img :src="$store.app.getOptimizedImageUrl($store.characters.active.basics.iconDataUrl)"
               alt="Ícono"
               class="w-full h-full object-cover block"
@@ -394,7 +394,7 @@ function renderCenterColumn(): string {
                 'w-full aspect-[16/5]': visualTab === 'banner',
                 'w-44 h-44': visualTab === 'icon'
               }">
-              <div class="w-full h-full relative overflow-hidden bg-black/60"
+              <div class="w-full h-full relative overflow-hidden bg-transparent"
                 data-protect-radius="true"
                 :style="(visualTab === 'avatar' || visualTab === 'icon') ? \`border-radius: \${$store.characters.getAvatarRadiusCss($store.characters.active)};\` : ''">
                 <template x-if="activeData.dataUrl">

@@ -551,7 +551,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  background: rgba(0, 0, 0, 0.22);
+  background: transparent;
   border: 1px solid var(--wiki-border, rgba(255, 255, 255, 0.1));
   border-radius: 12px;
   overflow: hidden;
@@ -999,6 +999,7 @@
 
 .weapon-media-frame.has-media {
   border-style: solid;
+  background: transparent;
 }
 
 .weapon-media-frame.is-vertical {

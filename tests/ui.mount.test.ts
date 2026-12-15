@@ -429,28 +429,43 @@ describe('Modular TS UI mounting and parity', () => {
     expect(shellHtml).toContain('data-mobile-nav="settings"');
     expect(shellHtml).toContain('md:hidden fixed inset-x-0 bottom-0');
 
-    // 2. Header hides Dev Console on mobile and provides mobile Ficha B drawer toggle
+    // 2. Header hides Dev Console on mobile, uses flat borderless actions, and toggles Ficha B sidebar on desktop & mobile
     expect(shellHtml).toContain('id="btn-mobile-sidebar-toggle"');
-    expect(shellHtml).toContain('$store.app.toggleMobileSidebar()');
+    expect(shellHtml).toContain('$store.app.toggleSidebar()');
     const headerHtml = renderHeader();
-    expect(headerHtml).toMatch(/id="btn-dev-console"[\s\S]*hidden md:inline-flex/);
+    expect(headerHtml).toMatch(/id="btn-back-to-dashboard"[\s\S]*wiki-header-action/);
+    expect(headerHtml).toMatch(/id="btn-mobile-sidebar-toggle"[\s\S]*wiki-header-action/);
+    expect(headerHtml).toMatch(/id="btn-export-sheet"[\s\S]*wiki-header-action/);
+    expect(headerHtml).toMatch(/id="btn-dev-console"[\s\S]*wiki-header-action hidden md:inline-flex/);
+    expect(headerHtml).toMatch(/id="btn-hotkeys-guide"[\s\S]*wiki-header-action hidden xl:inline-flex/);
 
-    // 3. Ficha B sidebar drawer + backdrop + mobile section trigger
+    // 3. Ficha B sidebar drawer + desktop collapse + mobile-only section trigger
     expect(shellHtml).toContain('id="mobile-sidebar-backdrop"');
-    expect(shellHtml).toContain("'is-mobile-open': $store.app.mobileSidebarOpen");
+    expect(shellHtml).toContain("'is-mobile-open': $store.app.mobileSidebarOpen, 'is-desktop-collapsed': $store.app.desktopSidebarCollapsed");
     expect(shellHtml).toContain('data-mobile-open-sections="true"');
+    expect(shellHtml).toMatch(/data-mobile-open-sections="true"[\s\S]*md:!hidden/);
 
-    // 4. Responsive CSS rules collapse Ficha B grid to 1 column and convert sidebar to fixed drawer on <768px
+    // 4. Responsive CSS rules collapse Ficha B grid on desktop toggle and convert sidebar to fixed drawer on <768px
     const wikiCss = readFileSync(resolve(process.cwd(), 'src/ui/styles/wiki-souls.css'), 'utf8');
+    expect(wikiCss).toContain('#app-header .wiki-header-action');
+    expect(wikiCss).toContain('#app[data-active-view="editor"][data-sheet-type="classic"] #app-sidebar.is-desktop-collapsed');
     expect(wikiCss).toContain('@media (max-width: 767px)');
     expect(wikiCss).toContain('#app[data-active-view="editor"][data-sheet-type="classic"] #app-sidebar.is-mobile-open');
 
-    // 5. Navigation drawer state opens, toggles, and auto-closes on tab/view changes
+    // 5. Navigation drawer state opens, toggles (mobile & desktop), and auto-closes mobile drawer on tab/view changes
     const nav = createNavigationMethods() as Record<string, any>;
     nav.scheduleSaveNavigationState = () => {};
     nav.saveNavigationState = () => {};
     nav._animateTabChange = () => {};
     nav.warmupTabs = () => {};
+
+    expect(nav.desktopSidebarCollapsed).toBe(false);
+    nav.toggleDesktopSidebar();
+    expect(nav.desktopSidebarCollapsed).toBe(true);
+    expect(localStorage.getItem('superficha_sidebar_collapsed')).toBe('1');
+    nav.toggleDesktopSidebar();
+    expect(nav.desktopSidebarCollapsed).toBe(false);
+    expect(localStorage.getItem('superficha_sidebar_collapsed')).toBe('0');
 
     expect(nav.mobileSidebarOpen).toBe(false);
     nav.toggleMobileSidebar();

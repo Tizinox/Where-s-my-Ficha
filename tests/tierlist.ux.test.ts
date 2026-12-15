@@ -1,7 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import Alpine from 'alpinejs';
+import collapse from '@alpinejs/collapse';
 import { registerTierListStore } from '@features/tierlist/tierlist.store.js';
 import { renderModalTierlistGuest } from '@ui/views/tierlist/modalTierlistGuest';
+import { renderModalTierlistLists } from '@ui/views/tierlist/modalTierlistLists';
 import { renderTierlistPool } from '@ui/views/tierlist/tierlistPool';
 import { createNavigationMethods } from '@app/navigation.js';
 import { createModalMethods } from '@app/modals.js';
@@ -797,8 +801,86 @@ describe('Tier List UX improvements', () => {
     expect((Alpine.store('app') as any).showTierlistAppearanceStudio).toBe(true);
     expect(modalEl.querySelector('[data-tierlist-appearance-studio="true"]')).not.toBeNull();
 
-    // Cleanup
+    // Cleanup: wait for transition to settle and destroy Alpine trees so reactive effects don't leak to subsequent tests
     (Alpine.store('app') as any).closeTierlistAppearanceStudio();
+    await new Promise((r) => setTimeout(r, 20));
+    Alpine.destroyTree(appRoot);
+    Alpine.destroyTree(modalsRoot);
+    document.body.innerHTML = '';
+  });
+
+  it('closes #tierlist-lists-modal cleanly after interacting with create bar (no x-collapse deadlock) and preserves image transparency', async () => {
+    Alpine.plugin(collapse);
+    const { store } = setupTierlistStore();
+
+    document.body.innerHTML = `<div id="app" x-data>${renderModalTierlistLists()}</div>`;
+    const appRoot = document.getElementById('app')!;
+    const modal = document.getElementById('tierlist-lists-modal')!;
+    const flushUi = async () => {
+      await Alpine.nextTick();
+      await new Promise((r) => setTimeout(r, 60));
+    };
+
+    Alpine.initTree(appRoot);
+    await flushUi();
+
+    // Open modal and expand create bar
+    store.openListsModal();
+    await flushUi();
+    expect(modal.style.display).not.toBe('none');
+
+    const newListBtn = Array.from(modal.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Nueva lista'),
+    )!;
+    newListBtn.click();
+    await flushUi();
+
+    // Interact with input, select, and checkboxes inside the create bar
+    const titleInput = modal.querySelector<HTMLInputElement>('input[type="text"]')!;
+    titleInput.value = 'Arco Final';
+    titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+    const checkboxes = modal.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
+    checkboxes[1].click();
+    await flushUi();
+
+    // Clicking "Crear" must both create the list AND visually hide the modal (display: none)
+    const crearBtn = Array.from(modal.querySelectorAll('button')).find((b) =>
+      b.textContent?.trim() === 'Crear',
+    )!;
+    crearBtn.click();
+    await flushUi();
+
+    expect(store.lists.length).toBe(2);
+    expect(store.showListsModal).toBe(false);
+    expect(modal.style.display).toBe('none');
+
+    // Re-open, expand create bar, toggle checkbox, and close via "Cerrar" button -> must also hide cleanly
+    store.openListsModal();
+    await flushUi();
+    expect(modal.style.display).not.toBe('none');
+    newListBtn.click();
+    await flushUi();
+    checkboxes[0].click();
+    await flushUi();
+
+    const cerrarBtn = Array.from(modal.querySelectorAll('button')).find((b) =>
+      b.textContent?.trim() === 'Cerrar',
+    )!;
+    cerrarBtn.click();
+    await flushUi();
+    expect(store.showListsModal).toBe(false);
+    expect(modal.style.display).toBe('none');
+
+    // Verify transparency preservation in CSS & media pipeline
+    const tierlistCss = readFileSync(resolve(process.cwd(), 'src/ui/styles/tierlist.css'), 'utf8');
+    expect(tierlistCss).toMatch(/\.tier-token-avatar-box\s*\{[\s\S]*background:\s*transparent;/);
+    const cropperSrc = readFileSync(resolve(process.cwd(), 'src/app/mediaCropper.js'), 'utf8');
+    expect(cropperSrc).toContain("fillColor: 'transparent'");
+    const compressorSrc = readFileSync(resolve(process.cwd(), 'src/core/media/imageCompressor.js'), 'utf8');
+    expect(compressorSrc).toContain('ctx.clearRect(0, 0, width, height)');
+    expect(compressorSrc).toContain("canvas.toDataURL('image/png')");
+
+    Alpine.destroyTree(appRoot);
     document.body.innerHTML = '';
   });
 });

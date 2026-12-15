@@ -455,8 +455,9 @@ export function createCropperMethods() {
         return;
       }
 
-      // Procesamiento canvático estándar para imágenes estáticas (PNG, JPG, WebP)
+      // Procesamiento canvático estándar para imágenes estáticas (PNG, JPG, WebP) preservando canal alfa
       const canvas = this.cropperInstance.getCroppedCanvas({
+        fillColor: 'transparent',
         imageSmoothingEnabled: true,
         imageSmoothingQuality: 'high',
       });

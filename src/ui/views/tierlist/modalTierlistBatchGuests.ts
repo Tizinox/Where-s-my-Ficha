@@ -142,7 +142,7 @@ export function renderModalTierlistBatchGuests(): string {
         <template x-for="(item, index) in $store.tierlist.batchGuestsQueue" :key="item.id">
           <div class="p-3 rounded-xl border border-white/10 bg-black/60 hover:border-white/20 transition-all flex items-center gap-3.5">
             <!-- Miniatura / Avatar -->
-            <div class="w-12 h-12 rounded-xl border border-white/15 bg-black overflow-hidden relative shrink-0 shadow-md">
+            <div class="w-12 h-12 rounded-xl border border-white/15 bg-transparent overflow-hidden relative shrink-0 shadow-md">
               <img :src="item.previewUrl" class="w-full h-full object-cover" alt="" />
               <template x-if="item.isGif">
                 <span class="absolute bottom-0 inset-x-0 text-center text-[8px] font-mono font-black bg-pink-600/90 text-white tracking-widest uppercase">GIF</span>

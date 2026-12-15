@@ -18,23 +18,10 @@ export function renderSidebar(): string {
       aria-hidden="true"></div>
 
     <nav id="app-sidebar" aria-label="Pestañas de ficha" x-show="$store.app.activeView === 'editor' && $store.characters.active?.sheetType === 'classic'" x-cloak
-      :class="{ 'is-mobile-open': $store.app.mobileSidebarOpen }"
-      :style="{ width: ($store.app.sidebarWidth || 210) + 'px' }"
+      :class="{ 'is-mobile-open': $store.app.mobileSidebarOpen, 'is-desktop-collapsed': $store.app.desktopSidebarCollapsed }"
+      :style="{ '--sidebar-width': ($store.app.sidebarWidth || 220) + 'px' }"
       @dragover.prevent
       @drop.prevent="$store.app.onSidebarDrop($event)">
-
-      <!-- Cabecera exclusiva del Drawer móvil -->
-      <div class="md:hidden flex items-center justify-between gap-2 px-3 py-2.5 border-b shrink-0"
-        style="border-color: var(--wiki-border, rgba(255,255,255,0.1));">
-        <span class="text-xs font-mono font-bold uppercase tracking-wider truncate"
-          style="color: var(--wiki-text-main, #eef0f6);">Secciones de Ficha</span>
-        <button type="button"
-          @click="$store.app.closeMobileSidebar()"
-          class="p-1.5 rounded-lg border border-white/10 text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-          aria-label="Cerrar menú de secciones">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
 
       <!-- Resizer / Controlador de Arrastre para Expandir Ancho del Sidebar -->
       <div class="sidebar-resizer" :class="{ 'is-active': $store.app.isResizingSidebar }"
@@ -43,12 +30,26 @@ export function renderSidebar(): string {
         <div class="sidebar-resizer-handle"></div>
       </div>
 
-      <!-- Label sección -->
-      <p class="sidebar-section-label">Secciones</p>
+      <div class="sidebar-inner">
+        <!-- Cabecera exclusiva del Drawer móvil -->
+        <div class="md:hidden flex items-center justify-between gap-2 px-3 py-2.5 border-b shrink-0"
+          style="border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+          <span class="text-xs font-mono font-bold uppercase tracking-wider truncate"
+            style="color: var(--wiki-text-main, #eef0f6);">Secciones de Ficha</span>
+          <button type="button"
+            @click="$store.app.closeMobileSidebar()"
+            class="p-1.5 rounded-lg border border-white/10 text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            aria-label="Cerrar menú de secciones">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
 
-      <!-- ──── Pestañas activas ──── -->
-      <template x-for="(tab, tIndex) in $store.app.activeTabObjects" :key="tab.id">
-        <div role="button" tabindex="0" class="tab-btn group/tab select-none cursor-pointer" :class="{ 
+        <!-- Label sección -->
+        <p class="sidebar-section-label">Secciones</p>
+
+        <!-- ──── Pestañas activas ──── -->
+        <template x-for="(tab, tIndex) in $store.app.activeTabObjects" :key="tab.id">
+          <div role="button" tabindex="0" class="tab-btn group/tab select-none cursor-pointer" :style="{ '--tab-i': tIndex }" :class="{ 
             active: $store.app.currentTab === tab.id,
             'is-dragging': $store.app.draggedTabIndex === tIndex,
             'drag-over-top': $store.app.dragOverTabIndex === tIndex && $store.app.dragOverPosition === 'before',
@@ -204,6 +205,7 @@ export function renderSidebar(): string {
           <kbd class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-slate-400 shrink-0">Ctrl+,</kbd>
         </button>
       </div>
+      </div><!-- /.sidebar-inner -->
 
     </nav>`;
 }

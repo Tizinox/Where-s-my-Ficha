@@ -176,6 +176,7 @@
   <div id="app" x-data x-init="$store.characters.init()" :style="$store.settings.scopedThemeStyle"
     :data-density="$store.settings.density" data-active-view="dashboard" :data-active-view="$store.app.activeView"
     :data-sheet-type="$store.characters.active?.sheetType || 'unified'"
+    :data-sidebar-collapsed="$store.app.desktopSidebarCollapsed ? 'true' : 'false'"
     x-effect="(() => {
       const isClassicEditor = $store.app.activeView === 'editor' && $store.characters.active?.sheetType === 'classic';
       document.documentElement.classList.toggle('sheet-mode-classic', isClassicEditor);

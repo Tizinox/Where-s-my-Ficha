@@ -510,7 +510,7 @@ export function renderTabWeapons(): string {
             </div>
 
             <!-- Miniatura Thumbnail Adaptable con Glow de Rareza -->
-            <div class="weapon-thumb-mini overflow-hidden border bg-black/80 flex items-center justify-center shrink-0 shadow-md transition-transform hover:scale-105 relative"
+            <div class="weapon-thumb-mini overflow-hidden border bg-transparent flex items-center justify-center shrink-0 shadow-md transition-transform hover:scale-105 relative"
               draggable="false"
               :class="{
                 'is-vertical': weapon.imageOrientation === 'vertical',

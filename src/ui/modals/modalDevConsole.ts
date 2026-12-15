@@ -169,7 +169,7 @@ export function renderModalDevConsole(): string {
       </div>
 
       <!-- ──── 4. CONTENEDOR PRINCIPAL DE REGISTROS Y SALIDAS (Oculto al minimizar) ──── -->
-      <div x-show="!$store.devConsole.isMinimized" x-collapse>
+      <div x-show="!$store.devConsole.isMinimized" x-cloak>
         <div id="dev-console-logs-container"
           class="p-3.5 overflow-y-auto space-y-2 min-h-[240px] max-h-[46vh] bg-[#040609] text-[11px] font-mono leading-relaxed select-text custom-scrollbar">
 

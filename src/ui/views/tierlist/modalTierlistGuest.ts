@@ -183,7 +183,7 @@ export function renderModalTierlistGuest(): string {
             Vista Previa
           </span>
           <div
-            class="relative rounded-xl overflow-hidden flex items-center justify-center mx-auto border-2 transition-all shadow-xl bg-[#090c12]"
+            class="relative rounded-xl overflow-hidden flex items-center justify-center mx-auto border-2 transition-all shadow-xl bg-transparent"
             :style="[
               $store.tierlist.getTokenPreviewBoxStyle(),
               $store.settings.hideGuestBadge
@@ -383,7 +383,7 @@ export function renderModalTierlistGuest(): string {
         <template x-for="(item, index) in $store.tierlist.batchGuestsQueue" :key="item.id">
           <div class="p-3 rounded-xl border border-white/10 bg-black/60 hover:border-white/20 transition-all flex items-center gap-3.5">
             <!-- Miniatura / Avatar (respeta proporción sin recortar) -->
-            <div class="w-14 h-12 rounded-xl border border-white/15 bg-black overflow-hidden relative shrink-0 shadow-md flex items-center justify-center">
+            <div class="w-14 h-12 rounded-xl border border-white/15 bg-transparent overflow-hidden relative shrink-0 shadow-md flex items-center justify-center">
               <template x-if="item.previewUrl">
                 <img :src="item.previewUrl" class="w-full h-full object-contain" :style="item.avatarTransform || ''" alt="" />
               </template>

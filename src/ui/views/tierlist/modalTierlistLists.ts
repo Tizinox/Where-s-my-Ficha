@@ -93,8 +93,8 @@ export function renderModalTierlistLists(): string {
       </div>
     </div>
 
-    <!-- Formulario compacto bajo demanda para crear una nueva lista -->
-    <div x-show="showCreateForm" x-collapse x-cloak
+    <!-- Formulario compacto bajo demanda para crear una nueva lista (sin x-collapse para evitar bloqueos de cierre en Alpine) -->
+    <div x-show="showCreateForm" x-cloak
       class="px-5 py-4 border-b space-y-3 shrink-0"
       style="border-color: var(--border-subtle, rgba(255,255,255,0.1)); background-color: var(--bg-panel-elevated, #181b24);">
 
@@ -108,7 +108,7 @@ export function renderModalTierlistLists(): string {
             x-model="$store.tierlist.newListForm.title"
             @keydown.enter.prevent="$store.tierlist.createTierList(); showCreateForm = false"
             placeholder="Ej: Villanos, Arc 1, Fuerza..."
-            class="souls-input text-xs w-full !py-2" />
+            class="souls-input no-multiline text-xs w-full !py-2" />
         </div>
 
         <div class="sm:col-span-4 space-y-1">

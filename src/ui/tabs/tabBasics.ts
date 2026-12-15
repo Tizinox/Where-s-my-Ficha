@@ -63,7 +63,7 @@ export function renderTabBasics(): string {
 
                     <!-- SI TIENE IMAGEN CARGADA -->
                     <template x-if="activeData.dataUrl">
-                      <div class="w-full h-full relative overflow-hidden bg-black/40">
+                      <div class="w-full h-full relative overflow-hidden bg-transparent">
                         <img :src="$store.app.getOptimizedImageUrl(activeData.dataUrl)" :alt="activeData.title"
                           class="w-full h-full object-cover block transition-transform duration-300 group-hover:scale-105"
                           fetchpriority="high" decoding="async"
@@ -220,7 +220,7 @@ export function renderTabBasics(): string {
                         <!-- Frame del Ícono/Avatar en Vivo -->
                         <div class="relative shrink-0">
                           <div
-                            class="relative overflow-hidden border-2 bg-black/60 flex items-center justify-center shrink-0 shadow-md transition-all"
+                            class="relative overflow-hidden border-2 bg-transparent flex items-center justify-center shrink-0 shadow-md transition-all"
                             data-protect-radius data-protect-circle
                             :class="($store.characters.getCardPfpAspect($store.characters.active) === 'portrait') ? 'w-10 h-[52px] min-w-[40px] min-h-[52px]' : 'w-10 h-10 min-w-[40px] min-h-[40px]'"
                             :style="\`border-color: \${$store.characters.getCharAccentColor($store.characters.active)}; border-radius: \${$store.characters.getAvatarRadiusCss($store.characters.active)} !important; overflow: hidden; position: relative; isolation: isolate;\`">

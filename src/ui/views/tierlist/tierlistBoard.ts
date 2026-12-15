@@ -259,7 +259,7 @@ export function renderTierlistBoard(): string {
 
                     <template
                       x-if="!(item.char.basics?.useIconForPfp ? Boolean(item.char.basics?.iconDataUrl || item.char.basics?.avatarDataUrl) : Boolean(item.char.basics?.avatarDataUrl || item.char.basics?.iconDataUrl))">
-                      <span class="font-title font-black"
+                      <span class="w-full h-full flex items-center justify-center bg-[#090c12]/80 font-title font-black"
                         :style="\`font-size: \${Math.round(($store.tierlist.tokenSize || 72) * 0.32)}px;\`"
                         :class="item.char.isTemplate ? 'text-amber-300' : (item.char.isGuest ? 'text-violet-300' : 'text-white/90')"
                         x-text="(item.char.name || '?').charAt(0).toUpperCase()"></span>
@@ -607,14 +607,14 @@ export function renderTierlistBoard(): string {
           <template x-if="$store.tierlist.getTierCharacters(tier.id).length > 0">
             <div class="flex items-center shrink-0 py-1 px-0.5">
               <template x-for="(char, charIdx) in $store.tierlist.getTierCharacters(tier.id).slice(0, 8)" :key="char.id">
-                <div class="w-7 h-7 rounded-md border border-white/25 ring-1 ring-black/75 shadow-md bg-slate-900 overflow-hidden flex items-center justify-center shrink-0 relative hover:z-20 hover:scale-125 transition-transform"
+                <div class="w-7 h-7 rounded-md border border-white/25 ring-1 ring-black/75 shadow-md bg-transparent overflow-hidden flex items-center justify-center shrink-0 relative hover:z-20 hover:scale-125 transition-transform"
                   :style="charIdx > 0 ? 'margin-left: -6px;' : ''"
                   :title="char.name || 'Sin nombre'">
                   <template x-if="$store.tierlist.getCharacterAvatar(char)">
                     <img :src="$store.tierlist.getCharacterAvatar(char)" class="w-full h-full object-cover object-top" alt="" />
                   </template>
                   <template x-if="!$store.tierlist.getCharacterAvatar(char)">
-                    <span class="text-[10px] font-title font-black text-white/80" x-text="(char.name || '?').charAt(0).toUpperCase()"></span>
+                    <span class="w-full h-full flex items-center justify-center bg-slate-900/85 text-[10px] font-title font-black text-white/80" x-text="(char.name || '?').charAt(0).toUpperCase()"></span>
                   </template>
                 </div>
               </template>

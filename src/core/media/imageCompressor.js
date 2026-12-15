@@ -33,9 +33,14 @@ export async function compressImage(file) {
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, width, height);
       ctx.drawImage(img, 0, 0, width, height);
-      
-      const dataUrl = canvas.toDataURL('image/webp', WEBP_QUALITY);
+
+      // WebP preserva el canal alfa (transparencia); si el navegador no soporta WebP, caer a PNG (jamás JPEG)
+      let dataUrl = canvas.toDataURL('image/webp', WEBP_QUALITY);
+      if (!dataUrl || !dataUrl.startsWith('data:image/webp')) {
+        dataUrl = canvas.toDataURL('image/png');
+      }
       
       // Cleanup for Garbage Collection
       URL.revokeObjectURL(objectUrl);
