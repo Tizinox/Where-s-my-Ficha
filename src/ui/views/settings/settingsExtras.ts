@@ -25,7 +25,7 @@ export function renderSettingsExtras(): string {
     <button type="button"
       data-settings-open-tierlist-studio="true"
       @click="$store.app.openTierlistAppearanceStudio()"
-      class="souls-btn souls-btn-primary shrink-0">
+      class="wiki-flat-btn is-primary shrink-0">
       <i data-lucide="eye" class="w-3.5 h-3.5"></i>
       <span>Personalizar con vista previa</span>
     </button>
@@ -135,7 +135,7 @@ export function renderSettingsExtras(): string {
           <div class="text-sm font-medium text-[var(--wiki-text-main)]">Pantalla de carga</div>
           <div class="text-xs text-[var(--wiki-text-muted)]">Túnel 3D con animación de entrada mientras cargan tus fichas.</div>
         </div>
-        <button type="button" @click="window.previewLoadingScreen?.()" class="souls-btn shrink-0">
+        <button type="button" @click="window.previewLoadingScreen?.()" class="wiki-flat-btn is-primary shrink-0">
           <i data-lucide="play" class="w-3.5 h-3.5"></i>
           <span>Probar ahora</span>
         </button>
@@ -159,7 +159,7 @@ export function renderSettingsExtras(): string {
         <div class="text-sm font-medium text-[var(--wiki-text-main)]">Consola de comandos (<kbd class="font-mono">Ctrl + \`</kbd>)</div>
         <div class="text-xs text-[var(--wiki-text-muted)]">Abre registros técnicos y comandos del sistema.</div>
       </div>
-      <button type="button" @click="$store.settings.closeModal(); $store.devConsole.openModal()" class="souls-btn shrink-0">
+      <button type="button" @click="$store.settings.closeModal(); $store.devConsole.openModal()" class="wiki-flat-btn shrink-0">
         <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
         <span>Abrir consola</span>
       </button>
@@ -212,7 +212,7 @@ export function renderSettingsExtras(): string {
 
         <div class="flex items-center gap-1.5 shrink-0">
           <button type="button" x-show="$store.settings.activeFavicon" @click="$store.settings.resetFavicon()"
-            class="souls-btn !px-2.5 !py-1.5 text-xs" title="Volver al icono predeterminado">
+            class="wiki-flat-btn" title="Volver al icono predeterminado">
             <span>Restablecer</span>
           </button>
         </div>
@@ -239,23 +239,24 @@ export function renderSettingsExtras(): string {
               @input="$store.settings.searchCustomHeads($store.settings.customHeadSearch)"
               @keydown.enter.prevent="$store.settings.applyCustomHeadFavicon()"
               placeholder="Buscar cabeza (ES/EN), URL, hash o /give..."
-              class="souls-input text-xs font-mono w-full !pr-7" />
+              class="wiki-flat-input font-mono w-full !pr-7" />
             <button type="button" x-show="$store.settings.customHeadSearch"
               @click="$store.settings.searchCustomHeads('', 'all')"
-              class="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer text-xs font-mono px-1"
+              class="absolute right-1 top-1/2 -translate-y-1/2 cursor-pointer text-xs font-mono px-1"
               style="color: var(--wiki-text-muted);" title="Limpiar búsqueda">×</button>
           </div>
           <button type="button" @click="$store.settings.pickRandomCustomHead()"
-            class="souls-btn !px-2.5 shrink-0 text-xs" title="Elegir y aplicar una cabeza aleatoria">
+            class="wiki-flat-btn shrink-0" title="Elegir y aplicar una cabeza aleatoria">
             <span>Aleatorio</span>
           </button>
+          <span class="wiki-flat-divider"></span>
           <button type="button" @click="$store.settings.applyCustomHeadFavicon()"
-            class="souls-btn souls-btn-primary shrink-0 text-xs">Aplicar</button>
+            class="wiki-flat-btn is-primary shrink-0">Aplicar</button>
         </div>
 
         <div x-show="$store.settings.isLoadingHeads || $store.settings.faviconStatusMessage"
-          class="flex items-center justify-between gap-2 text-[11px] font-mono px-2.5 py-1.5 border"
-          style="background: var(--wiki-accent-dim); border-color: var(--wiki-accent); color: var(--wiki-text-main);">
+          class="flex items-center justify-between gap-2 text-[11px] font-mono py-1.5 border-b"
+          style="border-color: var(--wiki-accent); color: var(--wiki-text-main);">
           <span class="truncate"
             x-text="$store.settings.isLoadingHeads ? 'Indexando catálogo completo de cabezas...' : $store.settings.faviconStatusMessage"></span>
           <span class="text-[10px] uppercase shrink-0" style="color: var(--wiki-accent);"
@@ -263,16 +264,14 @@ export function renderSettingsExtras(): string {
         </div>
 
         <!-- Grilla de Cabezas 3D -->
-        <div class="border p-2 space-y-2" style="background: var(--wiki-bg-canvas); border-color: var(--wiki-border);">
+        <div class="space-y-2">
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-56 overflow-y-auto pr-0.5">
             <template x-for="item in $store.settings.customHeadResults" :key="item.h">
               <button type="button"
                 @click="$store.settings.selectCustomHead(item)"
                 @dblclick="$store.settings.applyCustomHeadFavicon(item)"
-                class="p-2 border flex items-center gap-2 text-left cursor-pointer transition-colors relative"
-                :style="($store.settings.selectedCustomHead && $store.settings.selectedCustomHead.h === item.h)
-                  ? 'border-color: var(--wiki-accent); background: var(--wiki-accent-dim);'
-                  : 'border-color: var(--wiki-border); background: var(--wiki-bg-elevated);'"
+                class="wiki-emoji-tile p-2 flex items-center gap-2 text-left cursor-pointer relative"
+                :class="{ 'is-selected': $store.settings.selectedCustomHead && $store.settings.selectedCustomHead.h === item.h }"
                 :title="item.n + ' — Clic para previsualizar, doble clic para aplicar'">
                 <img :src="'https://mc-heads.net/head/' + item.h + '/64'" :alt="item.n" loading="lazy"
                   class="w-7 h-7 object-contain shrink-0" @error="$event.target.src = '/favicon.png'" />
@@ -294,7 +293,7 @@ export function renderSettingsExtras(): string {
             <span x-text="\`Mostrando \${$store.settings.customHeadResults.length} objetos · Doble clic aplica al instante\`"></span>
             <button type="button" x-show="$store.settings.customHeadHasMore"
               @click="$store.settings.loadMoreCustomHeads()"
-              class="souls-btn !px-2.5 !py-0.5 text-[11px] shrink-0">
+              class="wiki-flat-btn is-primary !py-0.5 shrink-0">
               Cargar más
             </button>
           </div>
@@ -308,24 +307,26 @@ export function renderSettingsExtras(): string {
             @input="$store.settings.checkFaviconUser()"
             @keydown.enter.prevent="$store.settings.applyMinecraftFavicon()"
             placeholder="Nick de Minecraft (ej: Steve, Notch)"
-            class="souls-input text-xs flex-1 min-w-[160px]" />
+            class="wiki-flat-input flex-1 min-w-[160px]" />
 
-          <div class="wiki-segmented shrink-0" role="group" aria-label="Estilo de renderizado">
+          <div class="flex items-center gap-1 shrink-0" role="group" aria-label="Estilo de renderizado">
             <button type="button" @click="$store.settings.setFaviconPlayerRenderStyle('3d')"
               :class="{ 'is-active': $store.settings.faviconPlayerRenderStyle !== '2d' }"
-              class="wiki-segmented-btn !px-2.5 !py-1 text-xs">3D</button>
+              class="wiki-flat-tab !px-2 !py-1">3D</button>
             <button type="button" @click="$store.settings.setFaviconPlayerRenderStyle('2d')"
               :class="{ 'is-active': $store.settings.faviconPlayerRenderStyle === '2d' }"
-              class="wiki-segmented-btn !px-2.5 !py-1 text-xs">2D</button>
+              class="wiki-flat-tab !px-2 !py-1">2D</button>
           </div>
 
+          <span class="wiki-flat-divider"></span>
+
           <button type="button" @click="$store.settings.applyMinecraftFavicon()"
-            class="souls-btn souls-btn-primary shrink-0 text-xs">Aplicar</button>
+            class="wiki-flat-btn is-primary shrink-0">Aplicar</button>
         </div>
 
         <div x-show="$store.settings.faviconStatus || $store.settings.faviconStatusMessage"
-          class="flex items-center justify-between gap-2 text-[11px] font-mono px-2.5 py-1.5 border"
-          style="background: var(--wiki-bg-canvas); border-color: var(--wiki-border); color: var(--wiki-text-muted);">
+          class="flex items-center justify-between gap-2 text-[11px] font-mono py-1.5 border-b"
+          style="border-color: var(--wiki-border); color: var(--wiki-text-muted);">
           <span class="truncate" x-text="$store.settings.faviconStatusMessage || 'Vista isométrica 3D o frontal 2D con casco.'"></span>
           <span class="inline-flex items-center gap-1 shrink-0"
             :class="$store.settings.faviconStatus === 'valid' ? 'text-emerald-400' : ($store.settings.faviconStatus === 'error' ? 'text-amber-400' : 'text-[var(--wiki-accent)]')">
@@ -340,8 +341,8 @@ export function renderSettingsExtras(): string {
           <template x-for="nick in ['Steve', 'Alex', 'Notch', 'Herobrine', 'MumboJumbo', 'Technoblade']" :key="nick">
             <button type="button"
               @click="$store.settings.applyMinecraftFavicon(nick)"
-              class="souls-btn !px-2.5 !py-1 text-xs"
-              :class="{ 'souls-btn-primary': ($store.settings.minecraftFaviconInput || '').toLowerCase() === nick.toLowerCase() && $store.settings.activeFaviconName.toLowerCase().startsWith(nick.toLowerCase()) }"
+              class="wiki-flat-tab !py-1 !px-2"
+              :class="{ 'is-active': ($store.settings.minecraftFaviconInput || '').toLowerCase() === nick.toLowerCase() && $store.settings.activeFaviconName.toLowerCase().startsWith(nick.toLowerCase()) }"
               x-text="nick"></button>
           </template>
         </div>
@@ -349,8 +350,8 @@ export function renderSettingsExtras(): string {
 
       <!-- MODO 3: SUBIR IMAGEN LOCAL (CON EDITOR DE ZOOM, ROTACIÓN Y RECORTE 1:1) -->
       <div x-show="$store.settings.faviconEngineMode === 'upload'" class="space-y-2.5">
-        <label class="block p-5 border border-dashed text-center cursor-pointer transition-colors hover:border-[var(--wiki-accent)]"
-          style="background: var(--wiki-bg-canvas); border-color: var(--wiki-border-strong);">
+        <label class="block p-5 border border-dashed text-center cursor-pointer transition-colors hover:border-[var(--wiki-accent)] bg-transparent"
+          style="border-color: var(--wiki-border-strong);">
           <i data-lucide="upload-cloud" class="w-6 h-6 mx-auto mb-1.5" style="color: var(--wiki-accent);"></i>
           <span class="block text-xs font-semibold" style="color: var(--wiki-text-main);">
             Elegir imagen personalizada para la pestaña y el header
@@ -363,11 +364,10 @@ export function renderSettingsExtras(): string {
         </label>
 
         <div x-show="$store.settings.uploadedFaviconRawUrl || ($store.settings.activeFavicon && $store.settings.activeFavicon.startsWith('data:image/'))"
-          class="flex items-center justify-between gap-2 p-2.5 border text-xs"
-          style="background: var(--wiki-bg-canvas); border-color: var(--wiki-border);">
+          class="flex items-center justify-between gap-2 py-2 text-xs">
           <span style="color: var(--wiki-text-muted);">¿Quieres cambiar el zoom, rotación o encuadre?</span>
           <button type="button" @click="$store.settings.recropUploadedFavicon()"
-            class="souls-btn !px-2.5 !py-1 text-xs shrink-0">
+            class="wiki-flat-btn is-primary shrink-0">
             <i data-lucide="crop" class="w-3.5 h-3.5"></i>
             <span>Ajustar / Recortar</span>
           </button>
@@ -380,11 +380,11 @@ export function renderSettingsExtras(): string {
         <div class="text-[10px] font-mono uppercase tracking-wider" style="color: var(--wiki-text-dim);">
           Recientes
         </div>
-        <div class="flex flex-wrap gap-1.5">
+        <div class="flex flex-wrap gap-2">
           <template x-for="entry in $store.settings.recentFavicons" :key="entry.url">
             <button type="button" @click="$store.settings.applyRecentFavicon(entry)"
-              class="souls-btn !px-2 !py-1 text-[11px] inline-flex items-center gap-1.5"
-              :style="$store.settings.activeFavicon === entry.url ? 'border-color: var(--wiki-accent); color: var(--wiki-accent);' : ''"
+              class="wiki-flat-tab !py-1 !px-1.5 inline-flex items-center gap-1.5"
+              :class="{ 'is-active': $store.settings.activeFavicon === entry.url }"
               :title="'Aplicar ' + entry.name">
               <img :src="entry.url" :alt="entry.name" class="w-4 h-4 object-contain shrink-0"
                 @error="$event.target.src = '/favicon.png'" />

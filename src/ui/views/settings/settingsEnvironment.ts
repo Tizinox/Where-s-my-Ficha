@@ -111,8 +111,9 @@ export function renderSettingsEnvironment(): string {
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <label for="dashboard-bg-upload" class="souls-btn !px-2.5 !py-1 text-xs cursor-pointer">Cambiar</label>
-              <button type="button" @click="$store.settings.removeDashboardBgImage()" class="souls-btn souls-btn-danger !p-1.5" title="Quitar">
+              <label for="dashboard-bg-upload" class="wiki-flat-btn is-primary cursor-pointer">Cambiar</label>
+              <span class="wiki-flat-divider"></span>
+              <button type="button" @click="$store.settings.removeDashboardBgImage()" class="wiki-flat-btn is-danger !p-1" title="Quitar">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -120,8 +121,8 @@ export function renderSettingsEnvironment(): string {
         </template>
 
         <template x-if="!$store.settings.dashboardBgUrl">
-          <div class="space-y-2.5">
-            <label for="dashboard-bg-upload" class="souls-btn souls-btn-primary w-full cursor-pointer">
+          <div>
+            <label for="dashboard-bg-upload" class="wiki-flat-btn is-primary !px-0 cursor-pointer">
               <i data-lucide="upload" class="w-3.5 h-3.5"></i>
               <span>Subir imagen o GIF desde tu equipo</span>
             </label>
@@ -130,11 +131,11 @@ export function renderSettingsEnvironment(): string {
 
         <div class="flex items-center justify-between gap-2 text-xs pt-1 flex-wrap">
           <span style="color: var(--wiki-text-muted);">O prueba un fondo incluido:</span>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" @click="$store.settings.applyPresetToPanel('dashboard', 'nebula')" class="souls-btn !px-2.5 !py-1 text-xs">Nebula</button>
-            <button type="button" @click="$store.settings.applyPresetToPanel('dashboard', 'cyberpunk')" class="souls-btn !px-2.5 !py-1 text-xs">Cyber</button>
-            <button type="button" @click="$store.settings.applyPresetToPanel('dashboard', 'blueprint')" class="souls-btn !px-2.5 !py-1 text-xs">Blueprint</button>
-            <button type="button" @click="$store.settings.applyPresetToPanel('dashboard', 'voidDark')" class="souls-btn !px-2.5 !py-1 text-xs">Void</button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" @click="$store.settings.applyPresetToPanel('dashboard', 'nebula')" class="wiki-flat-btn !py-0.5">Nebula</button>
+            <button type="button" @click="$store.settings.applyPresetToPanel('dashboard', 'cyberpunk')" class="wiki-flat-btn !py-0.5">Cyber</button>
+            <button type="button" @click="$store.settings.applyPresetToPanel('dashboard', 'blueprint')" class="wiki-flat-btn !py-0.5">Blueprint</button>
+            <button type="button" @click="$store.settings.applyPresetToPanel('dashboard', 'voidDark')" class="wiki-flat-btn !py-0.5">Void</button>
           </div>
         </div>
       </div>
@@ -238,8 +239,9 @@ export function renderSettingsEnvironment(): string {
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <label for="tierlist-bg-upload" class="souls-btn !px-2.5 !py-1 text-xs cursor-pointer">Cambiar</label>
-              <button type="button" @click="$store.settings.removeTierlistBgImage()" class="souls-btn souls-btn-danger !p-1.5" title="Quitar">
+              <label for="tierlist-bg-upload" class="wiki-flat-btn is-primary cursor-pointer">Cambiar</label>
+              <span class="wiki-flat-divider"></span>
+              <button type="button" @click="$store.settings.removeTierlistBgImage()" class="wiki-flat-btn is-danger !p-1" title="Quitar">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -247,8 +249,8 @@ export function renderSettingsEnvironment(): string {
         </template>
 
         <template x-if="!$store.settings.tierlistBgUrl">
-          <div class="space-y-2.5">
-            <label for="tierlist-bg-upload" class="souls-btn souls-btn-primary w-full cursor-pointer">
+          <div>
+            <label for="tierlist-bg-upload" class="wiki-flat-btn is-primary !px-0 cursor-pointer">
               <i data-lucide="upload" class="w-3.5 h-3.5"></i>
               <span>Subir imagen o GIF desde tu equipo</span>
             </label>
@@ -257,11 +259,11 @@ export function renderSettingsEnvironment(): string {
 
         <div class="flex items-center justify-between gap-2 text-xs pt-1 flex-wrap">
           <span style="color: var(--wiki-text-muted);">O prueba un fondo incluido:</span>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" @click="$store.settings.applyPresetToPanel('tierlist', 'nebula')" class="souls-btn !px-2.5 !py-1 text-xs">Nebula</button>
-            <button type="button" @click="$store.settings.applyPresetToPanel('tierlist', 'cyberpunk')" class="souls-btn !px-2.5 !py-1 text-xs">Cyber</button>
-            <button type="button" @click="$store.settings.applyPresetToPanel('tierlist', 'blueprint')" class="souls-btn !px-2.5 !py-1 text-xs">Blueprint</button>
-            <button type="button" @click="$store.settings.applyPresetToPanel('tierlist', 'voidDark')" class="souls-btn !px-2.5 !py-1 text-xs">Void</button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" @click="$store.settings.applyPresetToPanel('tierlist', 'nebula')" class="wiki-flat-btn !py-0.5">Nebula</button>
+            <button type="button" @click="$store.settings.applyPresetToPanel('tierlist', 'cyberpunk')" class="wiki-flat-btn !py-0.5">Cyber</button>
+            <button type="button" @click="$store.settings.applyPresetToPanel('tierlist', 'blueprint')" class="wiki-flat-btn !py-0.5">Blueprint</button>
+            <button type="button" @click="$store.settings.applyPresetToPanel('tierlist', 'voidDark')" class="wiki-flat-btn !py-0.5">Void</button>
           </div>
         </div>
       </div>
@@ -375,8 +377,9 @@ export function renderSettingsEnvironment(): string {
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <label for="char-bg-upload" class="souls-btn !px-2.5 !py-1 text-xs cursor-pointer">Cambiar</label>
-              <button type="button" @click="$store.characters.removeBackgroundImage()" class="souls-btn souls-btn-danger !p-1.5" title="Quitar">
+              <label for="char-bg-upload" class="wiki-flat-btn is-primary cursor-pointer">Cambiar</label>
+              <span class="wiki-flat-divider"></span>
+              <button type="button" @click="$store.characters.removeBackgroundImage()" class="wiki-flat-btn is-danger !p-1" title="Quitar">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -384,8 +387,8 @@ export function renderSettingsEnvironment(): string {
         </template>
 
         <template x-if="!$store.characters.active?.presentation?.background?.image">
-          <div class="space-y-2.5">
-            <label for="char-bg-upload" class="souls-btn souls-btn-primary w-full cursor-pointer">
+          <div>
+            <label for="char-bg-upload" class="wiki-flat-btn is-primary !px-0 cursor-pointer">
               <i data-lucide="upload" class="w-3.5 h-3.5"></i>
               <span>Subir imagen o GIF desde tu equipo</span>
             </label>
@@ -394,11 +397,11 @@ export function renderSettingsEnvironment(): string {
 
         <div class="flex items-center justify-between gap-2 text-xs pt-1 flex-wrap">
           <span style="color: var(--wiki-text-muted);">O prueba un fondo incluido:</span>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" @click="$store.settings.applyPresetToPanel('character', 'nebula')" class="souls-btn !px-2.5 !py-1 text-xs">Nebula</button>
-            <button type="button" @click="$store.settings.applyPresetToPanel('character', 'cyberpunk')" class="souls-btn !px-2.5 !py-1 text-xs">Cyber</button>
-            <button type="button" @click="$store.settings.applyPresetToPanel('character', 'blueprint')" class="souls-btn !px-2.5 !py-1 text-xs">Blueprint</button>
-            <button type="button" @click="$store.settings.applyPresetToPanel('character', 'voidDark')" class="souls-btn !px-2.5 !py-1 text-xs">Void</button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" @click="$store.settings.applyPresetToPanel('character', 'nebula')" class="wiki-flat-btn !py-0.5">Nebula</button>
+            <button type="button" @click="$store.settings.applyPresetToPanel('character', 'cyberpunk')" class="wiki-flat-btn !py-0.5">Cyber</button>
+            <button type="button" @click="$store.settings.applyPresetToPanel('character', 'blueprint')" class="wiki-flat-btn !py-0.5">Blueprint</button>
+            <button type="button" @click="$store.settings.applyPresetToPanel('character', 'voidDark')" class="wiki-flat-btn !py-0.5">Void</button>
           </div>
         </div>
       </div>
@@ -480,11 +483,12 @@ export function renderSettingsEnvironment(): string {
       </div>
 
       <div class="flex flex-wrap items-center gap-2 pt-3 border-t" style="border-color: var(--wiki-border);">
-        <button type="button" @click="$store.settings.cloneDashboardBgToAll()" class="souls-btn">
+        <button type="button" @click="$store.settings.cloneDashboardBgToAll()" class="wiki-flat-btn !px-0">
           <i data-lucide="copy" class="w-3.5 h-3.5"></i>
           <span>Usar fondo del Panel en toda la app</span>
         </button>
-        <button type="button" @click="$store.settings.resetAllBackgrounds()" class="souls-btn souls-btn-danger">
+        <span class="wiki-flat-divider"></span>
+        <button type="button" @click="$store.settings.resetAllBackgrounds()" class="wiki-flat-btn is-danger">
           <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
           <span>Quitar todos los fondos</span>
         </button>

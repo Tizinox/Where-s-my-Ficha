@@ -582,12 +582,11 @@ html[data-show-placeholders="false"] [data-placeholder]::before {
 .custom-inline-emoji {
   display: inline-block;
   vertical-align: -0.22em;
-  height: 1.35em;
+  height: var(--custom-emoji-size, 1.4em);
   width: auto;
-  max-width: 2.5em;
+  max-width: calc(var(--custom-emoji-size, 1.4em) * 2.2);
   object-fit: contain;
-  margin: 0 1.5px;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.65));
+  margin: 0 2px;
   pointer-events: auto;
   transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
   user-select: none;
@@ -595,7 +594,6 @@ html[data-show-placeholders="false"] [data-placeholder]::before {
 
 .custom-inline-emoji:hover {
   transform: scale(1.22);
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.85));
 }
 
 .form-select {

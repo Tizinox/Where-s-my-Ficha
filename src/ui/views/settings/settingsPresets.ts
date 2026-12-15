@@ -14,28 +14,29 @@ export function renderSettingsPresets(): string {
       <p class="wiki-settings-pane-desc">Elige un tema listo para usar o arma tu propio estilo visual en tiempo real con el Diseñador de Kits.</p>
     </div>
 
-    <div class="flex items-center gap-2 flex-wrap">
-      <button type="button" @click="$store.settings.openImportKitModal()" class="souls-btn" title="Importar kit desde código o JSON">
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button type="button" @click="$store.settings.openImportKitModal()" class="wiki-flat-btn" title="Importar kit desde código o JSON">
         <i data-lucide="download" class="w-3.5 h-3.5"></i>
         <span>Importar</span>
       </button>
-      <button type="button" @click="$store.settings.openDesigner()" class="souls-btn">
+      <span class="wiki-flat-divider"></span>
+      <button type="button" @click="$store.settings.openDesigner()" class="wiki-flat-btn is-primary">
         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
         <span>Crear kit</span>
       </button>
     </div>
   </div>
 
-  <!-- TARJETA PRINCIPAL: TEMA ACTIVO + PERSONALIZAR EN VIVO -->
+  <!-- FRANJA PRINCIPAL: TEMA ACTIVO + PERSONALIZAR EN VIVO (PLANO) -->
   <section class="wiki-settings-section flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-    style="border-color: var(--wiki-accent);"
     x-data="{ get activeKit() { return $store.settings.getActiveThemeKit(); } }">
     <div class="space-y-2 min-w-0">
-      <div class="flex items-center gap-2 flex-wrap">
-        <span class="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded"
-          style="background: var(--wiki-accent-dim); color: var(--wiki-accent); border: 1px solid var(--wiki-accent);">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <span class="text-[10px] font-mono font-bold uppercase tracking-wider"
+          style="color: var(--wiki-accent);">
           Tema activo
         </span>
+        <span class="wiki-flat-divider"></span>
         <span class="text-sm font-semibold text-[var(--wiki-text-main)] truncate"
           x-text="activeKit ? activeKit.name : 'Estilo personalizado'"></span>
       </div>
@@ -55,47 +56,46 @@ export function renderSettingsPresets(): string {
 
     <div class="flex items-center gap-2 shrink-0 flex-wrap">
       <button type="button" @click="$store.settings.openActiveThemeInDesigner()"
-        class="souls-btn souls-btn-primary">
+        class="wiki-flat-btn is-primary">
         <i data-lucide="palette" class="w-3.5 h-3.5"></i>
         <span>Personalizar tema actual</span>
       </button>
     </div>
   </section>
 
-  <!-- Buscador + filtro por origen -->
-  <div class="flex flex-wrap items-center gap-3">
+  <!-- Buscador + filtro por origen (plano sin cajas) -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
     <div class="relative flex-1 min-w-[200px]">
-      <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+      <i data-lucide="search" class="w-3.5 h-3.5 absolute left-1 top-1/2 -translate-y-1/2 pointer-events-none"
         style="color: var(--wiki-text-dim);"></i>
       <input type="text" x-model="$store.settings.kitSearchQuery"
         placeholder="Buscar tema..."
-        class="souls-input text-xs"
-        style="padding-left: 32px !important; padding-right: 28px !important;" />
+        class="wiki-flat-input w-full !pl-6 !pr-6" />
       <button type="button" x-show="$store.settings.kitSearchQuery"
         @click="$store.settings.kitSearchQuery = ''"
-        class="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+        class="absolute right-1 top-1/2 -translate-y-1/2 cursor-pointer"
         style="color: var(--wiki-text-muted);" title="Limpiar">
         <i data-lucide="x" class="w-3.5 h-3.5"></i>
       </button>
     </div>
 
-    <div class="wiki-segmented">
+    <div class="flex items-center gap-1">
       <button type="button" @click="$store.settings.kitCategoryFilter = 'all'"
         :class="{ 'is-active': $store.settings.kitCategoryFilter === 'all' }"
-        class="wiki-segmented-btn">Todos</button>
+        class="wiki-flat-tab">Todos</button>
       <button type="button" @click="$store.settings.kitCategoryFilter = 'system'"
         :class="{ 'is-active': $store.settings.kitCategoryFilter === 'system' }"
-        class="wiki-segmented-btn">Incluidos</button>
+        class="wiki-flat-tab">Incluidos</button>
       <button type="button" @click="$store.settings.kitCategoryFilter = 'custom'"
         :class="{ 'is-active': $store.settings.kitCategoryFilter === 'custom' }"
-        class="wiki-segmented-btn">Mis kits</button>
+        class="wiki-flat-tab">Mis kits</button>
     </div>
   </div>
 
   <!-- CUADRÍCULA UNIFICADA DE TEMAS CON PREVISUALIZACIÓN EDITORIAL EN VIVO -->
   <div id="theme-kits-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <template x-for="kit in $store.settings.filteredThemeKits" :key="kit.id || kit.name">
-      <article class="wiki-settings-section !p-0 overflow-visible flex flex-col justify-between relative transition-all"
+      <article class="wiki-settings-section wiki-theme-kit-card !p-0 overflow-visible flex flex-col justify-between relative transition-all"
         x-data="{ kitMenuOpen: false, get pv() { return $store.settings.getKitPreviewTokens(kit); } }"
         :class="{ 'is-menu-open': kitMenuOpen }"
         :style="$store.settings.isKitActive(kit) ? 'border-color: var(--wiki-accent); box-shadow: 0 0 0 1px var(--wiki-accent);' : ''">
@@ -201,33 +201,35 @@ export function renderSettingsPresets(): string {
             </div>
           </div>
 
-          <!-- Barra de Acciones: Aplicar + Editar/Personalizar + Menú ••• -->
-          <div class="flex items-center gap-1.5 pt-2.5 border-t" style="border-color: var(--wiki-border);">
+          <!-- Barra de Acciones planas: Aplicar + Editar/Personalizar + Menú ••• -->
+          <div class="flex items-center justify-between gap-2 pt-2 border-t" style="border-color: var(--wiki-border);">
             <button type="button"
               x-show="!$store.settings.isKitActive(kit)"
               @click="$store.settings.applyThemeKit(kit)"
-              class="souls-btn souls-btn-primary flex-1 !py-1.5 text-xs">
+              class="wiki-flat-btn is-primary !px-0">
               <span>Aplicar</span>
             </button>
             <span x-show="$store.settings.isKitActive(kit)"
-              class="souls-btn flex-1 !py-1.5 text-xs cursor-default"
-              style="border-color: var(--wiki-accent); color: var(--wiki-accent);">
+              class="wiki-flat-btn is-active !px-0 !cursor-default">
               <i data-lucide="check" class="w-3.5 h-3.5"></i>
               <span>En uso</span>
             </span>
 
-            <button type="button"
-              @click="$store.settings.openDesigner(kit)"
-              class="souls-btn !px-2.5 !py-1.5 text-xs shrink-0"
-              :title="kit.isCustom ? 'Editar este kit personalizado' : 'Personalizar una copia editable de este tema'">
-              <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
-              <span x-text="kit.isCustom ? 'Editar' : 'Modificar'"></span>
-            </button>
-
-            <div class="relative" @click.outside="kitMenuOpen = false">
-              <button type="button" @click="kitMenuOpen = !kitMenuOpen" class="souls-btn !p-1.5" title="Más opciones del kit">
-                <i data-lucide="more-horizontal" class="w-3.5 h-3.5"></i>
+            <div class="flex items-center gap-1.5">
+              <button type="button"
+                @click="$store.settings.openDesigner(kit)"
+                class="wiki-flat-btn"
+                :title="kit.isCustom ? 'Editar este kit personalizado' : 'Personalizar una copia editable de este tema'">
+                <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+                <span x-text="kit.isCustom ? 'Editar' : 'Modificar'"></span>
               </button>
+
+              <span class="wiki-flat-divider"></span>
+
+              <div class="relative" @click.outside="kitMenuOpen = false">
+                <button type="button" @click="kitMenuOpen = !kitMenuOpen" class="wiki-flat-btn !p-1" title="Más opciones del kit">
+                  <i data-lucide="more-horizontal" class="w-3.5 h-3.5"></i>
+                </button>
 
               <div x-show="kitMenuOpen" x-cloak
                 class="absolute right-0 bottom-full mb-1 w-40 p-1 border shadow-xl z-30 space-y-0.5 text-xs"
@@ -259,6 +261,7 @@ export function renderSettingsPresets(): string {
                 </template>
               </div>
             </div>
+            </div>
           </div>
         </div>
       </article>
@@ -267,11 +270,11 @@ export function renderSettingsPresets(): string {
 
   <!-- Estado vacío -->
   <template x-if="$store.settings.filteredThemeKits.length === 0">
-    <div class="wiki-settings-card py-10 text-center space-y-2">
+    <div class="py-10 text-center space-y-2">
       <p class="text-sm m-0" style="color: var(--wiki-text-muted);">No hay temas que coincidan con tu búsqueda.</p>
       <button type="button"
         @click="$store.settings.kitSearchQuery = ''; $store.settings.kitCategoryFilter = 'all'"
-        class="souls-btn mt-1">
+        class="wiki-flat-btn is-primary mt-1">
         Ver todos los temas
       </button>
     </div>

@@ -40,12 +40,13 @@ export function renderSettingsIdentity(): string {
       </div>
     </div>
 
-    <div class="flex items-center gap-2 shrink-0 flex-wrap">
-      <button type="button" @click="$store.settings.setSubTab('presets')" class="souls-btn text-xs">
+    <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+      <button type="button" @click="$store.settings.setSubTab('presets')" class="wiki-flat-btn">
         <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
         <span>Ir a Temas y Kits</span>
       </button>
-      <button type="button" @click="$store.settings.openActiveThemeInDesigner()" class="souls-btn souls-btn-primary text-xs">
+      <span class="wiki-flat-divider"></span>
+      <button type="button" @click="$store.settings.openActiveThemeInDesigner()" class="wiki-flat-btn is-primary">
         <i data-lucide="palette" class="w-3.5 h-3.5"></i>
         <span>Personalizar tema actual</span>
       </button>
@@ -73,20 +74,20 @@ export function renderSettingsIdentity(): string {
         class="wiki-range w-full cursor-pointer"
         aria-label="Intensidad del degradado oscuro en tarjetas panorámicas" />
 
-      <div class="flex flex-wrap gap-1.5">
+      <div class="flex flex-wrap items-center gap-2">
         <button type="button" @click="$store.settings.setBannerScrimOpacity(0)"
-          class="souls-btn !px-2.5 !py-1 text-xs"
-          :style="($store.settings.bannerScrimOpacity ?? 100) === 0 ? 'border-color: var(--wiki-accent); color: var(--wiki-accent); background: var(--wiki-accent-dim);' : ''">
+          class="wiki-flat-tab !py-1 !px-1.5"
+          :class="{ 'is-active': ($store.settings.bannerScrimOpacity ?? 100) === 0 }">
           Desactivado (0%)
         </button>
         <button type="button" @click="$store.settings.setBannerScrimOpacity(50)"
-          class="souls-btn !px-2.5 !py-1 text-xs"
-          :style="($store.settings.bannerScrimOpacity ?? 100) === 50 ? 'border-color: var(--wiki-accent); color: var(--wiki-accent); background: var(--wiki-accent-dim);' : ''">
+          class="wiki-flat-tab !py-1 !px-1.5"
+          :class="{ 'is-active': ($store.settings.bannerScrimOpacity ?? 100) === 50 }">
           Suave (50%)
         </button>
         <button type="button" @click="$store.settings.setBannerScrimOpacity(100)"
-          class="souls-btn !px-2.5 !py-1 text-xs"
-          :style="($store.settings.bannerScrimOpacity ?? 100) === 100 ? 'border-color: var(--wiki-accent); color: var(--wiki-accent); background: var(--wiki-accent-dim);' : ''">
+          class="wiki-flat-tab !py-1 !px-1.5"
+          :class="{ 'is-active': ($store.settings.bannerScrimOpacity ?? 100) === 100 }">
           Cinematográfico (100%)
         </button>
       </div>
@@ -131,22 +132,22 @@ export function renderSettingsIdentity(): string {
         Elegir niveles específicos
       </button>
 
-      <div x-show="$store.settings.iconHierarchyExpanded" class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-        <button type="button" @click="$store.settings.toggleHideIconsH1()" class="souls-btn !py-1 text-xs justify-between"
-          :style="$store.settings.hideIconsH1 ? 'border-color: var(--wiki-accent); color: var(--wiki-accent);' : ''">
-          <span>Títulos H1</span><span class="font-mono text-[10px]" x-text="$store.settings.hideIconsH1 ? 'Oculto' : 'Visible'"></span>
+      <div x-show="$store.settings.iconHierarchyExpanded" class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1">
+        <button type="button" @click="$store.settings.toggleHideIconsH1()" class="wiki-flat-tab !py-1 !px-1"
+          :class="{ 'is-active': $store.settings.hideIconsH1 }">
+          <span>Títulos H1</span><span class="font-mono text-[10px] opacity-70" x-text="$store.settings.hideIconsH1 ? 'Oculto' : 'Visible'"></span>
         </button>
-        <button type="button" @click="$store.settings.toggleHideIconsH2()" class="souls-btn !py-1 text-xs justify-between"
-          :style="$store.settings.hideIconsH2 ? 'border-color: var(--wiki-accent); color: var(--wiki-accent);' : ''">
-          <span>Títulos H2</span><span class="font-mono text-[10px]" x-text="$store.settings.hideIconsH2 ? 'Oculto' : 'Visible'"></span>
+        <button type="button" @click="$store.settings.toggleHideIconsH2()" class="wiki-flat-tab !py-1 !px-1"
+          :class="{ 'is-active': $store.settings.hideIconsH2 }">
+          <span>Títulos H2</span><span class="font-mono text-[10px] opacity-70" x-text="$store.settings.hideIconsH2 ? 'Oculto' : 'Visible'"></span>
         </button>
-        <button type="button" @click="$store.settings.toggleHideIconsH3()" class="souls-btn !py-1 text-xs justify-between"
-          :style="$store.settings.hideIconsH3 ? 'border-color: var(--wiki-accent); color: var(--wiki-accent);' : ''">
-          <span>Títulos H3</span><span class="font-mono text-[10px]" x-text="$store.settings.hideIconsH3 ? 'Oculto' : 'Visible'"></span>
+        <button type="button" @click="$store.settings.toggleHideIconsH3()" class="wiki-flat-tab !py-1 !px-1"
+          :class="{ 'is-active': $store.settings.hideIconsH3 }">
+          <span>Títulos H3</span><span class="font-mono text-[10px] opacity-70" x-text="$store.settings.hideIconsH3 ? 'Oculto' : 'Visible'"></span>
         </button>
-        <button type="button" @click="$store.settings.toggleHideIconsLabels()" class="souls-btn !py-1 text-xs justify-between"
-          :style="$store.settings.hideIconsLabels ? 'border-color: var(--wiki-accent); color: var(--wiki-accent);' : ''">
-          <span>Etiquetas</span><span class="font-mono text-[10px]" x-text="$store.settings.hideIconsLabels ? 'Oculto' : 'Visible'"></span>
+        <button type="button" @click="$store.settings.toggleHideIconsLabels()" class="wiki-flat-tab !py-1 !px-1"
+          :class="{ 'is-active': $store.settings.hideIconsLabels }">
+          <span>Etiquetas</span><span class="font-mono text-[10px] opacity-70" x-text="$store.settings.hideIconsLabels ? 'Oculto' : 'Visible'"></span>
         </button>
       </div>
     </div>

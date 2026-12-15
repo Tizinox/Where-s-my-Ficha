@@ -105,7 +105,7 @@ export function renderSettingsView(): string {
 
         <button type="button"
           @click="$store.settings.closeModal()"
-          class="souls-btn"
+          class="wiki-flat-btn"
           aria-label="Volver">
           <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
           <span x-text="$store.app.previousView === 'tierlist' ? 'Volver a Tier List' : ($store.app.previousView === 'editor' && $store.characters.active ? 'Volver a la Ficha' : 'Volver al Panel')"></span>
@@ -119,11 +119,11 @@ export function renderSettingsView(): string {
         <div class="wiki-settings-content">
           ${panelsHtml}
 
-          <!-- Pie de acciones -->
+          <!-- Pie de acciones plano sin marcos -->
           <footer class="wiki-settings-footer">
             <button type="button"
               @click="$store.settings.resetToDefault()"
-              class="souls-btn souls-btn-danger"
+              class="wiki-flat-btn is-danger !px-0"
               title="Restaura colores, fuentes y fondos predeterminados">
               <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
               <span>Restaurar valores iniciales</span>
@@ -132,15 +132,17 @@ export function renderSettingsView(): string {
             <div class="flex flex-wrap items-center gap-2 ml-auto">
               <button type="button"
                 @click="$store.settings.saveAsGlobalDefault()"
-                class="souls-btn"
+                class="wiki-flat-btn"
                 title="Guarda tu apariencia actual como tema por defecto">
                 <i data-lucide="save" class="w-3.5 h-3.5"></i>
                 <span>Guardar como predeterminado</span>
               </button>
 
+              <span class="wiki-flat-divider"></span>
+
               <button type="button"
                 @click="$store.settings.applyAndCloseModal()"
-                class="souls-btn souls-btn-primary">
+                class="wiki-flat-btn is-primary">
                 <i data-lucide="check" class="w-3.5 h-3.5"></i>
                 <span>Aplicar y Salir</span>
               </button>

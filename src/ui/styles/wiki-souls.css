@@ -634,6 +634,153 @@ html:not(.sheet-mode-classic) #app-content {
   transform: scale(0.86);
 }
 
+/* ==========================================================================
+   SISTEMA EDITORIAL PLANO (SIN MARCOS NI CAJAS — LÍNEA VISUAL DE BARRA SUPERIOR)
+   ========================================================================== */
+.wiki-flat-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 8px;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+  border-radius: 0 !important;
+  font-family: var(--font-hud, var(--font-display));
+  font-weight: var(--font-weight-hud, 500);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  color: var(--wiki-text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 0.15s ease, opacity 0.15s ease;
+}
+
+.wiki-flat-btn:hover:not(:disabled) {
+  color: var(--wiki-text-main);
+}
+
+.wiki-flat-btn.is-primary {
+  color: var(--wiki-accent);
+  font-weight: 600;
+}
+
+.wiki-flat-btn.is-primary:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.wiki-flat-btn.is-active {
+  color: var(--wiki-accent);
+  font-weight: 600;
+}
+
+.wiki-flat-btn.is-danger:hover:not(:disabled) {
+  color: #fb7185;
+}
+
+.wiki-flat-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.wiki-flat-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 8px;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+  border-radius: 0 !important;
+  font-family: var(--font-hud, var(--font-display));
+  font-weight: var(--font-weight-hud, 500);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+  color: var(--wiki-text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.wiki-flat-tab:hover {
+  color: var(--wiki-text-main);
+}
+
+.wiki-flat-tab.is-active {
+  color: var(--wiki-accent);
+  border-bottom-color: var(--wiki-accent) !important;
+  font-weight: 600;
+}
+
+.wiki-flat-input,
+.wiki-flat-select {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--wiki-border-strong) !important;
+  border-radius: 0 !important;
+  clip-path: none !important;
+  box-shadow: none !important;
+  color: var(--wiki-text-main);
+  padding: 6px 4px;
+  font-size: 0.8rem;
+  outline: none;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.wiki-flat-input::placeholder {
+  color: var(--wiki-text-dim);
+}
+
+.wiki-flat-input:focus,
+.wiki-flat-select:focus {
+  border-bottom-color: var(--wiki-accent) !important;
+}
+
+.wiki-flat-select {
+  cursor: pointer;
+  padding-right: 22px;
+}
+
+.wiki-flat-select option {
+  background: var(--wiki-bg-elevated, #1e212b);
+  color: var(--wiki-text-main, #f0f1f5);
+}
+
+.wiki-flat-divider {
+  width: 1px;
+  height: 14px;
+  background: var(--wiki-border-strong);
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+
+.wiki-emoji-tile {
+  background: transparent;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.wiki-emoji-tile:hover {
+  background: color-mix(in srgb, var(--wiki-bg-elevated) 55%, transparent);
+  border-color: var(--wiki-border);
+}
+
+.wiki-emoji-tile.is-selected {
+  background: var(--wiki-accent-dim);
+  border-color: var(--wiki-accent);
+}
+
 #app-header .souls-btn:not(#main-nav-tabs .souls-btn) {
   padding: 5px 9px;
   font-size: 0.74rem;
@@ -2023,26 +2170,45 @@ body:not(.sheet-mode-classic) #main-settings-view:has(#settings-interactive-grid
   .wiki-settings-nav-item {
     width: auto;
     border-left: none;
-    border: 1px solid var(--wiki-border);
-    padding: 6px 11px;
+    border-bottom: 2px solid transparent;
+    padding: 6px 10px;
     font-size: 0.78rem;
   }
 
   .wiki-settings-nav-item.is-active {
-    border-color: var(--wiki-accent);
+    border-bottom-color: var(--wiki-accent);
+    background-color: transparent;
   }
 }
 
 .wiki-settings-section {
-  background-color: var(--wiki-bg-elevated);
+  background-color: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--wiki-border);
+  padding: 0 0 22px 0;
+}
+
+.wiki-settings-section.wiki-theme-kit-card {
+  background-color: color-mix(in srgb, var(--wiki-bg-elevated) 55%, transparent);
   border: 1px solid var(--wiki-border);
-  padding: 18px 20px;
+  padding: 0;
 }
 
 .wiki-settings-card {
-  background-color: var(--wiki-bg-canvas);
-  border: 1px solid var(--wiki-border);
-  padding: 14px 16px;
+  background-color: transparent;
+  border: 0;
+  padding: 10px 0;
+}
+
+a.wiki-settings-card {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--wiki-border);
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+a.wiki-settings-card:hover {
+  background-color: color-mix(in srgb, var(--wiki-bg-elevated) 55%, transparent);
+  border-bottom-color: var(--wiki-accent);
 }
 
 .wiki-settings-section-title {
@@ -2110,36 +2276,41 @@ body:not(.sheet-mode-classic) #main-settings-view:has(#settings-interactive-grid
 .wiki-segmented {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 3px;
-  background-color: var(--wiki-bg-outer);
-  border: 1px solid var(--wiki-border);
+  gap: 6px;
+  padding: 0;
+  background-color: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--wiki-border);
 }
 
 .wiki-segmented-btn {
-  padding: 6px 12px;
+  padding: 7px 10px;
+  margin-bottom: -1px;
   font-family: var(--font-hud, var(--font-sans));
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: var(--font-weight-hud, 500);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--wiki-text-muted);
   background: transparent;
-  border: 1px solid transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: all 0.12s ease;
+  transition: color 0.14s ease, border-color 0.14s ease;
 }
 
 .wiki-segmented-btn:hover {
   color: var(--wiki-text-main);
-  background-color: var(--wiki-bg-elevated);
+  background-color: transparent;
 }
 
 .wiki-segmented-btn.is-active {
   color: var(--wiki-accent);
-  background-color: var(--wiki-accent-dim);
-  border-color: var(--wiki-accent);
+  background-color: transparent;
+  border-bottom-color: var(--wiki-accent);
   font-weight: 600;
 }
 
@@ -2149,24 +2320,25 @@ body:not(.sheet-mode-classic) #main-settings-view:has(#settings-interactive-grid
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 13px 16px;
-  background-color: var(--wiki-bg-elevated);
-  border: 1px solid var(--wiki-border);
+  padding: 12px 0;
+  background-color: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--wiki-border);
   color: var(--wiki-text-main);
   cursor: pointer;
   text-align: left;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, color 0.15s ease;
 }
 
 .wiki-accordion-header:hover {
-  border-color: var(--wiki-border-strong);
+  border-bottom-color: var(--wiki-accent);
 }
 
 .wiki-accordion-body {
-  background-color: var(--wiki-bg-elevated);
-  border: 1px solid var(--wiki-border);
-  border-top: none;
-  padding: 16px 18px;
+  background-color: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--wiki-border);
+  padding: 14px 0 18px;
 }
 
 .wiki-settings-footer {
@@ -3145,6 +3317,22 @@ body.hide-icons-labels .wiki-shell label svg,
 body.hide-icons-labels #modals-root label i,
 body.hide-icons-labels #modals-root label svg {
   display: none !important;
+}
+
+/* Protección del estilo plano sin cajas en Configuración ante modos chamfer/rounded/sharp */
+[data-corner-style] #main-settings-view .wiki-settings-section:not(.wiki-theme-kit-card),
+[data-corner-style] #main-settings-view .wiki-settings-card,
+[data-corner-style] #main-settings-view .wiki-segmented,
+[data-corner-style] #main-settings-view .wiki-segmented-btn,
+[data-corner-style] #main-settings-view .wiki-accordion-header,
+[data-corner-style] #main-settings-view .wiki-accordion-body,
+[data-corner-style] #main-settings-view .wiki-flat-btn,
+[data-corner-style] #main-settings-view .wiki-flat-tab,
+[data-corner-style] #main-settings-view .wiki-flat-input,
+[data-corner-style] #main-settings-view .wiki-flat-select {
+  clip-path: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
 
 /* ==========================================================================

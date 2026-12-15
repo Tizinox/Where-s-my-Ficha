@@ -215,8 +215,8 @@ export function parseMarkdownToHtml(text) {
   });
   html = html.replace(/<\/font>/gi, '</span>');
 
-  // Si no contiene caracteres de formato, retornar texto seguro con saltos <br>
-  if (!/[*_~<>]/.test(html)) {
+  // Si no contiene caracteres de formato ni shortcodes de emoji (:codigo:), retornar texto seguro
+  if (!/[*_~<>:]/.test(html)) {
     return escapeHtml(html).replace(/\n/g, '<br>');
   }
 
@@ -415,6 +415,7 @@ export function serializeHtmlToMarkdown(source) {
 
     const appendText = (rawText, state) => {
       const normalized = String(rawText || '')
+        .replace(/\u200B/g, '')
         .replace(/\u00A0/g, ' ')
         .replace(/\r\n/g, '\n')
         .replace(/\r/g, '\n');
@@ -1167,8 +1168,7 @@ class TextFormatterEngine {
     editor._flushSync = () => syncEditorToTextarea(true);
 
     editor.addEventListener('focus', () => {
-      const text = (editor.textContent || '').replace(/\u200B/g, '').trim();
-      if (!text) {
+      if (this._isEditorEmpty(editor)) {
         editor.innerHTML = '';
         editor.classList.add('is-empty');
         const sel = window.getSelection();
@@ -1188,12 +1188,20 @@ class TextFormatterEngine {
     });
 
     editor.addEventListener('blur', () => {
-      const text = (editor.textContent || '').replace(/\u200B/g, '').trim();
-      if (!text) {
+      if (this._isEditorEmpty(editor)) {
         editor.innerHTML = '';
         editor.classList.add('is-empty');
       }
       syncEditorToTextarea(true);
+      // Si el usuario escribió manualmente :codigo: y salió del campo, renderizar el emoji al instante
+      const rawVal = textarea.value || '';
+      if (rawVal && this._hasHydratableEmojiShortcode(rawVal)) {
+        const formatted = parseMarkdownToHtml(rawVal);
+        if (editor.innerHTML !== formatted) {
+          editor.innerHTML = formatted;
+          this._toggleEmptyState(editor);
+        }
+      }
     });
 
     // ── Sincronización: Textarea -> Editor (Cuando Alpine o scripts modifican el valor) ──
@@ -1208,9 +1216,11 @@ class TextFormatterEngine {
         set(newVal) {
           originalValueDescriptor.set.call(this, newVal);
           if (editor && document.activeElement !== editor) {
+            const valStr = newVal || '';
             const currentMd = serializeHtmlToMarkdown(editor);
-            if (currentMd !== (newVal || '')) {
-              const formatted = parseMarkdownToHtml(newVal || '');
+            const needsEmojiHydration = TextFormatterEngine.prototype._needsEmojiHydration(editor, valStr);
+            if (currentMd !== valStr || needsEmojiHydration) {
+              const formatted = parseMarkdownToHtml(valStr);
               if (editor.innerHTML !== formatted) {
                 editor.innerHTML = formatted;
                 TextFormatterEngine.prototype._toggleEmptyState(editor);
@@ -1222,14 +1232,59 @@ class TextFormatterEngine {
     }
   }
 
+  _isEditorEmpty(editor) {
+    if (!editor) return true;
+    if (editor.querySelector('img')) return false;
+    const text = (editor.textContent || '').replace(/\u200B/g, '').trim();
+    return text.length === 0;
+  }
+
+  _hasHydratableEmojiShortcode(val) {
+    if (!val || typeof val !== 'string' || !val.includes(':')) return false;
+    const store = window.Alpine?.store('customEmojis');
+    if (!store || typeof store.getEmojiByShortcode !== 'function') return false;
+    const matches = val.match(/:([a-zA-Z0-9_-]{2,32}):/g);
+    if (!matches) return false;
+    return matches.some((m) => Boolean(store.getEmojiByShortcode(m.slice(1, -1))));
+  }
+
+  _needsEmojiHydration(editor, val) {
+    if (!editor || !this._hasHydratableEmojiShortcode(val)) return false;
+    // Si todavía queda texto crudo :codigo: que ya existe en customEmojis, re-renderizar
+    const rawText = editor.textContent || '';
+    return this._hasHydratableEmojiShortcode(rawText);
+  }
+
   _toggleEmptyState(editor) {
     if (!editor) return;
-    const text = (editor.textContent || '').replace(/\u200B/g, '').trim();
-    if (!text) {
+    if (this._isEditorEmpty(editor)) {
       editor.classList.add('is-empty');
     } else {
       editor.classList.remove('is-empty');
     }
+  }
+
+  /**
+   * Re-hidrata todos los editores enriquecidos cuando se cargan o modifican emojis personalizados
+   * (ej. al terminar la lectura asíncrona desde IndexedDB tras recargar la página).
+   */
+  formatPreviewElements() {
+    this.rehydrateEmojiEditors();
+  }
+
+  rehydrateEmojiEditors() {
+    const textareas = document.querySelectorAll('textarea:not(.no-rich)');
+    textareas.forEach(ta => {
+      const editor = ta._richEditor;
+      if (!editor || document.activeElement === editor) return;
+      const val = ta.value || '';
+      if (!val.includes(':') && !editor.querySelector('img.custom-inline-emoji')) return;
+      const parsed = parseMarkdownToHtml(val);
+      if (editor.innerHTML !== parsed) {
+        editor.innerHTML = parsed;
+        this._toggleEmptyState(editor);
+      }
+    });
   }
 
   /**
@@ -1242,7 +1297,7 @@ class TextFormatterEngine {
       if (editor && document.activeElement !== editor) {
         const val = ta.value || '';
         const currentMd = serializeHtmlToMarkdown(editor);
-        if (currentMd !== val) {
+        if (currentMd !== val || this._needsEmojiHydration(editor, val)) {
           const parsed = parseMarkdownToHtml(val);
           if (editor.innerHTML !== parsed) {
             editor.innerHTML = parsed;

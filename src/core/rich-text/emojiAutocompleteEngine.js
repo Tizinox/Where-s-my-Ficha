@@ -44,39 +44,43 @@ class EmojiAutocompleteEngine {
 
     const popup = document.createElement('div');
     popup.id = 'tactical-emoji-autocomplete-popup';
-    popup.className = 'fixed z-[99999999] w-72 bg-[#0a0e17]/95 border border-accent-gold/40 rounded-xl shadow-[0_12px_40px_rgba(0,0,0,0.9),0_0_20px_rgba(212,175,55,0.25)] backdrop-blur-xl p-2 select-none pointer-events-none opacity-0 scale-95 transition-[opacity,transform] duration-100 text-parchment-cream font-sans';
+    popup.className = 'fixed z-[99999999] w-72 border shadow-2xl p-2 select-none pointer-events-none opacity-0 scale-95 transition-[opacity,transform] duration-100 font-sans';
+    popup.style.background = 'var(--wiki-bg-canvas, #1e212b)';
+    popup.style.borderColor = 'var(--wiki-border-strong, #50556e)';
+    popup.style.color = 'var(--wiki-text-main, #f0f1f5)';
+    popup.style.borderRadius = 'var(--wiki-radius-md, 0px)';
     popup.style.top = '-9999px';
     popup.style.left = '-9999px';
     popup.style.visibility = 'hidden';
 
     popup.innerHTML = `
-      <!-- Cabecera / Hero Preview estilo Discord -->
-      <div id="ea-hero-preview" class="p-2.5 rounded-lg bg-black/40 border border-white/10 flex items-center gap-3 mb-2 shadow-inner">
-        <div class="w-11 h-11 rounded-lg bg-white/5 border border-white/15 flex items-center justify-center p-1 shrink-0 overflow-hidden relative">
-          <img id="ea-hero-img" src="" alt="emoji" class="w-full h-full object-contain filter drop-shadow-md" />
-          <span id="ea-hero-gif-badge" class="absolute bottom-0.5 right-0.5 px-1 py-0.2 bg-accent-gold text-black font-mono font-black text-[7px] rounded uppercase hidden">GIF</span>
+      <!-- Cabecera / Hero Preview limpia (solo divisor inferior, sin caja interna) -->
+      <div id="ea-hero-preview" class="px-2 pb-2.5 pt-1 border-b flex items-center gap-3 mb-2" style="border-color: var(--wiki-border, #3d4154);">
+        <div class="w-10 h-10 flex items-center justify-center shrink-0 overflow-hidden relative bg-transparent">
+          <img id="ea-hero-img" src="" alt="emoji" class="w-full h-full object-contain" />
+          <span id="ea-hero-gif-badge" class="absolute bottom-0 right-0 px-1 py-0.5 font-mono font-bold text-[7px] uppercase hidden" style="background: var(--wiki-accent, #cda869); color: #0B0F19;">GIF</span>
         </div>
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5">
-            <span id="ea-hero-code" class="font-mono text-xs font-bold text-accent-gold truncate"></span>
+            <span id="ea-hero-code" class="font-mono text-xs font-bold truncate" style="color: var(--wiki-accent, #cda869);"></span>
           </div>
-          <p id="ea-hero-name" class="text-[11px] text-parchment-cream/70 truncate"></p>
-          <span id="ea-hero-cat" class="text-[9px] font-mono text-accent-cyan uppercase tracking-wider block mt-0.5"></span>
+          <p id="ea-hero-name" class="text-[11px] truncate m-0" style="color: var(--wiki-text-main, #f0f1f5);"></p>
+          <span id="ea-hero-cat" class="text-[9px] font-mono uppercase tracking-wider block mt-0.5" style="color: var(--wiki-text-muted, #a0a4b8);"></span>
         </div>
       </div>
 
       <!-- Lista de resultados coincidentes -->
-      <div class="text-[10px] font-mono uppercase tracking-wider text-parchment-cream/50 px-1 mb-1 flex items-center justify-between">
+      <div class="text-[10px] font-mono uppercase tracking-wider px-1.5 mb-1 flex items-center justify-between" style="color: var(--wiki-text-muted, #a0a4b8);">
         <span>Coincidencias</span>
-        <span id="ea-count-badge" class="text-accent-gold font-bold"></span>
+        <span id="ea-count-badge" class="font-bold" style="color: var(--wiki-accent, #cda869);"></span>
       </div>
-      <div id="ea-results-list" class="max-h-44 overflow-y-auto space-y-1 pr-0.5 custom-scrollbar"></div>
+      <div id="ea-results-list" class="max-h-44 overflow-y-auto space-y-0.5 pr-0.5 custom-scrollbar"></div>
 
-      <!-- Pie con atajos tácticos -->
-      <div class="mt-2 pt-1.5 border-t border-white/10 flex items-center justify-between text-[10px] font-mono text-parchment-cream/60 px-1">
-        <span><kbd class="px-1 py-0.5 rounded bg-white/10 text-white font-bold">↑↓</kbd> Navegar</span>
-        <span><kbd class="px-1 py-0.5 rounded bg-accent-gold/20 text-accent-gold font-bold">↵ Tab</kbd> Colocar</span>
-        <span><kbd class="px-1 py-0.5 rounded bg-white/10 text-white font-bold">Esc</kbd></span>
+      <!-- Pie con atajos -->
+      <div class="mt-2 pt-1.5 border-t flex items-center justify-between text-[10px] font-mono px-1.5" style="border-color: var(--wiki-border, #3d4154); color: var(--wiki-text-muted, #a0a4b8);">
+        <span>↑↓ Navegar</span>
+        <span>↵ / Tab Insertar</span>
+        <span>Esc</span>
       </div>
     `;
 
@@ -126,10 +130,11 @@ class EmojiAutocompleteEngine {
     if (el.dataset?.hasRichCompanion === 'true' || el.style?.display === 'none' || el.getAttribute?.('aria-hidden') === 'true') {
       return false;
     }
+    // Solo activar en editores enriquecidos y textareas capaces de renderizar emojis como imagen
+    // (evita prometer emojis en <input type="text"> planos donde HTML no puede mostrar <img>)
     return (
       el.classList?.contains('rich-text-editor') ||
-      el.tagName === 'TEXTAREA' ||
-      (el.tagName === 'INPUT' && ['text', 'search'].includes(el.type))
+      (el.tagName === 'TEXTAREA' && !el.classList?.contains('no-rich'))
     );
   }
 
@@ -281,14 +286,19 @@ class EmojiAutocompleteEngine {
     resultsContainer.innerHTML = '';
     this.matches.forEach((emoji, idx) => {
       const isSelected = idx === this.selectedIndex;
-      const isGif = window.Alpine?.store('customEmojis')?.isGif?.(emoji) || false;
+      const isAnim = window.Alpine?.store('customEmojis')?.isAnimated?.(emoji) || window.Alpine?.store('customEmojis')?.isGif?.(emoji) || false;
 
       const item = document.createElement('div');
-      item.className = `px-2 py-1.5 rounded-lg flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-        isSelected
-          ? 'bg-accent-gold/20 border border-accent-gold/40 text-white shadow-sm'
-          : 'hover:bg-white/5 border border-transparent text-parchment-cream/80'
-      }`;
+      item.className = 'px-2 py-1.5 border-l-2 flex items-center justify-between gap-2 cursor-pointer transition-colors';
+      if (isSelected) {
+        item.style.background = 'var(--wiki-accent-dim, rgba(205, 168, 105, 0.14))';
+        item.style.borderLeftColor = 'var(--wiki-accent, #cda869)';
+        item.style.color = 'var(--wiki-text-main, #f0f1f5)';
+      } else {
+        item.style.background = 'transparent';
+        item.style.borderLeftColor = 'transparent';
+        item.style.color = 'var(--wiki-text-muted, #a0a4b8)';
+      }
 
       const safeUrl = escapeHtml(sanitizeImageUrl(emoji.url));
       const safeCode = escapeHtml(emoji.shortcode || '');
@@ -296,12 +306,12 @@ class EmojiAutocompleteEngine {
 
       item.innerHTML = `
         <div class="flex items-center gap-2 min-w-0">
-          ${safeUrl ? `<img src="${safeUrl}" alt="${safeCode}" class="w-5 h-5 object-contain shrink-0 filter drop-shadow-sm" loading="lazy" />` : ''}
-          <span class="font-mono text-xs font-semibold ${isSelected ? 'text-accent-gold' : 'text-white'} truncate">:${safeCode}:</span>
+          ${safeUrl ? `<img src="${safeUrl}" alt="${safeCode}" class="w-5 h-5 object-contain shrink-0" loading="lazy" />` : ''}
+          <span class="font-mono text-xs font-semibold truncate" style="color: ${isSelected ? 'var(--wiki-accent, #cda869)' : 'var(--wiki-text-main, #f0f1f5)'};">:${safeCode}:</span>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          ${isGif ? '<span class="px-1 py-0.2 bg-accent-gold/30 text-accent-gold font-mono text-[8px] font-bold rounded">GIF</span>' : ''}
-          <span class="text-[9px] font-mono text-parchment-cream/40 uppercase">${safeCategory}</span>
+          ${isAnim ? '<span class="px-1 py-0.5 font-mono text-[8px] font-bold uppercase" style="background: var(--wiki-accent-dim); color: var(--wiki-accent);">GIF</span>' : ''}
+          <span class="text-[9px] font-mono uppercase" style="color: var(--wiki-text-muted, #a0a4b8);">${safeCategory}</span>
         </div>
       `;
 
@@ -324,10 +334,17 @@ class EmojiAutocompleteEngine {
     const items = this.popupEl.querySelectorAll('#ea-results-list > div');
     items.forEach((item, idx) => {
       const isSelected = idx === this.selectedIndex;
+      const codeSpan = item.querySelector('span.font-mono');
       if (isSelected) {
-        item.className = 'px-2 py-1.5 rounded-lg flex items-center justify-between gap-2 cursor-pointer transition-colors bg-accent-gold/20 border border-accent-gold/40 text-white shadow-sm';
+        item.style.background = 'var(--wiki-accent-dim, rgba(205, 168, 105, 0.14))';
+        item.style.borderLeftColor = 'var(--wiki-accent, #cda869)';
+        item.style.color = 'var(--wiki-text-main, #f0f1f5)';
+        if (codeSpan) codeSpan.style.color = 'var(--wiki-accent, #cda869)';
       } else {
-        item.className = 'px-2 py-1.5 rounded-lg flex items-center justify-between gap-2 cursor-pointer transition-colors hover:bg-white/5 border border-transparent text-parchment-cream/80';
+        item.style.background = 'transparent';
+        item.style.borderLeftColor = 'transparent';
+        item.style.color = 'var(--wiki-text-muted, #a0a4b8)';
+        if (codeSpan) codeSpan.style.color = 'var(--wiki-text-main, #f0f1f5)';
       }
     });
     this._updateHeroPreview(this.matches[this.selectedIndex]);
@@ -346,9 +363,9 @@ class EmojiAutocompleteEngine {
     if (heroName) heroName.textContent = emoji.name || emoji.shortcode;
     if (heroCat) heroCat.textContent = emoji.category || 'General';
 
-    const isGif = window.Alpine?.store('customEmojis')?.isGif?.(emoji) || false;
+    const isAnim = window.Alpine?.store('customEmojis')?.isAnimated?.(emoji) || window.Alpine?.store('customEmojis')?.isGif?.(emoji) || false;
     if (heroGifBadge) {
-      heroGifBadge.style.display = isGif ? 'block' : 'none';
+      heroGifBadge.style.display = isAnim ? 'block' : 'none';
     }
   }
 
@@ -491,6 +508,8 @@ class EmojiAutocompleteEngine {
       this.hide();
       return;
     }
+
+    window.Alpine?.store('customEmojis')?.recordRecent?.(emoji.id);
 
     // Caso 1: Editor enriquecido (contenteditable)
     if (this.activeTarget.classList?.contains('rich-text-editor') && this.currentMatchRange) {

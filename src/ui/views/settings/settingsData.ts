@@ -16,9 +16,9 @@ export function renderSettingsData(): string {
   <section class="wiki-settings-section space-y-4"
     x-data="{ get summary() { return $store.characters.getFullBackupSummary(); } }">
 
-    <!-- Barra de estado de respaldo -->
-    <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border text-xs"
-      style="background: var(--wiki-bg-elevated); border-color: var(--wiki-border);">
+    <!-- Barra de estado de respaldo (plana) -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b text-xs"
+      style="border-color: var(--wiki-border);">
       <div class="flex items-center gap-2 min-w-0">
         <i data-lucide="shield-check" class="w-3.5 h-3.5 shrink-0"
           :style="$store.characters.lastManualBackupTimestamp ? 'color: var(--wiki-accent);' : 'color: #f59e0b;'"></i>
@@ -30,8 +30,8 @@ export function renderSettingsData(): string {
         x-text="\`\${summary.chars} fichas · \${summary.folders} carpetas · \${summary.kits} kits · \${summary.tierlists} Tier List · \${summary.emojis} emojis\`"></span>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
-      <!-- Tarjeta Izquierda: Guardar copia de seguridad -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-stretch">
+      <!-- Columna Izquierda: Guardar copia de seguridad -->
       <div class="wiki-settings-card flex flex-col justify-between gap-4">
         <div class="space-y-3">
           <div>
@@ -42,7 +42,7 @@ export function renderSettingsData(): string {
           </div>
 
           <!-- Acción principal #1: Copia completa real -->
-          <button type="button" @click="$store.characters.exportAllJSON()" class="souls-btn souls-btn-primary w-full py-2.5">
+          <button type="button" @click="$store.characters.exportAllJSON()" class="wiki-flat-btn is-primary !px-0">
             <i data-lucide="download" class="w-4 h-4"></i>
             <span>Descargar copia completa (.json)</span>
           </button>
@@ -57,23 +57,24 @@ export function renderSettingsData(): string {
           </div>
 
           <div class="space-y-1.5" x-show="$store.characters.active">
-            <div class="flex gap-1.5">
+            <div class="flex flex-wrap items-center gap-2">
               <button type="button" @click="$store.characters.exportJSON()"
-                class="souls-btn !px-2.5 !py-1.5 text-xs flex-1"
+                class="wiki-flat-btn !px-0"
                 title="Descargar solo la ficha activa en formato .json">
-                <i data-lucide="file-text" class="w-3 h-3 shrink-0"></i>
+                <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Descargar .json</span>
               </button>
+              <span class="wiki-flat-divider"></span>
               <button type="button" @click="$store.characters.copyActiveJSONToClipboard()"
-                class="souls-btn !px-2.5 !py-1.5 text-xs flex-1"
+                class="wiki-flat-btn"
                 title="Copiar el código JSON de la ficha activa al portapapeles">
-                <i data-lucide="copy" class="w-3 h-3 shrink-0"></i>
+                <i data-lucide="copy" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Copiar .json</span>
               </button>
             </div>
             <button type="button"
               @click="$store.settings.closeModal(); $store.app.openExportModal(null)"
-              class="souls-btn !py-1.5 text-xs w-full"
+              class="wiki-flat-btn !px-0"
               title="Exportar esta ficha como imagen o PDF para compartir (no restaurable)">
               <i data-lucide="file-image" class="w-3.5 h-3.5 shrink-0"></i>
               <span x-text="$store.characters.active?.sheetType === 'classic' ? 'Exportar como PDF (compartir)' : 'Exportar como Imagen PNG (compartir)'"></span>
@@ -86,7 +87,7 @@ export function renderSettingsData(): string {
         </div>
       </div>
 
-      <!-- Tarjeta Derecha: Restaurar o importar (con zona real de arrastre) -->
+      <!-- Columna Derecha: Restaurar o importar (con zona real de arrastre) -->
       <div class="wiki-settings-card flex flex-col justify-between gap-3"
         x-data="{ isDragging: false }"
         @dragover.prevent="isDragging = true"
@@ -105,10 +106,10 @@ export function renderSettingsData(): string {
         <!-- Dropzone interactivo visible -->
         <button type="button"
           @click="$refs.settingsJsonFileInput.click()"
-          class="flex-1 min-h-[110px] w-full p-4 border-2 border-dashed flex flex-col items-center justify-center gap-1.5 text-center transition-all cursor-pointer"
+          class="flex-1 min-h-[104px] w-full p-4 border border-dashed flex flex-col items-center justify-center gap-1.5 text-center transition-all cursor-pointer bg-transparent"
           :style="isDragging
             ? 'border-color: var(--wiki-accent); background: var(--wiki-accent-dim); color: var(--wiki-text-main);'
-            : 'border-color: var(--wiki-border-strong); background: var(--wiki-bg-elevated); color: var(--wiki-text-muted);'">
+            : 'border-color: var(--wiki-border-strong); color: var(--wiki-text-muted);'">
           <i data-lucide="upload-cloud" class="w-6 h-6" :style="isDragging ? 'color: var(--wiki-accent);' : 'color: var(--wiki-accent); opacity: 0.85;'"></i>
           <span class="text-xs font-semibold text-[var(--wiki-text-main)]"
             x-text="isDragging ? 'Suelta el archivo .json aquí' : 'Arrastra tu archivo .json aquí'"></span>
@@ -116,18 +117,20 @@ export function renderSettingsData(): string {
         </button>
 
         <!-- Opciones alternativas de pegado -->
-        <div class="flex gap-1.5">
+        <div class="flex flex-wrap items-center gap-2">
           <button type="button" @click="$store.characters.pasteJSONFromClipboard()"
-            class="souls-btn !px-2.5 !py-1.5 text-xs flex-1"
+            class="wiki-flat-btn !px-0"
             title="Leer JSON directamente desde el portapapeles">
-            <i data-lucide="clipboard" class="w-3 h-3 shrink-0"></i>
+            <i data-lucide="clipboard" class="w-3.5 h-3.5 shrink-0"></i>
             <span>Pegar portapapeles</span>
           </button>
+          <span class="wiki-flat-divider"></span>
           <button type="button"
             @click="$store.characters.jsonPreview.manualInputOpen = !$store.characters.jsonPreview.manualInputOpen"
-            class="souls-btn !px-2.5 !py-1.5 text-xs flex-1"
+            class="wiki-flat-btn"
+            :class="{ 'is-active': $store.characters.jsonPreview.manualInputOpen }"
             title="Abrir cuadro de texto para pegar JSON manualmente">
-            <i data-lucide="code-2" class="w-3 h-3 shrink-0"></i>
+            <i data-lucide="code-2" class="w-3.5 h-3.5 shrink-0"></i>
             <span x-text="$store.characters.jsonPreview.manualInputOpen ? 'Cerrar texto' : 'Pegar manual'"></span>
           </button>
         </div>
@@ -135,15 +138,15 @@ export function renderSettingsData(): string {
     </div>
 
     <!-- Pegar JSON manual cuando el usuario lo abre -->
-    <div x-show="$store.characters.jsonPreview.manualInputOpen" x-cloak class="wiki-settings-card space-y-2.5">
+    <div x-show="$store.characters.jsonPreview.manualInputOpen" x-cloak class="pt-3 border-t space-y-2.5" style="border-color: var(--wiki-border);">
       <div class="flex items-center justify-between text-xs">
         <span class="font-semibold">Pegar contenido JSON manualmente</span>
         <button type="button" @click="$store.characters.jsonPreview.manualInputText = ''"
-          class="text-xs text-rose-400 cursor-pointer hover:underline">Limpiar</button>
+          class="wiki-flat-btn is-danger !py-0">Limpiar</button>
       </div>
       <textarea x-model="$store.characters.jsonPreview.manualInputText" placeholder="{ ... }" rows="4"
         class="souls-textarea text-xs font-mono resize-y"></textarea>
-      <button type="button" @click="$store.characters.processManualJSONInput()" class="souls-btn souls-btn-primary">
+      <button type="button" @click="$store.characters.processManualJSONInput()" class="wiki-flat-btn is-primary !px-0">
         <i data-lucide="file-search" class="w-3.5 h-3.5"></i>
         <span>Revisar e importar</span>
       </button>
@@ -165,32 +168,33 @@ export function renderSettingsData(): string {
     </button>
 
     <div x-show="showFolders" x-collapse class="wiki-accordion-body space-y-3">
-      <div class="flex flex-wrap items-center gap-2">
-        <select x-model="selectedFolderId" class="souls-select text-xs flex-1 min-w-[200px]">
+      <div class="flex flex-wrap items-center gap-3">
+        <select x-model="selectedFolderId" class="wiki-flat-select text-xs flex-1 min-w-[200px]">
           <option value="unassigned" x-text="\`Sin carpeta (\${$store.characters.getFolderCharCount('unassigned')} fichas)\`"></option>
           <template x-for="f in $store.characters.folders" :key="f.id">
             <option :value="f.id" x-text="\`\${f.name} (\${$store.characters.getFolderCharCount(f.id)} fichas)\`"></option>
           </template>
         </select>
 
-        <button type="button" @click="$store.characters.openCreateFolderModal()" class="souls-btn text-xs">
+        <button type="button" @click="$store.characters.openCreateFolderModal()" class="wiki-flat-btn">
           <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
           <span>Nueva carpeta</span>
         </button>
       </div>
 
-      <div class="flex flex-wrap gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <button type="button"
           @click="$store.characters.exportFolderJSON(selectedFolderId)"
           :disabled="$store.characters.getFolderCharCount(selectedFolderId) === 0"
-          class="souls-btn souls-btn-primary disabled:opacity-40 disabled:cursor-not-allowed">
+          class="wiki-flat-btn is-primary !px-0">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
           <span>Descargar carpeta</span>
         </button>
+        <span class="wiki-flat-divider"></span>
         <button type="button"
           @click="$store.characters.copyFolderJSONToClipboard(selectedFolderId)"
           :disabled="$store.characters.getFolderCharCount(selectedFolderId) === 0"
-          class="souls-btn disabled:opacity-40 disabled:cursor-not-allowed">
+          class="wiki-flat-btn">
           <i data-lucide="clipboard" class="w-3.5 h-3.5"></i>
           <span>Copiar JSON</span>
         </button>
@@ -252,19 +256,20 @@ export function renderSettingsData(): string {
 
       <div class="flex flex-wrap items-center gap-2">
         <span x-show="$store.settings.storageIsPersisted"
-          class="text-xs px-2.5 py-1 border inline-flex items-center gap-1.5"
-          style="border-color: var(--wiki-accent); background: var(--wiki-accent-dim); color: var(--wiki-accent);">
+          class="text-xs inline-flex items-center gap-1.5 font-mono"
+          style="color: var(--wiki-accent);">
           <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
           <span>Almacenamiento protegido</span>
         </span>
         <button type="button"
           x-show="!$store.settings.storageIsPersisted && $store.settings.storagePersistenceSupported"
-          @click="$store.settings.requestPersistence()" class="souls-btn">
+          @click="$store.settings.requestPersistence()" class="wiki-flat-btn is-primary !px-0">
           <i data-lucide="shield" class="w-3.5 h-3.5"></i>
           <span>Proteger datos contra limpieza del navegador</span>
         </button>
+        <span class="wiki-flat-divider"></span>
         <button type="button" @click="$store.settings.runStorageCleanup()" :disabled="$store.settings.isCleaningStorage"
-          class="souls-btn disabled:opacity-50">
+          class="wiki-flat-btn">
           <i data-lucide="recycle" class="w-3.5 h-3.5" :class="$store.settings.isCleaningStorage ? 'animate-spin' : ''"></i>
           <span x-text="$store.settings.isCleaningStorage ? 'Limpiando...' : 'Limpiar archivos temporales'"></span>
         </button>
@@ -273,9 +278,9 @@ export function renderSettingsData(): string {
       <template x-if="$store.settings.heavyAssets.length > 0">
         <div class="space-y-1.5 pt-2 border-t" style="border-color: var(--wiki-border);">
           <div class="text-xs font-semibold">Imágenes más pesadas (&gt; 1 MB)</div>
-          <div class="space-y-1.5 max-h-48 overflow-y-auto">
+          <div class="space-y-1 max-h-48 overflow-y-auto divide-y" style="border-color: var(--wiki-border);">
             <template x-for="asset in $store.settings.heavyAssets" :key="asset.id">
-              <div class="wiki-settings-card flex items-center justify-between gap-2 text-xs">
+              <div class="py-2 flex items-center justify-between gap-2 text-xs">
                 <div class="min-w-0">
                   <div class="font-medium truncate" x-text="asset.name"></div>
                   <div class="text-[11px] truncate" style="color: var(--wiki-text-muted);" x-text="asset.context"></div>
@@ -283,7 +288,7 @@ export function renderSettingsData(): string {
                 <div class="flex items-center gap-2 shrink-0">
                   <span class="font-mono text-[11px]" style="color: var(--wiki-accent);" x-text="asset.sizeFormatted"></span>
                   <button type="button" x-show="asset.actionType !== 'none'" @click="$store.settings.handleHeavyAssetAction(asset)"
-                    class="souls-btn !p-1" title="Ir al elemento">
+                    class="wiki-flat-btn !p-1" title="Ir al elemento">
                     <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                   </button>
                 </div>
@@ -296,13 +301,12 @@ export function renderSettingsData(): string {
   </div>
 
   <!-- 4. REINICIO DE FÁBRICA -->
-  <section class="wiki-settings-section flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-    style="border-color: rgba(244, 63, 94, 0.35);">
+  <section class="wiki-settings-section !border-b-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div>
       <div class="text-sm font-semibold" style="color: #fb7185;">Empezar desde cero</div>
       <div class="text-xs" style="color: var(--wiki-text-muted);">Borra fichas locales y restaura todo a estado inicial (pide confirmación).</div>
     </div>
-    <button type="button" @click="$store.app.openFactoryResetModal()" class="souls-btn souls-btn-danger shrink-0">
+    <button type="button" @click="$store.app.openFactoryResetModal()" class="wiki-flat-btn is-danger shrink-0">
       <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
       <span>Borrar todo</span>
     </button>

@@ -75,7 +75,7 @@ export function renderSettingsCredits(): string {
       </div>
 
       <a href="${FEEDBACK_FORM_URL}" target="_blank" rel="noopener noreferrer"
-        class="souls-btn souls-btn-primary shrink-0 no-underline">
+        class="wiki-flat-btn is-primary shrink-0 no-underline">
         <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
         <span>Enviar Feedback / Reportar error</span>
       </a>
@@ -154,8 +154,8 @@ export function renderSettingsCredits(): string {
     </div>
 
     <!-- Agradecimientos Especiales -->
-    <div class="wiki-settings-card flex items-start gap-3"
-      style="background: var(--wiki-bg-elevated, rgba(255,255,255,0.03));">
+    <div class="wiki-settings-card flex items-start gap-3 pt-3 border-t"
+      style="border-color: var(--wiki-border);">
       <i data-lucide="heart" class="w-4 h-4 shrink-0 mt-0.5" style="color: var(--wiki-accent);"></i>
       <div class="space-y-1">
         <div class="text-xs font-semibold text-[var(--wiki-text-main)]">Agradecimientos especiales a la comunidad</div>
@@ -182,7 +182,7 @@ export function renderSettingsCredits(): string {
   </section>
 
   <!-- 4. PÁGINAS Y SERVICIOS EXTERNOS -->
-  <section class="wiki-settings-section space-y-3">
+  <section class="wiki-settings-section !border-b-0 space-y-3">
     <div class="flex items-center gap-2">
       <i data-lucide="globe" class="w-4 h-4 shrink-0" style="color: var(--wiki-accent);"></i>
       <div>

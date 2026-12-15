@@ -5,6 +5,7 @@ dist/
 *.tsbuildinfo
 
 # Tests y calidad de código
+tests/
 coverage/
 .vitest/
 .eslintcache
