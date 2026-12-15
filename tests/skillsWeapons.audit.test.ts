@@ -6,6 +6,7 @@ import { createNavigationMethods } from '@app/navigation.js';
 import { registerCyberColorPicker } from '@core/ui/cyberColorPicker.js';
 import { renderTabSkills } from '@ui/tabs/tabSkills';
 import { renderTabWeapons } from '@ui/tabs/tabWeapons';
+import { isValidImageFile, isAnimatedWebpFile, isAnimatedImageFile, inferImageMime } from '@core/media/imageCompressor.js';
 
 function createMockCharStore() {
   const toast = vi.fn();
@@ -346,5 +347,39 @@ describe('Skills & Arsenal audit fixes and UX parity', () => {
     } finally {
       host.remove();
     }
+  });
+
+  it('supports GIF and static/animated WebP files (even with empty Windows MIME) without collapsing Skills/Weapons media frames', async () => {
+    // 1. Windows empty-MIME fallback for .webp and .gif
+    const webpEmptyMime = new File([new Uint8Array([0x52, 0x49, 0x46, 0x46])], 'anim.webp', { type: '' });
+    const gifEmptyMime = new File([new Uint8Array([0x47, 0x49, 0x46, 0x38])], 'attack.gif', { type: '' });
+    expect(isValidImageFile(webpEmptyMime)).toBe(true);
+    expect(isValidImageFile(gifEmptyMime)).toBe(true);
+    expect(inferImageMime(webpEmptyMime)).toBe('image/webp');
+    expect(inferImageMime(gifEmptyMime)).toBe('image/gif');
+
+    // 2. Animated WebP detection via RIFF/WEBP VP8X animation flag (0x02 at byte 20)
+    const animWebpHeader = new Uint8Array(24);
+    // "RIFF" .... "WEBP" "VP8X"
+    animWebpHeader.set([0x52, 0x49, 0x46, 0x46, 0x20, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x58], 0);
+    animWebpHeader[20] = 0x02; // Animation bit ON
+    const animatedWebp = new File([animWebpHeader], 'slash.webp', { type: 'image/webp' });
+    expect(await isAnimatedWebpFile(animatedWebp)).toBe(true);
+    expect(await isAnimatedImageFile(animatedWebp)).toBe(true);
+
+    // Static WebP (VP8X without animation bit) must remain static
+    const staticWebpHeader = new Uint8Array(animWebpHeader);
+    staticWebpHeader[20] = 0x10; // Alpha only, no animation
+    const staticWebp = new File([staticWebpHeader], 'sword.webp', { type: 'image/webp' });
+    expect(await isAnimatedWebpFile(staticWebp)).toBe(false);
+    expect(await isAnimatedImageFile(staticWebp)).toBe(false);
+
+    // 3. Skills & Weapons templates wrap loaded media in `absolute inset-0` (prevents 0px collapse on GIFs) & accept .webp/.gif
+    const skillsHtml = renderTabSkills();
+    const weaponsHtml = renderTabWeapons();
+    expect(skillsHtml).toContain('accept="image/*,image/webp,image/gif,.webp,.gif"');
+    expect(weaponsHtml).toContain('accept="image/*,image/webp,image/gif,.webp,.gif"');
+    expect(skillsHtml).toContain('x-show="skill.imageDataUrl" class="absolute inset-0 w-full h-full overflow-hidden"');
+    expect(weaponsHtml).toContain('x-show="weapon.imageDataUrl" class="absolute inset-0 w-full h-full overflow-hidden"');
   });
 });

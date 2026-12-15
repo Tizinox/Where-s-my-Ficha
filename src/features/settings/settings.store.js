@@ -323,6 +323,7 @@ export function registerSettingsStore(Alpine) {
     tierlistBorderRadiusGuest: cached.tierlistBorderRadiusGuest !== undefined ? cached.tierlistBorderRadiusGuest : (DEFAULT_SETTINGS.tierlistBorderRadiusGuest !== undefined ? DEFAULT_SETTINGS.tierlistBorderRadiusGuest : 12),
     tierlistBorderRadiusSync: cached.tierlistBorderRadiusSync !== undefined ? cached.tierlistBorderRadiusSync : (DEFAULT_SETTINGS.tierlistBorderRadiusSync || false),
     hideTierCharacterCount: cached.hideTierCharacterCount !== undefined ? cached.hideTierCharacterCount : (DEFAULT_SETTINGS.hideTierCharacterCount || false),
+    hideTierlistRowGuides: cached.hideTierlistRowGuides !== undefined ? cached.hideTierlistRowGuides : (DEFAULT_SETTINGS.hideTierlistRowGuides || false),
     enableTierlistToolbox: cached.enableTierlistToolbox !== undefined ? !!cached.enableTierlistToolbox : Boolean(DEFAULT_SETTINGS.enableTierlistToolbox),
     tierlistMemoryExpanded: cached.tierlistMemoryExpanded !== undefined ? cached.tierlistMemoryExpanded : (DEFAULT_SETTINGS.tierlistMemoryExpanded !== undefined ? DEFAULT_SETTINGS.tierlistMemoryExpanded : false),
     faviconEngineExpanded: cached.faviconEngineExpanded !== undefined ? cached.faviconEngineExpanded : (DEFAULT_SETTINGS.faviconEngineExpanded || false),
@@ -607,6 +608,7 @@ export function registerSettingsStore(Alpine) {
       if (saved.tierlistBorderRadiusGuest !== undefined) this.tierlistBorderRadiusGuest = saved.tierlistBorderRadiusGuest;
       if (saved.tierlistBorderRadiusSync !== undefined) this.tierlistBorderRadiusSync = saved.tierlistBorderRadiusSync;
       if (saved.hideTierCharacterCount !== undefined) this.hideTierCharacterCount = saved.hideTierCharacterCount;
+      if (saved.hideTierlistRowGuides !== undefined) this.hideTierlistRowGuides = !!saved.hideTierlistRowGuides;
       if (saved.enableTierlistToolbox !== undefined) this.enableTierlistToolbox = !!saved.enableTierlistToolbox;
       if (saved.tierlistMemoryExpanded !== undefined) this.tierlistMemoryExpanded = saved.tierlistMemoryExpanded;
       if (saved.faviconEngineExpanded !== undefined) this.faviconEngineExpanded = saved.faviconEngineExpanded;
@@ -704,6 +706,7 @@ export function registerSettingsStore(Alpine) {
           tierlistBorderRadiusGuest: this.tierlistBorderRadiusGuest,
           tierlistBorderRadiusSync: this.tierlistBorderRadiusSync,
           hideTierCharacterCount: this.hideTierCharacterCount,
+          hideTierlistRowGuides: !!this.hideTierlistRowGuides,
           enableTierlistToolbox: !!this.enableTierlistToolbox,
           tierlistMemoryExpanded: this.tierlistMemoryExpanded,
           faviconEngineExpanded: this.faviconEngineExpanded,
@@ -847,6 +850,7 @@ export function registerSettingsStore(Alpine) {
       this.tierlistBorderRadiusGuest = DEFAULT_SETTINGS.tierlistBorderRadiusGuest;
       this.tierlistBorderRadiusSync = DEFAULT_SETTINGS.tierlistBorderRadiusSync;
       this.hideTierCharacterCount = DEFAULT_SETTINGS.hideTierCharacterCount;
+      this.hideTierlistRowGuides = Boolean(DEFAULT_SETTINGS.hideTierlistRowGuides);
       this.enableTierlistToolbox = Boolean(DEFAULT_SETTINGS.enableTierlistToolbox);
       this.tierlistMemoryExpanded = DEFAULT_SETTINGS.tierlistMemoryExpanded;
       this.faviconEngineExpanded = DEFAULT_SETTINGS.faviconEngineExpanded;
@@ -913,6 +917,17 @@ export function registerSettingsStore(Alpine) {
         this.hideTierCharacterCount
           ? 'Contadores de operativos por rango ocultos («0 OP»).'
           : 'Contadores de operativos por rango visibles («0 OP»).',
+        'info'
+      );
+    },
+
+    toggleHideTierlistRowGuides() {
+      this.hideTierlistRowGuides = !this.hideTierlistRowGuides;
+      this.saveGlobalSettings();
+      Alpine.store('app')?.toast?.(
+        this.hideTierlistRowGuides
+          ? 'Textos de guía en filas vacías y colapsadas ocultos.'
+          : 'Textos de guía en filas vacías y colapsadas visibles.',
         'info'
       );
     },

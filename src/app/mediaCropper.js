@@ -4,6 +4,7 @@
  */
 
 import { parseMediaUrl, fetchImageAsFileFromUrl } from '@core/media/mediaUrlEngine.js';
+import { inferImageMime, isAnimatedImageFile } from '@core/media/imageCompressor.js';
 
 let _cropperModulePromise = null;
 async function loadCropperModule() {
@@ -180,18 +181,26 @@ export function createCropperMethods() {
         }
       }
 
-      const isGif = file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif');
+      // Garantizar MIME válido si Windows/navegador entrega file.type vacío (común en .webp/.gif)
+      if (!file.type || !file.type.startsWith('image/')) {
+        const inferred = inferImageMime(file);
+        if (inferred) {
+          file = new File([file], file.name || 'image', { type: inferred });
+        }
+      }
 
-      // Si el GIF supera 10MB, mostrar advertencia no bloqueante de consumo de rendimiento
-      if (isGif && file.size > 10 * 1024 * 1024) {
+      const isAnimated = await isAnimatedImageFile(file);
+
+      // Si el GIF o WebP animado supera 10MB, mostrar advertencia no bloqueante de consumo de rendimiento
+      if (isAnimated && file.size > 10 * 1024 * 1024) {
         const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
         this.triggerGifWeightWarning(sizeMB, () => {
-          this._loadCropperFile(file, targetType, targetCharId, isGif);
+          this._loadCropperFile(file, targetType, targetCharId, isAnimated);
         });
         return;
       }
 
-      this._loadCropperFile(file, targetType, targetCharId, isGif);
+      this._loadCropperFile(file, targetType, targetCharId, isAnimated);
     },
 
     _loadCropperFile(file, targetType, targetCharId, isGif) {
@@ -298,6 +307,10 @@ export function createCropperMethods() {
               }
             }
           }, 150);
+        };
+        imgProbe.onerror = () => {
+          this.cancelCropper();
+          window.Alpine?.store('app')?.toast?.('No se pudo cargar la imagen seleccionada. Verifica que el archivo no esté dañado.', 'error');
         };
         imgProbe.src = e.target.result;
       };

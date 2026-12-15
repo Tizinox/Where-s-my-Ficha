@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import {
   globalTextFormatter,
   rgbToHex,
+  parseMarkdownToHtml,
+  sanitizeCorruptedTokens,
   serializeHtmlToMarkdown,
 } from '@core/rich-text/textFormatterEngine.js';
 
@@ -121,5 +123,44 @@ describe('Rich text floating color modal — selection color detection & exact H
     expect(
       serializeHtmlToMarkdown('<span style="color: #7c67b8;">Hola <span style="color: #ef4444;">Hioides</span>!</span>')
     ).toBe('<span style="color: #7c67b8;">Hola </span><span style="color: #ef4444;">Hioides</span><span style="color: #7c67b8;">!</span>');
+  });
+
+  it('preserves blank lines after colored text and prevents phantom jumps on reload (Ficha A & Ficha B)', () => {
+    // Caso 1: <br> seguido de <div> y línea vacía con cursor coloreado (<div><span style="..."><br></span></div>)
+    const domCase1 =
+      'Δ <span style="color: #77c27b;">Tatuajes Moko</span><br>' +
+      '<div>Δ <span style="color: #77c27b;">Tatuajes de peregrinos coptos y cruzados</span></div>' +
+      '<div><span style="color: #77c27b;"><br></span></div>' +
+      '<div>Antes de que se pudiera descubrir mas, un grupo</div>';
+
+    const md1 = serializeHtmlToMarkdown(domCase1);
+    const expected1 =
+      'Δ <span style="color: #77c27b;">Tatuajes Moko</span>\n' +
+      'Δ <span style="color: #77c27b;">Tatuajes de peregrinos coptos y cruzados</span>\n\n' +
+      'Antes de que se pudiera descubrir mas, un grupo';
+    expect(md1).toBe(expected1);
+    // Recarga completa (parseMarkdownToHtml -> serializeHtmlToMarkdown) 100% idempotente
+    expect(serializeHtmlToMarkdown(parseMarkdownToHtml(md1))).toBe(expected1);
+
+    // Caso 2: <div style=""> o <div style="color: ..."> generado por execCommand('foreColor') nunca pierde el salto de línea
+    const domCase2 =
+      'Esclerosis lateral amiotrófica (ELA)' +
+      '<div style=""><span style="color: rgb(34, 197, 94);"><b>Justificacion:</b></span> Yoru a lo largo de los años</div>';
+
+    const md2 = serializeHtmlToMarkdown(domCase2);
+    const expected2 =
+      'Esclerosis lateral amiotrófica (ELA)\n' +
+      '<span style="color: #22c55e;">**Justificacion:**</span> Yoru a lo largo de los años';
+    expect(md2).toBe(expected2);
+    expect(serializeHtmlToMarkdown(parseMarkdownToHtml(md2))).toBe(expected2);
+
+    // Caso 3: Color aplicado directamente sobre el <div> de párrafo conserva salto y color
+    const domCase3 = 'Título<div style="color: rgb(34, 197, 94);"><b>Justificacion:</b> texto</div>';
+    expect(serializeHtmlToMarkdown(domCase3)).toBe(
+      'Título\n<span style="color: #22c55e;">**Justificacion:**</span><span style="color: #22c55e;"> texto</span>'
+    );
+
+    // Caso 4: sanitizeCorruptedTokens jamás elimina saltos de línea guardados dentro de spans vacíos heredados
+    expect(sanitizeCorruptedTokens('Línea 1\n<span style="color: #77c27b;">\n</span>Línea 2')).toBe('Línea 1\n\nLínea 2');
   });
 });

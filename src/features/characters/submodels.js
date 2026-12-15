@@ -4,7 +4,7 @@
  * Power Scaling, Objetos Secundarios, Ejes de Personalidad, Citas y Selector de Colores.
  */
 
-import { compressImageWithStats } from '@core/media/imageCompressor.js';
+import { compressImageWithStats, isValidImageFile, isAnimatedImageFile, inferImageMime } from '@core/media/imageCompressor.js';
 import { getDefaultPersonalityAxes } from './schema.js';
 import { rollWeightedPowerMatrix, POWER_RARITIES, getTierRarity } from '@features/characters/data/powerScalingRandomizer.js';
 
@@ -231,8 +231,8 @@ export function createSubmodelMethods() {
         if (event?.target) event.target.value = '';
         return;
       }
-      if (!file.type.startsWith('image/')) {
-        window.Alpine?.store('app')?.toast('Selecciona una imagen o GIF válido.', 'warning');
+      if (!isValidImageFile(file)) {
+        window.Alpine?.store('app')?.toast('Selecciona una imagen, WebP o GIF válido.', 'warning');
         event.target.value = '';
         return;
       }
@@ -337,7 +337,11 @@ export function createSubmodelMethods() {
       try {
         const res = await fetch(skill.imageDataUrl);
         const blob = await res.blob();
-        const file = new File([blob], `skill_${skillId}_recrop.png`, { type: blob.type || 'image/png' });
+        const isGifData = skill.imageDataUrl.startsWith('data:image/gif') || blob.type === 'image/gif';
+        const isWebpData = skill.imageDataUrl.startsWith('data:image/webp') || blob.type === 'image/webp';
+        const ext = isGifData ? 'gif' : (isWebpData ? 'webp' : 'png');
+        const mime = isGifData ? 'image/gif' : (isWebpData ? 'image/webp' : (blob.type || 'image/png'));
+        const file = new File([blob], `skill_${skillId}_recrop.${ext}`, { type: mime });
         window.Alpine?.store('app')?.openCropper(file, 'skill', skillId);
       } catch (e) {
         window.Alpine?.store('app')?.toast('Error al abrir el recortador.', 'error');
@@ -376,7 +380,7 @@ export function createSubmodelMethods() {
     // ── Galería Extras (Sin límite, carga múltiple, GIF y reordenado) ──
     async uploadGalleryFiles(fileList) {
       if (!this._ensureSubmodelUnlocked()) return;
-      const files = Array.from(fileList || []).filter(f => f && f.type && f.type.startsWith('image/'));
+      const files = Array.from(fileList || []).filter(f => isValidImageFile(f));
       if (files.length === 0) {
         window.Alpine?.store('app')?.toast('Selecciona una o más imágenes válidas (PNG, JPG, WebP o GIF).', 'warning');
         return;
@@ -387,9 +391,12 @@ export function createSubmodelMethods() {
       let addedCount = 0;
       let lastKB = 0;
 
-      for (const file of files) {
+      for (const rawFile of files) {
         try {
-          if (file.type === 'image/gif' && file.size <= 8 * 1024 * 1024) {
+          const inferred = inferImageMime(rawFile);
+          const file = (!rawFile.type && inferred) ? new File([rawFile], rawFile.name || 'image', { type: inferred }) : rawFile;
+          const isAnimated = await isAnimatedImageFile(file);
+          if (isAnimated && file.size <= 8 * 1024 * 1024) {
             const dataUrl = await new Promise((resolve, reject) => {
               const reader = new FileReader();
               reader.onload = () => resolve(String(reader.result || ''));
@@ -506,18 +513,57 @@ export function createSubmodelMethods() {
 
     // ── Matriz de Relaciones ────────────────────────────────────
     addRelation(initialBondType = 'Aliado') {
-      if (!this.active) return;
+      if (!this.active) return null;
       if (!this.active.social) this.active.social = {};
       if (!Array.isArray(this.active.social.relations)) {
         this.active.social.relations = [];
       }
-      this.active.social.relations.push({
+      const isExplicitEmpty = initialBondType === '' || initialBondType === 'Personalizado';
+      const resolvedBond = isExplicitEmpty
+        ? ''
+        : (typeof initialBondType === 'string' && initialBondType.trim() ? initialBondType.trim() : 'Aliado');
+      const newRel = {
         id: crypto.randomUUID(),
         name: '',
-        bondType: typeof initialBondType === 'string' && initialBondType.trim() ? initialBondType.trim() : 'Aliado',
+        linkedCharId: '',
+        bondType: resolvedBond,
         status: '',
         description: '',
-      });
+      };
+      this.active.social.relations.push(newRel);
+      this.scheduleAutoSave();
+      return newRel.id;
+    },
+
+    linkRelationToCharacter(relationId, targetCharId) {
+      if (!this.active || !Array.isArray(this.active.social?.relations)) return false;
+      const rel = this.active.social.relations.find(r => r.id === relationId);
+      const target = (this.list || []).find(c => c && c.id === targetCharId);
+      if (!rel || !target) return false;
+      rel.linkedCharId = target.id;
+      rel.name = (target.basics?.name || target.name || 'Sin nombre').trim();
+      this.scheduleAutoSave();
+      return true;
+    },
+
+    unlinkRelationCharacter(relationId) {
+      if (!this.active || !Array.isArray(this.active.social?.relations)) return false;
+      const rel = this.active.social.relations.find(r => r.id === relationId);
+      if (!rel) return false;
+      rel.linkedCharId = '';
+      this.scheduleAutoSave();
+      return true;
+    },
+
+    moveRelation(fromIdx, toIdx) {
+      if (!this.active || !Array.isArray(this.active.social?.relations)) return;
+      const list = this.active.social.relations;
+      if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= list.length || toIdx >= list.length) return;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Reordenar relaciones');
+      }
+      const [moved] = list.splice(fromIdx, 1);
+      list.splice(toIdx, 0, moved);
       this.scheduleAutoSave();
     },
 
@@ -664,8 +710,8 @@ export function createSubmodelMethods() {
         if (event?.target) event.target.value = '';
         return;
       }
-      if (!file.type.startsWith('image/')) {
-        window.Alpine?.store('app')?.toast('Selecciona un archivo de imagen o GIF válido.', 'warning');
+      if (!isValidImageFile(file)) {
+        window.Alpine?.store('app')?.toast('Selecciona un archivo de imagen, WebP o GIF válido.', 'warning');
         event.target.value = '';
         return;
       }
@@ -798,7 +844,11 @@ export function createSubmodelMethods() {
       try {
         const res = await fetch(weapon.imageDataUrl);
         const blob = await res.blob();
-        const file = new File([blob], `weapon_${weaponId}_recrop.png`, { type: blob.type || 'image/png' });
+        const isGifData = weapon.imageDataUrl.startsWith('data:image/gif') || blob.type === 'image/gif';
+        const isWebpData = weapon.imageDataUrl.startsWith('data:image/webp') || blob.type === 'image/webp';
+        const ext = isGifData ? 'gif' : (isWebpData ? 'webp' : 'png');
+        const mime = isGifData ? 'image/gif' : (isWebpData ? 'image/webp' : (blob.type || 'image/png'));
+        const file = new File([blob], `weapon_${weaponId}_recrop.${ext}`, { type: mime });
         window.Alpine?.store('app')?.openCropper(file, 'weapon', weaponId);
       } catch (e) {
         window.Alpine?.store('app')?.toast('Error al abrir el recortador.', 'error');

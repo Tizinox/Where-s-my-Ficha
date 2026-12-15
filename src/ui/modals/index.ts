@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file src/ui/modals/index.ts
  * Compositor central de los modales y diálogos globales del sistema.
  */
@@ -21,6 +21,7 @@ import { renderModalSteamEmojis } from './modalSteamEmojis';
 import { renderModalJsonPreview } from './modalJsonPreview';
 import { renderModalCreateCustomTab } from './modalCreateCustomTab';
 import { renderModalCustomBlock } from './modalCustomBlock';
+import { renderModalTierlistAppearance } from './modalTierlistAppearance';
 
 const GLOBAL_MODAL_RENDERERS = [
   renderModalCreateSheet,
@@ -41,6 +42,7 @@ const GLOBAL_MODAL_RENDERERS = [
   renderModalJsonPreview,
   renderModalCreateCustomTab,
   renderModalCustomBlock,
+  renderModalTierlistAppearance,
 ] as const;
 
 export function renderGlobalModals(): string {

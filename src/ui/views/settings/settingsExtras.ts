@@ -11,21 +11,23 @@ export function renderSettingsExtras(): string {
     <p class="wiki-settings-pane-desc">Comportamiento, etiquetas de la Tier List, pantalla de carga y herramientas del sistema.</p>
   </div>
 
-  <!-- Acceso directo a la apariencia en vivo de la Tier List (evita duplicados y ajustes a ciegas) -->
+  <!-- Acceso directo al Estudio visual de apariencia de la Tier List (con previsualización en vivo) -->
   <section class="wiki-settings-section flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div class="flex items-start gap-2.5 min-w-0">
       <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0 mt-0.5" style="color: var(--wiki-accent);"></i>
       <div>
-        <div class="text-sm font-semibold text-[var(--wiki-text-main)]">¿Buscas tamaño, proporción, marcos o redondeo?</div>
+        <div class="text-sm font-semibold text-[var(--wiki-text-main)]">Estudio de apariencia de Tier List</div>
         <p class="text-xs mt-0.5 m-0" style="color: var(--wiki-text-muted);">
-          Todos los ajustes visuales de las fichas y filas se editan en tiempo real desde <strong>Tier List → Apariencia</strong>.
+          Personaliza tamaño, proporción, separación, marcos, redondeo y medidas de filas con <strong>previsualización en vivo</strong>.
         </p>
       </div>
     </div>
-    <button type="button" @click="$store.settings.closeModal(); $store.app.setView('tierlist')"
-      class="souls-btn shrink-0">
-      <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
-      <span>Abrir Tier List</span>
+    <button type="button"
+      data-settings-open-tierlist-studio="true"
+      @click="$store.app.openTierlistAppearanceStudio()"
+      class="souls-btn souls-btn-primary shrink-0">
+      <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+      <span>Personalizar con vista previa</span>
     </button>
   </section>
 
@@ -75,6 +77,20 @@ export function renderSettingsExtras(): string {
         @click="$store.settings.toggleHideTierCharacterCount()"
         :aria-checked="$store.settings.hideTierCharacterCount"
         :class="{ 'is-on': $store.settings.hideTierCharacterCount }"
+        class="wiki-switch shrink-0">
+        <span class="wiki-switch-thumb"></span>
+      </button>
+    </div>
+
+    <div class="wiki-settings-row">
+      <div>
+        <div class="text-sm font-medium text-[var(--wiki-text-main)]">Ocultar textos de guía en filas</div>
+        <div class="text-xs text-[var(--wiki-text-muted)]">Quita «Arrastra operativos...» en filas vacías y «Rango vacío / X operativos» en filas colapsadas.</div>
+      </div>
+      <button type="button" role="switch"
+        @click="$store.settings.toggleHideTierlistRowGuides()"
+        :aria-checked="$store.settings.hideTierlistRowGuides"
+        :class="{ 'is-on': $store.settings.hideTierlistRowGuides }"
         class="wiki-switch shrink-0">
         <span class="wiki-switch-thumb"></span>
       </button>

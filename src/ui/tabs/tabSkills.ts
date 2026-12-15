@@ -467,7 +467,7 @@ export function renderTabSkills(): string {
                           <img :src="skill.imageDataUrl" :alt="skill.title || 'Habilidad'"
                             class="relative z-10 w-full h-full object-center"
                             :style="skill.imageTransform || ''"
-                            :class="(skill.imageFit || 'cover') === 'contain' ? 'fit-contain' : 'fit-cover'" />
+                            :class="skill.imageTransform ? '' : ((skill.imageFit || 'cover') === 'contain' ? 'fit-contain' : 'fit-cover')" />
                         </div>
                       </template>
 
@@ -715,7 +715,7 @@ export function renderTabSkills(): string {
                             </span>
                           </div>
 
-                          <input :id="'skill-upload-' + skill.id" type="file" accept="image/*,image/gif" class="hidden"
+                          <input :id="'skill-upload-' + skill.id" type="file" accept="image/*,image/webp,image/gif,.webp,.gif" class="hidden"
                             @change="$store.characters.uploadSkillImage($event, skill.id)" />
 
                           <!-- Dropzone / Visor 16:9 (clic directo para subir cuando está vacío, lightbox si ya tiene imagen) -->
@@ -729,22 +729,22 @@ export function renderTabSkills(): string {
                             @drop.prevent="
                               isDraggingSkillImg = null;
                               const f = $event.dataTransfer?.files?.[0];
-                              if (f && f.type.startsWith('image/')) {
+                              if (f && (f.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i.test(f.name || ''))) {
                                 $store.app.openCropper(f, 'skill', skill.id);
                               } else {
-                                $store.app.toast('Arrastra un archivo de imagen o GIF válido.', 'warning');
+                                $store.app.toast('Arrastra un archivo de imagen, WebP o GIF válido.', 'warning');
                               }
                             "
                             @click="skill.imageDataUrl ? $store.app.openLightbox(skill.imageDataUrl) : document.getElementById('skill-upload-' + skill.id)?.click()"
                             :title="skill.imageDataUrl ? 'Clic para ampliar a pantalla completa' : 'Clic o arrastra una imagen o GIF aquí'">
 
-                            <!-- Imagen cargada -->
-                            <div x-show="skill.imageDataUrl" class="w-full h-full relative">
+                            <!-- Imagen cargada (absolute inset-0 evita que los GIFs con position:absolute colapsen a 0px) -->
+                            <div x-show="skill.imageDataUrl" class="absolute inset-0 w-full h-full overflow-hidden">
                               <img :src="skill.imageDataUrl" class="thumb-blur-backdrop" alt="" />
                               <img :src="skill.imageDataUrl" :alt="skill.title || 'Imagen de habilidad'"
                                 class="relative z-10 w-full h-full object-center transition-transform duration-200"
                                 :style="skill.imageTransform || ''"
-                                :class="(skill.imageFit || 'cover') === 'contain' ? 'fit-contain' : 'fit-cover'" />
+                                :class="skill.imageTransform ? '' : ((skill.imageFit || 'cover') === 'contain' ? 'fit-contain' : 'fit-cover')" />
                               <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity z-10 flex items-center justify-center pointer-events-none">
                                 <span class="px-2.5 py-1 rounded bg-black/80 border border-white/20 text-white text-[10.5px] font-medium flex items-center gap-1.5">
                                   <i data-lucide="zoom-in" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>

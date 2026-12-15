@@ -105,6 +105,20 @@ export function createModalMethods() {
       this.showHotkeysModal = !this.showHotkeysModal;
     },
 
+    // ── Estudio de Apariencia de Tier List (Previsualización en vivo) ────
+    showTierlistAppearanceStudio: false,
+
+    openTierlistAppearanceStudio() {
+      this.showTierlistAppearanceStudio = true;
+      setTimeout(() => {
+        if (typeof window !== 'undefined') window.lucide?.createIcons?.();
+      }, 40);
+    },
+
+    closeTierlistAppearanceStudio() {
+      this.showTierlistAppearanceStudio = false;
+    },
+
     // ── Motor Global de Atajos de Teclado (Hotkeys Engine) ──────
     initHotkeys() {
       if (window._hotkeysInitialized) return;
@@ -131,6 +145,7 @@ export function createModalMethods() {
 
           // NIVEL 1: Diálogos y Modales principales
           const modalEntries = [
+            { isOpen: () => this.showTierlistAppearanceStudio, close: () => this.closeTierlistAppearanceStudio() },
             { isOpen: () => this.showHotkeysModal, close: () => this.closeHotkeysModal() },
             { isOpen: () => this.showCropper, close: () => this.cancelCropper() },
             { isOpen: () => Boolean(this.lightboxUrl), close: () => this.closeLightbox() },

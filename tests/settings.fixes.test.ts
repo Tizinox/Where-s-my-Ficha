@@ -54,6 +54,7 @@ import { renderDashboardView } from '@ui/views/dashboard.ts';
 import { renderTierlistView } from '@ui/views/tierlist/index.ts';
 import { renderSettingsView } from '@ui/views/settings/index.ts';
 import { renderModalThemeDesigner } from '@ui/modals/modalThemeDesigner.ts';
+import { renderModalTierlistAppearance } from '@ui/modals/modalTierlistAppearance.ts';
 import { renderModalTierlistGuest } from '@ui/views/tierlist/modalTierlistGuest.ts';
 import { renderModalJsonPreview } from '@ui/modals/modalJsonPreview.ts';
 
@@ -462,9 +463,15 @@ describe('Configuration & Settings Regression Fixes', () => {
     const tierlistHtml = renderTierlistView();
     expect(tierlistHtml).toContain('<kbd class="kbd-badge');
     expect(tierlistHtml).toContain('data-protect-contrast="true"');
-    expect(tierlistHtml).toContain('role="switch"');
-    expect(tierlistHtml).toContain('setTierlistBorderRadius(activeRadiusCategory');
-    expect(tierlistHtml).toContain('toggleTierlistBorderRadiusSync()');
+    expect(tierlistHtml).toContain('data-open-tierlist-appearance-studio="true"');
+
+    const appearanceStudioHtml = renderModalTierlistAppearance();
+    expect(appearanceStudioHtml).toContain('data-tierlist-appearance-studio="true"');
+    expect(appearanceStudioHtml).toContain('role="switch"');
+    expect(appearanceStudioHtml).toContain('setTierlistBorderRadius(activeRadiusCategory');
+    expect(appearanceStudioHtml).toContain('toggleTierlistBorderRadiusSync()');
+    expect(appearanceStudioHtml).toContain('Vista previa en vivo');
+    expect(settingsHtml).toContain('data-settings-open-tierlist-studio="true"');
 
     const formatterSrc = readFileSync(resolve(process.cwd(), 'src/core/rich-text/textFormatterEngine.js'), 'utf8');
     expect(formatterSrc).toContain('data-protect-contrast');
@@ -508,8 +515,10 @@ describe('Configuration & Settings Regression Fixes', () => {
 
     const tierlistHtml = renderTierlistView();
     expect(tierlistHtml).toContain('$store.settings.enableTierlistToolbox');
-    expect(tierlistHtml).toContain("appearanceTab = 'tokens'");
-    expect(tierlistHtml).toContain("appearanceTab = 'board'");
+    expect(tierlistHtml).toContain('openTierlistAppearanceStudio()');
+    const studioHtml = renderModalTierlistAppearance();
+    expect(studioHtml).toContain('Fichas y espaciado');
+    expect(studioHtml).toContain('Tablero y filas');
   });
 
   it('harmonizes main header CSS tokens with primary accent and supports Theme Designer live HUD preview & revert', () => {

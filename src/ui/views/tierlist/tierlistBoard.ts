@@ -585,7 +585,7 @@ export function renderTierlistBoard(): string {
         </template>
 
         <!-- Guía visual si la fila está vacía -->
-        <div x-show="($store.tierlist.getTierRowItems(tier.id)).length === 0"
+        <div x-show="!$store.settings.hideTierlistRowGuides && ($store.tierlist.getTierRowItems(tier.id)).length === 0"
           class="tier-empty-guide rounded-xl flex items-center gap-2 text-slate-400 font-mono select-none"
           :class="($store.app.tierRowMinHeight && $store.app.tierRowMinHeight < 76) ? 'px-2.5 py-1 text-[11px]' : 'px-4 py-3 text-xs'">
           <i data-lucide="plus-circle" class="w-4 h-4 text-cyan-400/60 shrink-0"></i>
@@ -602,15 +602,16 @@ export function renderTierlistBoard(): string {
         @click="$store.tierlist.toggleTierCollapse(tier.id)"
         title="Clic para desplegar y expandir este rango">
         
-        <div class="flex items-center gap-3 overflow-hidden">
-          <!-- Avatares miniatura solapados -->
+        <div class="flex items-center gap-3 overflow-hidden px-0.5">
+          <!-- Avatares miniatura solapados (sin -space-x-2 para evitar el recorte causado por <template x-for>) -->
           <template x-if="$store.tierlist.getTierCharacters(tier.id).length > 0">
-            <div class="flex items-center -space-x-2 shrink-0 py-1">
+            <div class="flex items-center shrink-0 py-1 px-0.5">
               <template x-for="(char, charIdx) in $store.tierlist.getTierCharacters(tier.id).slice(0, 8)" :key="char.id">
-                <div class="w-7 h-7 rounded-md border-2 border-black/80 shadow-md bg-slate-900 overflow-hidden flex items-center justify-center shrink-0 relative hover:z-20 hover:scale-125 transition-transform"
+                <div class="w-7 h-7 rounded-md border border-white/25 ring-1 ring-black/75 shadow-md bg-slate-900 overflow-hidden flex items-center justify-center shrink-0 relative hover:z-20 hover:scale-125 transition-transform"
+                  :style="charIdx > 0 ? 'margin-left: -6px;' : ''"
                   :title="char.name || 'Sin nombre'">
                   <template x-if="$store.tierlist.getCharacterAvatar(char)">
-                    <img :src="$store.tierlist.getCharacterAvatar(char)" class="w-full h-full object-cover" alt="" />
+                    <img :src="$store.tierlist.getCharacterAvatar(char)" class="w-full h-full object-cover object-top" alt="" />
                   </template>
                   <template x-if="!$store.tierlist.getCharacterAvatar(char)">
                     <span class="text-[10px] font-title font-black text-white/80" x-text="(char.name || '?').charAt(0).toUpperCase()"></span>
@@ -618,7 +619,8 @@ export function renderTierlistBoard(): string {
                 </div>
               </template>
               <template x-if="$store.tierlist.getTierCharacters(tier.id).length > 8">
-                <div class="w-7 h-7 rounded-md border-2 border-black/80 shadow-md bg-white/10 backdrop-blur-sm flex items-center justify-center shrink-0 z-10 text-[9px] font-mono font-bold text-slate-300"
+                <div class="w-7 h-7 rounded-md border border-white/25 ring-1 ring-black/75 shadow-md bg-white/10 backdrop-blur-sm flex items-center justify-center shrink-0 z-10 text-[9px] font-mono font-bold text-slate-300"
+                  style="margin-left: -6px;"
                   x-text="\`+\${$store.tierlist.getTierCharacters(tier.id).length - 8}\`"
                   :title="\`Y \${$store.tierlist.getTierCharacters(tier.id).length - 8} operativos más en este rango\`">
                 </div>
@@ -627,7 +629,8 @@ export function renderTierlistBoard(): string {
           </template>
 
           <!-- Texto descriptivo del resumen -->
-          <div class="flex items-center gap-2 text-xs font-mono text-slate-400 min-w-0">
+          <div x-show="!$store.settings.hideTierlistRowGuides"
+            class="flex items-center gap-2 text-xs font-mono text-slate-400 min-w-0">
             <!-- Nombre del rango si es largo para máxima legibilidad -->
             <template x-if="tier.label && tier.label.length > 5">
               <span class="text-white/90 font-bold truncate max-w-[150px] sm:max-w-[260px]" :title="tier.label" x-text="tier.label"></span>

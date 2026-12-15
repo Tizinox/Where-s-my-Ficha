@@ -38,13 +38,22 @@ export function renderTierlistView(): string {
 <main id="main-tierlist-view" role="main" aria-label="Creador de Tier List"
   class="tierlist-fullscreen-view col-span-full w-full min-h-screen bg-transparent px-3 sm:px-6 lg:px-8 py-6 pb-40 flex flex-col items-center justify-start overflow-y-auto relative"
   :class="{ 'has-pattern-bg': $store.settings.tierlistBgMode === 'pattern', '!pt-2 !pb-12': $store.tierlist.isZenMode }" style="grid-column: 1 / -1; grid-row: 2;"
+  @click="
+    if ($store.tierlist.selectedCount > 0 && !$store.tierlist.isDragging && !$event.ctrlKey && !$event.metaKey && !$event.shiftKey) {
+      const targetEl = $event.target;
+      const isInteractive = targetEl?.closest?.('button, a, input, select, textarea, label, [role=button], [role=dialog], [aria-modal=true], [contenteditable=true], .tier-operative-token, #tierlist-multiselect-floating-bar, .tierlist-dropdown-surface, .custom-dropdown-menu, .cyber-color-popover, #tierlist-board-header-icon, .tier-monument, .tier-monument-resizer, .tier-monument-height-resizer, .tier-row-resize-handle');
+      if (!isInteractive) {
+        $store.tierlist.clearSelectedCharacters();
+      }
+    }
+  "
   @keydown.ctrl.z.window.prevent="$store.app.activeView === 'tierlist' && $store.tierlist.undo()"
   @keydown.ctrl.y.window.prevent="$store.app.activeView === 'tierlist' && $store.tierlist.redo()"
   @keydown.ctrl.shift.z.window.prevent="$store.app.activeView === 'tierlist' && $store.tierlist.redo()"
   @keydown.window="$store.app.activeView === 'tierlist' && $store.tierlist.handleGlobalKeydown($event)"
   x-show="$store.app.activeView === 'tierlist'" x-cloak>
   <template x-if="$store.app.isViewVisited('tierlist')">
-  <div>
+  <div class="w-full flex flex-col items-center">
   <!-- Pinned Viewport Wallpaper / Fondo HUD de la Tier List -->
   <div class="fixed inset-0 z-0 pointer-events-none overflow-hidden w-screen h-screen"
     style="transform: translateZ(0); will-change: transform, filter;">
@@ -99,8 +108,8 @@ export function renderTierlistView(): string {
   </div>
 
   <!-- Contenedor Principal (Centrado y Max Width) -->
-  <div class="w-full max-w-[1440px] flex flex-col gap-6 relative z-10 transition-all duration-300"
-    :class="$store.tierlist.isZenMode ? 'max-w-[1600px] gap-4' : ''">
+  <div class="w-full mx-auto flex flex-col relative z-10 transition-all duration-300"
+    :class="$store.tierlist.isZenMode ? 'max-w-[1600px] gap-4' : 'max-w-[1440px] gap-6'">
 
     <!-- ──── Barra Superior Flotante en MODO ZEN ──── -->
     <div x-show="$store.tierlist.isZenMode" x-transition

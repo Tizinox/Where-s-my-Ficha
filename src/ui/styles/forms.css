@@ -35,8 +35,11 @@
 .form-card:has(.custom-dropdown-menu:not([style*="display: none"])),
 .studio-bento-item:has(.custom-dropdown-wrapper.is-open),
 .studio-bento-item:has(.custom-dropdown-menu:not([style*="display: none"])),
+.relation-card:has(.custom-dropdown-wrapper.is-open),
+.relation-card:has(.custom-dropdown-menu:not([style*="display: none"])),
 .form-card.is-open-card,
 .power-attribute-card.is-open-card,
+.relation-card.is-open-card,
 .form-card:focus-within,
 .power-attribute-card:focus-within {
   z-index: 99999 !important;

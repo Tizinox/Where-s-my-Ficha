@@ -4,10 +4,14 @@ import { registerTierListStore } from '@features/tierlist/tierlist.store.js';
 import { renderModalTierlistGuest } from '@ui/views/tierlist/modalTierlistGuest';
 import { renderTierlistPool } from '@ui/views/tierlist/tierlistPool';
 import { createNavigationMethods } from '@app/navigation.js';
+import { createModalMethods } from '@app/modals.js';
 import { renderTierlistHeader } from '@ui/views/tierlist/tierlistHeader';
+import { renderTierlistView } from '@ui/views/tierlist/index';
 import { renderTierlistBoard } from '@ui/views/tierlist/tierlistBoard';
 import { renderTierlistMultiselectBar } from '@ui/views/tierlist/tierlistMultiselectBar';
 import { renderModalCropper } from '@ui/modals/modalCropper';
+import { renderModalTierlistAppearance } from '@ui/modals/modalTierlistAppearance';
+import { renderSettingsExtras } from '@ui/views/settings/settingsExtras';
 import { appIcons, createIcons } from '@core/icons/icons.js';
 
 type TierlistStore = Record<string, any>;
@@ -237,15 +241,18 @@ describe('Tier List UX improvements', () => {
     store.duplicateTierList(store.activeListId);
     expect(store.currentList.customIconTransform).toBe(gifTransform);
 
-    // Templates wire up the new controls and dynamic sizing helpers
+    // Templates wire up the streamlined quick popover + full live-preview Appearance Studio
     const headerHtml = renderTierlistHeader();
     expect(headerHtml).toContain("setTokenAspectRatio('landscape')");
     expect(headerHtml).toContain("setTokenAspectRatio('portrait')");
     expect(headerHtml).toContain("setTokenAspectRatio('auto')");
     expect(headerHtml).toContain("setTokenImageFit('contain')");
-    expect(headerHtml).toContain('toggleTierlistShowFrameRegistered()');
-    expect(headerHtml).toContain('toggleTierlistShowFrameGuest()');
-    expect(headerHtml).toContain('toggleTierlistShowFrameTemplate()');
+    expect(headerHtml).toContain('openTierlistAppearanceStudio()');
+
+    const studioHtml = renderModalTierlistAppearance();
+    expect(studioHtml).toContain('toggleTierlistShowFrameRegistered()');
+    expect(studioHtml).toContain('toggleTierlistShowFrameGuest()');
+    expect(studioHtml).toContain('toggleTierlistShowFrameTemplate()');
 
     const boardHtml = renderTierlistBoard();
     expect(boardHtml).toContain('getTokenWrapperStyle(item.char)');
@@ -627,11 +634,171 @@ describe('Tier List UX improvements', () => {
     expect(boardHtml).toContain('$store.app.resetTierRowMinHeight()');
 
     const headerHtml = renderTierlistHeader();
-    expect(headerHtml).toContain('Ancho de bloque de rango');
-    expect(headerHtml).toContain('Alto mínimo de fila');
-    expect(headerHtml).toContain('$store.app.setTierLabelWidth(');
-    expect(headerHtml).toContain('$store.app.setTierRowMinHeight(');
+    expect(headerHtml).toContain('data-open-tierlist-appearance-studio="true"');
     expect(headerHtml).toContain('$store.app.resetTierLabelWidth()');
     expect(headerHtml).toContain('$store.app.resetTierRowMinHeight()');
+
+    const studioHtml = renderModalTierlistAppearance();
+    expect(studioHtml).toContain('Ancho de bloque de rango');
+    expect(studioHtml).toContain('Alto mínimo de fila');
+    expect(studioHtml).toContain('$store.app.setTierLabelWidth(');
+    expect(studioHtml).toContain('$store.app.setTierRowMinHeight(');
+    expect(studioHtml).toContain('$store.app.resetTierLabelWidth()');
+    expect(studioHtml).toContain('$store.app.resetTierRowMinHeight()');
+
+    const viewHtml = renderTierlistView();
+    expect(viewHtml).toContain('$store.tierlist.clearSelectedCharacters()');
+    expect(viewHtml).toContain('.tier-operative-token');
+    expect(viewHtml).toContain('#tierlist-multiselect-floating-bar');
+    // Lazy <template x-if> wrapper must stay full-width & centered at 100% zoom on wide monitors
+    expect(viewHtml).toContain('<div class="w-full flex flex-col items-center">');
+    expect(viewHtml).toContain('w-full mx-auto flex flex-col relative z-10');
+  });
+
+  it('opens and closes #tierlist-appearance-studio-modal inside #modals-root (no ancestor x-data) via Alpine runtime', async () => {
+    const { store } = setupTierlistStore();
+    const modalMethods = createModalMethods();
+    const navMethods = createNavigationMethods();
+
+    const appStoreObj: Record<string, any> = {
+      getOptimizedImageUrl: (url: string) => url || '',
+      hexToRgba: () => 'rgba(0,240,255,0.35)',
+    };
+    Object.defineProperties(appStoreObj, Object.getOwnPropertyDescriptors(navMethods));
+    Object.defineProperties(appStoreObj, Object.getOwnPropertyDescriptors(modalMethods));
+    Alpine.store('app', appStoreObj);
+
+    // Give c1 a 3:4 portrait ratio to test auto-aspect fidelity in the preview
+    (Alpine.store('characters') as any).list[0].basics.imageRatio = 0.75;
+
+    const settingsMock: Record<string, any> = {
+      accentColor: '#C8AA6E',
+      tierlistBgMode: 'default',
+      tierlistBgUrl: '',
+      tierlistBgOpacity: 65,
+      getTierlistBgStyle: () => '',
+      hideTierCharacterCount: false,
+      hideTierlistRowGuides: false,
+      hideGuestBadge: false,
+      hideTemplateBadge: false,
+      enableTierlistToolbox: false,
+      tierlistShowFrameRegistered: true,
+      tierlistShowFrameGuest: true,
+      tierlistShowFrameTemplate: true,
+      tierlistBorderRadiusSync: false,
+      getTierlistBorderRadius: () => 8,
+      setTierlistBorderRadius: vi.fn(),
+      toggleTierlistBorderRadiusSync: vi.fn(),
+      toggleTierlistShowFrameRegistered: vi.fn(),
+      toggleTierlistShowFrameGuest: vi.fn(),
+      toggleTierlistShowFrameTemplate: vi.fn(),
+      toggleHideTierlistRowGuides() {
+        this.hideTierlistRowGuides = !this.hideTierlistRowGuides;
+      },
+      saveGlobalSettings: vi.fn(),
+      openModal: vi.fn(),
+      // Fields read by renderSettingsExtras()
+      getFaviconPreviewUrl: () => '',
+      getFaviconPreviewName: () => 'Por defecto',
+      customHeadResults: [],
+      isLoadingHeads: false,
+      faviconSecretUnlocked: false,
+    };
+    Alpine.store('settings', settingsMock);
+
+    // Exact index.html topology: #app has x-data, #modals-root is a sibling WITHOUT x-data
+    document.body.innerHTML = `
+      <div id="app" x-data>${renderTierlistHeader()}${renderSettingsExtras()}</div>
+      <div id="modals-root" class="contents">${renderModalTierlistAppearance()}</div>
+    `;
+
+    const appRoot = document.getElementById('app')!;
+    const modalsRoot = document.getElementById('modals-root')!;
+    const modalEl = document.getElementById('tierlist-appearance-studio-modal')!;
+
+    // Root modal must declare its own x-data so Alpine initializes it outside #app
+    expect(modalEl.hasAttribute('x-data')).toBe(true);
+
+    Alpine.initTree(appRoot);
+    Alpine.initTree(modalsRoot);
+    await new Promise((r) => setTimeout(r, 20));
+
+    // Initially hidden & x-cloak removed by Alpine
+    expect(modalEl.hasAttribute('x-cloak')).toBe(false);
+    expect((Alpine.store('app') as any).showTierlistAppearanceStudio).toBe(false);
+    expect(modalEl.querySelector('[data-tierlist-appearance-studio="true"]')).toBeNull();
+
+    // Click the button in Tier List → Apariencia
+    const tierlistStudioBtn = appRoot.querySelector<HTMLButtonElement>('[data-open-tierlist-appearance-studio="true"]');
+    const settingsStudioBtn = appRoot.querySelector<HTMLButtonElement>('[data-settings-open-tierlist-studio="true"]');
+    expect(tierlistStudioBtn).not.toBeNull();
+    expect(settingsStudioBtn).not.toBeNull();
+
+    tierlistStudioBtn!.click();
+    await new Promise((r) => setTimeout(r, 20));
+
+    expect((Alpine.store('app') as any).showTierlistAppearanceStudio).toBe(true);
+    const studioPanel = modalEl.querySelector('[data-tierlist-appearance-studio="true"]');
+    expect(studioPanel).not.toBeNull();
+    expect(store.tokenSize).toBe(72);
+
+    // 1. Registered character with 3:4 imageRatio renders as 3:4 portrait (54px x 72px) in Auto mode, NOT 72x72 square
+    const regBox = modalEl.querySelector<HTMLElement>('[data-preview-token="registered"]')!;
+    const guestBox = modalEl.querySelector<HTMLElement>('[data-preview-token="guest"]')!;
+    const templateBox = modalEl.querySelector<HTMLElement>('[data-preview-token="template"]')!;
+    expect(regBox.style.width).toBe('54px');
+    expect(regBox.style.height).toBe('72px');
+
+    // 2. Guest (IN) and Template (PL) placeholders have IDENTICAL dimensions
+    expect(guestBox.style.width).toBe('72px');
+    expect(guestBox.style.height).toBe('72px');
+    expect(templateBox.style.width).toBe(guestBox.style.width);
+    expect(templateBox.style.height).toBe(guestBox.style.height);
+
+    // 3. Explicit 3:4 portrait mode applies 3:4 (72x96) uniformly to ALL preview tokens
+    store.setTokenAspectRatio('portrait');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(regBox.style.width).toBe('72px');
+    expect(regBox.style.height).toBe('96px');
+    expect(guestBox.style.width).toBe('72px');
+    expect(guestBox.style.height).toBe('96px');
+    expect(templateBox.style.width).toBe('72px');
+    expect(templateBox.style.height).toBe('96px');
+
+    // 4. Empty preview row B obeys min-height down to 48px
+    (Alpine.store('app') as any).setTierRowMinHeight(48);
+    await new Promise((r) => setTimeout(r, 20));
+    const emptyRow = modalEl.querySelector<HTMLElement>('[data-preview-empty-row="true"]')!;
+    expect(emptyRow.style.minHeight).toBe('48px');
+
+    // 5. Toggle "Ocultar textos de guía en filas" updates store & board template respects it
+    const guideToggle = modalEl.querySelector<HTMLButtonElement>('[data-toggle-hide-row-guides="true"]')!;
+    expect(guideToggle).not.toBeNull();
+    guideToggle.click();
+    await new Promise((r) => setTimeout(r, 20));
+    expect((Alpine.store('settings') as any).hideTierlistRowGuides).toBe(true);
+
+    const boardHtml = renderTierlistBoard();
+    expect(boardHtml).toContain('!$store.settings.hideTierlistRowGuides');
+    // Collapsed avatars do not use -space-x-2 (which clipped the first avatar due to <template x-for>)
+    expect(boardHtml).not.toContain('flex items-center -space-x-2 shrink-0 py-1');
+
+    // Close via "Listo" button inside the modal
+    const closeBtn = Array.from(modalEl.querySelectorAll('button')).find((b) => b.textContent?.includes('Listo'));
+    expect(closeBtn).toBeDefined();
+    closeBtn!.click();
+    await new Promise((r) => setTimeout(r, 20));
+
+    expect((Alpine.store('app') as any).showTierlistAppearanceStudio).toBe(false);
+
+    // Also verify opening from Configuración → Tier List y Sistema button
+    settingsStudioBtn!.click();
+    await new Promise((r) => setTimeout(r, 20));
+    expect((Alpine.store('app') as any).showTierlistAppearanceStudio).toBe(true);
+    expect(modalEl.querySelector('[data-tierlist-appearance-studio="true"]')).not.toBeNull();
+
+    // Cleanup
+    (Alpine.store('app') as any).closeTierlistAppearanceStudio();
+    document.body.innerHTML = '';
   });
 });

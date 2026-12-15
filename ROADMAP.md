@@ -29,7 +29,7 @@
 - [x] Exportar a **PDF** (editorial), **imagen PNG** y **JSON**.
 - [x] Copias de seguridad completas o por carpeta, con importación y vista previa.
 
-### Apariencia y sistema
+    ### Apariencia y sistema
 - [x] Temas y kits con vista previa en cada tarjeta; el header se adapta a la paleta.
 - [x] Diseñador de temas con selector de color y vista previa en vivo.
 - [x] Tipografías configurables, densidad y forma de esquinas.

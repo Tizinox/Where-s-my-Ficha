@@ -81,7 +81,7 @@ export function renderSettingsView(): string {
   @mousedown="window.settingsInteractiveGrid?.handlePointerDown($event)"
   @mouseup="window.settingsInteractiveGrid?.handlePointerUp()"
   @mouseleave="window.settingsInteractiveGrid?.handlePointerLeave()"
-  @keydown.escape.window="if ($store.app.activeView === 'settings') $store.settings.closeModal()"
+  @keydown.escape.window="if ($store.app.activeView === 'settings' && !$store.app.showTierlistAppearanceStudio) $store.settings.closeModal()"
   class="settings-fullscreen-view"
   role="region"
   aria-label="Configuración del Sistema">

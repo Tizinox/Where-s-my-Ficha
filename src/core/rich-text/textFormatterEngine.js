@@ -157,11 +157,11 @@ export function sanitizeCorruptedTokens(str) {
   if (!str || typeof str !== 'string') return '';
   return str
     .replace(/<u>\s*_*SPAN_COLOR(?:_TOKEN)?_\d+_*<\/u>_*/gi, '')
-    .replace(/<u>\s*<\/u>/gi, '')
-    .replace(/<em>\s*<\/em>/gi, '')
-    .replace(/<strong>\s*<\/strong>/gi, '')
-    .replace(/<s>\s*<\/s>/gi, '')
-    .replace(/<span[^>]*>\s*<\/span>/gi, '')
+    .replace(/<u>([ \t\u200B\r\n]*)<\/u>/gi, (_, inner) => inner.replace(/[^\n]/g, ''))
+    .replace(/<em>([ \t\u200B\r\n]*)<\/em>/gi, (_, inner) => inner.replace(/[^\n]/g, ''))
+    .replace(/<strong>([ \t\u200B\r\n]*)<\/strong>/gi, (_, inner) => inner.replace(/[^\n]/g, ''))
+    .replace(/<s>([ \t\u200B\r\n]*)<\/s>/gi, (_, inner) => inner.replace(/[^\n]/g, ''))
+    .replace(/<span[^>]*>([ \t\u200B\r\n]*)<\/span>/gi, (_, inner) => inner.replace(/[^\n]/g, ''))
     .replace(/_*SPAN_COLOR(?:_TOKEN)?_\d+_*<\/u>_*/gi, '')
     .replace(/_+SPAN_COLOR(?:_TOKEN)?_\d+_*/gi, '')
     .replace(/_*SPAN_COLOR(?:_TOKEN)?_\d+_+/gi, '')
@@ -285,158 +285,242 @@ function applyInlineMarkdown(escapedText) {
   return out;
 }
 
+const SERIALIZE_BLOCK_TAGS = new Set([
+  'DIV', 'P', 'LI', 'BLOCKQUOTE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'SECTION', 'ARTICLE'
+]);
+
+function _extractElementStyleState(el, parentState) {
+  const next = { ...parentState };
+  const tag = el.tagName ? el.tagName.toUpperCase() : '';
+
+  if (tag === 'STRONG' || tag === 'B') next.bold = true;
+  else if (tag === 'EM' || tag === 'I') next.italic = true;
+  else if (tag === 'U') next.underline = true;
+  else if (tag === 'S' || tag === 'DEL' || tag === 'STRIKE') next.strike = true;
+  else if (tag === 'FONT') {
+    const fontColor = el.getAttribute('color');
+    if (fontColor) {
+      const hex = rgbToHex(fontColor.trim());
+      if (/^#[0-9a-f]{6}$/i.test(hex)) next.color = hex.toLowerCase();
+    }
+  }
+
+  const styleAttr = el.getAttribute('style') || '';
+  if (styleAttr) {
+    const colorMatch = styleAttr.match(/(?:^|[;\s])color:\s*([^;]+)/i);
+    if (colorMatch) {
+      const hex = rgbToHex(colorMatch[1].trim());
+      if (/^#[0-9a-f]{6}$/i.test(hex)) next.color = hex.toLowerCase();
+    }
+    if (/font-weight:\s*(bold|[6-9]\d\d)/i.test(styleAttr)) next.bold = true;
+    else if (/font-weight:\s*(normal|[1-5]\d\d)/i.test(styleAttr)) next.bold = false;
+
+    if (/font-style:\s*italic/i.test(styleAttr)) next.italic = true;
+    else if (/font-style:\s*normal/i.test(styleAttr)) next.italic = false;
+
+    if (/text-decoration(?:-line)?:\s*[^;]*underline/i.test(styleAttr)) next.underline = true;
+    if (/text-decoration(?:-line)?:\s*[^;]*line-through/i.test(styleAttr)) next.strike = true;
+  }
+
+  return next;
+}
+
+function _blockHasAnyContent(el) {
+  if (!el) return false;
+  for (let i = 0; i < el.childNodes.length; i++) {
+    const child = el.childNodes[i];
+    if (child.nodeType === 3) {
+      if ((child.nodeValue || '').replace(/\u200B/g, '').length > 0) return true;
+    } else if (child.nodeType === 1) {
+      const tag = child.tagName.toUpperCase();
+      if (tag === 'BR' || tag === 'IMG') return true;
+      if (_blockHasAnyContent(child)) return true;
+    }
+  }
+  return false;
+}
+
+function _findTrailingPlaceholderBr(el) {
+  if (!el) return null;
+  for (let i = el.childNodes.length - 1; i >= 0; i--) {
+    const child = el.childNodes[i];
+    if (child.nodeType === 3) {
+      const cleaned = (child.nodeValue || '').replace(/\u200B/g, '');
+      if (cleaned.length > 0) return null;
+    } else if (child.nodeType === 1) {
+      const tag = child.tagName.toUpperCase();
+      if (tag === 'BR') return child;
+      if (tag === 'IMG' || SERIALIZE_BLOCK_TAGS.has(tag)) return null;
+      const nested = _findTrailingPlaceholderBr(child);
+      if (nested) return nested;
+      if (_blockHasAnyContent(child)) return null;
+    }
+  }
+  return null;
+}
+
+function _formatSerializedLine(runs) {
+  if (!runs || runs.length === 0) return '';
+  return runs.map((run) => {
+    let out = run.text;
+    if (!out) return '';
+    const hasVisible = out.replace(/\u200B/g, '').trim().length > 0;
+    if (hasVisible) {
+      if (run.bold && !(out.startsWith('**') && out.endsWith('**'))) out = `**${out}**`;
+      if (run.italic && !(out.startsWith('*') && out.endsWith('*'))) out = `*${out}*`;
+      if (run.underline && !(out.startsWith('__') && out.endsWith('__'))) out = `__${out}__`;
+      if (run.strike && !(out.startsWith('~~') && out.endsWith('~~'))) out = `~~${out}~~`;
+    }
+    if (run.color) {
+      if (out.replace(/\u200B/g, '').length === 0) return '';
+      out = `<span style="color: ${run.color};">${out}</span>`;
+    }
+    return out;
+  }).join('');
+}
+
 /**
  * Serializa el DOM del editor enriquecido a sintaxis Markdown limpia para guardar en el modelo de datos.
+ * Recorre el árbol DOM para preservar con exactitud los saltos de línea, colores en bloques (<div style="...">),
+ * líneas vacías con cursor coloreado (<div><span style="..."><br></span></div>) y combinaciones <br>+<div>.
  * @param {string|HTMLElement} source HTML o elemento contenedor
  * @returns {string} Texto en Markdown limpio para Discord y Alpine
  */
 export function serializeHtmlToMarkdown(source) {
   if (!source) return '';
 
-  let html = typeof source === 'string' ? source : (source.innerHTML || '');
+  const rawHtml = typeof source === 'string' ? source : (source.innerHTML || '');
+  if (!rawHtml) return '';
 
-  // Limpieza preventiva de tokens corruptos
-  html = sanitizeCorruptedTokens(html);
+  const cleanedHtml = sanitizeCorruptedTokens(rawHtml);
 
-  // 1. Reemplazar saltos de línea de bloque por \n
-  html = html
-    .replace(/<div><br\s*\/?>\s*<\/div>/gi, '\n')
-    .replace(/<div>(.*?)<\/div>/gi, '\n$1')
-    .replace(/<p>(.*?)<\/p>/gi, '\n$1\n')
-    .replace(/<br\s*\/?>/gi, '\n');
+  // Recorrido DOM canónico (inmune a atributos style="" en <div>, spans con <br>, y <br> previos a <div>)
+  if (typeof document !== 'undefined') {
+    const container = document.createElement('div');
+    container.innerHTML = cleanedHtml;
 
-  // 2. Normalizar variantes de <font color="..."> a <span style="color: ...">
-  html = html.replace(/<font\b[^>]*?\bcolor=(?:["']([^"']+)["']|([^\s>]+))[^>]*>/gi, (match, c1, c2) => {
-    const color = rgbToHex(c1 || c2 || '');
-    return `<span style="color: ${color};">`;
-  });
-  html = html.replace(/<\/font>/gi, '</span>');
+    const lines = [[]];
+    let endedWithBr = false;
+    let blockJustEnded = false;
+    let hasEmittedAnything = false;
 
-  // 3. Normalizar tags con color directo en style (<strong style="color: ...">, etc.)
-  html = html.replace(/<(strong|b)\b([^>]*)>([\s\S]*?)<\/\1>/gi, (match, tag, attrs, inner) => {
-    const colorMatch = attrs.match(/color:\s*([^;"']+)/i) || attrs.match(/color=["']([^"']+)["']/i);
-    if (colorMatch) {
-      const hex = rgbToHex(colorMatch[1]);
-      return `<span style="color: ${hex};">**${inner}**</span>`;
-    }
-    return `**${inner}**`;
-  });
-
-  html = html.replace(/<(em|i)\b([^>]*)>([\s\S]*?)<\/\1>/gi, (match, tag, attrs, inner) => {
-    const colorMatch = attrs.match(/color:\s*([^;"']+)/i) || attrs.match(/color=["']([^"']+)["']/i);
-    if (colorMatch) {
-      const hex = rgbToHex(colorMatch[1]);
-      return `<span style="color: ${hex};">*${inner}*</span>`;
-    }
-    return `*${inner}*`;
-  });
-
-  html = html.replace(/<u\b([^>]*)>([\s\S]*?)<\/u>/gi, (match, attrs, inner) => {
-    const colorMatch = attrs.match(/color:\s*([^;"']+)/i) || attrs.match(/color=["']([^"']+)["']/i);
-    if (colorMatch) {
-      const hex = rgbToHex(colorMatch[1]);
-      return `<span style="color: ${hex};">__${inner}__</span>`;
-    }
-    return `__${inner}__`;
-  });
-
-  html = html.replace(/<(s|del|strike)\b([^>]*)>([\s\S]*?)<\/\1>/gi, (match, tag, attrs, inner) => {
-    const colorMatch = attrs.match(/color:\s*([^;"']+)/i) || attrs.match(/color=["']([^"']+)["']/i);
-    if (colorMatch) {
-      const hex = rgbToHex(colorMatch[1]);
-      return `<span style="color: ${hex};">~~${inner}~~</span>`;
-    }
-    return `~~${inner}~~`;
-  });
-
-  // 4. Normalizar spans con estilos de color y variantes de font-weight / font-style
-  // Procesamos desde los spans más internos hacia afuera para aplanar spans anidados
-  // (ej. al repintar una palabra ya coloreada) de modo que el color interno siempre prevalezca.
-  const nestedSpans = [];
-  for (let pass = 0; pass < 8 && /<span\b/i.test(html); pass++) {
-    let changed = false;
-    html = html.replace(/<span\b([^>]*)>((?:(?!<span\b)[\s\S])*?)<\/span>/gi, (match, attrs, inner) => {
-      changed = true;
-      const colorMatch = attrs.match(/(?:^|[;\s"])color:\s*([^;"']+)/i);
-      const isBold = /font-weight:\s*(bold|[6-9]\d\d)/i.test(attrs);
-      const isItalic = /font-style:\s*italic/i.test(attrs);
-      const isUnderline = /text-decoration:\s*[^;]*underline/i.test(attrs);
-      const isStrike = /text-decoration:\s*[^;]*line-through/i.test(attrs);
-
-      let wrapped = inner;
-      if (isBold && !wrapped.startsWith('**') && !wrapped.endsWith('**')) wrapped = `**${wrapped}**`;
-      if (isItalic && !wrapped.startsWith('*') && !wrapped.endsWith('*')) wrapped = `*${wrapped}*`;
-      if (isUnderline && !wrapped.startsWith('__') && !wrapped.endsWith('__')) wrapped = `__${wrapped}__`;
-      if (isStrike && !wrapped.startsWith('~~') && !wrapped.endsWith('~~')) wrapped = `~~${wrapped}~~`;
-
-      if (colorMatch) {
-        const hex = rgbToHex(colorMatch[1].trim());
-        const parts = wrapped.split(/(\uE004COLORSPAN\d+\uE005)/);
-        return parts.map(part => {
-          if (!part) return '';
-          if (/^\uE004COLORSPAN\d+\uE005$/.test(part)) return part;
-          const idx = nestedSpans.length;
-          nestedSpans.push({ hex, content: part });
-          return `\uE004COLORSPAN${idx}\uE005`;
-        }).join('');
+    const ensureInlineLine = () => {
+      if (blockJustEnded) {
+        lines.push([]);
+        blockJustEnded = false;
       }
-      return wrapped;
-    });
-    if (!changed) break;
+      endedWithBr = false;
+      hasEmittedAnything = true;
+    };
+
+    const appendText = (rawText, state) => {
+      const normalized = String(rawText || '')
+        .replace(/\u00A0/g, ' ')
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n');
+      if (!normalized) return;
+
+      const parts = normalized.split('\n');
+      for (let i = 0; i < parts.length; i++) {
+        if (i > 0) {
+          lines.push([]);
+          endedWithBr = false;
+          blockJustEnded = false;
+          hasEmittedAnything = true;
+        }
+        const seg = parts[i];
+        if (!seg) continue;
+
+        ensureInlineLine();
+        const line = lines[lines.length - 1];
+        const prev = line[line.length - 1];
+        if (
+          prev &&
+          prev.color === state.color &&
+          prev.bold === state.bold &&
+          prev.italic === state.italic &&
+          prev.underline === state.underline &&
+          prev.strike === state.strike
+        ) {
+          prev.text += seg;
+        } else {
+          line.push({
+            text: seg,
+            color: state.color,
+            bold: state.bold,
+            italic: state.italic,
+            underline: state.underline,
+            strike: state.strike,
+          });
+        }
+      }
+    };
+
+    const walkChildren = (parentEl, state, trailingBrToIgnore = null) => {
+      for (let i = 0; i < parentEl.childNodes.length; i++) {
+        const child = parentEl.childNodes[i];
+        if (child.nodeType === 3) {
+          appendText(child.nodeValue || '', state);
+        } else if (child.nodeType === 1) {
+          const tag = child.tagName.toUpperCase();
+          if (tag === 'BR') {
+            if (child === trailingBrToIgnore) continue;
+            lines.push([]);
+            blockJustEnded = false;
+            endedWithBr = true;
+            hasEmittedAnything = true;
+          } else if (tag === 'IMG') {
+            const rawCode = child.getAttribute('data-shortcode') || (child.getAttribute('alt') || '').replace(/^:|:$/g, '');
+            const code = rawCode.trim();
+            if (code) {
+              appendText(`:${code}:`, { color: null, bold: false, italic: false, underline: false, strike: false });
+            }
+          } else if (SERIALIZE_BLOCK_TAGS.has(tag)) {
+            if (!_blockHasAnyContent(child)) continue;
+
+            const blockState = _extractElementStyleState(child, state);
+            if (hasEmittedAnything) {
+              if (blockJustEnded) {
+                lines.push([]);
+              } else if (endedWithBr && lines[lines.length - 1].length === 0) {
+                // Un <br> inmediatamente antes de un <div> en contenteditable cierra la línea anterior
+                // sin añadir una línea en blanco extra: reutilizamos la línea recién abierta.
+              } else {
+                lines.push([]);
+              }
+            }
+            blockJustEnded = false;
+            endedWithBr = false;
+            hasEmittedAnything = true;
+
+            const blockTrailingBr = _findTrailingPlaceholderBr(child);
+            walkChildren(child, blockState, blockTrailingBr);
+            blockJustEnded = true;
+            endedWithBr = false;
+          } else {
+            const nextState = _extractElementStyleState(child, state);
+            walkChildren(child, nextState, trailingBrToIgnore);
+          }
+        }
+      }
+    };
+
+    const baseState = { color: null, bold: false, italic: false, underline: false, strike: false };
+    walkChildren(container, baseState, null);
+
+    return lines.map(_formatSerializedLine).join('\n');
   }
-  for (let i = nestedSpans.length - 1; i >= 0; i--) {
-    const tok = nestedSpans[i];
-    html = html.replaceAll(`\uE004COLORSPAN${i}\uE005`, `<span style="color: ${tok.hex};">${tok.content}</span>`);
-  }
 
-  // Normalizar cualquier span restante que tenga formato anidado por fuera
-  html = html.replace(/__<span style="color:\s*([^;"]+);?">([\s\S]*?)<\/span>__/gi, (match, color, inner) => {
-    return `<span style="color: ${rgbToHex(color)};">__${inner}__</span>`;
-  });
-  html = html.replace(/\*\*<span style="color:\s*([^;"]+);?">([\s\S]*?)<\/span>\*\*/gi, (match, color, inner) => {
-    return `<span style="color: ${rgbToHex(color)};">**${inner}**</span>`;
-  });
-  html = html.replace(/\*<span style="color:\s*([^;"]+);?">([\s\S]*?)<\/span>\*/gi, (match, color, inner) => {
-    return `<span style="color: ${rgbToHex(color)};">*${inner}*</span>`;
-  });
-  html = html.replace(/~~<span style="color:\s*([^;"]+);?">([\s\S]*?)<\/span>~~/gi, (match, color, inner) => {
-    return `<span style="color: ${rgbToHex(color)};">~~${inner}~~</span>`;
-  });
-
-  // 5. Convertir imágenes de emoticonos personalizados de vuelta a sintaxis :shortcode:
-  html = html.replace(/<img\b[^>]*?(?:data-shortcode=["']([^"']+)["']|alt=["']:?([^"':]+):?["'])[^>]*>/gi, (match, c1, c2) => {
-    const code = (c1 || c2 || '').trim();
-    return code ? `:${code}:` : '';
-  });
-
-  // 6. Proteger spans canónicos de color COMPLETOS: apertura Y cierre
-  // Usamos delimitadores Unicode Private Use Area (\uE002 y \uE003) completamente libres de guiones bajos o tags HTML
-  const colorTokens = [];
-  html = html.replace(/<span style="color:\s*(#[0-9a-fA-F]{3,8});?">([\s\S]*?)<\/span>/gi, (match, hex, inner) => {
-    const idx = colorTokens.length;
-    colorTokens.push({ hex: hex.toLowerCase(), inner });
-    return `\uE002COLORTKNSER${idx}\uE003`;
-  });
-
-  // 7. Eliminar cualquier etiqueta HTML remanente no soportada
-  html = html.replace(/<[^>]+>/g, '');
-
-  // 8. Restaurar spans canónicos protegidos
-  colorTokens.forEach((tok, idx) => {
-    html = html.replaceAll(`\uE002COLORTKNSER${idx}\uE003`, `<span style="color: ${tok.hex};">${tok.inner}</span>`);
-  });
-
-  // 9. Decodificar entidades HTML básicas
-  html = html
+  // Fallback mínimo para entornos sin DOM (SSR / Node puro)
+  return cleanedHtml
+    .replace(/<div\b[^>]*>\s*(?:<(?:span|b|strong|i|em|u|font)\b[^>]*>\s*)*<br\s*\/?>\s*(?:<\/(?:span|b|strong|i|em|u|font)>\s*)*<\/div>/gi, '\n')
+    .replace(/<div\b[^>]*>([\s\S]*?)<\/div>/gi, '\n$1')
+    .replace(/<p\b[^>]*>([\s\S]*?)<\/p>/gi, '\n$1')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#039;/g, "'");
-
-  // 10. Normalizar saltos de línea repetidos de forma limpia
-  return html.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n');
 }
 
 /**

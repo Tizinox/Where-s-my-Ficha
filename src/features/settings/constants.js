@@ -52,6 +52,7 @@ export const DEFAULT_SETTINGS = {
   tierlistBorderRadiusGuest: 12,
   tierlistBorderRadiusSync: false,
   hideTierCharacterCount: false,
+  hideTierlistRowGuides: false,
   enableTierlistToolbox: false,
   tierlistMemoryExpanded: false,
   faviconEngineExpanded: false,

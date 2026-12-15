@@ -363,7 +363,8 @@ export function ensureCharacterDefaults(char) {
   social.relations = social.relations.map(r => ({
     id: r.id || crypto.randomUUID(),
     name: r.name || '',
-    bondType: r.bondType || r.bond || 'Aliado',
+    linkedCharId: typeof r.linkedCharId === 'string' ? r.linkedCharId : '',
+    bondType: typeof r.bondType === 'string' ? r.bondType : (r.bond || 'Aliado'),
     status: r.status || '',
     description: r.description || '',
   }));

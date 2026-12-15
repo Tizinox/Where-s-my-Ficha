@@ -521,11 +521,11 @@ export function renderTabWeapons(): string {
               @click.stop="weapon.imageDataUrl ? $store.app.openLightbox(weapon.imageDataUrl) : null"
               :title="weapon.imageDataUrl ? 'Clic para ver en pantalla completa' : 'Sin imagen'">
               
-              <div x-show="weapon.imageDataUrl" class="w-full h-full relative">
+              <div x-show="weapon.imageDataUrl" class="absolute inset-0 w-full h-full overflow-hidden">
                 <img :src="weapon.imageDataUrl" class="thumb-blur-backdrop" alt="" />
                 <img :src="weapon.imageDataUrl" alt="" class="relative z-10 w-full h-full object-center"
                   :style="weapon.imageTransform || ''"
-                  :class="(weapon.imageFit || 'cover') === 'contain' ? 'fit-contain' : 'fit-cover'" />
+                  :class="weapon.imageTransform ? '' : ((weapon.imageFit || 'cover') === 'contain' ? 'fit-contain' : 'fit-cover')" />
               </div>
 
               <div x-show="!weapon.imageDataUrl"
@@ -786,7 +786,7 @@ export function renderTabWeapons(): string {
                     </span>
                   </div>
 
-                  <input :id="'weapon-upload-' + weapon.id" type="file" accept="image/*,image/gif" class="hidden"
+                  <input :id="'weapon-upload-' + weapon.id" type="file" accept="image/*,image/webp,image/gif,.webp,.gif" class="hidden"
                     @change="$store.characters.uploadWeaponImage($event, weapon.id)" />
 
                   <div class="weapon-media-frame relative group overflow-hidden cursor-pointer transition-all duration-200"
@@ -803,22 +803,22 @@ export function renderTabWeapons(): string {
                     @drop.prevent="
                       isDraggingWeaponImg = null;
                       const f = $event.dataTransfer?.files?.[0];
-                      if (f && f.type.startsWith('image/')) {
+                      if (f && (f.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i.test(f.name || ''))) {
                         $store.app.openCropper(f, 'weapon', weapon.id);
                       } else {
-                        $store.app.toast('Arrastra un archivo de imagen o GIF válido.', 'warning');
+                        $store.app.toast('Arrastra un archivo de imagen, WebP o GIF válido.', 'warning');
                       }
                     "
                     @click="weapon.imageDataUrl ? $store.app.openLightbox(weapon.imageDataUrl) : document.getElementById('weapon-upload-' + weapon.id)?.click()"
                     :title="weapon.imageDataUrl ? 'Clic para ampliar a pantalla completa' : 'Clic o arrastra una imagen o GIF aquí'">
 
-                    <!-- Con Imagen Cargada -->
-                    <div x-show="weapon.imageDataUrl" class="w-full h-full relative">
+                    <!-- Con Imagen Cargada (absolute inset-0 evita que los GIFs con position:absolute colapsen a 0px) -->
+                    <div x-show="weapon.imageDataUrl" class="absolute inset-0 w-full h-full overflow-hidden">
                       <img :src="weapon.imageDataUrl" class="thumb-blur-backdrop" alt="" />
                       <img :src="weapon.imageDataUrl" alt="Imagen del arma"
                         class="relative z-10 w-full h-full object-center transition-transform duration-200"
                         :style="weapon.imageTransform || ''"
-                        :class="(weapon.imageFit || 'cover') === 'contain' ? 'fit-contain' : 'fit-cover'" />
+                        :class="weapon.imageTransform ? '' : ((weapon.imageFit || 'cover') === 'contain' ? 'fit-contain' : 'fit-cover')" />
 
                       <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity z-10 flex items-center justify-center pointer-events-none">
                         <span class="px-2.5 py-1 rounded bg-black/80 border border-white/20 text-white text-[10.5px] font-medium flex items-center gap-1.5">
