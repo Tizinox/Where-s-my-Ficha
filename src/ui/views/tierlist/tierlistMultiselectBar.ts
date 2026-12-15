@@ -21,8 +21,11 @@ export function renderTierlistMultiselectBar(): string {
   x-transition:leave="transition cubic-bezier(0.16, 1, 0.3, 1) duration-150"
   x-transition:leave-start="opacity-100 translate-y-0 scale-100"
   x-transition:leave-end="opacity-0 translate-y-6 scale-95"
-  class="fixed inset-x-0 bottom-5 z-50 flex justify-center px-3 pointer-events-none select-none"
-  :class="$store.tierlist.selectedCount > 0 ? '' : 'hidden'">
+  class="fixed inset-x-0 z-50 flex justify-center px-3 pointer-events-none select-none"
+  :class="[
+    $store.tierlist.selectedCount > 0 ? '' : 'hidden',
+    $store.tierlist.isZenMode ? 'bottom-5' : 'bottom-[4.25rem] md:bottom-5'
+  ]">
 <div id="tierlist-multiselect-floating-bar"
   class="pointer-events-auto w-fit max-w-full px-3 py-2 rounded-2xl backdrop-blur-xl border flex flex-wrap items-center justify-center gap-2 transition-all overflow-visible"
   :style="$store.tierlist.getMultiselectBarStyle()">
@@ -48,7 +51,7 @@ export function renderTierlistMultiselectBar(): string {
 
   <!-- Mover a rango: chips compactos si son cortos (S/A/B/C/D), desplegable si son nombres largos -->
   <template x-if="!$store.tierlist.hasLongTierLabels && $store.tierlist.tiers.length <= 7">
-    <div class="flex items-center gap-1 shrink-0">
+    <div class="flex flex-wrap items-center justify-center gap-1 shrink-0 max-w-full">
       <template x-for="tier in $store.tierlist.tiers" :key="tier.id">
         <button type="button" @click="$store.tierlist.assignSelectedCharacters(tier.id)"
           class="min-w-[32px] h-8 px-2.5 rounded-lg flex items-center justify-center text-center transition-transform hover:scale-105 active:scale-95 cursor-pointer border border-white/25 text-white font-title font-black uppercase text-sm leading-none"

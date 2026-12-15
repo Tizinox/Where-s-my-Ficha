@@ -457,7 +457,7 @@ export function renderCustomSectionStudio(): string {
       <header
         @dragover.prevent="dragOverIdx = null; dragOverPos = null; canvasDropActive = false;"
         @drop.prevent="resetDragState()"
-        class="shrink-0 h-14 px-4 sm:px-6 border-b flex items-center justify-between gap-3 backdrop-blur-md z-40"
+        class="shrink-0 h-14 px-2.5 sm:px-6 border-b flex items-center justify-between gap-1.5 sm:gap-3 backdrop-blur-md z-40"
         style="background: color-mix(in srgb, var(--wiki-bg-canvas, #1c1d24) 92%, transparent); border-color: var(--wiki-border, rgba(255,255,255,0.08));">
 
         <div class="flex items-center gap-2.5 min-w-0">
@@ -543,7 +543,7 @@ export function renderCustomSectionStudio(): string {
           x-transition:leave="transition ease-in duration-100"
           x-transition:leave-start="translate-x-0 opacity-100"
           x-transition:leave-end="-translate-x-4 opacity-0"
-          class="w-72 shrink-0 h-full border-r flex flex-col z-30 absolute lg:static inset-y-0 left-0 shadow-2xl lg:shadow-none"
+          class="w-72 max-w-[85vw] shrink-0 h-full border-r flex flex-col z-30 absolute lg:static inset-y-0 left-0 shadow-2xl lg:shadow-none"
           style="background-color: var(--wiki-bg-panel, #181a22); border-color: var(--wiki-border, rgba(255,255,255,0.08));"
           aria-label="Biblioteca de bloques">
 

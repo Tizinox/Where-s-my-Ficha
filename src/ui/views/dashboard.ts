@@ -251,7 +251,7 @@ function renderSearchAndSortBar(): string {
       </div>
 
       <!-- Controles de Colecciones, Vista y Orden -->
-      <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <div class="flex flex-wrap items-center gap-2 min-w-0 max-w-full w-full sm:w-auto">
         <!-- Botón discreto para mostrar/ocultar mazo visual de Colecciones -->
         <button
           type="button"

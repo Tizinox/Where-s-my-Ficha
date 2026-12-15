@@ -105,8 +105,8 @@ export function renderTabBasics(): string {
                     <div class="avatar-corner bl"></div>
                     <div class="avatar-corner br"></div>
 
-                    <!-- Badge de Formato Activo (con data-export-hide) -->
-                    <div class="absolute bottom-2 right-2 z-10 pointer-events-none" data-export-hide>
+                    <!-- Badge de Formato Activo (solo cuando hay imagen cargada para no solapar el placeholder) -->
+                    <div x-show="activeData.dataUrl" class="absolute bottom-2 right-2 z-10 pointer-events-none" data-export-hide>
                       <span
                         class="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-black/85 text-parchment-cream border border-white/20 shadow"
                         x-text="activeData.aspectLabel"></span>

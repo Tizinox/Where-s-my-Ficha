@@ -8,6 +8,7 @@ import { type AlpineRegistry, registerUiControllers } from '@ui/controllers/uiCo
 import { renderDynamicBg } from '@ui/layout/dynamicBg';
 import { renderHeader } from '@ui/layout/header';
 import { renderSidebar } from '@ui/layout/sidebar';
+import { renderMobileNav } from '@ui/layout/mobileNav';
 import { renderToasts } from '@ui/layout/toasts';
 import { renderDashboardView } from '@ui/views/dashboard';
 import { renderSettingsView } from '@ui/views/settings';
@@ -63,7 +64,8 @@ export function renderAppShellHtml(): string {
         ${renderClassicSheet()}
       </template>
 
-    </main>`;
+    </main>
+    ${renderMobileNav()}`;
 }
 
 /**

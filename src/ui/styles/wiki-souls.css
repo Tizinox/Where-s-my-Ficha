@@ -786,6 +786,76 @@ body.sheet-mode-classic {
   overflow-x: hidden !important;
 }
 
+/* ── Adaptación Móvil Fase 1 (< 768px): Drawer de Ficha B + Barra Inferior ── */
+@media (max-width: 767px) {
+  #app[data-active-view="editor"][data-sheet-type="classic"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas:
+      "header"
+      "content" !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+  }
+
+  #app[data-active-view="editor"][data-sheet-type="classic"] #app-sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    width: min(82vw, 300px) !important;
+    min-width: 0 !important;
+    max-width: 85vw !important;
+    height: 100dvh !important;
+    z-index: 9995 !important;
+    transform: translateX(-105%);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+    box-shadow: 12px 0 36px rgba(0, 0, 0, 0.7);
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+
+  #app[data-active-view="editor"][data-sheet-type="classic"] #app-sidebar.is-mobile-open {
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+
+  #app-sidebar .sidebar-resizer {
+    display: none !important;
+  }
+
+  #app-sidebar .sidebar-section-label {
+    display: none;
+  }
+
+  /* Espacio inferior seguro para la barra de navegación móvil fija */
+  #main-dashboard-view,
+  #main-settings-view,
+  #app-content {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  #main-tierlist-view {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* Barra de búsqueda y ordenamiento sin desborde lateral en pantallas de 360px */
+  .fandom-search-field {
+    min-width: 0 !important;
+    width: 100%;
+    flex-basis: 100%;
+  }
+
+  .fandom-sort-field {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  .fandom-sort-field select {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
 .rpg-sheet-shell {
   max-width: 1280px;
   margin: 24px auto 60px;

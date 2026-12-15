@@ -59,7 +59,15 @@ export function renderClassicSheet(): string {
                 </h2>
               </span>
             </template>
-            <div class="flex items-center gap-2 shrink-0 ml-auto">
+            <div class="flex flex-wrap items-center gap-2 shrink-0 ml-auto">
+              <button type="button"
+                data-mobile-open-sections="true"
+                @click="$store.app.openMobileSidebar()"
+                class="md:hidden souls-btn !py-1 !px-2.5 text-xs cursor-pointer inline-flex items-center gap-1.5"
+                title="Cambiar sección de la ficha">
+                <i data-lucide="panel-left" class="w-3.5 h-3.5"></i>
+                <span>Secciones</span>
+              </button>
               <button id="btn-classic-bg-settings" type="button"
                 @click="$store.settings.openModal('environment', 'character')"
                 class="souls-btn !py-1 !px-2.5 text-xs cursor-pointer inline-flex items-center gap-1.5"
@@ -72,7 +80,8 @@ export function renderClassicSheet(): string {
                 class="souls-btn !py-1 !px-2.5 text-xs cursor-pointer inline-flex items-center gap-1.5"
                 title="Convertir de Ficha B (Compleja) a Ficha A (Simple) conservando todos los detalles">
                 <i data-lucide="arrow-right-left" class="w-3.5 h-3.5"></i>
-                <span>Pasar a Ficha A (Simple)</span>
+                <span class="hidden sm:inline">Pasar a Ficha A (Simple)</span>
+                <span class="sm:hidden">Ficha A</span>
               </button>
             </div>
           </div>

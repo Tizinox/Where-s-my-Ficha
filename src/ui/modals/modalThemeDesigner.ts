@@ -43,12 +43,12 @@ export function renderModalThemeDesigner(): string {
           $store.settings.applyDesignerLivePreview();
         }
       "
-      class="relative z-10 w-full bg-[#080a0d] border-2 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] text-parchment-cream transition-all"
+      class="relative z-10 w-full bg-[#080a0d] border-2 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] text-parchment-cream transition-all"
       :style="'border-color: ' + ($store.settings.designerForm.color || '#00F0FF') + '60; box-shadow: 0 0 50px rgba(0,0,0,0.95), 0 0 30px ' + ($store.settings.designerForm.glowColor || $store.settings.designerForm.color || '#00F0FF') + '30; max-width: min(1200px, 96vw) !important; width: 100%;'"
       @click.stop>
 
       <!-- Topbar Header -->
-      <div class="px-6 py-4 bg-[#050608] border-b border-white/10 flex items-center justify-between gap-4 shrink-0">
+      <div class="px-4 sm:px-6 py-3 sm:py-4 bg-[#050608] border-b border-white/10 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <!-- Izquierda: Icono + Título + Subtítulo -->
         <div class="flex items-center gap-3.5 min-w-0 flex-1">
           <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 shadow-lg transition-colors"
@@ -102,7 +102,7 @@ export function renderModalThemeDesigner(): string {
 
       <!-- Main Body: Form controls + Live Preview Card -->
       <div
-        class="p-5 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1 custom-scrollbar text-xs bg-[#080a0d]">
+        class="p-3.5 sm:p-5 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1 custom-scrollbar text-xs bg-[#080a0d]">
 
         <!-- Controls Column (7 cols) -->
         <div class="lg:col-span-7 space-y-4">

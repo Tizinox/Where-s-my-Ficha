@@ -91,7 +91,7 @@ export function renderTierlistBoard(): string {
         :style="\`background: \${$store.tierlist.getTierBackground(tier)}; \${$store.app.tierLabelWidth ? \`width: \${$store.app.tierLabelWidth}px; min-width: \${$store.app.tierLabelWidth}px;\` : ''}\`"
         :class="[
           ($store.app.tierLabelWidth && $store.app.tierLabelWidth < 96) || ($store.app.tierRowMinHeight && $store.app.tierRowMinHeight < 76) ? 'p-1.5 gap-0.5' : 'p-3 gap-2',
-          !$store.app.tierLabelWidth ? ($store.tierlist.hasLongTierLabels ? 'w-36 sm:w-44 md:w-52' : 'w-28 sm:w-36 md:w-40') : '',
+          !$store.app.tierLabelWidth ? ($store.tierlist.hasLongTierLabels ? 'w-24 sm:w-44 md:w-52' : 'w-20 sm:w-36 md:w-40') : '',
           ($store.app.isResizingTierLabel || $store.app.isResizingTierHeight) ? '' : 'transition-all',
           $store.tierlist.activeTargetTierId === tier.id ? 'ring-2 ring-white shadow-[0_0_24px_rgba(255,255,255,0.7)]' : ''
         ]">
@@ -112,7 +112,7 @@ export function renderTierlistBoard(): string {
         <!-- Botón compacto de Edición de Rango (siempre en la esquina superior derecha, sin estorbar el tirador inferior) -->
         <button x-show="!$store.tierlist.isTierCollapsed(tier.id)"
           type="button" @click.stop="$store.tierlist.openTierEditor(tier.id)"
-          class="tier-monument-edit-btn tier-monument-edit-hint absolute top-1.5 right-2.5 w-6 h-6 p-0 opacity-0 group-hover:opacity-100 transition-all rounded-md cursor-pointer z-20 flex items-center justify-center hover:scale-105 active:scale-95"
+          class="tier-monument-edit-btn tier-monument-edit-hint absolute top-1.5 right-2.5 w-6 h-6 p-0 opacity-75 sm:opacity-0 sm:group-hover:opacity-100 transition-all rounded-md cursor-pointer z-20 flex items-center justify-center hover:scale-105 active:scale-95"
           :style="$store.tierlist.getTierEditBtnStyle(tier)"
           title="Personalizar color, degradado o nombre de este rango">
           <i data-lucide="edit-3" class="w-3 h-3 shrink-0"></i>
@@ -132,7 +132,7 @@ export function renderTierlistBoard(): string {
         </span>
 
         <!-- Tirador lateral derecho: ajustar ancho uniforme de todos los rangos -->
-        <div class="tier-monument-resizer absolute top-0 right-0 bottom-3 w-2.5 cursor-col-resize z-30 flex items-center justify-center group/resize"
+        <div class="tier-monument-resizer hidden sm:flex absolute top-0 right-0 bottom-3 w-2.5 cursor-col-resize z-30 items-center justify-center group/resize"
           @click.stop
           @dblclick.stop="$store.app.resetTierLabelWidth()"
           @pointerdown="$store.app.startTierLabelResize($event)"
@@ -144,7 +144,7 @@ export function renderTierlistBoard(): string {
 
         <!-- Tirador inferior libre: franja completa de abajo para ajustar el alto suavemente (doble clic: Auto) -->
         <div x-show="!$store.tierlist.isTierCollapsed(tier.id)"
-          class="tier-monument-height-resizer absolute left-0 right-2.5 bottom-0 h-4 cursor-row-resize z-30 flex items-end justify-center pb-1 group/hresize"
+          class="tier-monument-height-resizer hidden sm:flex absolute left-0 right-2.5 bottom-0 h-4 cursor-row-resize z-30 items-end justify-center pb-1 group/hresize"
           @click.stop
           @dblclick.stop="$store.app.resetTierRowMinHeight()"
           @pointerdown="$store.app.startTierRowHeightResize($event)"
@@ -654,7 +654,7 @@ export function renderTierlistBoard(): string {
         class="tier-controls-dock shrink-0 select-none"
         :class="$store.app.tierRowMinHeight
           ? 'tier-dock-4col'
-          : 'w-12 sm:w-13 flex flex-col items-center justify-center gap-1.5 p-1.5'"
+          : 'w-10 sm:w-12 flex flex-col items-center justify-center gap-1 sm:gap-1.5 p-1 sm:p-1.5'"
         :style="\`background-color: rgba(6, 8, 11, \${Math.min(1, (($store.tierlist.rowOpacity ?? 40) * 0.7) / 100)});\`">
 
         <!-- Subir Fila -->

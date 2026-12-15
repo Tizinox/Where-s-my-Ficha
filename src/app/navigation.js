@@ -176,6 +176,19 @@ export function createNavigationMethods() {
     // ── Dimensiones del Sidebar y Redimensión (Arrastrar para Expandir) ──
     sidebarWidth: 220,
     isResizingSidebar: false,
+    mobileSidebarOpen: false,
+
+    openMobileSidebar() {
+      this.mobileSidebarOpen = true;
+    },
+
+    closeMobileSidebar() {
+      this.mobileSidebarOpen = false;
+    },
+
+    toggleMobileSidebar() {
+      this.mobileSidebarOpen = !this.mobileSidebarOpen;
+    },
 
     initSidebar() {
       const saved = ls.get('superficha_sidebar_width');
@@ -253,6 +266,7 @@ export function createNavigationMethods() {
     showAddTabMenu: false,
     openCreateCustomTabModal(tabId = null) {
       this.showAddTabMenu = false;
+      this.mobileSidebarOpen = false;
       window.Alpine?.store('characters')?.openCreateCustomTabModal?.(tabId);
     },
     draggedTabIndex: null,
@@ -299,6 +313,7 @@ export function createNavigationMethods() {
     setTab(id) {
       if (this._isDraggingTab) return;
       if (!this.activeTabs.includes(id)) return;
+      this.mobileSidebarOpen = false;
       if (this.currentTab === id) return;
 
       // 1. Sincronizar editor activo si tiene foco sin escanear síncronamente todo el DOM
@@ -699,6 +714,7 @@ export function createNavigationMethods() {
 
       // Mantener visitedTabs intacto al cambiar de vista para evitar la destrucción masiva
       // del DOM y los picos de congelamiento por Garbage Collection (>500ms).
+      this.mobileSidebarOpen = false;
       this.previousView = this.activeView === 'settings' ? this.previousView : this.activeView;
       this.activeView = 'dashboard';
       this.saveNavigationState();
@@ -708,6 +724,7 @@ export function createNavigationMethods() {
       try {
         window.Alpine?.store('settings')?.forceCloseAllModals?.();
       } catch (e) { }
+      this.mobileSidebarOpen = false;
       this.previousView = this.activeView === 'settings' ? this.previousView : this.activeView;
       this.activeView = 'tierlist';
       this.saveNavigationState();
@@ -721,6 +738,7 @@ export function createNavigationMethods() {
       try {
         window.Alpine?.store('settings')?.forceCloseAllModals?.();
       } catch (e) { }
+      this.mobileSidebarOpen = false;
       if (charId) {
         const charStore = window.Alpine?.store('characters');
         if (charStore && typeof charStore.selectActive === 'function') {
@@ -745,6 +763,7 @@ export function createNavigationMethods() {
           window.Alpine.store('settings').activeSubTab = subTab;
         }
       } catch (e) { }
+      this.mobileSidebarOpen = false;
       if (this.activeView !== 'settings') {
         this.previousView = this.activeView;
       }

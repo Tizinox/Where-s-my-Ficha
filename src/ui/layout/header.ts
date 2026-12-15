@@ -44,13 +44,27 @@ export function renderHeader(): string {
       </nav>
 
       <!-- Contexto del Personaje Activo cuando se está en el Editor -->
-      <div x-show="$store.app.activeView === 'editor'" class="flex items-center gap-2 min-w-0 flex-1 overflow-hidden pl-2 border-l"
+      <div x-show="$store.app.activeView === 'editor'" class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 overflow-hidden pl-2 border-l"
         style="border-color: var(--wiki-header-divider, rgba(255,255,255,0.12));">
         <button id="btn-back-to-dashboard" type="button"
           class="souls-btn text-[11px] py-1 px-2 shrink-0 whitespace-nowrap"
           @click="$store.app.openDashboardView()" title="Regresar al Archivo de Fichas">
           <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline md:hidden">Fichas</span>
+        </button>
+
+        <!-- Botón móvil para abrir el panel de secciones en Ficha B -->
+        <button id="btn-mobile-sidebar-toggle" type="button"
+          x-show="$store.characters.active?.sheetType === 'classic'"
+          x-cloak
+          @click="$store.app.toggleMobileSidebar()"
+          :aria-expanded="$store.app.mobileSidebarOpen"
+          aria-controls="app-sidebar"
+          class="md:hidden souls-btn text-[11px] py-1 px-2 shrink-0 whitespace-nowrap inline-flex items-center gap-1"
+          :style="$store.app.mobileSidebarOpen ? 'border-color: var(--wiki-accent); color: var(--wiki-accent); background: var(--wiki-accent-dim);' : ''"
+          title="Abrir menú de secciones">
+          <i data-lucide="panel-left" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="hidden min-[400px]:inline">Secciones</span>
         </button>
 
         <span class="text-xs font-serif font-semibold text-[var(--wiki-header-text,#eef0f6)] truncate min-w-0 flex-1 max-w-[180px]"
@@ -164,9 +178,9 @@ export function renderHeader(): string {
         </template>
       </div>
 
-      <!-- Utilidades: Consola de comandos & Atajos -->
+      <!-- Utilidades: Consola de comandos & Atajos (ocultos en móvil para despejar el header) -->
       <button id="btn-dev-console" type="button" @click="$store.devConsole.toggleModal()"
-        class="souls-btn text-xs py-1 px-2 cursor-pointer no-print shrink-0" title="Consola de Comandos (Ctrl + \`)">
+        class="souls-btn text-xs py-1 px-2 cursor-pointer no-print hidden md:inline-flex shrink-0" title="Consola de Comandos (Ctrl + \`)">
         <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
       </button>
       <button type="button" @click="$store.app.toggleHotkeysModal()"

@@ -163,11 +163,11 @@ export function renderModalTierlistAppearance(): string {
           }
         }"
         @click.stop
-        class="relative z-10 w-full rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        class="relative z-10 w-full rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]"
         style="max-width: min(1080px, 95vw); background: var(--wiki-bg-canvas, #0d0f15); border-color: var(--wiki-border-strong, rgba(255,255,255,0.14)); color: var(--wiki-text-main, #f1f5f9);">
 
         <!-- CABECERA -->
-        <header class="px-5 sm:px-6 py-4 border-b flex items-center justify-between gap-4 shrink-0"
+        <header class="px-4 sm:px-6 py-3 sm:py-4 border-b flex items-center justify-between gap-3 shrink-0"
           style="background: var(--wiki-bg-elevated, rgba(255,255,255,0.03)); border-color: var(--wiki-border, rgba(255,255,255,0.09));">
           <div class="flex items-center gap-3 min-w-0">
             <i data-lucide="sliders-horizontal" class="w-5 h-5 shrink-0" style="color: var(--wiki-accent, #C8AA6E);"></i>
@@ -197,11 +197,11 @@ export function renderModalTierlistAppearance(): string {
           </div>
         </header>
 
-        <!-- CUERPO 2 COLUMNAS: PREVIEW EN VIVO (IZQ) + CONTROLES LIMPIOS (DER) -->
-        <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+        <!-- CUERPO 2 COLUMNAS: PREVIEW EN VIVO (ARRIBA EN MÓVIL / IZQ EN PC) + CONTROLES LIMPIOS -->
+        <div class="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 overflow-hidden">
 
           <!-- COLUMNA IZQUIERDA: PREVISUALIZACIÓN EN VIVO -->
-          <div class="lg:col-span-7 p-4 sm:p-6 border-b lg:border-b-0 lg:border-r flex flex-col justify-between gap-4 overflow-y-auto custom-scrollbar"
+          <div class="max-h-[38vh] lg:max-h-none shrink-0 lg:shrink lg:col-span-7 p-3 sm:p-6 border-b lg:border-b-0 lg:border-r flex flex-col justify-between gap-3 sm:gap-4 overflow-y-auto custom-scrollbar"
             style="background: var(--wiki-bg-outer, #07090d); border-color: var(--wiki-border, rgba(255,255,255,0.08));">
             <div class="space-y-3">
               <div class="flex items-center justify-between gap-2">
@@ -412,7 +412,7 @@ export function renderModalTierlistAppearance(): string {
           </div>
 
           <!-- COLUMNA DERECHA: CONTROLES RESPIRABLES (SIN BOTONES DUPLICADOS) -->
-          <div class="lg:col-span-5 p-4 sm:p-5 overflow-y-auto custom-scrollbar space-y-5 text-xs select-none">
+          <div class="flex-1 min-h-0 lg:col-span-5 p-4 sm:p-5 overflow-y-auto custom-scrollbar space-y-5 text-xs select-none">
 
             <!-- GRUPO 1: FICHAS Y ESPACIADO -->
             <section class="space-y-3.5">

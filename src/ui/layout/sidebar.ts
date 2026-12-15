@@ -7,10 +7,34 @@ export function renderSidebar(): string {
   return `<!-- ==============================================================
        SIDEBAR — Lista de pestañas activas (Solo en Modo Editor)
        ============================================================== -->
+    <!-- Backdrop táctil para cerrar el drawer en móvil (< 768px) -->
+    <div id="mobile-sidebar-backdrop"
+      x-show="$store.app.activeView === 'editor' && $store.characters.active?.sheetType === 'classic' && $store.app.mobileSidebarOpen"
+      x-cloak
+      x-transition.opacity.duration.200ms
+      @click="$store.app.closeMobileSidebar()"
+      @keydown.escape.window="$store.app.closeMobileSidebar()"
+      class="md:hidden fixed inset-0 z-[9990] bg-black/65 backdrop-blur-[2px] no-print"
+      aria-hidden="true"></div>
+
     <nav id="app-sidebar" aria-label="Pestañas de ficha" x-show="$store.app.activeView === 'editor' && $store.characters.active?.sheetType === 'classic'" x-cloak
+      :class="{ 'is-mobile-open': $store.app.mobileSidebarOpen }"
       :style="{ width: ($store.app.sidebarWidth || 210) + 'px' }"
       @dragover.prevent
       @drop.prevent="$store.app.onSidebarDrop($event)">
+
+      <!-- Cabecera exclusiva del Drawer móvil -->
+      <div class="md:hidden flex items-center justify-between gap-2 px-3 py-2.5 border-b shrink-0"
+        style="border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+        <span class="text-xs font-mono font-bold uppercase tracking-wider truncate"
+          style="color: var(--wiki-text-main, #eef0f6);">Secciones de Ficha</span>
+        <button type="button"
+          @click="$store.app.closeMobileSidebar()"
+          class="p-1.5 rounded-lg border border-white/10 text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          aria-label="Cerrar menú de secciones">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
 
       <!-- Resizer / Controlador de Arrastre para Expandir Ancho del Sidebar -->
       <div class="sidebar-resizer" :class="{ 'is-active': $store.app.isResizingSidebar }"
@@ -171,7 +195,7 @@ export function renderSidebar(): string {
       <!-- Configuraciones -->
       <div class="px-2 pb-3 pt-1">
         <button id="btn-settings" class="tab-btn w-full text-ink-slate hover:text-accent-primary flex items-center justify-between"
-          @click="$store.settings.openModal()"
+          @click="$store.app.closeMobileSidebar(); $store.settings.openModal()"
           title="Ajustes (Ctrl + ,)">
           <div class="flex items-center gap-2 min-w-0">
             <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>

@@ -120,7 +120,7 @@ export function renderTierlistHeader(): string {
         x-transition:leave="transition ease-in duration-100"
         x-transition:leave-start="opacity-100 scale-100 translate-y-0"
         x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-        class="tierlist-dropdown-surface absolute right-0 top-full mt-2 w-[280px] rounded-2xl border shadow-2xl z-50 overflow-hidden text-xs select-none"
+        class="tierlist-dropdown-surface fixed inset-x-3 bottom-[4.5rem] sm:bottom-auto sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-[280px] max-h-[70vh] overflow-y-auto rounded-2xl border shadow-2xl z-50 text-xs select-none"
         style="background-color: var(--bg-panel, #14161e); border-color: var(--wiki-border-strong, rgba(255,255,255,0.14));"
         x-cloak>
 
@@ -246,7 +246,7 @@ export function renderTierlistHeader(): string {
         x-transition:leave="transition ease-in duration-100"
         x-transition:leave-start="opacity-100 scale-100 translate-y-0"
         x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-        class="tierlist-dropdown-surface absolute right-0 top-full mt-2 w-64 p-3 rounded-2xl shadow-2xl z-50 space-y-1 text-xs select-none" style="background-color: #0b0f19 !important;"
+        class="tierlist-dropdown-surface fixed inset-x-3 bottom-[4.5rem] sm:bottom-auto sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-64 max-h-[70vh] overflow-y-auto p-3 rounded-2xl shadow-2xl z-50 space-y-1 text-xs select-none" style="background-color: #0b0f19 !important;"
         x-cloak>
 
         <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold px-2 py-1 border-b border-white/10 mb-1">

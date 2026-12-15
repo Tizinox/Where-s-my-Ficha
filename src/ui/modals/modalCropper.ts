@@ -13,7 +13,7 @@ export function renderModalCropper(): string {
     @keydown.escape.window="$store.app.cancelCropper()" role="dialog" aria-modal="true" aria-labelledby="cropper-title">
     <div class="absolute inset-0" @click="$store.app.cancelCropper()"></div>
 
-    <div data-protect-contrast="true" class="modal-box relative w-full max-w-3xl flex flex-col h-[90vh] md:h-[80vh]">
+    <div data-protect-contrast="true" class="modal-box relative w-full max-w-3xl flex flex-col h-[92dvh] md:h-[80vh]">
       <!-- Header -->
       <div class="modal-header shrink-0">
         <div class="flex items-center gap-2">
@@ -111,7 +111,7 @@ export function renderModalCropper(): string {
 
       <!-- Toolbar / Footer -->
       <div
-        class="modal-footer shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-parchment-brown/20 bg-parchment-dark p-4">
+        class="modal-footer shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-parchment-brown/20 bg-parchment-dark p-3 sm:p-4">
 
         <!-- Controles de Edición -->
         <div
@@ -119,12 +119,12 @@ export function renderModalCropper(): string {
           <button class="header-btn-ghost p-1.5 px-2 rounded text-xs gap-1" title="Acercar"
             @click="$store.app.cropperZoom(0.1)">
             <i data-lucide="zoom-in" class="w-4 h-4"></i>
-            <span>Zoom +</span>
+            <span class="hidden sm:inline">Zoom +</span>
           </button>
           <button class="header-btn-ghost p-1.5 px-2 rounded text-xs gap-1" title="Alejar"
             @click="$store.app.cropperZoom(-0.1)">
             <i data-lucide="zoom-out" class="w-4 h-4"></i>
-            <span>Zoom -</span>
+            <span class="hidden sm:inline">Zoom -</span>
           </button>
           <div class="w-px h-5 bg-parchment-brown/30 mx-1 hidden sm:block"></div>
           <button class="header-btn-ghost p-1.5 px-2 rounded text-xs gap-1" title="Rotar Izquierda"
@@ -141,12 +141,12 @@ export function renderModalCropper(): string {
           <button class="header-btn-ghost p-1.5 px-2 rounded text-xs gap-1" title="Espejo Horizontal"
             @click="$store.app.cropperFlipX()">
             <i data-lucide="flip-horizontal" class="w-4 h-4"></i>
-            <span>Espejo H</span>
+            <span class="hidden sm:inline">Espejo H</span>
           </button>
           <button class="header-btn-ghost p-1.5 px-2 rounded text-xs gap-1" title="Espejo Vertical"
             @click="$store.app.cropperFlipY()">
             <i data-lucide="flip-vertical" class="w-4 h-4"></i>
-            <span>Espejo V</span>
+            <span class="hidden sm:inline">Espejo V</span>
           </button>
         </div>
 

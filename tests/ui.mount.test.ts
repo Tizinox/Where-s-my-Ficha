@@ -11,6 +11,7 @@ import {
 import { renderHeader } from '@ui/layout/header';
 import { renderModalTierlistLists } from '@ui/views/tierlist/modalTierlistLists';
 import { registerUiControllers } from '@ui/controllers/uiControllers';
+import { createNavigationMethods } from '@app/navigation.js';
 
 const EXPECTED_UI_IDS = [
   'add-tab-menu',
@@ -416,6 +417,88 @@ describe('Modular TS UI mounting and parity', () => {
     expect(shellHtml).toContain('TierMaker / TierBuddy');
     expect(shellHtml).toContain('tierlist-tiermaker-modal');
     expect(shellHtml).toContain('tierMakerUrlInput');
+  });
+
+  it('provides Phase 1 mobile UX: bottom nav bar, clean header, Ficha B slide-over drawer, and responsive CSS', () => {
+    const shellHtml = renderAppShellHtml();
+
+    // 1. Mobile bottom nav bar with direct access to Fichas, Tier List, and Ajustes
+    expect(shellHtml).toContain('id="mobile-bottom-nav"');
+    expect(shellHtml).toContain('data-mobile-nav="dashboard"');
+    expect(shellHtml).toContain('data-mobile-nav="tierlist"');
+    expect(shellHtml).toContain('data-mobile-nav="settings"');
+    expect(shellHtml).toContain('md:hidden fixed inset-x-0 bottom-0');
+
+    // 2. Header hides Dev Console on mobile and provides mobile Ficha B drawer toggle
+    expect(shellHtml).toContain('id="btn-mobile-sidebar-toggle"');
+    expect(shellHtml).toContain('$store.app.toggleMobileSidebar()');
+    const headerHtml = renderHeader();
+    expect(headerHtml).toMatch(/id="btn-dev-console"[\s\S]*hidden md:inline-flex/);
+
+    // 3. Ficha B sidebar drawer + backdrop + mobile section trigger
+    expect(shellHtml).toContain('id="mobile-sidebar-backdrop"');
+    expect(shellHtml).toContain("'is-mobile-open': $store.app.mobileSidebarOpen");
+    expect(shellHtml).toContain('data-mobile-open-sections="true"');
+
+    // 4. Responsive CSS rules collapse Ficha B grid to 1 column and convert sidebar to fixed drawer on <768px
+    const wikiCss = readFileSync(resolve(process.cwd(), 'src/ui/styles/wiki-souls.css'), 'utf8');
+    expect(wikiCss).toContain('@media (max-width: 767px)');
+    expect(wikiCss).toContain('#app[data-active-view="editor"][data-sheet-type="classic"] #app-sidebar.is-mobile-open');
+
+    // 5. Navigation drawer state opens, toggles, and auto-closes on tab/view changes
+    const nav = createNavigationMethods() as Record<string, any>;
+    nav.scheduleSaveNavigationState = () => {};
+    nav.saveNavigationState = () => {};
+    nav._animateTabChange = () => {};
+    nav.warmupTabs = () => {};
+
+    expect(nav.mobileSidebarOpen).toBe(false);
+    nav.toggleMobileSidebar();
+    expect(nav.mobileSidebarOpen).toBe(true);
+
+    nav.setTab('mind');
+    expect(nav.mobileSidebarOpen).toBe(false);
+
+    nav.openMobileSidebar();
+    expect(nav.mobileSidebarOpen).toBe(true);
+    nav.openTierListView();
+    expect(nav.mobileSidebarOpen).toBe(false);
+
+    nav.openMobileSidebar();
+    nav.openDashboardView();
+    expect(nav.mobileSidebarOpen).toBe(false);
+
+    nav.openMobileSidebar();
+    nav.openSettingsView();
+    expect(nav.mobileSidebarOpen).toBe(false);
+  });
+
+  it('provides Phase 2 mobile UX: touch-friendly Tier List sheets, lifted selection bar, and vertical modal layouts', () => {
+    const shellHtml = renderAppShellHtml();
+    const modalsHtml = renderModalsRootHtml();
+
+    // 1. Tier List dropdowns act as mobile bottom sheets (<640px) and anchored popovers on desktop
+    expect(shellHtml).toContain('fixed inset-x-3 bottom-[4.5rem] sm:bottom-auto sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-[280px]');
+    expect(shellHtml).toContain('fixed inset-x-3 bottom-[4.5rem] sm:bottom-auto sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-64');
+
+    // 2. Tier List multiselect bar sits above mobile bottom nav and wraps tier chips
+    expect(shellHtml).toContain("bottom-[4.25rem] md:bottom-5");
+    expect(shellHtml).toContain('flex flex-wrap items-center justify-center gap-1 shrink-0 max-w-full');
+
+    // 3. Tier List board uses compact mobile monument width, touch-visible edit button, and hides drag resizers on <640px
+    expect(shellHtml).toContain("'w-24 sm:w-44 md:w-52' : 'w-20 sm:w-36 md:w-40'");
+    expect(shellHtml).toContain('opacity-75 sm:opacity-0 sm:group-hover:opacity-100');
+    expect(shellHtml).toContain('tier-monument-resizer hidden sm:flex');
+    expect(shellHtml).toContain('tier-monument-height-resizer hidden sm:flex');
+
+    // 4. Appearance Studio caps preview height on mobile so controls scroll comfortably below
+    expect(modalsHtml).toContain('flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 overflow-hidden');
+    expect(modalsHtml).toContain('max-h-[38vh] lg:max-h-none shrink-0 lg:shrink lg:col-span-7');
+
+    // 5. Cropper, Theme Designer, and Custom Studio use mobile-safe viewport heights and widths
+    expect(modalsHtml).toContain('h-[92dvh] md:h-[80vh]');
+    expect(modalsHtml).toContain('max-h-[92dvh]');
+    expect(shellHtml).toContain('w-72 max-w-[85vw]');
   });
 });
 
