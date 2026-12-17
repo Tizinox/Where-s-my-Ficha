@@ -154,6 +154,39 @@ export function renderSidebar(): string {
             <i data-lucide="plus" class="w-3 h-3 shrink-0 opacity-75"></i>
           </button>
 
+          <!-- VER / COPIAR CATEGORÍAS DEL SISTEMA (SOLO LECTURA) -->
+          <div x-data="{ showSysRefs: false }" class="pt-1 mt-1 border-t border-white/10 space-y-0.5">
+            <button type="button"
+              data-sidebar-system-blueprints-toggle="true"
+              class="add-tab-item w-full flex items-center justify-between gap-1.5 cursor-pointer transition-colors"
+              @click.stop="showSysRefs = !showSysRefs; if (showSysRefs) $nextTick(() => window.lucide?.createIcons?.({ root: $el.parentElement }))"
+              title="Inspeccionar categorías del sistema en solo lectura o copiarlas como base">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <i data-lucide="eye" class="w-3.5 h-3.5 shrink-0 opacity-80"></i>
+                <span class="truncate">Ver del sistema</span>
+              </div>
+              <i data-lucide="chevron-down" class="w-3 h-3 shrink-0 opacity-60 transition-transform duration-150"
+                :class="showSysRefs ? 'rotate-180 opacity-100' : ''"></i>
+            </button>
+            <div x-show="showSysRefs" x-cloak class="pl-2 space-y-0.5 max-h-48 overflow-y-auto custom-scrollbar">
+              <template x-for="bp in $store.characters.getSystemTabBlueprints()" :key="bp.id">
+                <button type="button"
+                  data-sidebar-inspect-blueprint="true"
+                  class="add-tab-item w-full flex items-center justify-between gap-1.5 cursor-pointer transition-colors"
+                  @click.stop="$store.app.showAddTabMenu = false; $store.characters.openSystemBlueprintPreview(bp.id)"
+                  :title="'Ver estructura de ' + bp.label + ' (solo lectura)'">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-3.5 h-3.5 shrink-0 flex items-center justify-center"
+                      :style="bp.accentColor ? \`color: \${bp.accentColor};\` : ''"
+                      x-effect="(() => { $el.innerHTML = '<i data-lucide=&quot;' + (bp.icon || 'layers') + '&quot; class=&quot;w-3.5 h-3.5&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
+                    <span class="truncate" x-text="bp.label"></span>
+                  </div>
+                  <i data-lucide="eye" class="w-3 h-3 opacity-55 shrink-0"></i>
+                </button>
+              </template>
+            </div>
+          </div>
+
           <!-- SECCIÓN: RESTAURAR SECCIONES OCULTAS (solo si existen) -->
           <template x-if="$store.app.hiddenTabObjects.length > 0">
             <div class="pt-1.5 mt-1 space-y-0.5 border-t border-white/10">

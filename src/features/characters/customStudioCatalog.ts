@@ -915,15 +915,15 @@ export function createStudioField(blockId: StudioBlockId | StudioFieldType, acce
       break;
     case 'callout':
       base.label = 'Nota destacada';
-      base.placeholder = 'Escribe una regla, advertencia o frase importante...';
+      base.placeholder = '';
       break;
     case 'textarea':
       base.label = 'Notas o descripción';
-      base.placeholder = 'Escribe aquí...';
+      base.placeholder = '';
       break;
     case 'input':
       base.label = 'Dato';
-      base.placeholder = 'Valor breve...';
+      base.placeholder = '';
       break;
     case 'badge_select':
       base.label = 'Etiquetas';
@@ -946,7 +946,7 @@ export function createStudioField(blockId: StudioBlockId | StudioFieldType, acce
       base.value = '';
       base.allowCustomNote = true;
       base.customNote = '';
-      base.customNotePlaceholder = 'Nota o valor personalizado...';
+      base.customNotePlaceholder = '';
       break;
     case 'checklist':
       base.label = 'Lista';
@@ -955,7 +955,8 @@ export function createStudioField(blockId: StudioBlockId | StudioFieldType, acce
       break;
     case 'number':
       base.label = 'Cantidad';
-      base.value = 0;
+      base.value = '';
+      base.placeholder = '';
       base.unit = '';
       base.step = 1;
       break;
@@ -992,15 +993,15 @@ export function createStudioField(blockId: StudioBlockId | StudioFieldType, acce
       base.label = 'Tabla';
       base.columns = ['Columna 1', 'Columna 2'];
       base.rows = [
-        { id: `row_${crypto.randomUUID().slice(0, 6)}`, label: 'Fila 1', cells: ['', ''] },
-        { id: `row_${crypto.randomUUID().slice(0, 6)}`, label: 'Fila 2', cells: ['', ''] },
+        { id: `row_${crypto.randomUUID().slice(0, 6)}`, label: 'Fila 1', cells: ['', ''], placeholders: ['', ''] },
+        { id: `row_${crypto.randomUUID().slice(0, 6)}`, label: 'Fila 2', cells: ['', ''], placeholders: ['', ''] },
       ];
       base.value = '';
       break;
     case 'date':
       base.label = 'Fecha';
       base.useCalendar = false;
-      base.placeholder = 'Ej: 14 de Octubre · Año 412';
+      base.placeholder = '';
       base.value = '';
       break;
     case 'color_palette':
@@ -1029,10 +1030,19 @@ export function createStudioField(blockId: StudioBlockId | StudioFieldType, acce
         showCounter: false,
       };
       base.tagPresets = ['Activa', 'Pasiva', 'Especial'];
+      base.itemPlaceholders = {
+        title: '',
+        tag: '',
+        subtitle: '',
+        description: '',
+        td: '',
+        cd: '',
+        cost: '',
+      };
       base.items = [
         {
           id: `colit_${crypto.randomUUID().slice(0, 6)}`,
-          title: 'Primera entrada',
+          title: '',
           subtitle: '',
           tag: 'Activa',
           color: '',
@@ -1111,6 +1121,9 @@ export function createStudioField(blockId: StudioBlockId | StudioFieldType, acce
       base.td = '';
       base.cd = '';
       base.cost = '';
+      base.tdPlaceholder = '';
+      base.cdPlaceholder = '';
+      base.costPlaceholder = '';
       break;
     case 'rarity':
       base.label = 'Rareza';

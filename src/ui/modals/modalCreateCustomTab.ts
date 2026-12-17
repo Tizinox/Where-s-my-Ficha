@@ -492,6 +492,43 @@ export function renderModalCreateCustomTab(): string {
                 </div>
               </div>
             </template>
+
+            <!-- Categorías del Sistema (inspeccionar en solo lectura o copiar como punto de partida) -->
+            <div class="pt-2.5 space-y-2" data-system-blueprints-section="true">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold flex items-center gap-1.5" style="color: var(--wiki-text-main, #f1f5f9);">
+                  <i data-lucide="eye" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
+                  <span>Categorías del sistema (ver o copiar)</span>
+                </span>
+                <span class="text-[10px] font-mono opacity-65" style="color: var(--wiki-text-muted);">Solo lectura · copiables</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-52 overflow-y-auto custom-scrollbar pr-0.5">
+                <template x-for="bp in $store.characters.getSystemTabBlueprints()" :key="bp.id">
+                  <div
+                    @click="$store.characters.selectSystemBlueprintInForm(bp.id)"
+                    data-system-blueprint-card="true"
+                    class="group/bp relative p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-2.5"
+                    :style="$store.characters.customTabForm.template === ('sys:' + bp.id)
+                      ? \`background: color-mix(in srgb, \${bp.accentColor || $store.characters.customTabForm.accentColor || 'var(--wiki-accent, #C8AA6E)'} 15%, transparent); border-color: \${bp.accentColor || $store.characters.customTabForm.accentColor || 'var(--wiki-accent, #C8AA6E)'};\`
+                      : 'background: rgba(255,255,255,0.03); border-color: var(--wiki-border, rgba(255,255,255,0.1));'">
+                    <span class="w-6 h-6 mt-0.5 flex items-center justify-center shrink-0"
+                      :style="\`color: \${bp.accentColor || 'var(--wiki-accent, #C8AA6E)'};\`"
+                      x-effect="(() => { $el.innerHTML = '<i data-lucide=&quot;' + (bp.icon || 'layers') + '&quot; class=&quot;w-4 h-4&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
+                    <div class="min-w-0 flex-1 pr-6">
+                      <div class="text-xs font-semibold truncate" style="color: var(--wiki-text-main, #f1f5f9);" x-text="bp.label"></div>
+                      <div class="text-[10.5px] truncate opacity-75" style="color: var(--wiki-text-muted, #94a3b8);" x-text="bp.description"></div>
+                    </div>
+                    <button type="button"
+                      data-inspect-blueprint-btn="true"
+                      @click.stop="$store.characters.openSystemBlueprintPreview(bp.id)"
+                      class="absolute top-2 right-2 p-1 rounded-md opacity-60 group-hover/bp:opacity-100 hover:bg-white/10 text-slate-300 hover:text-white cursor-pointer transition-opacity"
+                      title="Ver estructura en solo lectura (sin modificar)">
+                      <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </template>
+              </div>
+            </div>
           </div>
         </template>
 

@@ -1999,10 +1999,16 @@ export function createCustomTabMethods() {
 
     setStudioCardColor(field, color = '') {
       if (!field || field.type !== 'card') return;
-      if (typeof this.pushUndoSnapshot === 'function') {
-        this.pushUndoSnapshot('Cambiar acento de tarjeta');
+      const next = String(color || '');
+      if ((field.cardColor || '') === next) return;
+      const now = Date.now();
+      const isBurst = this._lastCardColorUndoId === field.id && (now - (this._lastCardColorUndoTs || 0)) < 800;
+      if (!isBurst && typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Cambiar color de tarjeta');
       }
-      field.cardColor = String(color || '');
+      this._lastCardColorUndoId = field.id;
+      this._lastCardColorUndoTs = now;
+      field.cardColor = next;
       this.scheduleAutoSave();
     },
 
@@ -2025,7 +2031,7 @@ export function createCustomTabMethods() {
     },
 
     getStudioCardProgress(cardField) {
-      if (!cardField || !Array.isArray(cardField.fields)) return { filled: 0, total: 0 };
+      if (!cardField || !Array.isArray(cardField.fields)) return { filled: 0, total: 0, percent: 0 };
       const isVal = (v) => v !== null && v !== undefined && String(v).trim() !== '';
       let total = 0;
       let filled = 0;
@@ -2050,7 +2056,8 @@ export function createCustomTabMethods() {
           filled++;
         }
       }
-      return { filled, total };
+      const percent = total > 0 ? Math.round((filled / total) * 100) : 0;
+      return { filled, total, percent };
     },
 
     // ── COLORES SEMÁNTICOS POR OPCIÓN EN ETIQUETAS (badge_select) ────
@@ -2271,7 +2278,7 @@ export function createCustomTabMethods() {
       const defaultTag = presetTag || (Array.isArray(field.tagPresets) && field.tagPresets[0]) || '';
       const item = {
         id: `colit_${crypto.randomUUID().slice(0, 6)}`,
-        title: `Nueva ${field.itemNoun || 'entrada'}`,
+        title: '',
         subtitle: '',
         tag: defaultTag,
         color: '',
@@ -2355,6 +2362,20 @@ export function createCustomTabMethods() {
         field.schema = { showImage: true, showTag: true, showSubtitle: true, showDescription: true, showTimeCost: false, showCounter: false };
       }
       field.schema[key] = !field.schema[key];
+      this.scheduleAutoSave();
+    },
+
+    getCollectionPlaceholder(field, key, fallback = '') {
+      const val = field?.itemPlaceholders?.[key];
+      return typeof val === 'string' && val.trim() ? val : fallback;
+    },
+
+    setCollectionPlaceholder(field, key, value) {
+      if (!field || !key) return;
+      if (!field.itemPlaceholders || typeof field.itemPlaceholders !== 'object') {
+        field.itemPlaceholders = { title: '', tag: '', subtitle: '', description: '', td: '', cd: '', cost: '' };
+      }
+      field.itemPlaceholders[key] = String(value ?? '');
       this.scheduleAutoSave();
     },
 
@@ -2873,6 +2894,18 @@ export function createCustomTabMethods() {
         .join(' · ');
     },
 
+    getMatrixCellPlaceholder(row, colIdx) {
+      if (!row || !Array.isArray(row.placeholders)) return '';
+      return String(row.placeholders[colIdx] || '');
+    },
+
+    setMatrixCellPlaceholder(row, colIdx, value) {
+      if (!row || colIdx < 0) return;
+      if (!Array.isArray(row.placeholders)) row.placeholders = [];
+      row.placeholders[colIdx] = String(value ?? '');
+      this.scheduleAutoSave();
+    },
+
     addMatrixRow(field) {
       if (!field) return;
       if (!Array.isArray(field.columns) || field.columns.length === 0) field.columns = ['Columna 1', 'Columna 2'];
@@ -2881,6 +2914,7 @@ export function createCustomTabMethods() {
         id: `row_${crypto.randomUUID().slice(0, 6)}`,
         label: `Fila ${field.rows.length + 1}`,
         cells: field.columns.map(() => ''),
+        placeholders: field.columns.map(() => ''),
       });
       this.syncMatrixSummary(field);
       this.scheduleAutoSave();
@@ -2900,7 +2934,9 @@ export function createCustomTabMethods() {
       field.columns.push(`Col ${field.columns.length + 1}`);
       (field.rows || []).forEach((r) => {
         if (!Array.isArray(r.cells)) r.cells = [];
+        if (!Array.isArray(r.placeholders)) r.placeholders = [];
         r.cells.push('');
+        r.placeholders.push('');
       });
       this.syncMatrixSummary(field);
       this.scheduleAutoSave();
@@ -2911,6 +2947,7 @@ export function createCustomTabMethods() {
       field.columns.splice(colIdx, 1);
       (field.rows || []).forEach((r) => {
         if (Array.isArray(r.cells)) r.cells.splice(colIdx, 1);
+        if (Array.isArray(r.placeholders)) r.placeholders.splice(colIdx, 1);
       });
       this.syncMatrixSummary(field);
       this.scheduleAutoSave();

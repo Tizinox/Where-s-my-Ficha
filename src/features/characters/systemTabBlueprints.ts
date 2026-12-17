@@ -211,6 +211,15 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
           showCounter: false,
         },
         tagPresets: ['Aliado', 'Rival', 'Enemigo', 'Familia', 'Mentor', 'Neutral'],
+        itemPlaceholders: {
+          title: 'Contacto o facción...',
+          tag: 'Aliado / Rival',
+          subtitle: 'Rol o vínculo exacto...',
+          description: 'Historia del vínculo, confianza actual y dinámica...',
+          td: '',
+          cd: '',
+          cost: '',
+        },
         items: [
           {
             id: 'rel_tpl_1',
@@ -332,6 +341,15 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
           showCounter: false,
         },
         tagPresets: ['Activa', 'Pasiva', 'Definitiva', 'Reacción', 'Transformación'],
+        itemPlaceholders: {
+          title: 'Nombre de la habilidad...',
+          tag: 'Activa / Pasiva',
+          subtitle: 'Elemento / Escuela...',
+          description: 'Descripción mecánica, alcance, condiciones y efectos...',
+          td: 'Instantánea',
+          cd: '2 turnos',
+          cost: '15 MP',
+        },
         items: [
           {
             id: 'sk_tpl_1',
@@ -374,6 +392,15 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
           showCounter: true,
         },
         tagPresets: ['Equipada', 'Secundaria', 'Inventario', 'Legendaria', 'Reliquia'],
+        itemPlaceholders: {
+          title: 'Nombre del arma o artefacto...',
+          tag: 'Equipada / Reliquia',
+          subtitle: 'Tipo · Material · Rareza...',
+          description: 'Propiedades especiales, filo, munición o historia del artefacto...',
+          td: '',
+          cd: '',
+          cost: '',
+        },
         items: [
           {
             id: 'wp_tpl_1',
@@ -450,6 +477,15 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
           showCounter: false,
         },
         tagPresets: ['Fuerza', 'Velocidad', 'Resistencia', 'Hax', 'Intelecto'],
+        itemPlaceholders: {
+          title: 'Título de la hazaña...',
+          tag: 'Fuerza / Hax',
+          subtitle: 'Capítulo / Escena de referencia...',
+          description: 'Contexto exacto de la hazaña y justificación del nivel...',
+          td: '',
+          cd: '',
+          cost: '',
+        },
         items: [
           {
             id: 'ft_tpl_1',

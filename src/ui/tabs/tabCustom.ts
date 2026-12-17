@@ -155,7 +155,7 @@ export function renderTabCustom(): string {
                   <div class="studio-bento-item"
                     x-init="$nextTick(() => $store.characters.bindStudioBentoItem($el, $el.querySelector(':scope > .studio-bento-inner')))"
                     :class="[
-                      ['heading', 'text_block', 'callout', 'divider', 'spacer', 'matrix', 'columns'].includes(field?.type)
+                      ['heading', 'text_block', 'callout', 'divider', 'spacer', 'matrix', 'columns', 'collection'].includes(field?.type)
                         ? 'col-span-12'
                         : (field?.width === 'quarter') ? 'col-span-12 sm:col-span-6 md:col-span-3'
                         : (field?.width === 'third') ? 'col-span-12 md:col-span-4'
@@ -232,12 +232,25 @@ export function renderTabCustom(): string {
                         <div data-sheet-card-block="true"
                           class="rounded-2xl border border-l-[3.5px] p-4 space-y-4"
                           :style="\`border-color: var(--wiki-border, rgba(255,255,255,0.11)); border-left-color: \${field.cardColor || currentTabObj.accentColor || 'var(--wiki-accent, #C8AA6E)'}; background: color-mix(in srgb, \${field.cardColor || currentTabObj.accentColor || 'var(--wiki-accent, #C8AA6E)'} 4%, rgba(0,0,0,0.22));\`">
-                          <div x-show="field.showHeader !== false && (field.label || '').trim().length > 0"
-                            class="pb-2 border-b flex items-center gap-2"
+                          <div x-show="field.showHeader !== false && ((field.label || '').trim().length > 0 || (field.cardSubtitle || '').trim().length > 0 || field.showProgress)"
+                            class="pb-2 border-b flex items-start justify-between gap-2"
                             style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
-                            <h4 class="text-sm font-bold m-0 tracking-tight"
-                              :style="\`color: \${field.cardColor || currentTabObj.accentColor || 'var(--wiki-accent, #C8AA6E)'};\`"
-                              x-html="$store.characters.formatStudioRichText(field.label)"></h4>
+                            <div class="min-w-0 flex-1 space-y-0.5">
+                              <h4 x-show="(field.label || '').trim().length > 0"
+                                class="text-sm font-bold m-0 tracking-tight"
+                                :style="\`color: \${field.cardColor || currentTabObj.accentColor || 'var(--wiki-accent, #C8AA6E)'};\`"
+                                x-html="$store.characters.formatStudioRichText(field.label)"></h4>
+                              <p x-show="(field.cardSubtitle || '').trim().length > 0"
+                                class="text-[11px] m-0 opacity-75"
+                                style="color: var(--wiki-text-muted, #94a3b8);"
+                                x-text="field.cardSubtitle"></p>
+                            </div>
+                            <span x-show="field.showProgress" x-cloak
+                              data-sheet-card-progress="true"
+                              class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold shrink-0"
+                              :class="(() => { const p = $store.characters.getStudioCardProgress(field); return p.percent >= 100 && p.total > 0 ? 'bg-emerald-500/15 text-emerald-400' : p.filled > 0 ? 'bg-white/10 text-slate-300' : 'bg-white/5 text-white/40'; })()"
+                              x-text="(() => { const p = $store.characters.getStudioCardProgress(field); return p.filled + '/' + p.total; })()"
+                              :title="(() => { const p = $store.characters.getStudioCardProgress(field); return p.filled + ' de ' + p.total + ' campos completados (' + p.percent + '%)'; })()"></span>
                           </div>
                           <div class="space-y-4">
                             <template x-for="(field, cFieldIdx) in (field.fields || []).filter(Boolean)" :key="field?.id || cFieldIdx">

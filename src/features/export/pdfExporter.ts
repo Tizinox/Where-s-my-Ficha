@@ -500,8 +500,47 @@ export function buildClassicPdfDocumentModel(
                 fit: f.imageFit === 'cover' ? 'cover' : 'contain',
               });
             }
+          } else if (f.type === 'gallery') {
+            const gItems = Array.isArray(f.items) ? f.items : [];
+            if (includeImages) {
+              for (const gIt of gItems) {
+                if (typeof gIt?.dataUrl === 'string' && gIt.dataUrl.trim()) {
+                  images.push({
+                    url: gIt.dataUrl.trim(),
+                    caption: cleanText(gIt.caption) || fLabel,
+                    fit: 'contain',
+                  });
+                }
+              }
+            }
+          } else if (f.type === 'collection') {
+            const cItems = Array.isArray(f.items) ? f.items : [];
+            for (const cIt of cItems) {
+              if (!cIt) continue;
+              const cTitle = cleanText(cIt.title) || fLabel;
+              const metaParts = [
+                cleanText(cIt.tag),
+                cIt.td ? `TD ${cleanText(cIt.td)}` : '',
+                cIt.cd ? `CD ${cleanText(cIt.cd)}` : '',
+                cIt.cost ? `Coste ${cleanText(cIt.cost)}` : '',
+                f.schema?.showCounter && Number(cIt.counter) > 0 ? `×${cIt.counter}` : '',
+              ].filter(Boolean);
+              const cBody = [metaParts.join(' · '), cleanText(cIt.description)].filter(Boolean).join('\n');
+              if (cTitle && cBody) {
+                addField(fields, cTitle, cBody);
+              } else if (cleanText(cIt.title)) {
+                addField(fields, fLabel, cleanText(cIt.title));
+              }
+              if (includeImages && typeof cIt.image === 'string' && cIt.image.trim()) {
+                images.push({
+                  url: cIt.image.trim(),
+                  caption: cTitle,
+                  fit: 'contain',
+                });
+              }
+            }
           } else if (f.type === 'stat') {
-            const numVal = Number(f.value);
+            const numVal = Number(f.current ?? f.value);
             const maxVal = Number(f.max) || 100;
             if (!Number.isNaN(numVal)) {
               stats.push({ label: fLabel, value: numVal, max: maxVal > 0 ? maxVal : 100 });

@@ -152,13 +152,16 @@ export function renderStudioBlockTemplates(
                   placeholder="Título de la nota..."
                   class="no-multiline w-full bg-transparent border-none text-xs font-semibold focus:outline-none placeholder-white/30"
                   style="color: var(--wiki-text-main, #f1f5f9);" />
-                <textarea x-model="field.value" @input="$store.characters.scheduleAutoSave()" rows="2"
-                  placeholder="Contenido destacado, advertencia o regla clave..."
+                <textarea x-model="field.placeholder"
+                  data-studio-placeholder-input="callout"
+                  @input="$store.characters.scheduleAutoSave()" rows="2"
+                  placeholder="Escribe aquí el texto placeholder de esta nota..."
+                  title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
                   class="no-rich w-full text-xs leading-relaxed focus:outline-none placeholder-white/25 resize-y"
-                  style="background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; color: var(--wiki-text-muted, #cbd5e1);"></textarea>`
+                  style="background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; color: var(--wiki-text-muted, #94a3b8);"></textarea>`
               : `<div x-show="field.label" class="text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);" x-html="$store.characters.formatStudioRichText(field.label)"></div>
                 <textarea x-model="field.value" @input="$store.characters.scheduleAutoSave()" rows="2"
-                  placeholder="Nota..."
+                  :placeholder="field.placeholder || 'Nota...'"
                   class="no-rich w-full text-xs leading-relaxed focus:outline-none resize-y"
                   style="background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; color: var(--wiki-text-muted, #cbd5e1);"></textarea>`
           }
@@ -167,21 +170,42 @@ export function renderStudioBlockTemplates(
       </div>
     </template>
 
-    <!-- 4. RESPUESTA LARGA (TEXTAREA) -->
+    <!-- 4. RESPUESTA LARGA (TEXTAREA — en Estudio edita el placeholder, en Ficha B el valor) -->
     <template x-if="field?.type === 'textarea'">
-      <textarea x-model="field.value"
-        @input="$store.characters.scheduleAutoSave()"
-        :placeholder="field.placeholder || 'Escribe aquí...'"
-        class="${isStudio ? 'souls-textarea' : 'form-textarea'} text-sm leading-relaxed w-full"
-        :rows="field?.width === 'full' ? 4 : 3"></textarea>
+      ${
+        isStudio
+          ? `<textarea x-model="field.placeholder"
+              data-studio-placeholder-input="textarea"
+              @input="$store.characters.scheduleAutoSave()"
+              placeholder="Escribe aquí..."
+              title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+              class="no-rich souls-textarea text-sm leading-relaxed w-full"
+              style="color: var(--wiki-text-muted, #94a3b8);"
+              :rows="field?.width === 'full' ? 4 : 3"></textarea>`
+          : `<textarea x-model="field.value"
+              @input="$store.characters.scheduleAutoSave()"
+              :placeholder="field.placeholder || 'Escribe aquí...'"
+              class="form-textarea text-sm leading-relaxed w-full"
+              :rows="field?.width === 'full' ? 4 : 3"></textarea>`
+      }
     </template>
 
-    <!-- 5. RESPUESTA CORTA (INPUT) -->
+    <!-- 5. RESPUESTA CORTA (INPUT — en Estudio edita el placeholder, en Ficha B el valor) -->
     <template x-if="field?.type === 'input'">
-      <input type="text" x-model="field.value"
-        @input="$store.characters.scheduleAutoSave()"
-        :placeholder="field.placeholder || 'Escribe un valor breve...'"
-        class="no-multiline ${isStudio ? 'souls-input' : 'form-input'} text-sm w-full" />
+      ${
+        isStudio
+          ? `<input type="text" x-model="field.placeholder"
+              data-studio-placeholder-input="input"
+              @input="$store.characters.scheduleAutoSave()"
+              placeholder="Valor breve..."
+              title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+              class="no-multiline souls-input text-sm w-full"
+              style="color: var(--wiki-text-muted, #94a3b8);" />`
+          : `<input type="text" x-model="field.value"
+              @input="$store.characters.scheduleAutoSave()"
+              :placeholder="field.placeholder || 'Valor breve...'"
+              class="no-multiline form-input text-sm w-full" />`
+      }
     </template>
 
     <!-- 6. ETIQUETAS / OPCIÓN MÚLTIPLE (REWORK DE CATEGORÍA) -->
@@ -329,13 +353,24 @@ export function renderStudioBlockTemplates(
           </div>
         </div>
 
-        <!-- Campo opcional de nota / valor libre (estilo Power Scaling) -->
+        <!-- Campo opcional de nota / valor libre (en Estudio edita el placeholder, en Ficha B el valor) -->
         <template x-if="field.allowCustomNote">
-          <input type="text"
-            x-model="field.customNote"
-            @input="$store.characters.scheduleAutoSave()"
-            :placeholder="field.customNotePlaceholder || 'Nota o valor personalizado...'"
-            class="no-multiline ${isStudio ? 'souls-input' : 'form-input'} text-xs w-full" />
+          ${
+            isStudio
+              ? `<input type="text"
+                  x-model="field.customNotePlaceholder"
+                  data-studio-placeholder-input="dropdown_note"
+                  @input="$store.characters.scheduleAutoSave()"
+                  placeholder="Nota o valor personalizado..."
+                  title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+                  class="no-multiline souls-input text-xs w-full"
+                  style="color: var(--wiki-text-muted, #94a3b8);" />`
+              : `<input type="text"
+                  x-model="field.customNote"
+                  @input="$store.characters.scheduleAutoSave()"
+                  :placeholder="field.customNotePlaceholder || 'Nota o valor personalizado...'"
+                  class="no-multiline form-input text-xs w-full" />`
+          }
         </template>
 
         <!-- Descripción contextual de la opción seleccionada -->
@@ -516,21 +551,38 @@ export function renderStudioBlockTemplates(
       </div>
     </template>
 
-    <!-- 9. NÚMERO / CONTADOR -->
+    <!-- 9. NÚMERO / CONTADOR (en Estudio edita el placeholder numérico, en Ficha B el valor) -->
     <template x-if="field?.type === 'number'">
       <div class="flex items-center gap-2 p-2.5 rounded-xl border"
         style="background: ${panelBg}; border-color: var(--wiki-border, rgba(255,255,255,0.1));">
-        <button type="button" @click="$store.characters.stepNumberField(field, -1)"
-          class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center font-mono font-bold cursor-pointer shrink-0">−</button>
-        <input type="number" x-model.number="field.value" @input="$store.characters.scheduleAutoSave()"
-          class="flex-1 min-w-0 bg-transparent border-none text-center font-mono font-bold text-base focus:outline-none"
-          style="color: var(--wiki-text-main, #f1f5f9);" />
-        <input type="text" x-model="field.unit" @input="$store.characters.scheduleAutoSave()"
-          placeholder="ud."
-          class="no-multiline w-12 bg-transparent border-none text-xs font-mono focus:outline-none placeholder-white/25 text-center"
-          style="color: var(--wiki-text-muted);" />
-        <button type="button" @click="$store.characters.stepNumberField(field, 1)"
-          class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center font-mono font-bold cursor-pointer shrink-0">+</button>
+        ${
+          isStudio
+            ? `<span class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center font-mono font-bold opacity-45 shrink-0 select-none">−</span>
+              <input type="text" x-model="field.placeholder"
+                data-studio-placeholder-input="number"
+                @input="$store.characters.scheduleAutoSave()"
+                placeholder="0"
+                title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+                class="no-multiline flex-1 min-w-0 bg-transparent border-none text-center font-mono font-semibold text-base focus:outline-none placeholder-white/25"
+                style="color: var(--wiki-text-muted, #94a3b8);" />
+              <input type="text" x-model="field.unit" @input="$store.characters.scheduleAutoSave()"
+                placeholder="ud."
+                class="no-multiline w-12 bg-transparent border-none text-xs font-mono focus:outline-none placeholder-white/25 text-center"
+                style="color: var(--wiki-text-muted);" />
+              <span class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center font-mono font-bold opacity-45 shrink-0 select-none">+</span>`
+            : `<button type="button" @click="$store.characters.stepNumberField(field, -1)"
+                class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center font-mono font-bold cursor-pointer shrink-0">−</button>
+              <input type="number" x-model.number="field.value" @input="$store.characters.scheduleAutoSave()"
+                :placeholder="field.placeholder || '0'"
+                class="flex-1 min-w-0 bg-transparent border-none text-center font-mono font-bold text-base focus:outline-none placeholder-white/25"
+                style="color: var(--wiki-text-main, #f1f5f9);" />
+              <input type="text" x-model="field.unit" @input="$store.characters.scheduleAutoSave()"
+                placeholder="ud."
+                class="no-multiline w-12 bg-transparent border-none text-xs font-mono focus:outline-none placeholder-white/25 text-center"
+                style="color: var(--wiki-text-muted);" />
+              <button type="button" @click="$store.characters.stepNumberField(field, 1)"
+                class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center font-mono font-bold cursor-pointer shrink-0">+</button>`
+        }
       </div>
     </template>
 
@@ -725,11 +777,22 @@ export function renderStudioBlockTemplates(
                 </td>
                 <template x-for="(col, cIdx) in (field.columns || [])" :key="cIdx">
                   <td class="p-1">
-                    <input type="text" x-model="row.cells[cIdx]"
-                      @input="$store.characters.syncMatrixSummary(field); $store.characters.scheduleAutoSave()"
-                      placeholder="—"
-                      class="no-multiline w-full px-2 py-1 rounded bg-white/[0.04] border border-white/10 text-xs text-center focus:outline-none focus:border-[var(--wiki-accent)]"
-                      style="color: var(--wiki-text-main);" />
+                    ${
+                      isStudio
+                        ? `<input type="text"
+                            :value="$store.characters.getMatrixCellPlaceholder(row, cIdx)"
+                            data-studio-placeholder-input="matrix_cell"
+                            @input="$store.characters.setMatrixCellPlaceholder(row, cIdx, $event.target.value)"
+                            placeholder="—"
+                            title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+                            class="no-multiline w-full px-2 py-1 rounded bg-white/[0.04] border border-white/10 text-xs text-center focus:outline-none focus:border-[var(--wiki-accent)] placeholder-white/25"
+                            style="color: var(--wiki-text-muted, #94a3b8);" />`
+                        : `<input type="text" x-model="row.cells[cIdx]"
+                            @input="$store.characters.syncMatrixSummary(field); $store.characters.scheduleAutoSave()"
+                            :placeholder="$store.characters.getMatrixCellPlaceholder(row, cIdx) || '—'"
+                            class="no-multiline w-full px-2 py-1 rounded bg-white/[0.04] border border-white/10 text-xs text-center focus:outline-none focus:border-[var(--wiki-accent)]"
+                            style="color: var(--wiki-text-main);" />`
+                    }
                   </td>
                 </template>
                 ${
@@ -768,9 +831,19 @@ export function renderStudioBlockTemplates(
             class="${isStudio ? 'souls-input' : 'form-input'} text-sm flex-1" />
         </template>
         <template x-if="!field.useCalendar">
-          <input type="text" x-model="field.value" @input="$store.characters.scheduleAutoSave()"
-            :placeholder="field.placeholder || 'Ej: 14 de Octubre · Año 412'"
-            class="no-multiline ${isStudio ? 'souls-input' : 'form-input'} text-sm flex-1" />
+          ${
+            isStudio
+              ? `<input type="text" x-model="field.placeholder"
+                  data-studio-placeholder-input="date"
+                  @input="$store.characters.scheduleAutoSave()"
+                  placeholder="Ej: 14 de Octubre · Año 412"
+                  title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+                  class="no-multiline souls-input text-sm flex-1"
+                  style="color: var(--wiki-text-muted, #94a3b8);" />`
+              : `<input type="text" x-model="field.value" @input="$store.characters.scheduleAutoSave()"
+                  :placeholder="field.placeholder || 'Ej: 14 de Octubre · Año 412'"
+                  class="no-multiline form-input text-sm flex-1" />`
+          }
         </template>
         ${
           isStudio
@@ -1216,22 +1289,55 @@ export function renderStudioBlockTemplates(
       }
     </template>
 
-    <!-- 21. RPG: TIEMPOS Y COSTE -->
+    <!-- 21. RPG: TIEMPOS Y COSTE (en Estudio edita los placeholders, en Ficha B los valores) -->
     <template x-if="field?.type === 'time_cost'">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 rounded-xl border"
         style="background: ${panelBg}; border-color: var(--wiki-border, rgba(255,255,255,0.1));">
-        <div>
-          <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">TD (Duración)</span>
-          <input type="text" x-model="field.td" @input="$store.characters.scheduleAutoSave()" placeholder="Ej: 3 turnos" class="no-multiline ${isStudio ? 'souls-input' : 'form-input'} w-full text-xs" />
-        </div>
-        <div>
-          <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">CD (Enfriamiento)</span>
-          <input type="text" x-model="field.cd" @input="$store.characters.scheduleAutoSave()" placeholder="Ej: 5 turnos" class="no-multiline ${isStudio ? 'souls-input' : 'form-input'} w-full text-xs" />
-        </div>
-        <div>
-          <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">Coste</span>
-          <input type="text" x-model="field.cost" @input="$store.characters.scheduleAutoSave()" placeholder="Ej: 20 MP" class="no-multiline ${isStudio ? 'souls-input' : 'form-input'} w-full text-xs" />
-        </div>
+        ${
+          isStudio
+            ? `<div>
+                <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">TD (Duración)</span>
+                <input type="text" x-model="field.tdPlaceholder"
+                  data-studio-placeholder-input="time_cost_td"
+                  @input="$store.characters.scheduleAutoSave()"
+                  placeholder="Ej: 3 turnos"
+                  title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+                  class="no-multiline souls-input w-full text-xs"
+                  style="color: var(--wiki-text-muted, #94a3b8);" />
+              </div>
+              <div>
+                <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">CD (Enfriamiento)</span>
+                <input type="text" x-model="field.cdPlaceholder"
+                  data-studio-placeholder-input="time_cost_cd"
+                  @input="$store.characters.scheduleAutoSave()"
+                  placeholder="Ej: 5 turnos"
+                  title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+                  class="no-multiline souls-input w-full text-xs"
+                  style="color: var(--wiki-text-muted, #94a3b8);" />
+              </div>
+              <div>
+                <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">Coste</span>
+                <input type="text" x-model="field.costPlaceholder"
+                  data-studio-placeholder-input="time_cost_cost"
+                  @input="$store.characters.scheduleAutoSave()"
+                  placeholder="Ej: 20 MP"
+                  title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+                  class="no-multiline souls-input w-full text-xs"
+                  style="color: var(--wiki-text-muted, #94a3b8);" />
+              </div>`
+            : `<div>
+                <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">TD (Duración)</span>
+                <input type="text" x-model="field.td" @input="$store.characters.scheduleAutoSave()" :placeholder="field.tdPlaceholder || 'Ej: 3 turnos'" class="no-multiline form-input w-full text-xs" />
+              </div>
+              <div>
+                <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">CD (Enfriamiento)</span>
+                <input type="text" x-model="field.cd" @input="$store.characters.scheduleAutoSave()" :placeholder="field.cdPlaceholder || 'Ej: 5 turnos'" class="no-multiline form-input w-full text-xs" />
+              </div>
+              <div>
+                <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">Coste</span>
+                <input type="text" x-model="field.cost" @input="$store.characters.scheduleAutoSave()" :placeholder="field.costPlaceholder || 'Ej: 20 MP'" class="no-multiline form-input w-full text-xs" />
+              </div>`
+        }
       </div>
     </template>
 
@@ -1523,7 +1629,97 @@ export function renderStudioBlockTemplates(
             : ''
         }
 
-        <!-- Barra de herramientas viva de la colección (buscar, filtrar, colapsar y + Añadir) -->
+        <!-- Molde de tarjeta en Estudio (todos sus textos son placeholders para las tarjetas de Ficha B) -->
+        ${
+          isStudio
+            ? `<div data-collection-template-card="true"
+                class="grid grid-cols-1 gap-3"
+                :class="(field.layoutCols || 2) === 2 ? 'md:grid-cols-2' : ''">
+                <article class="rounded-xl border border-l-[3px] p-3 space-y-2.5"
+                  :style="\`background: ${panelBg}; border-color: var(--wiki-border, rgba(255,255,255,0.1)); border-left-color: \${${accentExpr}};\`">
+                  <div class="flex items-center justify-between gap-2">
+                    <input type="text"
+                      :value="$store.characters.getCollectionPlaceholder(field, 'title', '')"
+                      data-studio-placeholder-input="collection_title"
+                      @input="$store.characters.setCollectionPlaceholder(field, 'title', $event.target.value)"
+                      placeholder="Título..."
+                      title="Placeholder del título de cada tarjeta en la ficha"
+                      class="no-multiline flex-1 min-w-0 bg-transparent border-none text-xs sm:text-sm font-semibold focus:outline-none placeholder-white/30"
+                      style="color: var(--wiki-text-muted, #94a3b8);" />
+                    <span class="text-[9.5px] font-mono uppercase px-1.5 py-0.5 rounded bg-white/[0.06] opacity-70 shrink-0"
+                      style="color: var(--wiki-text-muted);">Molde</span>
+                  </div>
+
+                  <div x-show="field.schema?.showImage"
+                    class="rounded-lg border border-dashed py-3 px-3 flex items-center justify-center gap-1.5 text-[11px] opacity-55 select-none"
+                    style="border-color: var(--wiki-border, rgba(255,255,255,0.12)); background: rgba(0,0,0,0.22); color: var(--wiki-text-muted);">
+                    <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                    <span>Zona de imagen o GIF (se sube en la ficha)</span>
+                  </div>
+
+                  <div x-show="field.schema?.showTag || field.schema?.showSubtitle || field.schema?.showCounter"
+                    class="flex items-center gap-2 flex-wrap">
+                    <input x-show="field.schema?.showTag" type="text"
+                      :value="$store.characters.getCollectionPlaceholder(field, 'tag', '')"
+                      data-studio-placeholder-input="collection_tag"
+                      @input="$store.characters.setCollectionPlaceholder(field, 'tag', $event.target.value)"
+                      placeholder="Tipo / Etiqueta..."
+                      title="Placeholder de la etiqueta en la ficha"
+                      class="no-multiline souls-input text-[11px] font-mono !py-1 !px-2 w-32"
+                      style="color: var(--wiki-text-muted, #94a3b8);" />
+                    <input x-show="field.schema?.showSubtitle" type="text"
+                      :value="$store.characters.getCollectionPlaceholder(field, 'subtitle', '')"
+                      data-studio-placeholder-input="collection_subtitle"
+                      @input="$store.characters.setCollectionPlaceholder(field, 'subtitle', $event.target.value)"
+                      placeholder="Subtítulo o detalle..."
+                      title="Placeholder del subtítulo en la ficha"
+                      class="no-multiline souls-input text-xs !py-1 !px-2 flex-1 min-w-[120px]"
+                      style="color: var(--wiki-text-muted, #94a3b8);" />
+                    <div x-show="field.schema?.showCounter" class="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-mono opacity-55 shrink-0 select-none"
+                      style="background: rgba(0,0,0,0.28); border-color: var(--wiki-border, rgba(255,255,255,0.12));">
+                      <span>−</span><span class="min-w-[1.25rem] text-center font-bold">1</span><span>+</span>
+                    </div>
+                  </div>
+
+                  <div x-show="field.schema?.showTimeCost" class="grid grid-cols-3 gap-1.5">
+                    <input type="text"
+                      :value="$store.characters.getCollectionPlaceholder(field, 'td', '')"
+                      data-studio-placeholder-input="collection_td"
+                      @input="$store.characters.setCollectionPlaceholder(field, 'td', $event.target.value)"
+                      placeholder="TD"
+                      title="Placeholder de TD en la ficha"
+                      class="no-multiline souls-input text-[11px] font-mono !py-1 !px-2"
+                      style="color: var(--wiki-text-muted, #94a3b8);" />
+                    <input type="text"
+                      :value="$store.characters.getCollectionPlaceholder(field, 'cd', '')"
+                      data-studio-placeholder-input="collection_cd"
+                      @input="$store.characters.setCollectionPlaceholder(field, 'cd', $event.target.value)"
+                      placeholder="CD"
+                      title="Placeholder de CD en la ficha"
+                      class="no-multiline souls-input text-[11px] font-mono !py-1 !px-2"
+                      style="color: var(--wiki-text-muted, #94a3b8);" />
+                    <input type="text"
+                      :value="$store.characters.getCollectionPlaceholder(field, 'cost', '')"
+                      data-studio-placeholder-input="collection_cost"
+                      @input="$store.characters.setCollectionPlaceholder(field, 'cost', $event.target.value)"
+                      placeholder="Coste"
+                      title="Placeholder de Coste en la ficha"
+                      class="no-multiline souls-input text-[11px] font-mono !py-1 !px-2"
+                      style="color: var(--wiki-text-muted, #94a3b8);" />
+                  </div>
+
+                  <textarea x-show="field.schema?.showDescription !== false"
+                    :value="$store.characters.getCollectionPlaceholder(field, 'description', '')"
+                    data-studio-placeholder-input="collection_description"
+                    @input="$store.characters.setCollectionPlaceholder(field, 'description', $event.target.value)"
+                    rows="2"
+                    placeholder="Descripción, efectos o detalles..."
+                    title="Placeholder de la descripción en la ficha"
+                    class="no-rich souls-textarea text-xs leading-relaxed w-full"
+                    style="color: var(--wiki-text-muted, #94a3b8);"></textarea>
+                </article>
+              </div>`
+            : `<!-- Barra de herramientas viva de la colección (buscar, filtrar, colapsar y + Añadir) -->
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2 flex-wrap flex-1 min-w-0">
             <div x-show="(field.items || []).length > 2" class="relative w-44 max-w-full">
@@ -1588,7 +1784,7 @@ export function renderStudioBlockTemplates(
                 </button>
                 <input type="text" x-model="item.title"
                   @input="$store.characters.syncCollectionSummary(field); $store.characters.scheduleAutoSave()"
-                  placeholder="Título..."
+                  :placeholder="$store.characters.getCollectionPlaceholder(field, 'title', 'Título...')"
                   class="no-multiline flex-1 min-w-0 bg-transparent border-none text-xs sm:text-sm font-bold focus:outline-none placeholder-white/30"
                   style="color: var(--wiki-text-main, #f1f5f9);" />
 
@@ -1652,11 +1848,11 @@ export function renderStudioBlockTemplates(
                   class="flex items-center gap-2 flex-wrap">
                   <input x-show="field.schema?.showTag" type="text" x-model="item.tag"
                     @input="$store.characters.syncCollectionSummary(field); $store.characters.scheduleAutoSave()"
-                    placeholder="Tipo / Etiqueta..."
+                    :placeholder="$store.characters.getCollectionPlaceholder(field, 'tag', 'Tipo / Etiqueta...')"
                     class="no-multiline form-input text-[11px] font-mono !py-1 !px-2 w-28" />
                   <input x-show="field.schema?.showSubtitle" type="text" x-model="item.subtitle"
                     @input="$store.characters.syncCollectionSummary(field); $store.characters.scheduleAutoSave()"
-                    placeholder="Subtítulo o detalle..."
+                    :placeholder="$store.characters.getCollectionPlaceholder(field, 'subtitle', 'Subtítulo o detalle...')"
                     class="no-multiline form-input text-xs !py-1 !px-2 flex-1 min-w-[120px]" />
                   <div x-show="field.schema?.showCounter" class="inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-xs font-mono shrink-0"
                     style="background: rgba(0,0,0,0.28); border-color: var(--wiki-border, rgba(255,255,255,0.12));">
@@ -1670,11 +1866,14 @@ export function renderStudioBlockTemplates(
 
                 <!-- Tiempos y coste opcionales -->
                 <div x-show="field.schema?.showTimeCost" class="grid grid-cols-3 gap-1.5">
-                  <input type="text" x-model="item.td" @input="$store.characters.scheduleAutoSave()" placeholder="TD"
+                  <input type="text" x-model="item.td" @input="$store.characters.scheduleAutoSave()"
+                    :placeholder="$store.characters.getCollectionPlaceholder(field, 'td', 'TD')"
                     class="no-multiline form-input text-[11px] font-mono !py-1 !px-2" />
-                  <input type="text" x-model="item.cd" @input="$store.characters.scheduleAutoSave()" placeholder="CD"
+                  <input type="text" x-model="item.cd" @input="$store.characters.scheduleAutoSave()"
+                    :placeholder="$store.characters.getCollectionPlaceholder(field, 'cd', 'CD')"
                     class="no-multiline form-input text-[11px] font-mono !py-1 !px-2" />
-                  <input type="text" x-model="item.cost" @input="$store.characters.scheduleAutoSave()" placeholder="Coste"
+                  <input type="text" x-model="item.cost" @input="$store.characters.scheduleAutoSave()"
+                    :placeholder="$store.characters.getCollectionPlaceholder(field, 'cost', 'Coste')"
                     class="no-multiline form-input text-[11px] font-mono !py-1 !px-2" />
                 </div>
 
@@ -1683,7 +1882,7 @@ export function renderStudioBlockTemplates(
                   x-model="item.description"
                   @input="$store.characters.syncCollectionSummary(field); $store.characters.scheduleAutoSave()"
                   rows="2"
-                  placeholder="Descripción, efectos o detalles..."
+                  :placeholder="$store.characters.getCollectionPlaceholder(field, 'description', 'Descripción, efectos o detalles...')"
                   class="form-textarea text-xs leading-relaxed w-full"></textarea>
               </div>
             </article>
@@ -1699,7 +1898,8 @@ export function renderStudioBlockTemplates(
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
             <span x-text="'Añadir primera ' + (field.itemNoun || 'entrada')"></span>
           </button>
-        </div>
+        </div>`
+        }
       </div>
     </template>
   `;

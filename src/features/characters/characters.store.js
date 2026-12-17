@@ -1605,6 +1605,16 @@ export function registerCharactersStore(Alpine) {
                   } else if (f.type === 'checklist' || f.type === 'ranking') {
                     const items = Array.isArray(f.items) ? f.items : [];
                     collected.push(items.some(it => isVal(it?.text)));
+                  } else if (f.type === 'collection') {
+                    const items = Array.isArray(f.items) ? f.items : [];
+                    collected.push(items.some(it => isVal(it?.title) || isVal(it?.description) || isVal(it?.image)));
+                  } else if (f.type === 'gallery') {
+                    const items = Array.isArray(f.items) ? f.items : [];
+                    collected.push(items.some(it => isVal(it?.dataUrl)));
+                  } else if (f.type === 'color_palette') {
+                    collected.push(Array.isArray(f.swatches) && f.swatches.length > 0);
+                  } else if (f.type === 'char_link') {
+                    collected.push(Array.isArray(f.links) && f.links.length > 0);
                   } else if (f.type === 'matrix') {
                     const rows = Array.isArray(f.rows) ? f.rows : [];
                     collected.push(rows.some(r => Array.isArray(r?.cells) && r.cells.some(c => isVal(c))));
