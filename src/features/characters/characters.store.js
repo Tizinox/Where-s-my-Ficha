@@ -30,6 +30,7 @@ import { createMediaMethods } from './media.js';
 import { createSteamMethods } from './steam.js';
 import { createSubmodelMethods } from './submodels.js';
 import { createCustomTabMethods } from './customTabs.js';
+import { flattenStudioFields } from './customStudioCatalog.ts';
 import {
   SHEET_TYPE_META,
   normalizeSheetType,
@@ -914,6 +915,8 @@ export function registerCharactersStore(Alpine) {
           this.folders = [];
         }
 
+        await this.loadCustomSectionTemplates();
+
         if (this.list.length === 0) {
           const initialChar = createEmptyCharacter({ name: 'Nuevo Personaje' });
           this.list = [initialChar];
@@ -981,10 +984,12 @@ export function registerCharactersStore(Alpine) {
         this.list = [freshChar];
         this.activeId = freshChar.id;
         this.folders = [];
+        this.customSectionTemplates = [];
         this.activeFolderId = 'all';
         await this._persist(freshChar);
         await db.meta.put({ key: 'activeId', value: freshChar.id });
         await db.meta.delete('folders');
+        await db.meta.delete('wimsf_custom_section_templates_v1');
         await db.meta.delete(TIERLIST_STORAGE_KEY);
 
         // Reiniciar Tier Lists en memoria a una lista vacía limpia
@@ -1589,7 +1594,7 @@ export function registerCharactersStore(Alpine) {
             ct.blocks.forEach(b => {
               if (!b) return;
               if (Array.isArray(b.fields)) {
-                b.fields.forEach(f => {
+                flattenStudioFields(b.fields).forEach(f => {
                   if (!f || f.type === 'divider' || f.type === 'spacer' || f.type === 'heading') return;
                   if (f.type === 'stat') {
                     collected.push(Number(f.current) > 0);

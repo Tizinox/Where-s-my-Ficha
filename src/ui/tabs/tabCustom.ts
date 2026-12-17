@@ -52,19 +52,27 @@ export function renderTabCustom(): string {
           </div>
         </div>
 
-        <!-- ACCIONES DE GESTIÓN -->
-        <div class="flex items-center gap-2 shrink-0">
+        <!-- ACCIONES DE GESTIÓN (PLANAS SIN MARCO) -->
+        <div class="flex items-center gap-1 shrink-0">
           <button type="button"
             @click="$store.characters.openSectionStudio(currentTabObj.id)"
-            class="souls-btn souls-btn-primary !py-1.5 !px-3 text-xs">
+            class="wiki-flat-btn is-primary">
             <i data-lucide="pen-line" class="w-3.5 h-3.5"></i>
             <span>Editar diseño</span>
           </button>
 
           <button type="button"
+            data-sheet-reuse-btn="true"
+            @click="$store.characters.openSectionReuseModal(currentTabObj.id, 'clone')"
+            title="Guardar como plantilla personal o clonar a otras fichas"
+            class="wiki-flat-btn !p-1.5">
+            <i data-lucide="copy-plus" class="w-4 h-4"></i>
+          </button>
+
+          <button type="button"
             @click="$store.characters.openCreateCustomTabModal(currentTabObj.id)"
             title="Configurar nombre, ícono o color de la sección"
-            class="souls-btn !p-1.5">
+            class="wiki-flat-btn !p-1.5">
             <i data-lucide="settings" class="w-4 h-4"></i>
           </button>
 
@@ -72,7 +80,7 @@ export function renderTabCustom(): string {
             <button type="button"
               @click="confirmDeleteSection = true"
               title="Eliminar esta sección permanentemente"
-              class="souls-btn !p-1.5 text-rose-400 hover:text-rose-300">
+              class="wiki-flat-btn !p-1.5 !text-rose-400 hover:!text-rose-300">
               <i data-lucide="trash-2" class="w-4 h-4"></i>
             </button>
           </div>
@@ -147,7 +155,7 @@ export function renderTabCustom(): string {
                   <div class="studio-bento-item"
                     x-init="$nextTick(() => $store.characters.bindStudioBentoItem($el, $el.querySelector(':scope > .studio-bento-inner')))"
                     :class="[
-                      ['heading', 'text_block', 'callout', 'divider', 'spacer', 'matrix'].includes(field?.type)
+                      ['heading', 'text_block', 'callout', 'divider', 'spacer', 'matrix', 'columns'].includes(field?.type)
                         ? 'col-span-12'
                         : (field?.width === 'quarter') ? 'col-span-12 sm:col-span-6 md:col-span-3'
                         : (field?.width === 'third') ? 'col-span-12 md:col-span-4'
@@ -158,14 +166,106 @@ export function renderTabCustom(): string {
                       (fIndex > 0 && (block.fields || []).filter(Boolean)[fIndex - 1]?.breakAfter) ? 'md:col-start-1' : ''
                     ]">
                     <div class="studio-bento-inner space-y-1.5">
-                      <!-- Etiqueta del campo -->
-                      <label x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer'].includes(field?.type) && field?.label"
-                        class="block text-xs font-semibold tracking-wide"
-                        style="color: var(--wiki-text-main, #f1f5f9);"
-                        x-text="field?.label"></label>
+                      <!-- CONTENEDOR DE COLUMNAS REALES EN FICHA B (PARIDAD 100% CON EL ESTUDIO) -->
+                      <template x-if="field?.type === 'columns'">
+                        <div class="studio-columns-row is-sheet-mode" data-sheet-columns-block="true">
+                          <template x-for="(colPane, colIdx) in (field.columns || [])" :key="colPane.id || colIdx">
+                            <div class="studio-column-pane space-y-4"
+                              :style="\`--col-weight: \${colPane.width || 50};\`">
+                              <template x-for="(field, cFieldIdx) in (colPane.fields || []).filter(Boolean)" :key="field?.id || cFieldIdx">
+                                <div class="space-y-1.5">
+                                  <label x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer'].includes(field?.type) && field?.label"
+                                    class="block text-xs font-semibold tracking-wide"
+                                    style="color: var(--wiki-text-main, #f1f5f9);"
+                                    x-text="field?.label"></label>
+                                  ${renderStudioBlockTemplates('sheet', 'currentTabObj', 'isDraggingCustomImg', { nested: true })}
+                                </div>
+                              </template>
+                            </div>
+                          </template>
+                        </div>
+                      </template>
 
-                      <!-- RENDERIZADOR COMPARTIDO DE TODOS LOS BLOQUES DEL ESTUDIO -->
-                      ${renderStudioBlockTemplates('sheet', 'currentTabObj', 'isDraggingCustomImg')}
+                      <!-- CONTENEDOR ACORDEÓN / DESPLEGABLE EN FICHA B -->
+                      <template x-if="field?.type === 'toggle'">
+                        <div data-sheet-toggle-block="true"
+                          class="rounded-2xl border overflow-hidden transition-colors"
+                          style="background: rgba(0,0,0,0.2); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+                          <button type="button"
+                            data-sheet-toggle-trigger="true"
+                            @click="$store.characters.toggleStudioAccordion(field)"
+                            class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-left hover:bg-white/[0.04] transition-colors cursor-pointer">
+                            <div class="flex items-center gap-2 min-w-0 flex-1">
+                              <i data-lucide="chevron-right"
+                                class="w-4 h-4 shrink-0 transition-transform duration-150"
+                                :style="\`color: \${currentTabObj.accentColor || 'var(--wiki-accent, #C8AA6E)'};\`"
+                                :class="field.collapsed ? '' : 'rotate-90'"></i>
+                              <span class="text-sm font-semibold truncate"
+                                style="color: var(--wiki-text-main, #f1f5f9);"
+                                x-html="$store.characters.formatStudioRichText(field.label || 'Sección desplegable')"></span>
+                            </div>
+                            <span x-show="field.collapsed && (field.fields || []).length > 0" x-cloak
+                              class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.06] shrink-0"
+                              style="color: var(--wiki-text-muted);"
+                              x-text="(field.fields || []).length === 1 ? '1 bloque' : (field.fields || []).length + ' bloques'"></span>
+                          </button>
+
+                          <div x-show="!field.collapsed" class="px-3.5 pb-3.5 pt-1">
+                            <div class="pl-3.5 border-l-2 space-y-4"
+                              :style="\`border-color: color-mix(in srgb, \${currentTabObj.accentColor || 'var(--wiki-accent, #C8AA6E)'} 35%, transparent);\`">
+                              <template x-for="(field, cFieldIdx) in (field.fields || []).filter(Boolean)" :key="field?.id || cFieldIdx">
+                                <div class="space-y-1.5">
+                                  <label x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer'].includes(field?.type) && field?.label"
+                                    class="block text-xs font-semibold tracking-wide"
+                                    style="color: var(--wiki-text-main, #f1f5f9);"
+                                    x-text="field?.label"></label>
+                                  ${renderStudioBlockTemplates('sheet', 'currentTabObj', 'isDraggingCustomImg', { nested: true })}
+                                </div>
+                              </template>
+                            </div>
+                          </div>
+                        </div>
+                      </template>
+
+                      <!-- CONTENEDOR TARJETA / GRUPO EN FICHA B -->
+                      <template x-if="field?.type === 'card'">
+                        <div data-sheet-card-block="true"
+                          class="rounded-2xl border border-l-[3.5px] p-4 space-y-4"
+                          :style="\`border-color: var(--wiki-border, rgba(255,255,255,0.11)); border-left-color: \${field.cardColor || currentTabObj.accentColor || 'var(--wiki-accent, #C8AA6E)'}; background: color-mix(in srgb, \${field.cardColor || currentTabObj.accentColor || 'var(--wiki-accent, #C8AA6E)'} 4%, rgba(0,0,0,0.22));\`">
+                          <div x-show="field.showHeader !== false && (field.label || '').trim().length > 0"
+                            class="pb-2 border-b flex items-center gap-2"
+                            style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+                            <h4 class="text-sm font-bold m-0 tracking-tight"
+                              :style="\`color: \${field.cardColor || currentTabObj.accentColor || 'var(--wiki-accent, #C8AA6E)'};\`"
+                              x-html="$store.characters.formatStudioRichText(field.label)"></h4>
+                          </div>
+                          <div class="space-y-4">
+                            <template x-for="(field, cFieldIdx) in (field.fields || []).filter(Boolean)" :key="field?.id || cFieldIdx">
+                              <div class="space-y-1.5">
+                                <label x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer'].includes(field?.type) && field?.label"
+                                  class="block text-xs font-semibold tracking-wide"
+                                  style="color: var(--wiki-text-main, #f1f5f9);"
+                                  x-text="field?.label"></label>
+                                ${renderStudioBlockTemplates('sheet', 'currentTabObj', 'isDraggingCustomImg', { nested: true })}
+                              </div>
+                            </template>
+                          </div>
+                        </div>
+                      </template>
+
+                      <!-- BLOQUES ESTÁNDAR DE NIVEL RAÍZ -->
+                      <template x-if="!['columns', 'toggle', 'card'].includes(field?.type)">
+                        <div class="space-y-1.5">
+                          <!-- Etiqueta del campo -->
+                          <label x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer'].includes(field?.type) && field?.label"
+                            class="block text-xs font-semibold tracking-wide"
+                            style="color: var(--wiki-text-main, #f1f5f9);"
+                            x-text="field?.label"></label>
+
+                          <!-- RENDERIZADOR COMPARTIDO DE TODOS LOS BLOQUES DEL ESTUDIO -->
+                          ${renderStudioBlockTemplates('sheet', 'currentTabObj', 'isDraggingCustomImg')}
+                        </div>
+                      </template>
                     </div>
                   </div>
                 </template>

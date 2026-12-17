@@ -78,13 +78,13 @@ export function renderTierlistPool(): string {
       <template x-if="$store.characters.folders.length > 0">
         <div class="relative shrink-0" x-data="{ openFolderFilter: false }">
           <button type="button" @click="openFolderFilter = !openFolderFilter"
-            class="px-2.5 sm:px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-slate-300 hover:text-white text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
-            :style="$store.tierlist.poolFolderFilter !== 'all' ? ('border-color: ' + ($store.settings.accentColor || '#00f0ff') + '; color: ' + ($store.settings.accentColor || '#00f0ff') + ';') : ''"
+            class="wiki-flat-btn"
+            :class="($store.tierlist.poolFolderFilter !== 'all' || openFolderFilter) ? 'is-primary' : ''"
             title="Filtrar banco por carpeta">
-            <i data-lucide="folder" class="w-3.5 h-3.5" :style="'color: ' + ($store.settings.accentColor || '#00f0ff')"></i>
+            <i data-lucide="folder" class="w-3.5 h-3.5 shrink-0"></i>
             <span class="truncate max-w-[85px]"
               x-text="$store.tierlist.poolFolderFilter === 'all' ? 'Carpetas' : ($store.tierlist.poolFolderFilter === 'unassigned' ? 'Sin Carpeta' : ($store.characters.folders.find(f => f.id === $store.tierlist.poolFolderFilter)?.name || 'Carpeta'))"></span>
-            <i data-lucide="chevron-down" class="w-3 h-3 opacity-60"></i>
+            <i data-lucide="chevron-down" class="w-3 h-3 opacity-60 shrink-0"></i>
           </button>
 
           <div x-show="openFolderFilter" @click.outside="openFolderFilter = false"
@@ -131,9 +131,10 @@ export function renderTierlistPool(): string {
       <!-- Selector de Ordenamiento -->
       <div class="relative shrink-0" x-data="{ openSort: false }">
         <button type="button" @click="openSort = !openSort"
-          class="px-2.5 sm:px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-slate-300 hover:text-white text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+          class="wiki-flat-btn"
+          :class="($store.tierlist.poolSortOrder !== 'default' || openSort) ? 'is-primary' : ''"
           title="Ordenar banco de personajes">
-          <i data-lucide="arrow-up-down" class="w-3.5 h-3.5" :style="'color: ' + ($store.settings.accentColor || '#00f0ff')"></i>
+          <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 shrink-0"></i>
           <span x-text="$store.tierlist.poolSortOrder === 'name-asc' ? 'A-Z' : ($store.tierlist.poolSortOrder === 'name-desc' ? 'Z-A' : ($store.tierlist.poolSortOrder === 'type' ? 'Tipo' : 'Orden'))"></span>
         </button>
 
@@ -175,55 +176,49 @@ export function renderTierlistPool(): string {
       </div>
 
       <!-- Separador visual sutil -->
-      <div class="h-5 w-px bg-white/10 shrink-0 mx-0.5"></div>
+      <div class="h-4 w-px bg-white/10 shrink-0 mx-0.5"></div>
 
       <!-- Botón: Seleccionar Todos en Banco -->
       <button type="button" @click="$store.tierlist.selectAllUnassigned()"
         :disabled="$store.tierlist.unassignedCharacters.length === 0"
-        class="px-2.5 sm:px-3 py-2 rounded-xl text-xs font-mono font-bold flex items-center gap-1.5 transition-all shadow-sm hover:scale-[1.02] cursor-pointer disabled:opacity-40 disabled:pointer-events-none shrink-0 hover:text-white"
-        :style="\`background-color: rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.15); border: 1px solid \${$store.settings.accentColor || '#00f0ff'}66; color: \${$store.settings.accentColor || '#00f0ff'};\`"
+        class="wiki-flat-btn disabled:opacity-40 disabled:pointer-events-none"
         title="Seleccionar todos los operativos del banco">
-        <i data-lucide="check-square" class="w-3.5 h-3.5" :style="'color: ' + ($store.settings.accentColor || '#00f0ff')"></i>
+        <i data-lucide="check-square" class="w-3.5 h-3.5 shrink-0"></i>
         <span>Todo</span>
       </button>
 
       <!-- Botón compacto: Posición del Banco (Arriba / Abajo) -->
       <button type="button" @click="$store.tierlist.togglePoolPosition()"
-        class="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-slate-300 hover:text-white transition-all cursor-pointer shadow-sm hover:scale-105 shrink-0"
+        class="wiki-flat-btn !px-1.5"
         :title="$store.tierlist.poolPosition === 'top' ? 'Mover banco hacia abajo (debajo del tablero)' : 'Mover banco hacia arriba (encima del tablero)'">
-        <i data-lucide="arrow-up-down" class="w-4 h-4" :style="'color: ' + ($store.settings.accentColor || '#00f0ff')"></i>
+        <i data-lucide="arrow-up-down" class="w-4 h-4"></i>
       </button>
 
       <!-- Botón compacto: Anclar Banco con scroll interno (ver tablero y banco al mismo tiempo) -->
       <button type="button" @click="$store.tierlist.togglePoolDocked()"
-        class="px-2.5 py-2 rounded-xl border text-xs font-mono font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm shrink-0"
-        :class="$store.tierlist.isPoolDocked
-          ? 'text-white'
-          : 'bg-white/5 hover:bg-white/10 border-white/15 text-slate-300 hover:text-white'"
-        :style="$store.tierlist.isPoolDocked
-          ? ('background-color: rgba(' + ($store.settings.rgbChannels || '0, 240, 255') + ', 0.22); border-color: ' + ($store.settings.accentColor || '#00f0ff') + '; color: ' + ($store.settings.accentColor || '#00f0ff') + ';')
-          : ''"
+        class="wiki-flat-btn"
+        :class="$store.tierlist.isPoolDocked ? 'is-primary' : ''"
         :title="$store.tierlist.isPoolDocked ? 'Desanclar banco (vista expandida completa)' : 'Anclar banco fijo en pantalla con scroll interno para arrastrar sin perder el tablero'">
         <span x-show="!$store.tierlist.isPoolDocked" class="inline-flex items-center justify-center shrink-0">
-          <i data-lucide="pin" class="w-3.5 h-3.5" :style="'color: ' + ($store.settings.accentColor || '#00f0ff')"></i>
+          <i data-lucide="pin" class="w-3.5 h-3.5"></i>
         </span>
         <span x-show="$store.tierlist.isPoolDocked" x-cloak class="inline-flex items-center justify-center shrink-0">
-          <i data-lucide="pin-off" class="w-3.5 h-3.5" :style="'color: ' + ($store.settings.accentColor || '#00f0ff')"></i>
+          <i data-lucide="pin-off" class="w-3.5 h-3.5"></i>
         </span>
         <span class="hidden sm:inline" x-text="$store.tierlist.isPoolDocked ? 'Anclado' : 'Anclar'"></span>
       </button>
 
       <!-- Separador visual sutil -->
-      <div class="h-5 w-px bg-white/10 shrink-0 mx-0.5"></div>
+      <div class="h-4 w-px bg-white/10 shrink-0 mx-0.5"></div>
 
       <!-- Menú Desplegable Unificado: Añadir / Importar Operativos -->
       <div class="relative shrink-0" x-data="{ openAddMenu: false }">
         <button type="button" @click="openAddMenu = !openAddMenu; $nextTick(() => $store.tierlist.refreshIcons())"
-          class="px-3 py-2 rounded-xl bg-gradient-to-r from-violet-600/30 to-amber-500/30 hover:from-violet-600/45 hover:to-amber-500/45 border border-white/20 text-white text-xs font-mono font-bold flex items-center gap-1.5 transition-all shadow-sm hover:scale-[1.02] cursor-pointer"
+          class="wiki-flat-btn is-primary"
           title="Añadir operativos o importar plantillas al banco">
-          <i data-lucide="plus" class="w-3.5 h-3.5" :style="'color: ' + ($store.settings.accentColor || '#00f0ff')"></i>
+          <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0"></i>
           <span>Añadir</span>
-          <i data-lucide="chevron-down" class="w-3 h-3 opacity-70"></i>
+          <i data-lucide="chevron-down" class="w-3 h-3 opacity-70 shrink-0"></i>
         </button>
 
         <div x-show="openAddMenu" @click.outside="openAddMenu = false"

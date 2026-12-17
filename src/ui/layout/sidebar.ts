@@ -119,73 +119,66 @@ export function renderSidebar(): string {
 
       <div class="sidebar-divider"></div>
 
-      <!-- ──── Botón [+ Añadir pestaña] ──── -->
-      <div class="relative mx-1" @click.away="$store.app.showAddTabMenu = false">
-        <button id="btn-add-tab" type="button" class="tab-btn text-ink-slate hover:text-ink-teal w-full cursor-pointer"
+      <!-- ──── Botón [+ Añadir pestaña] con lista inline integrada (sin caja flotante) ──── -->
+      <div class="mx-1" @click.away="$store.app.showAddTabMenu = false">
+        <button id="btn-add-tab" type="button" class="tab-btn text-ink-slate hover:text-ink-teal w-full cursor-pointer justify-between"
           @click.stop="$store.app.showAddTabMenu = !$store.app.showAddTabMenu"
           :aria-expanded="$store.app.showAddTabMenu" aria-controls="add-tab-menu">
-          <i data-lucide="plus-circle" class="w-4 h-4 shrink-0"></i>
-          <span class="text-left font-semibold">Añadir pestaña</span>
+          <span class="flex items-center gap-2 min-w-0">
+            <i data-lucide="plus-circle" class="w-4 h-4 shrink-0"></i>
+            <span class="text-left font-semibold truncate">Añadir pestaña</span>
+          </span>
+          <i data-lucide="chevron-down"
+            class="w-3.5 h-3.5 shrink-0 opacity-60 transition-transform duration-150"
+            :class="$store.app.showAddTabMenu ? 'rotate-180 opacity-100' : ''"></i>
         </button>
 
-        <!-- Menú desplegable de pestañas / Popover flotante -->
+        <!-- Sub-lista inline sin caja ni desbordamiento -->
         <div id="add-tab-menu" class="add-tab-menu" x-show="$store.app.showAddTabMenu" x-cloak
           x-transition:enter="transition ease-out duration-150"
-          x-transition:enter-start="opacity-0 translate-y-[-6px] scale-95"
-          x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+          x-transition:enter-start="opacity-0 -translate-y-1"
+          x-transition:enter-end="opacity-100 translate-y-0"
           x-transition:leave="transition ease-in duration-100"
-          x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-          x-transition:leave-end="opacity-0 translate-y-[-6px] scale-95" style="transform-origin: top center;">
+          x-transition:leave-start="opacity-100 translate-y-0"
+          x-transition:leave-end="opacity-0 -translate-y-1">
 
           <!-- ACCIÓN PRINCIPAL: CREAR SECCIÓN PERSONALIZADA -->
-          <div class="p-0.5">
-            <button type="button"
-              class="add-tab-item w-full flex items-center justify-between gap-2 cursor-pointer hover:bg-white/10 text-accent-cyan hover:text-white transition-colors"
-              @click.stop="$store.app.openCreateCustomTabModal()"
-              title="Crear una sección modular personalizada para esta ficha (Beta)">
-              <div class="flex items-center gap-2 min-w-0">
-                <i data-lucide="folder-plus" class="w-4 h-4 text-accent-cyan shrink-0"></i>
-                <span class="font-semibold whitespace-nowrap">Nueva sección</span>
-                <span class="px-1 py-0.5 rounded text-[8px] font-mono font-bold uppercase tracking-wider shrink-0"
-                  style="background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 14%, transparent); color: var(--wiki-accent, #C8AA6E); border: 1px solid color-mix(in srgb, var(--wiki-accent, #C8AA6E) 35%, transparent);">Beta</span>
-              </div>
-              <i data-lucide="plus" class="w-3.5 h-3.5 text-accent-cyan shrink-0"></i>
-            </button>
-          </div>
+          <button type="button"
+            class="add-tab-item is-create w-full flex items-center justify-between gap-1.5 cursor-pointer transition-colors"
+            @click.stop="$store.app.openCreateCustomTabModal()"
+            title="Crear una sección modular personalizada para esta ficha">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <i data-lucide="folder-plus" class="w-3.5 h-3.5 shrink-0"></i>
+              <span class="font-semibold truncate">Nueva sección</span>
+            </div>
+            <i data-lucide="plus" class="w-3 h-3 shrink-0 opacity-75"></i>
+          </button>
 
-          <div class="my-1 border-t border-white/10"></div>
-
-          <!-- SECCIÓN: RESTAURAR SECCIONES OCULTAS -->
+          <!-- SECCIÓN: RESTAURAR SECCIONES OCULTAS (solo si existen) -->
           <template x-if="$store.app.hiddenTabObjects.length > 0">
-            <div class="space-y-0.5 p-1">
-              <span class="block px-2 py-0.5 text-[9px] font-mono text-slate-400 uppercase tracking-wider font-semibold">
-                Restaurar Sección:
+            <div class="pt-1.5 mt-1 space-y-0.5 border-t border-white/10">
+              <span class="block px-2 py-0.5 text-[8.5px] font-mono text-slate-400/80 uppercase tracking-wider font-semibold">
+                Restaurar
               </span>
               <template x-for="tab in $store.app.hiddenTabObjects" :key="tab.id">
-                <button type="button" class="add-tab-item w-full flex items-center justify-between gap-2 cursor-pointer hover:bg-white/10"
+                <button type="button" class="add-tab-item w-full flex items-center justify-between gap-1.5 cursor-pointer transition-colors"
                   @click="$store.app.addTab(tab.id)">
-                  <div class="flex items-center gap-2 min-w-0">
+                  <div class="flex items-center gap-1.5 min-w-0">
                     <template x-if="tab.customIconUrl">
-                      <span class="w-4 h-4 shrink-0 overflow-hidden relative flex items-center justify-center pointer-events-none">
+                      <span class="w-3.5 h-3.5 shrink-0 overflow-hidden relative flex items-center justify-center pointer-events-none">
                         <img :src="tab.customIconUrl" alt=""
                           :class="tab.customIconIsGif ? '' : 'w-full h-full object-contain'"
                           :style="tab.customIconIsGif ? (tab.customIconTransform || 'width:100%;height:100%;object-fit:contain;') : ''" />
                       </span>
                     </template>
                     <template x-if="!tab.customIconUrl">
-                      <span :data-animate-icon="tab.icon" data-size="16" class="w-4 h-4 shrink-0 flex items-center justify-center pointer-events-none" :style="tab.accentColor ? \`color: \${tab.accentColor};\` : ''"></span>
+                      <span :data-animate-icon="tab.icon" data-size="14" class="w-3.5 h-3.5 shrink-0 flex items-center justify-center pointer-events-none" :style="tab.accentColor ? \`color: \${tab.accentColor};\` : ''"></span>
                     </template>
                     <span class="truncate" x-text="tab.label"></span>
                   </div>
-                  <i data-lucide="plus" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                  <i data-lucide="plus" class="w-3 h-3 opacity-60 shrink-0"></i>
                 </button>
               </template>
-            </div>
-          </template>
-
-          <template x-if="$store.app.hiddenTabObjects.length === 0">
-            <div class="p-2 text-center text-[10px] font-mono select-none text-slate-400/70 italic">
-              Todas las secciones estándar están activas
             </div>
           </template>
         </div>

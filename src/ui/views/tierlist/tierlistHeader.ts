@@ -69,47 +69,46 @@ export function renderTierlistHeader(): string {
     </div>
   </div>
 
-  <!-- Lado Derecho: Barra de Comandos agrupada por función (Historial │ Lista y Estilo │ Navegación) -->
-  <div class="flex items-center gap-2 shrink-0 flex-wrap">
+  <!-- Lado Derecho: Barra de Comandos plana sin marcos (Historial │ Lista y Estilo │ Navegación) -->
+  <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
 
     <!-- Grupo 1: Historial (Deshacer / Rehacer) -->
-    <div class="inline-flex items-center h-9 rounded-xl bg-white/[0.04] border border-white/15 overflow-hidden divide-x divide-white/10">
+    <div class="inline-flex items-center gap-0.5">
       <button type="button" @click="$store.tierlist.undo()"
         :disabled="!$store.tierlist.undoStack || $store.tierlist.undoStack.length === 0"
-        class="h-full px-2.5 text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer flex items-center justify-center"
+        class="wiki-flat-btn !px-2 disabled:opacity-30 disabled:cursor-not-allowed"
         title="Deshacer último cambio (Ctrl + Z)" aria-label="Deshacer">
         <i data-lucide="undo-2" class="w-4 h-4"></i>
       </button>
       <button type="button" @click="$store.tierlist.redo()"
         :disabled="!$store.tierlist.redoStack || $store.tierlist.redoStack.length === 0"
-        class="h-full px-2.5 text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer flex items-center justify-center"
+        class="wiki-flat-btn !px-2 disabled:opacity-30 disabled:cursor-not-allowed"
         title="Rehacer cambio (Ctrl + Y)" aria-label="Rehacer">
         <i data-lucide="redo-2" class="w-4 h-4"></i>
       </button>
     </div>
 
-    <div class="hidden sm:block h-5 w-px bg-white/10 mx-0.5 shrink-0"></div>
+    <div class="hidden sm:block h-4 w-px bg-white/10 mx-0.5 shrink-0"></div>
 
     <!-- Grupo 2: Gestión de Lista y Apariencia -->
-    <div class="inline-flex items-center gap-1.5">
+    <div class="inline-flex items-center gap-1">
       <!-- 1. Botón: Mis Listas -->
       <button type="button" @click="$store.tierlist.openListsModal()"
-        class="h-9 px-3 sm:px-3.5 rounded-xl border transition-all text-xs font-mono font-bold flex items-center gap-2 cursor-pointer hover:brightness-110"
-        style="background-color: var(--wiki-accent-dim, rgba(200,170,110,0.14)); border-color: var(--wiki-accent, var(--accent)); color: var(--text-primary, #ffffff);"
+        class="wiki-flat-btn is-primary"
         title="Ver, cambiar y gestionar todas mis Tier Lists guardadas">
-        <i data-lucide="folder-kanban" class="w-4 h-4 shrink-0" style="color: var(--wiki-accent, var(--accent));"></i>
+        <i data-lucide="folder-kanban" class="w-4 h-4 shrink-0"></i>
         <span class="hidden sm:inline">Mis Listas</span>
-        <span class="px-1.5 py-0.5 rounded bg-black/35 text-[10px] font-mono font-black leading-none"
-          style="color: var(--wiki-accent, var(--accent));"
+        <span class="text-[10.5px] font-mono opacity-80 tabular-nums"
           x-text="\`\${$store.tierlist.lists.length}\`"></span>
       </button>
 
       <!-- 2. Menú Rápido: Apariencia (3 controles esenciales sin scroll + acceso al Estudio visual) -->
       <div class="relative" x-data="{ openAppearance: false }">
         <button type="button" @click="openAppearance = !openAppearance"
-          class="h-9 px-3 rounded-xl bg-white/[0.04] hover:bg-white/10 border border-white/15 text-slate-200 hover:text-white transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-mono font-bold"
+          class="wiki-flat-btn"
+          :class="openAppearance ? 'is-primary' : ''"
           title="Ajustes rápidos de apariencia y acceso al Estudio visual">
-          <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0" style="color: var(--wiki-accent);"></i>
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i>
           <span class="hidden md:inline">Apariencia</span>
         </button>
 
@@ -234,7 +233,8 @@ export function renderTierlistHeader(): string {
     <!-- 3. Menú de Acciones Secundarias / Limpieza (⋯) -->
     <div class="relative" x-data="{ openMore: false }">
       <button type="button" @click="openMore = !openMore"
-        class="w-9 h-9 rounded-xl bg-white/[0.04] hover:bg-white/10 border border-white/15 text-slate-300 hover:text-white transition-colors cursor-pointer flex items-center justify-center"
+        class="wiki-flat-btn !px-2"
+        :class="openMore ? 'is-primary' : ''"
         title="Más opciones (alcance, Modo Zen, exportar, limpiar)" aria-label="Más opciones de Tier List">
         <i data-lucide="more-horizontal" class="w-4 h-4"></i>
       </button>
@@ -316,11 +316,11 @@ export function renderTierlistHeader(): string {
     </div>
     </div>
 
-    <div class="hidden sm:block h-5 w-px bg-white/10 mx-0.5 shrink-0"></div>
+    <div class="hidden sm:block h-4 w-px bg-white/10 mx-0.5 shrink-0"></div>
 
     <!-- Grupo 3: Volver al Panel Principal -->
     <button type="button" @click="$store.app.openDashboardView()"
-      class="h-9 px-3 rounded-xl bg-transparent hover:bg-white/10 border border-white/15 hover:border-white/30 text-slate-300 hover:text-white transition-colors text-xs font-mono font-bold flex items-center gap-1.5 cursor-pointer"
+      class="wiki-flat-btn"
       title="Regresar a la vista principal del Panel">
       <i data-lucide="arrow-left" class="w-4 h-4"></i>
       <span class="hidden sm:inline">Volver</span>

@@ -34,6 +34,7 @@ import {
   Bomb,
   BookOpen,
   Bookmark,
+  BookmarkPlus,
   Bot,
   Box,
   Boxes,
@@ -64,6 +65,7 @@ import {
   Code2,
   Coffee,
   Coins,
+  Columns2,
   Compass,
   Contact,
   Copy,
@@ -243,6 +245,7 @@ import {
   Type,
   Undo2,
   Redo2,
+  Ungroup,
   Unlock,
   Upload,
   UploadCloud,
@@ -297,6 +300,7 @@ export const appIcons = {
   Bomb,
   BookOpen,
   Bookmark,
+  BookmarkPlus,
   Bot,
   Box,
   Boxes,
@@ -327,6 +331,7 @@ export const appIcons = {
   Code2,
   Coffee,
   Coins,
+  Columns2,
   Compass,
   Contact,
   Copy,
@@ -507,6 +512,7 @@ export const appIcons = {
   TriangleAlert,
   Trophy,
   Type,
+  Ungroup,
   Unlock,
   Upload,
   UploadCloud,
@@ -563,7 +569,10 @@ export const appIcons = {
   'arrow-right-left': ArrowLeftRight,
   'edit-2': Edit2,
   'pin': Pin,
-  'pin-off': PinOff
+  'pin-off': PinOff,
+  'bookmark-plus': BookmarkPlus,
+  'columns-2': Columns2,
+  'ungroup': Ungroup
 };
 
 const defaultAttrs = {

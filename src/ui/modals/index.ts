@@ -20,6 +20,7 @@ import { renderModalEmojiPicker } from './modalEmojiPicker';
 import { renderModalSteamEmojis } from './modalSteamEmojis';
 import { renderModalJsonPreview } from './modalJsonPreview';
 import { renderModalCreateCustomTab } from './modalCreateCustomTab';
+import { renderModalReuseCustomTab } from './modalReuseCustomTab';
 import { renderModalCustomBlock } from './modalCustomBlock';
 import { renderModalTierlistAppearance } from './modalTierlistAppearance';
 
@@ -41,6 +42,7 @@ const GLOBAL_MODAL_RENDERERS = [
   renderModalSteamEmojis,
   renderModalJsonPreview,
   renderModalCreateCustomTab,
+  renderModalReuseCustomTab,
   renderModalCustomBlock,
   renderModalTierlistAppearance,
 ] as const;

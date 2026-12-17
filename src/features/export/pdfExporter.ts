@@ -13,6 +13,7 @@ import {
   triggerBlobDownload,
   wrapTextLines,
 } from '@features/export/imageExporter.ts';
+import { flattenStudioFields } from '@features/characters/customStudioCatalog.ts';
 
 export type PdfExportTheme = 'light' | 'dark';
 
@@ -488,7 +489,7 @@ export function buildClassicPdfDocumentModel(
         addField(fields, cleanText(blk.title || blk.label) || 'Nota', directContent);
       }
       if (Array.isArray(blk.fields)) {
-        for (const f of blk.fields) {
+        for (const f of flattenStudioFields(blk.fields)) {
           if (!f || f.type === 'divider' || f.type === 'spacer') continue;
           const fLabel = cleanText(f.label) || 'Campo';
           if (f.type === 'image') {

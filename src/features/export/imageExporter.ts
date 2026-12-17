@@ -4,6 +4,7 @@
  */
 
 import { sanitizeCorruptedTokens } from '@core/rich-text/textFormatterEngine.js';
+import { flattenStudioFields } from '@features/characters/customStudioCatalog.ts';
 
 export type ExportImagePreset = 'complete' | 'compact';
 export type ExportImageTheme = 'dark' | 'light';
@@ -376,7 +377,7 @@ export function buildCharacterExportSheetModel(
               const direct = cleanFieldText(blk?.content || blk?.text || blk?.value, 240);
               if (direct) return direct;
               if (Array.isArray(blk?.fields)) {
-                return blk.fields
+                return flattenStudioFields(blk.fields)
                   .map((f: any) => {
                     const fVal = cleanFieldText(f?.value, 160);
                     if (!fVal) return '';

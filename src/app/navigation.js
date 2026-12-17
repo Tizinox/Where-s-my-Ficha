@@ -323,7 +323,12 @@ export function createNavigationMethods() {
       const _ = this.tabsVersion;
       const currentActiveTabs = Array.isArray(this.activeTabs) ? this.activeTabs : [];
       const allTabs = this.allAvailableTabObjects;
-      return allTabs.filter(t => !currentActiveTabs.includes(t.id));
+      const steamUnlocked = Boolean(window.Alpine?.store('settings')?.steamEasterEggUnlocked);
+      return allTabs.filter(t => {
+        if (currentActiveTabs.includes(t.id)) return false;
+        if (t.id === 'steam' && !steamUnlocked) return false;
+        return true;
+      });
     },
 
     setTab(id) {
@@ -516,6 +521,7 @@ export function createNavigationMethods() {
     },
 
     addTab(id) {
+      if (id === 'steam' && !window.Alpine?.store('settings')?.steamEasterEggUnlocked) return;
       const charStore = window.Alpine?.store('characters');
       const char = charStore?.active;
 

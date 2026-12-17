@@ -3,9 +3,9 @@
  * Catálogo completo estilo Tally para el Estudio de Secciones Personalizadas.
  *
  * Categorías (adaptadas a fichas de personaje / rol, omitiendo bloques ajenos como Pagos, Firma o Teléfono):
- * - fields: Campos y Datos (Respuesta corta, larga, Etiquetas, Desplegable, Checklist, Número, Medidor, Escala lineal, Puntuación, Ranking, Matriz, Fecha)
- * - layout: Estructura y Texto (Texto fijo, Encabezados H1/H2/H3, Separador, Aviso/Etiqueta destacada)
- * - media:  Multimedia y Enlaces (Imagen/GIF, Enlace, Audio/Tema musical, Video/Clip)
+ * - fields: Campos y Datos (Respuesta corta, larga, Etiquetas, Desplegable, Checklist, Número, Medidor, Escala/Eje, Puntuación, Ranking, Tabla, Fecha, Paleta de color, Vínculo a ficha)
+ * - layout: Estructura y Texto (Columnas, Acordeón, Tarjeta, Colección repetible, Texto fijo, Encabezados H1/H2/H3, Separador, Aviso/Etiqueta destacada)
+ * - media:  Multimedia y Enlaces (Imagen/GIF, Galería multi-imagen, Enlace, Audio/Tema musical, Video/Clip)
  * - rpg:    RPG / Avanzados (plegable: Tiempos y Coste, Rareza)
  */
 
@@ -22,13 +22,20 @@ export type StudioBlockId =
   | 'ranking'
   | 'matrix'
   | 'date'
+  | 'color_palette'
+  | 'char_link'
   | 'text_block'
   | 'heading'
   | 'heading2'
   | 'heading3'
   | 'divider'
   | 'callout'
+  | 'columns'
+  | 'toggle'
+  | 'card'
+  | 'collection'
   | 'image'
+  | 'gallery'
   | 'link'
   | 'audio'
   | 'video'
@@ -133,13 +140,13 @@ export const STUDIO_BLOCK_CATALOG: StudioBlockDef[] = [
   {
     id: 'scale',
     type: 'scale',
-    label: 'Escala lineal',
-    desc: 'Espectro numerado entre dos extremos (ej. Frío ↔ Cálido)',
+    label: 'Escala / Eje',
+    desc: 'Espectro discreto (1–5) o eje continuo (0–100%) entre dos extremos',
     icon: 'sliders-horizontal',
     group: 'fields',
     defaultWidth: 'full',
     supportsWidth: true,
-    keywords: ['escala', 'lineal', 'linear', 'scale', 'eje', 'espectro', 'rango'],
+    keywords: ['escala', 'lineal', 'linear', 'scale', 'eje', 'ejes', 'personalidad', 'espectro', 'rango', 'slider'],
   },
   {
     id: 'rating',
@@ -185,8 +192,74 @@ export const STUDIO_BLOCK_CATALOG: StudioBlockDef[] = [
     supportsWidth: true,
     keywords: ['fecha', 'date', 'cumpleanos', 'cronologia', 'ano', 'calendario'],
   },
+  {
+    id: 'color_palette',
+    type: 'color_palette',
+    label: 'Color / Paleta',
+    desc: 'Muestras cromáticas HEX con selector visual (ojos, cabello, aura, paleta OC)',
+    icon: 'palette',
+    group: 'fields',
+    defaultWidth: 'half',
+    supportsWidth: true,
+    keywords: ['color', 'paleta', 'palette', 'hex', 'muestra', 'swatch', 'ojos', 'cabello', 'piel', 'aura', 'aesthetic'],
+  },
+  {
+    id: 'char_link',
+    type: 'char_link',
+    label: 'Vínculo a Ficha (@)',
+    desc: 'Conecta otros personajes de tu archivo con avatar, rol y salto en 1 clic',
+    icon: 'contact',
+    group: 'fields',
+    defaultWidth: 'full',
+    supportsWidth: true,
+    keywords: ['vinculo', 'personaje', 'ficha', 'mencion', 'relacion', 'aliado', 'rival', 'link', 'character', 'avatar'],
+  },
 
   // ── 2. ESTRUCTURA Y TEXTO (Layout blocks) ─────────────────────────
+  {
+    id: 'collection',
+    type: 'collection',
+    label: 'Colección / Lista de Tarjetas',
+    desc: 'Tarjetas repetibles (+ Añadir) con imagen, etiqueta, búsqueda y colapso (como Habilidades o Arsenal)',
+    icon: 'layout-list',
+    group: 'layout',
+    defaultWidth: 'full',
+    supportsWidth: false,
+    keywords: ['coleccion', 'collection', 'repetible', 'tarjetas', 'habilidades', 'arsenal', 'hechizos', 'grimorio', 'relaciones', 'inventario', 'lista'],
+  },
+  {
+    id: 'columns',
+    type: 'columns',
+    label: 'Columnas',
+    desc: 'Divide el espacio en 2 o 3 columnas reales con bloques apilados',
+    icon: 'columns-2',
+    group: 'layout',
+    defaultWidth: 'full',
+    supportsWidth: false,
+    keywords: ['columnas', 'columns', 'layout', 'dividir', 'lado', 'bento', 'fila', 'dos', 'tres', 'grid'],
+  },
+  {
+    id: 'toggle',
+    type: 'toggle',
+    label: 'Acordeón / Desplegable',
+    desc: 'Sección plegable para ocultar y agrupar bloques (lore, fases, secretos)',
+    icon: 'chevrons-up-down',
+    group: 'layout',
+    defaultWidth: 'full',
+    supportsWidth: true,
+    keywords: ['acordeon', 'toggle', 'desplegable', 'plegable', 'spoiler', 'ocultar', 'colapsar', 'contenedor', 'lore'],
+  },
+  {
+    id: 'card',
+    type: 'card',
+    label: 'Tarjeta / Grupo',
+    desc: 'Recuadro visual con acento propio para agrupar varios bloques como unidad',
+    icon: 'box',
+    group: 'layout',
+    defaultWidth: 'full',
+    supportsWidth: true,
+    keywords: ['tarjeta', 'card', 'grupo', 'caja', 'contenedor', 'panel', 'agrupar', 'seccion', 'bloque'],
+  },
   {
     id: 'text_block',
     type: 'text_block',
@@ -268,6 +341,17 @@ export const STUDIO_BLOCK_CATALOG: StudioBlockDef[] = [
     defaultWidth: 'full',
     supportsWidth: true,
     keywords: ['imagen', 'image', 'foto', 'gif', 'media', 'ilustracion'],
+  },
+  {
+    id: 'gallery',
+    type: 'gallery',
+    label: 'Galería multi-imagen',
+    desc: 'Cuadrícula de varias imágenes o GIFs con pie de foto y vista ampliada',
+    icon: 'images',
+    group: 'media',
+    defaultWidth: 'full',
+    supportsWidth: true,
+    keywords: ['galeria', 'gallery', 'imagenes', 'fotos', 'moodboard', 'album', 'referencias'],
   },
   {
     id: 'link',
@@ -691,6 +775,115 @@ export function parseLinkPreview(raw: string, meta?: StudioLinkMeta | null): Stu
   }
 }
 
+export interface StudioColumnPane {
+  id: string;
+  width: number;
+  fields: Record<string, any>[];
+}
+
+export const STUDIO_COLUMN_MIN_WIDTH_2 = 22;
+export const STUDIO_COLUMN_MIN_WIDTH_3 = 20;
+
+export function getEqualColumnWidths(count: number): number[] {
+  if (count === 3) return [33, 34, 33];
+  if (count <= 1) return [100];
+  return [50, 50];
+}
+
+export function normalizeColumnWidths(widths: number[]): number[] {
+  const count = Math.max(2, Math.min(3, widths.length));
+  const minW = count === 3 ? STUDIO_COLUMN_MIN_WIDTH_3 : STUDIO_COLUMN_MIN_WIDTH_2;
+  const maxW = 100 - minW * (count - 1);
+  const raw = widths.slice(0, count).map((w) => {
+    const n = Number(w);
+    return Number.isFinite(n) && n > 0 ? n : 100 / count;
+  });
+  const total = raw.reduce((a, b) => a + b, 0) || 100;
+  const scaled = raw.map((w) => Math.max(minW, Math.min(maxW, (w / total) * 100)));
+  const rounded = scaled.map((w) => Math.round(w));
+  const diff = 100 - rounded.reduce((a, b) => a + b, 0);
+  if (diff !== 0) {
+    const targetIdx = count === 3 ? 1 : 0;
+    rounded[targetIdx] = Math.max(minW, Math.min(maxW, rounded[targetIdx] + diff));
+  }
+  return rounded;
+}
+
+export function snapColumnWidthPair(
+  leftWidth: number,
+  pairSum: number,
+  colCount: number
+): [number, number] {
+  const minW = colCount === 3 ? STUDIO_COLUMN_MIN_WIDTH_3 : STUDIO_COLUMN_MIN_WIDTH_2;
+  const maxLeft = pairSum - minW;
+  let clamped = Math.max(minW, Math.min(maxLeft, leftWidth));
+  const snapPoints = colCount === 2 ? [25, 33, 50, 67, 75] : [25, 33, 50];
+  for (const pt of snapPoints) {
+    if (pt >= minW && pt <= maxLeft && Math.abs(clamped - pt) <= 1.6) {
+      clamped = pt;
+      break;
+    }
+  }
+  const roundedLeft = Math.round(clamped);
+  const roundedRight = Math.max(minW, Math.round(pairSum - roundedLeft));
+  const finalLeft = Math.max(minW, pairSum - roundedRight);
+  return [finalLeft, roundedRight];
+}
+
+export function createStudioColumnPane(width = 50, fields: Record<string, any>[] = []): StudioColumnPane {
+  return {
+    id: `col_${crypto.randomUUID().slice(0, 6)}`,
+    width,
+    fields,
+  };
+}
+
+export const STUDIO_CONTAINER_TYPES: ReadonlyArray<StudioFieldType> = ['columns', 'toggle', 'card'];
+
+export function isStudioContainerType(type?: string | null): boolean {
+  return type === 'columns' || type === 'toggle' || type === 'card';
+}
+
+export interface StudioCardAccentOption {
+  id: string;
+  label: string;
+  color: string;
+}
+
+export const STUDIO_CARD_ACCENTS: StudioCardAccentOption[] = [
+  { id: 'inherit', label: 'Tema', color: '' },
+  { id: 'gold', label: 'Dorado', color: '#C8AA6E' },
+  { id: 'cyan', label: 'Cian', color: '#38bdf8' },
+  { id: 'emerald', label: 'Esmeralda', color: '#10b981' },
+  { id: 'purple', label: 'Amatista', color: '#a855f7' },
+  { id: 'rose', label: 'Carmesí', color: '#f43f5e' },
+  { id: 'amber', label: 'Ámbar', color: '#f59e0b' },
+];
+
+export function flattenStudioFields(fields: Record<string, any>[] | undefined | null): Record<string, any>[] {
+  if (!Array.isArray(fields)) return [];
+  const out: Record<string, any>[] = [];
+  for (const f of fields) {
+    if (!f) continue;
+    if (f.type === 'columns' && Array.isArray(f.columns)) {
+      for (const pane of f.columns) {
+        if (pane && Array.isArray(pane.fields)) {
+          for (const child of pane.fields) {
+            if (child) out.push(child);
+          }
+        }
+      }
+    } else if ((f.type === 'toggle' || f.type === 'card') && Array.isArray(f.fields)) {
+      for (const child of f.fields) {
+        if (child) out.push(child);
+      }
+    } else {
+      out.push(f);
+    }
+  }
+  return out;
+}
+
 export function createStudioField(blockId: StudioBlockId | StudioFieldType, accentColor = ''): Record<string, any> {
   const id = `fld_${crypto.randomUUID().slice(0, 8)}`;
   const def =
@@ -736,6 +929,7 @@ export function createStudioField(blockId: StudioBlockId | StudioFieldType, acce
       base.label = 'Etiquetas';
       base.options = ['Opción 1', 'Opción 2', 'Opción 3'];
       base.optionsText = 'Opción 1, Opción 2, Opción 3';
+      base.optionColors = {};
       base.multiSelect = false;
       base.selectedValues = ['Opción 1'];
       base.value = 'Opción 1';
@@ -773,6 +967,7 @@ export function createStudioField(blockId: StudioBlockId | StudioFieldType, acce
       break;
     case 'scale':
       base.label = 'Escala';
+      base.mode = 'discrete';
       base.min = 1;
       base.max = 5;
       base.leftLabel = 'Bajo';
@@ -808,6 +1003,58 @@ export function createStudioField(blockId: StudioBlockId | StudioFieldType, acce
       base.placeholder = 'Ej: 14 de Octubre · Año 412';
       base.value = '';
       break;
+    case 'color_palette':
+      base.label = 'Paleta de color';
+      base.swatches = [
+        { id: `sw_${crypto.randomUUID().slice(0, 6)}`, label: 'Principal', hex: '#C8AA6E' },
+        { id: `sw_${crypto.randomUUID().slice(0, 6)}`, label: 'Secundario', hex: '#38bdf8' },
+      ];
+      base.value = 'Principal (#C8AA6E), Secundario (#38bdf8)';
+      break;
+    case 'char_link':
+      base.label = 'Personajes vinculados';
+      base.links = [];
+      base.value = '';
+      break;
+    case 'collection':
+      base.label = 'Colección';
+      base.itemNoun = 'entrada';
+      base.layoutCols = 2;
+      base.schema = {
+        showImage: true,
+        showTag: true,
+        showSubtitle: true,
+        showDescription: true,
+        showTimeCost: false,
+        showCounter: false,
+      };
+      base.tagPresets = ['Activa', 'Pasiva', 'Especial'];
+      base.items = [
+        {
+          id: `colit_${crypto.randomUUID().slice(0, 6)}`,
+          title: 'Primera entrada',
+          subtitle: '',
+          tag: 'Activa',
+          color: '',
+          image: '',
+          imageTransform: '',
+          imageIsGif: false,
+          description: '',
+          td: '',
+          cd: '',
+          cost: '',
+          counter: 1,
+          collapsed: false,
+        },
+      ];
+      base.value = '';
+      break;
+    case 'gallery':
+      base.label = 'Galería visual';
+      base.columns = 3;
+      base.items = [];
+      base.value = '';
+      break;
     case 'image':
       base.label = 'Imagen o referencia';
       base.imageTransform = '';
@@ -831,6 +1078,29 @@ export function createStudioField(blockId: StudioBlockId | StudioFieldType, acce
       base.label = 'Video / Clip';
       base.lockMediaUrl = false;
       base.value = '';
+      break;
+    case 'columns':
+      base.label = '';
+      base.width = 'full';
+      base.columns = [
+        createStudioColumnPane(50, []),
+        createStudioColumnPane(50, []),
+      ];
+      break;
+    case 'toggle':
+      base.label = 'Sección desplegable';
+      base.width = 'full';
+      base.collapsed = false;
+      base.fields = [];
+      break;
+    case 'card':
+      base.label = 'Tarjeta de grupo';
+      base.width = 'full';
+      base.cardSubtitle = '';
+      base.cardColor = '';
+      base.showHeader = true;
+      base.showProgress = false;
+      base.fields = [];
       break;
     case 'divider':
       base.label = '';

@@ -524,7 +524,7 @@ export function registerDevConsoleStore(Alpine) {
           { id: 'weapons', label: 'Arsenal y artefactos' },
           { id: 'power', label: 'Combate / Power-Scaling' },
           { id: 'extras', label: 'Extras y galería' },
-          { id: 'steam', label: 'Cosméticos Steam' }
+          ...(Alpine.store('settings')?.steamEasterEggUnlocked ? [{ id: 'steam', label: 'Cosméticos Steam' }] : [])
         ];
         tabs.forEach(t => {
           if (!argQuery || t.id.includes(argQuery) || t.label.toLowerCase().includes(argQuery)) {
@@ -785,6 +785,19 @@ _Pega este bloque en tu reporte de soporte técnico para recibir asistencia._`;
           settingsStore.unlockFaviconEasterEgg();
         } else {
           ls.set('sys_easteregg_favicon', 'true');
+        }
+        this.commandInput = '';
+        return;
+      }
+
+      // ── EASTER EGG DE STEAM ("MORE CUSTOMIZATION!!!!!") ──
+      if (cmdStr.trim().toLowerCase() === 'more customization!!!!!') {
+        this.addLog('EASTER_EGG', '> "Sheesh... chill man"');
+        const settingsStore = Alpine.store('settings');
+        if (settingsStore && typeof settingsStore.unlockSteamEasterEgg === 'function') {
+          settingsStore.unlockSteamEasterEgg();
+        } else {
+          ls.set('sys_easteregg_steam', 'true');
         }
         this.commandInput = '';
         return;
@@ -1085,11 +1098,12 @@ _Pega este bloque en tu reporte de soporte técnico para recibir asistencia._`;
             weapons: 'weapons', armas: 'weapons', arsenal: 'weapons',
             power: 'power', powerscaling: 'power', combate: 'power', tier: 'power',
             extras: 'extras', curiosidades: 'extras',
-            steam: 'steam'
+            ...(Alpine.store('settings')?.steamEasterEggUnlocked ? { steam: 'steam' } : {})
           };
           const target = tabMap[rawArgs.toLowerCase().trim()];
           if (!target) {
-            this.addLog('WARN', `> Pestaña no reconocida: "${rawArgs}". Opciones: basics, body, mind, social, beliefs, priorities, skills, weapons, power, extras, steam`);
+            const extraSteamHint = Alpine.store('settings')?.steamEasterEggUnlocked ? ', steam' : '';
+            this.addLog('WARN', `> Pestaña no reconocida: "${rawArgs}". Opciones: basics, body, mind, social, beliefs, priorities, skills, weapons, power, extras${extraSteamHint}`);
             break;
           }
           if (!charStore?.active) {

@@ -375,6 +375,19 @@ export function registerSettingsStore(Alpine) {
     ...createThemeDesignerMethods(),
     ...createStorageHealthMethods(),
 
+    // ── EASTER EGGS / SECRETOS DE CONSOLA ──────────────────────────
+    steamEasterEggUnlocked: false,
+
+    unlockSteamEasterEgg() {
+      this.steamEasterEggUnlocked = true;
+      ls.set('sys_easteregg_steam', 'true');
+      const appStore = window.Alpine?.store('app');
+      if (appStore) {
+        appStore.tabsVersion = (appStore.tabsVersion || 0) + 1;
+        appStore.toast?.('Sección de Steam desbloqueada en Añadir pestaña.', 'success', 5000);
+      }
+    },
+
     init() {
       this.loadGlobalSettings();
       this.loadCustomThemeKits();
@@ -382,6 +395,7 @@ export function registerSettingsStore(Alpine) {
       this.loadTierlistBgSettings();
       this.loadRecentCustomFonts();
       this.initFaviconEngine();
+      this.steamEasterEggUnlocked = ls.get('sys_easteregg_steam') === 'true';
       this.refreshStorageTelemetry();
 
       const savedPlaceholders = ls.getJSON('superficha_show_placeholders');

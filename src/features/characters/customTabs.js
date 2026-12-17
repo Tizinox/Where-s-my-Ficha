@@ -1,5 +1,7 @@
 import { compressImageWithStats } from '@core/media/imageCompressor.js';
 import { formatRichText } from '@core/rich-text/textFormatterEngine.js';
+import { db } from '@core/db/dexie.ts';
+import { ls } from '@core/db/storage.ts';
 import {
   STUDIO_BLOCK_CATALOG,
   CORE_STUDIO_BLOCKS,
@@ -9,8 +11,15 @@ import {
   RPG_STUDIO_BLOCKS,
   STUDIO_WIDTH_OPTIONS,
   STUDIO_IMAGE_ASPECTS,
+  STUDIO_CARD_ACCENTS,
   filterStudioBlocks,
   createStudioField,
+  createStudioColumnPane,
+  getEqualColumnWidths,
+  normalizeColumnWidths,
+  snapColumnWidthPair,
+  isStudioContainerType,
+  flattenStudioFields,
   sanitizeExternalUrl,
   parseVideoEmbedUrl,
   parseAudioEmbedInfo,
@@ -19,9 +28,29 @@ import {
   ratioToStudioWidth,
   getStudioImageAspectClass,
 } from './customStudioCatalog.ts';
+import {
+  SYSTEM_TAB_BLUEPRINTS,
+  getSystemTabBlueprint,
+  createSystemBlueprintPreviewTab,
+} from './systemTabBlueprints.ts';
+
+const CUSTOM_SECTION_TEMPLATES_KEY = 'wimsf_custom_section_templates_v1';
 
 export function createCustomTabMethods() {
   return {
+    // ── PLANTILLAS PERSONALES Y CLONADO ENTRE FICHAS ───────────────
+    customSectionTemplates: [],
+    studioReadOnly: false,
+    studioPreviewTab: null,
+    sectionReuseModalOpen: false,
+    sectionReuseTabId: null,
+    sectionReuseMode: 'clone',
+    sectionReuseIncludeValues: false,
+    sectionReuseTemplateName: '',
+    sectionReuseTemplateDesc: '',
+    sectionReuseSearch: '',
+    sectionReuseSelectedCharIds: [],
+
     // ── GESTIÓN DEL MODAL DE SECCIÓN GENERAL ───────────────────────
     customTabModalOpen: false,
     customTabEditingId: null,
@@ -272,6 +301,37 @@ export function createCustomTabMethods() {
               }
             ]
           });
+        } else if (typeof form.template === 'string' && form.template.startsWith('sys:')) {
+          const bpId = form.template.slice(4);
+          const bp = getSystemTabBlueprint(bpId);
+          if (bp) {
+            initialBlocks.push({
+              id: `blk_page_${crypto.randomUUID().slice(0, 8)}`,
+              title: label,
+              icon,
+              accentColor,
+              isCollapsed: false,
+              isPageRoot: true,
+              fields: bp.buildFields(),
+            });
+          }
+        } else if (typeof form.template === 'string' && form.template.startsWith('tpl:')) {
+          const tplId = form.template.slice(4);
+          const tpl = (this.customSectionTemplates || []).find((t) => t && t.id === tplId);
+          if (tpl && Array.isArray(tpl.fields)) {
+            const clonedFields = tpl.fields
+              .filter(Boolean)
+              .map((f) => this._cloneStudioFieldDeep(f, false, false));
+            initialBlocks.push({
+              id: `blk_page_${crypto.randomUUID().slice(0, 8)}`,
+              title: label,
+              icon,
+              accentColor,
+              isCollapsed: false,
+              isPageRoot: true,
+              fields: clonedFields,
+            });
+          }
         } else if (form.template === 'mind') {
           initialBlocks.push({
             id: `blk_${crypto.randomUUID().slice(0, 8)}`,
@@ -398,20 +458,30 @@ export function createCustomTabMethods() {
     studioOpen: false,
     studioTabId: null,
 
-    getStudioCatalog(query = '', includeRpg = false) {
-      return filterStudioBlocks(query, includeRpg);
+    getStudioCatalog(query = '', includeRpg = false, excludeContainers = false) {
+      const list = filterStudioBlocks(query, includeRpg);
+      return excludeContainers ? list.filter((b) => !isStudioContainerType(b.type)) : list;
     },
 
-    getStudioCoreBlocks() {
-      return CORE_STUDIO_BLOCKS;
+    getStudioCoreBlocks(excludeContainers = false) {
+      return excludeContainers ? CORE_STUDIO_BLOCKS.filter((b) => !isStudioContainerType(b.type)) : CORE_STUDIO_BLOCKS;
     },
 
     getStudioFieldBlocks() {
       return FIELD_STUDIO_BLOCKS;
     },
 
-    getStudioLayoutBlocks() {
-      return LAYOUT_STUDIO_BLOCKS;
+    getStudioLayoutBlocks(excludeContainers = false) {
+      return excludeContainers ? LAYOUT_STUDIO_BLOCKS.filter((b) => !isStudioContainerType(b.type)) : LAYOUT_STUDIO_BLOCKS;
+    },
+
+    getStudioCardAccents() {
+      return STUDIO_CARD_ACCENTS;
+    },
+
+    isStudioContainer(fieldOrType) {
+      const t = typeof fieldOrType === 'string' ? fieldOrType : fieldOrType?.type;
+      return isStudioContainerType(t);
     },
 
     getStudioMediaBlocks() {
@@ -647,21 +717,131 @@ export function createCustomTabMethods() {
         return;
       }
       this.ensureStudioPageRoot(tab);
+      this.studioReadOnly = false;
+      this.studioPreviewTab = null;
       this.studioTabId = tabId;
       this.studioOpen = true;
       setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
     },
 
+    getSystemTabBlueprints() {
+      return SYSTEM_TAB_BLUEPRINTS;
+    },
+
+    openSystemBlueprintPreview(blueprintId) {
+      const previewTab = createSystemBlueprintPreviewTab(blueprintId);
+      if (!previewTab) {
+        window.Alpine?.store('app')?.toast?.('No se encontró esa categoría del sistema.', 'warning');
+        return false;
+      }
+      this.customTabModalOpen = false;
+      const appStore = window.Alpine?.store('app');
+      if (appStore) appStore.showAddTabMenu = false;
+      this.studioReadOnly = true;
+      this.studioPreviewTab = previewTab;
+      this.studioTabId = previewTab.id;
+      this.studioOpen = true;
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+      return true;
+    },
+
+    copySystemBlueprintToSheet(blueprintId, openInStudio = true) {
+      if (!this.active) {
+        window.Alpine?.store('app')?.toast?.('Selecciona o crea un personaje primero.', 'warning');
+        return null;
+      }
+      const bp = getSystemTabBlueprint(blueprintId);
+      if (!bp) return null;
+
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot(`Copiar plantilla "${bp.label}"`);
+      }
+
+      const newId = `custom_${Date.now().toString(36)}_${crypto.randomUUID().slice(0, 6)}`;
+      const newTab = {
+        id: newId,
+        label: `${bp.label} (copia)`,
+        icon: bp.icon,
+        customIconUrl: '',
+        customIconTransform: '',
+        customIconIsGif: false,
+        description: bp.description,
+        accentColor: bp.accentColor || '',
+        blocks: [
+          {
+            id: `blk_page_${crypto.randomUUID().slice(0, 8)}`,
+            title: `${bp.label} (copia)`,
+            icon: bp.icon,
+            accentColor: bp.accentColor || '',
+            isCollapsed: false,
+            isPageRoot: true,
+            fields: bp.buildFields(),
+          },
+        ],
+      };
+
+      if (!Array.isArray(this.active.customTabs)) this.active.customTabs = [];
+      this.active.customTabs.push(newTab);
+      if (!Array.isArray(this.active.activeTabs)) this.active.activeTabs = [];
+      if (!this.active.activeTabs.includes(newId)) this.active.activeTabs.push(newId);
+
+      const appStore = window.Alpine?.store('app');
+      if (appStore) {
+        if (!Array.isArray(appStore.activeTabs)) appStore.activeTabs = [];
+        if (!appStore.activeTabs.includes(newId)) appStore.activeTabs.push(newId);
+        appStore.tabsVersion++;
+        appStore.setTab(newId);
+        appStore.toast(`Copia editable de "${bp.label}" creada.`, 'success');
+      }
+
+      this.scheduleAutoSave();
+      if (openInStudio) {
+        this.studioReadOnly = false;
+        this.studioPreviewTab = null;
+        this.studioTabId = newId;
+        this.studioOpen = true;
+      } else {
+        this.studioReadOnly = false;
+        this.studioPreviewTab = null;
+        this.studioOpen = false;
+      }
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 60);
+      return newTab;
+    },
+
+    selectSystemBlueprintInForm(blueprintId) {
+      const bp = getSystemTabBlueprint(blueprintId);
+      if (!bp) return;
+      this.customTabForm.template = `sys:${bp.id}`;
+      if (!this.customTabForm.label?.trim() || this.customTabForm._autoFilledFromTemplate) {
+        this.customTabForm.label = bp.label;
+        this.customTabForm.description = bp.description;
+        this.customTabForm.icon = bp.icon;
+        this.customTabForm.customIconUrl = '';
+        this.customTabForm.customIconTransform = '';
+        this.customTabForm.customIconIsGif = false;
+        this.customTabForm.accentColor = bp.accentColor || '';
+        this.customTabForm._autoFilledFromTemplate = true;
+      }
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 40);
+    },
+
     closeSectionStudio() {
       if (!this.studioOpen) return;
+      const wasReadOnly = Boolean(this.studioReadOnly);
       this.studioOpen = false;
-      this.scheduleAutoSave();
-      const appStore = window.Alpine?.store('app');
-      if (appStore) appStore.tabsVersion++;
+      this.studioReadOnly = false;
+      this.studioPreviewTab = null;
+      if (!wasReadOnly) {
+        this.scheduleAutoSave();
+        const appStore = window.Alpine?.store('app');
+        if (appStore) appStore.tabsVersion++;
+      }
       setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 60);
     },
 
     getStudioTab() {
+      if (this.studioReadOnly && this.studioPreviewTab) return this.studioPreviewTab;
       if (!this.studioTabId) return null;
       return this.getCustomTab(this.studioTabId);
     },
@@ -675,10 +855,513 @@ export function createCustomTabMethods() {
 
     getStudioFieldCols(field) {
       if (!field) return 12;
-      if (['heading', 'text_block', 'callout', 'divider', 'spacer', 'matrix'].includes(field.type)) {
+      if (['heading', 'text_block', 'callout', 'divider', 'spacer', 'matrix', 'columns', 'collection'].includes(field.type)) {
         return 12;
       }
       return getStudioWidthOption(field.width).cols;
+    },
+
+    snapStudioColumnPair(leftWidth, pairSum, colCount) {
+      return snapColumnWidthPair(leftWidth, pairSum, colCount);
+    },
+
+    _cloneStudioFieldDeep(sourceField, addCopySuffix = false, clearValues = false) {
+      const clone = JSON.parse(JSON.stringify(sourceField));
+      clone.id = `fld_${crypto.randomUUID().slice(0, 8)}`;
+      clone.breakAfter = false;
+      if (addCopySuffix && clone.label) clone.label = `${clone.label} (copia)`;
+      if (Array.isArray(clone.items)) {
+        clone.items = clone.items.map((it) => {
+          const prefix = clone.type === 'collection' ? 'colit_' : clone.type === 'gallery' ? 'gal_' : 'chk_';
+          const nextItem = { ...it, id: `${prefix}${crypto.randomUUID().slice(0, 6)}` };
+          if (clearValues && clone.type === 'checklist') nextItem.done = false;
+          return nextItem;
+        });
+      }
+      if (clone.type === 'color_palette' && Array.isArray(clone.swatches)) {
+        clone.swatches = clone.swatches.map((sw) => ({ ...sw, id: `sw_${crypto.randomUUID().slice(0, 6)}` }));
+      }
+      if (clone.type === 'dropdown' && Array.isArray(clone.options)) {
+        clone.options = clone.options.map((opt) =>
+          typeof opt === 'string'
+            ? { id: `opt_${crypto.randomUUID().slice(0, 6)}`, label: opt, description: '' }
+            : { ...opt, id: `opt_${crypto.randomUUID().slice(0, 6)}` }
+        );
+      }
+      if (clone.type === 'matrix' && Array.isArray(clone.rows)) {
+        clone.rows = clone.rows.map((row) => ({
+          ...row,
+          id: `row_${crypto.randomUUID().slice(0, 6)}`,
+          cells: clearValues && Array.isArray(row.cells)
+            ? row.cells.map(() => '')
+            : (Array.isArray(row.cells) ? [...row.cells] : []),
+        }));
+      }
+      if (clone.type === 'columns' && Array.isArray(clone.columns)) {
+        clone.columns = clone.columns.map((pane) => ({
+          id: `col_${crypto.randomUUID().slice(0, 6)}`,
+          width: pane?.width || 50,
+          fields: Array.isArray(pane?.fields)
+            ? pane.fields.filter(Boolean).map((child) => this._cloneStudioFieldDeep(child, false, clearValues))
+            : [],
+        }));
+      }
+      if ((clone.type === 'toggle' || clone.type === 'card') && Array.isArray(clone.fields)) {
+        clone.fields = clone.fields.filter(Boolean).map((child) => this._cloneStudioFieldDeep(child, false, clearValues));
+      }
+
+      if (clearValues) {
+        switch (clone.type) {
+          case 'input':
+          case 'textarea':
+          case 'text_block':
+          case 'callout':
+          case 'date':
+          case 'audio':
+          case 'video':
+            clone.value = '';
+            break;
+          case 'link':
+            clone.value = '';
+            clone.linkMeta = null;
+            break;
+          case 'image':
+            clone.value = '';
+            clone.imageTransform = '';
+            clone.imageIsGif = false;
+            break;
+          case 'dropdown':
+            clone.value = '';
+            clone.customNote = '';
+            break;
+          case 'badge_select':
+            clone.selectedValues = [];
+            clone.value = '';
+            break;
+          case 'checklist':
+            clone.value = '';
+            break;
+          case 'stat':
+            clone.current = 0;
+            clone.value = '';
+            break;
+          case 'number':
+            clone.value = 0;
+            break;
+          case 'scale': {
+            const minV = Number(clone.min) || 1;
+            const maxV = Number(clone.max) || 5;
+            clone.value = Math.round((minV + maxV) / 2);
+            break;
+          }
+          case 'rating':
+            clone.value = 0;
+            break;
+          case 'matrix':
+            clone.value = '';
+            break;
+          case 'time_cost':
+            clone.td = '';
+            clone.cd = '';
+            clone.cost = '';
+            break;
+          case 'collection':
+            clone.items = [];
+            clone.value = '';
+            break;
+          case 'gallery':
+            clone.items = [];
+            clone.value = '';
+            break;
+          case 'char_link':
+            clone.links = [];
+            clone.value = '';
+            break;
+          default:
+            break;
+        }
+      }
+
+      return clone;
+    },
+
+    // ── REUTILIZACIÓN: GUARDAR PLANTILLAS PERSONALES Y CLONAR ENTRE FICHAS ──
+    async loadCustomSectionTemplates() {
+      try {
+        let loaded = null;
+        try {
+          const metaEntry = await db.meta.get(CUSTOM_SECTION_TEMPLATES_KEY);
+          if (Array.isArray(metaEntry?.value)) loaded = metaEntry.value;
+        } catch { /* fallback to localStorage */ }
+        if (!Array.isArray(loaded)) {
+          const fromLs = ls.getJSON(CUSTOM_SECTION_TEMPLATES_KEY);
+          if (Array.isArray(fromLs)) loaded = fromLs;
+        }
+        this.customSectionTemplates = Array.isArray(loaded) ? loaded.filter((t) => t && t.id && Array.isArray(t.fields)) : [];
+      } catch (e) {
+        console.warn('[customTabs] Error cargando plantillas personales:', e);
+        this.customSectionTemplates = [];
+      }
+      return this.customSectionTemplates;
+    },
+
+    async _persistCustomSectionTemplates() {
+      const clean = JSON.parse(JSON.stringify(Array.isArray(this.customSectionTemplates) ? this.customSectionTemplates : []));
+      try {
+        await db.meta.put({ key: CUSTOM_SECTION_TEMPLATES_KEY, value: clean });
+      } catch { /* fallback silencioso si IndexedDB no está disponible */ }
+      try {
+        ls.setJSON(CUSTOM_SECTION_TEMPLATES_KEY, clean);
+      } catch { /* ignorar si excede cuota localStorage */ }
+    },
+
+    _buildSectionReuseFields(tab, includeValues = false) {
+      if (!tab) return [];
+      const root = this.ensureStudioPageRoot(tab);
+      const rawFields = Array.isArray(root?.fields) ? root.fields : [];
+      return rawFields.filter(Boolean).map((f) => this._cloneStudioFieldDeep(f, false, !includeValues));
+    },
+
+    openSectionReuseModal(tabId = null, mode = 'clone') {
+      const resolvedId = tabId || this.studioTabId || window.Alpine?.store('app')?.currentTab;
+      const tab = this.getCustomTab(resolvedId);
+      if (!tab) {
+        window.Alpine?.store('app')?.toast?.('No se encontró la sección seleccionada.', 'warning');
+        return;
+      }
+      this.ensureStudioPageRoot(tab);
+      this.sectionReuseTabId = tab.id;
+      this.sectionReuseMode = mode === 'template' ? 'template' : 'clone';
+      this.sectionReuseIncludeValues = false;
+      this.sectionReuseTemplateName = tab.label || 'Mi Plantilla';
+      this.sectionReuseTemplateDesc = tab.description || '';
+      this.sectionReuseSearch = '';
+      this.sectionReuseSelectedCharIds = [];
+      this.sectionReuseModalOpen = true;
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+    },
+
+    closeSectionReuseModal() {
+      this.sectionReuseModalOpen = false;
+      this.sectionReuseSelectedCharIds = [];
+      this.sectionReuseSearch = '';
+    },
+
+    getSectionReuseSourceTab() {
+      if (!this.sectionReuseTabId) return null;
+      return this.getCustomTab(this.sectionReuseTabId);
+    },
+
+    getSectionReuseBlockCount(tab = null) {
+      const target = tab || this.getSectionReuseSourceTab();
+      if (!target || !Array.isArray(target.blocks)) return 0;
+      let count = 0;
+      for (const blk of target.blocks) {
+        if (Array.isArray(blk?.fields)) {
+          count += flattenStudioFields(blk.fields).length;
+        }
+      }
+      return count;
+    },
+
+    getCloneableTargetCharacters(query = '') {
+      const list = Array.isArray(this.list) ? this.list : [];
+      const activeId = this.active?.id || this.activeId;
+      const q = String(query || '')
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+
+      return list
+        .filter((c) => c && c.id && c.id !== activeId && c.sheetType !== 'unified')
+        .filter((c) => {
+          if (!q) return true;
+          const hay = `${c.name || ''} ${c.basics?.fullName || ''} ${c.basics?.nickname || ''} ${c.basics?.role || ''}`
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
+          return hay.includes(q);
+        });
+    },
+
+    toggleSectionReuseTargetChar(charId) {
+      if (!charId) return;
+      if (!Array.isArray(this.sectionReuseSelectedCharIds)) {
+        this.sectionReuseSelectedCharIds = [];
+      }
+      const idx = this.sectionReuseSelectedCharIds.indexOf(charId);
+      if (idx === -1) {
+        this.sectionReuseSelectedCharIds.push(charId);
+      } else {
+        this.sectionReuseSelectedCharIds.splice(idx, 1);
+      }
+    },
+
+    selectAllCloneableCharacters() {
+      const targets = this.getCloneableTargetCharacters(this.sectionReuseSearch);
+      const allIds = targets.map((c) => c.id);
+      const allSelected = allIds.length > 0 && allIds.every((id) => this.sectionReuseSelectedCharIds.includes(id));
+      if (allSelected) {
+        this.sectionReuseSelectedCharIds = this.sectionReuseSelectedCharIds.filter((id) => !allIds.includes(id));
+      } else {
+        const merged = new Set([...this.sectionReuseSelectedCharIds, ...allIds]);
+        this.sectionReuseSelectedCharIds = Array.from(merged);
+      }
+    },
+
+    async saveSectionAsTemplate(tabId = null, options = null) {
+      const tab = this.getCustomTab(tabId || this.sectionReuseTabId);
+      if (!tab) return null;
+
+      const name = String(options?.name ?? this.sectionReuseTemplateName ?? tab.label ?? '').trim() || 'Mi Plantilla';
+      const description = String(options?.description ?? this.sectionReuseTemplateDesc ?? tab.description ?? '').trim();
+      const includeValues = Boolean(options?.includeValues ?? this.sectionReuseIncludeValues);
+      const clonedFields = this._buildSectionReuseFields(tab, includeValues);
+      const blockCount = flattenStudioFields(clonedFields).length;
+
+      const tpl = {
+        id: `tpl_${Date.now().toString(36)}_${crypto.randomUUID().slice(0, 6)}`,
+        name,
+        description,
+        icon: tab.icon || 'layers',
+        customIconUrl: tab.customIconUrl || '',
+        customIconTransform: tab.customIconTransform || '',
+        customIconIsGif: Boolean(tab.customIconIsGif),
+        accentColor: typeof tab.accentColor === 'string' ? tab.accentColor : '',
+        includeValues,
+        blockCount,
+        fields: clonedFields,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      };
+
+      if (!Array.isArray(this.customSectionTemplates)) {
+        this.customSectionTemplates = [];
+      }
+      this.customSectionTemplates.unshift(tpl);
+      await this._persistCustomSectionTemplates();
+
+      window.Alpine?.store('app')?.toast?.(`Plantilla "${name}" guardada (${blockCount} bloques).`, 'success');
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+      return tpl;
+    },
+
+    async deleteCustomSectionTemplate(tplId) {
+      if (!Array.isArray(this.customSectionTemplates)) return false;
+      const idx = this.customSectionTemplates.findIndex((t) => t && t.id === tplId);
+      if (idx === -1) return false;
+      const [removed] = this.customSectionTemplates.splice(idx, 1);
+      if (this.customTabForm?.template === `tpl:${tplId}`) {
+        this.customTabForm.template = 'blank';
+      }
+      await this._persistCustomSectionTemplates();
+      window.Alpine?.store('app')?.toast?.(`Plantilla "${removed?.name || 'Plantilla'}" eliminada.`, 'info');
+      return true;
+    },
+
+    selectPersonalTemplateInForm(tplId) {
+      const tpl = (this.customSectionTemplates || []).find((t) => t && t.id === tplId);
+      if (!tpl) return;
+      this.customTabForm.template = `tpl:${tpl.id}`;
+      if (!this.customTabForm.label?.trim() || this.customTabForm._autoFilledFromTemplate) {
+        this.customTabForm.label = tpl.name || '';
+        this.customTabForm.description = tpl.description || '';
+        this.customTabForm.icon = tpl.icon || 'layers';
+        this.customTabForm.customIconUrl = tpl.customIconUrl || '';
+        this.customTabForm.customIconTransform = tpl.customIconTransform || '';
+        this.customTabForm.customIconIsGif = Boolean(tpl.customIconIsGif);
+        this.customTabForm.accentColor = typeof tpl.accentColor === 'string' ? tpl.accentColor : '';
+        this.customTabForm._autoFilledFromTemplate = true;
+      }
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 40);
+    },
+
+    _buildClonedCustomTabObject(sourceTab, includeValues = false, customLabel = null) {
+      const newId = `custom_${Date.now().toString(36)}_${crypto.randomUUID().slice(0, 6)}`;
+      const clonedFields = this._buildSectionReuseFields(sourceTab, includeValues);
+      const label = (customLabel || sourceTab.label || 'Nueva Sección').trim();
+      return {
+        id: newId,
+        label,
+        icon: sourceTab.icon || 'layers',
+        customIconUrl: sourceTab.customIconUrl || '',
+        customIconTransform: sourceTab.customIconTransform || '',
+        customIconIsGif: Boolean(sourceTab.customIconIsGif),
+        description: sourceTab.description || '',
+        accentColor: typeof sourceTab.accentColor === 'string' ? sourceTab.accentColor : '',
+        blocks: [
+          {
+            id: `blk_page_${crypto.randomUUID().slice(0, 8)}`,
+            title: label,
+            icon: sourceTab.icon || 'layers',
+            accentColor: typeof sourceTab.accentColor === 'string' ? sourceTab.accentColor : '',
+            isCollapsed: false,
+            isPageRoot: true,
+            fields: clonedFields,
+          },
+        ],
+      };
+    },
+
+    duplicateSectionInActiveCharacter(tabId = null, includeValues = null) {
+      if (!this.active) return null;
+      const sourceTab = this.getCustomTab(tabId || this.sectionReuseTabId);
+      if (!sourceTab) return null;
+
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot(`Duplicar sección "${sourceTab.label}"`);
+      }
+
+      const useValues = includeValues === null ? Boolean(this.sectionReuseIncludeValues) : Boolean(includeValues);
+      const clonedTab = this._buildClonedCustomTabObject(sourceTab, useValues, `${sourceTab.label || 'Sección'} (copia)`);
+
+      if (!Array.isArray(this.active.customTabs)) this.active.customTabs = [];
+      this.active.customTabs.push(clonedTab);
+      if (!Array.isArray(this.active.activeTabs)) this.active.activeTabs = [];
+      if (!this.active.activeTabs.includes(clonedTab.id)) {
+        this.active.activeTabs.push(clonedTab.id);
+      }
+
+      const appStore = window.Alpine?.store('app');
+      if (appStore) {
+        if (!Array.isArray(appStore.activeTabs)) appStore.activeTabs = [];
+        if (!appStore.activeTabs.includes(clonedTab.id)) appStore.activeTabs.push(clonedTab.id);
+        appStore.tabsVersion++;
+        appStore.setTab(clonedTab.id);
+        appStore.toast(`Sección duplicada como "${clonedTab.label}".`, 'success');
+      }
+
+      if (this.studioOpen) {
+        this.studioTabId = clonedTab.id;
+      }
+      this.closeSectionReuseModal();
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 60);
+      return clonedTab;
+    },
+
+    async cloneSectionToCharacters(tabId = null, targetCharIds = null, includeValues = null) {
+      const sourceTab = this.getCustomTab(tabId || this.sectionReuseTabId);
+      if (!sourceTab) return 0;
+
+      const ids = Array.isArray(targetCharIds) ? targetCharIds : (this.sectionReuseSelectedCharIds || []);
+      if (ids.length === 0) {
+        window.Alpine?.store('app')?.toast?.('Selecciona al menos una ficha de destino.', 'warning');
+        return 0;
+      }
+
+      const useValues = includeValues === null ? Boolean(this.sectionReuseIncludeValues) : Boolean(includeValues);
+      const list = Array.isArray(this.list) ? this.list : [];
+      let clonedCount = 0;
+      let lastCharName = '';
+
+      for (const charId of ids) {
+        const targetChar = list.find((c) => c && c.id === charId);
+        if (!targetChar) continue;
+
+        const clonedTab = this._buildClonedCustomTabObject(sourceTab, useValues, sourceTab.label);
+        if (!Array.isArray(targetChar.customTabs)) targetChar.customTabs = [];
+        targetChar.customTabs.push(clonedTab);
+
+        if (!Array.isArray(targetChar.activeTabs)) targetChar.activeTabs = [];
+        if (!targetChar.activeTabs.includes(clonedTab.id)) {
+          targetChar.activeTabs.push(clonedTab.id);
+        }
+        targetChar.updatedAt = Date.now();
+
+        if (typeof this._persist === 'function') {
+          await this._persist(targetChar);
+        } else {
+          try {
+            await db.characters.put(JSON.parse(JSON.stringify(targetChar)));
+          } catch { /* ignorar en entornos sin IndexedDB */ }
+        }
+
+        if (this.active && targetChar.id === this.active.id) {
+          const appStore = window.Alpine?.store('app');
+          if (appStore) {
+            if (!Array.isArray(appStore.activeTabs)) appStore.activeTabs = [];
+            if (!appStore.activeTabs.includes(clonedTab.id)) appStore.activeTabs.push(clonedTab.id);
+            appStore.tabsVersion++;
+          }
+          this.scheduleAutoSave();
+        }
+
+        clonedCount++;
+        lastCharName = targetChar.basics?.fullName || targetChar.name || 'Ficha';
+      }
+
+      if (clonedCount > 0) {
+        this.closeSectionReuseModal();
+        const msg = clonedCount === 1
+          ? `Sección "${sourceTab.label}" clonada en "${lastCharName}".`
+          : `Sección "${sourceTab.label}" clonada en ${clonedCount} fichas.`;
+        window.Alpine?.store('app')?.toast?.(msg, 'success');
+      }
+      return clonedCount;
+    },
+
+    _resolveStudioContainerList(containerId, colIdx = null) {
+      const fields = this.getStudioFields();
+      const idx = fields.findIndex((f) => f && f.id === containerId && isStudioContainerType(f.type));
+      if (idx === -1) return null;
+      const container = fields[idx];
+      if (container.type === 'columns') {
+        if (!Array.isArray(container.columns)) {
+          container.columns = [createStudioColumnPane(50, []), createStudioColumnPane(50, [])];
+        }
+        const pane = container.columns[colIdx];
+        if (!pane) return null;
+        if (!Array.isArray(pane.fields)) pane.fields = [];
+        return { fields, idx, container, list: pane.fields, isColumns: true };
+      }
+      if (!Array.isArray(container.fields)) container.fields = [];
+      return { fields, idx, container, list: container.fields, isColumns: false };
+    },
+
+    _findStudioColumnsBlock(colBlockId) {
+      const fields = this.getStudioFields();
+      const idx = fields.findIndex((f) => f && f.id === colBlockId && f.type === 'columns');
+      if (idx === -1) return null;
+      const colBlock = fields[idx];
+      if (!Array.isArray(colBlock.columns)) {
+        colBlock.columns = [createStudioColumnPane(50, []), createStudioColumnPane(50, [])];
+      }
+      return { fields, idx, colBlock };
+    },
+
+    _cleanupEmptyColumnAfterDragOut(fields, colBlockId, emptiedColIdx) {
+      const colBlockIdx = fields.findIndex((f) => f && f.id === colBlockId && f.type === 'columns');
+      if (colBlockIdx === -1) return { unwrapped: false };
+      const colBlock = fields[colBlockIdx];
+      if (!Array.isArray(colBlock.columns) || !colBlock.columns[emptiedColIdx]) return { unwrapped: false };
+      if (Array.isArray(colBlock.columns[emptiedColIdx].fields) && colBlock.columns[emptiedColIdx].fields.length > 0) {
+        return { unwrapped: false };
+      }
+
+      colBlock.columns.splice(emptiedColIdx, 1);
+
+      if (colBlock.columns.length === 0) {
+        fields.splice(colBlockIdx, 1);
+        return { unwrapped: true };
+      }
+
+      if (colBlock.columns.length === 1) {
+        const remaining = (colBlock.columns[0].fields || []).filter(Boolean).map((f) => {
+          f.breakAfter = false;
+          if (!f.width) f.width = 'full';
+          return f;
+        });
+        fields.splice(colBlockIdx, 1, ...remaining);
+        return { unwrapped: true };
+      }
+
+      const nextWidths = normalizeColumnWidths(colBlock.columns.map((c) => c.width));
+      colBlock.columns.forEach((c, i) => {
+        c.width = nextWidths[i];
+      });
+      return { unwrapped: false };
     },
 
     isStudioCatalogBlockFullWidth(blockId) {
@@ -842,20 +1525,7 @@ export function createCustomTabMethods() {
       if (typeof this.pushUndoSnapshot === 'function') {
         this.pushUndoSnapshot('Duplicar bloque');
       }
-      const clone = JSON.parse(JSON.stringify(fields[index]));
-      clone.id = `fld_${crypto.randomUUID().slice(0, 8)}`;
-      clone.breakAfter = false;
-      if (clone.label) clone.label = `${clone.label} (copia)`;
-      if (Array.isArray(clone.items)) {
-        clone.items = clone.items.map((it) => ({ ...it, id: `chk_${crypto.randomUUID().slice(0, 6)}` }));
-      }
-      if (clone.type === 'dropdown' && Array.isArray(clone.options)) {
-        clone.options = clone.options.map((opt) =>
-          typeof opt === 'string'
-            ? { id: `opt_${crypto.randomUUID().slice(0, 6)}`, label: opt, description: '' }
-            : { ...opt, id: `opt_${crypto.randomUUID().slice(0, 6)}` }
-        );
-      }
+      const clone = this._cloneStudioFieldDeep(fields[index], true);
       fields.splice(index + 1, 0, clone);
       this.scheduleAutoSave();
       setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
@@ -907,6 +1577,908 @@ export function createCustomTabMethods() {
         this.pushUndoSnapshot('Cambiar salto de fila');
       }
       fields[index].breakAfter = !fields[index].breakAfter;
+      this.scheduleAutoSave();
+    },
+
+    // ── COLUMNAS REALES (CONTENEDOR MULTI-COLUMNA + DRAG-TO-SIDE + DIVISOR) ──
+    wrapStudioFieldsInColumns(targetIdx, source, side = 'right') {
+      const tab = this.getStudioTab();
+      if (!tab || !source) return null;
+      const root = this.ensureStudioPageRoot(tab);
+      if (!root || !Array.isArray(root.fields)) return null;
+      const fields = root.fields;
+      if (targetIdx < 0 || targetIdx >= fields.length) return null;
+
+      const targetField = fields[targetIdx];
+      if (!targetField) return null;
+
+      // Impedir anidar contenedores dentro de columnas o superar el máximo de 3 columnas
+      if (source.kind === 'catalog' && isStudioContainerType(source.blockId)) return null;
+      if (source.kind === 'root') {
+        if (source.index === targetIdx || source.index < 0 || source.index >= fields.length) return null;
+        if (isStudioContainerType(fields[source.index]?.type)) return null;
+      }
+      if (targetField.type === 'toggle' || targetField.type === 'card') return null;
+      if (targetField.type === 'columns') {
+        const colCount = Array.isArray(targetField.columns) ? targetField.columns.length : 0;
+        if (colCount >= 3) return null;
+        if (source.kind === 'column' && source.colBlockId === targetField.id) {
+          const srcPane = targetField.columns[source.colIdx];
+          if (!srcPane || (srcPane.fields || []).length <= 1) return null;
+        }
+      }
+
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot(targetField.type === 'columns' ? 'Añadir columna' : 'Crear columnas');
+      }
+
+      const targetId = targetField.id;
+      let incoming = null;
+
+      if (source.kind === 'catalog') {
+        incoming = createStudioField(source.blockId, tab.accentColor || '');
+      } else if (source.kind === 'root') {
+        [incoming] = fields.splice(source.index, 1);
+      } else if (source.kind === 'column') {
+        const srcResolved = this._resolveStudioContainerList(source.colBlockId, source.colIdx);
+        if (!srcResolved || source.fieldIdx < 0 || source.fieldIdx >= srcResolved.list.length) {
+          return null;
+        }
+        [incoming] = srcResolved.list.splice(source.fieldIdx, 1);
+        if (srcResolved.isColumns && source.colBlockId !== targetId) {
+          this._cleanupEmptyColumnAfterDragOut(fields, source.colBlockId, source.colIdx);
+        }
+      }
+
+      if (!incoming) return null;
+      incoming.breakAfter = false;
+
+      const resolvedIdx = fields.findIndex((f) => f && f.id === targetId);
+      if (resolvedIdx === -1) return null;
+      const resolvedTarget = fields[resolvedIdx];
+
+      if (resolvedTarget.type === 'columns') {
+        if (!Array.isArray(resolvedTarget.columns)) {
+          resolvedTarget.columns = [createStudioColumnPane(50, []), createStudioColumnPane(50, [])];
+        }
+        const newPane = createStudioColumnPane(33, [incoming]);
+        if (side === 'left') {
+          resolvedTarget.columns.unshift(newPane);
+        } else {
+          resolvedTarget.columns.push(newPane);
+        }
+        const eqWidths = getEqualColumnWidths(resolvedTarget.columns.length);
+        resolvedTarget.columns.forEach((p, i) => {
+          p.width = eqWidths[i];
+        });
+      } else {
+        resolvedTarget.breakAfter = false;
+        const colBlock = createStudioField('columns', tab.accentColor || '');
+        colBlock.columns[0].fields = side === 'left' ? [incoming] : [resolvedTarget];
+        colBlock.columns[1].fields = side === 'left' ? [resolvedTarget] : [incoming];
+        fields.splice(resolvedIdx, 1, colBlock);
+      }
+
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 60);
+      return incoming.id;
+    },
+
+    insertStudioColumnField(colBlockId, colIdx, blockId = 'textarea', afterFieldIdx = null) {
+      if (isStudioContainerType(blockId)) return null;
+      const tab = this.getStudioTab();
+      const resolved = this._resolveStudioContainerList(colBlockId, colIdx);
+      if (!tab || !resolved) return null;
+
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot(resolved.isColumns ? 'Añadir bloque en columna' : 'Añadir bloque en contenedor');
+      }
+
+      if (resolved.container.type === 'toggle' && resolved.container.collapsed) {
+        resolved.container.collapsed = false;
+      }
+
+      const field = createStudioField(blockId, tab.accentColor || '');
+      field.breakAfter = false;
+      if (afterFieldIdx === -1) {
+        resolved.list.splice(0, 0, field);
+      } else if (afterFieldIdx !== null && afterFieldIdx >= 0 && afterFieldIdx < resolved.list.length) {
+        resolved.list.splice(afterFieldIdx + 1, 0, field);
+      } else {
+        resolved.list.push(field);
+      }
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+      return field.id;
+    },
+
+    replaceStudioColumnField(colBlockId, colIdx, fieldIdx, blockId = 'textarea') {
+      if (isStudioContainerType(blockId)) return null;
+      const tab = this.getStudioTab();
+      const resolved = this._resolveStudioContainerList(colBlockId, colIdx);
+      if (!tab || !resolved) return null;
+      if (fieldIdx < 0 || fieldIdx >= resolved.list.length) {
+        return this.insertStudioColumnField(colBlockId, colIdx, blockId, null);
+      }
+
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Cambiar tipo de bloque');
+      }
+
+      const field = createStudioField(blockId, tab.accentColor || '');
+      field.breakAfter = false;
+      resolved.list.splice(fieldIdx, 1, field);
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+      return field.id;
+    },
+
+    duplicateStudioColumnField(colBlockId, colIdx, fieldIdx) {
+      const resolved = this._resolveStudioContainerList(colBlockId, colIdx);
+      if (!resolved || fieldIdx < 0 || fieldIdx >= resolved.list.length) return;
+
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Duplicar bloque');
+      }
+
+      const clone = this._cloneStudioFieldDeep(resolved.list[fieldIdx], true);
+      resolved.list.splice(fieldIdx + 1, 0, clone);
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+    },
+
+    removeStudioColumnField(colBlockId, colIdx, fieldIdx, silent = false) {
+      const resolved = this._resolveStudioContainerList(colBlockId, colIdx);
+      if (!resolved || fieldIdx < 0 || fieldIdx >= resolved.list.length) return;
+
+      if (!silent && typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Eliminar bloque');
+      }
+
+      resolved.list.splice(fieldIdx, 1);
+      this.scheduleAutoSave();
+      if (!silent) {
+        window.Alpine?.store('app')?.toast?.('Bloque eliminado.', 'info', {
+          label: 'DESHACER (Ctrl+Z)',
+          onClick: () => this.undo(),
+          duration: 5000,
+        });
+      }
+    },
+
+    moveStudioBlockToColumn(source, targetColBlockId, targetColIdx, targetFieldIdx = null, pos = 'end') {
+      const tab = this.getStudioTab();
+      if (!tab || !source) return null;
+      const targetResolved = this._resolveStudioContainerList(targetColBlockId, targetColIdx);
+      if (!targetResolved) return null;
+
+      if (source.kind === 'catalog' && isStudioContainerType(source.blockId)) return null;
+      if (source.kind === 'root') {
+        if (source.index < 0 || source.index >= targetResolved.fields.length) return null;
+        if (isStudioContainerType(targetResolved.fields[source.index]?.type)) return null;
+      }
+
+      const normTargetCol = targetResolved.isColumns ? targetColIdx : null;
+      const normSrcCol = source.kind === 'column' ? (source.colIdx ?? null) : null;
+
+      // Reordenado dentro del mismo contenedor/columna
+      if (source.kind === 'column' && source.colBlockId === targetColBlockId && normSrcCol === normTargetCol) {
+        const list = targetResolved.list;
+        if (source.fieldIdx < 0 || source.fieldIdx >= list.length) return null;
+        const rawInsert = targetFieldIdx === null || pos === 'end'
+          ? list.length
+          : (pos === 'before' ? targetFieldIdx : targetFieldIdx + 1);
+        const destIdx = rawInsert > source.fieldIdx ? rawInsert - 1 : rawInsert;
+        if (destIdx === source.fieldIdx) return list[source.fieldIdx]?.id || null;
+
+        if (typeof this.pushUndoSnapshot === 'function') {
+          this.pushUndoSnapshot('Mover bloque');
+        }
+        const [moved] = list.splice(source.fieldIdx, 1);
+        list.splice(destIdx, 0, moved);
+        this.scheduleAutoSave();
+        setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+        return moved?.id || null;
+      }
+
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot(source.kind === 'catalog' ? 'Añadir bloque en contenedor' : 'Mover bloque');
+      }
+
+      const targetListWasEmpty = targetResolved.list.length === 0;
+      const sameColBlock = source.kind === 'column' && source.colBlockId === targetColBlockId && targetResolved.isColumns;
+      let movingField = null;
+      let srcWasColumns = false;
+
+      if (source.kind === 'catalog') {
+        movingField = createStudioField(source.blockId, tab.accentColor || '');
+      } else if (source.kind === 'root') {
+        [movingField] = targetResolved.fields.splice(source.index, 1);
+      } else if (source.kind === 'column') {
+        const srcResolved = this._resolveStudioContainerList(source.colBlockId, source.colIdx);
+        if (!srcResolved || source.fieldIdx < 0 || source.fieldIdx >= srcResolved.list.length) {
+          return null;
+        }
+        srcWasColumns = srcResolved.isColumns;
+        [movingField] = srcResolved.list.splice(source.fieldIdx, 1);
+      }
+
+      if (!movingField) return null;
+      movingField.breakAfter = false;
+
+      if (targetResolved.container.type === 'toggle' && targetResolved.container.collapsed) {
+        targetResolved.container.collapsed = false;
+      }
+
+      if (targetFieldIdx === null || pos === 'end' || targetFieldIdx < 0 || targetFieldIdx >= targetResolved.list.length) {
+        targetResolved.list.push(movingField);
+      } else {
+        const insertAt = pos === 'before' ? targetFieldIdx : targetFieldIdx + 1;
+        targetResolved.list.splice(insertAt, 0, movingField);
+      }
+
+      // Al sacar el último bloque de una columna, disolver la columna vacía salvo si se movió a una columna vacía hermana
+      if (source.kind === 'column' && srcWasColumns) {
+        const shouldCleanup = !(sameColBlock && targetListWasEmpty);
+        if (shouldCleanup) {
+          this._cleanupEmptyColumnAfterDragOut(targetResolved.fields, source.colBlockId, source.colIdx);
+        }
+      }
+
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 60);
+      return movingField.id;
+    },
+
+    moveStudioColumnBlockToRoot(colBlockId, colIdx, fieldIdx, targetRootIdx = null, pos = 'after') {
+      const resolved = this._resolveStudioContainerList(colBlockId, colIdx);
+      if (!resolved || fieldIdx < 0 || fieldIdx >= resolved.list.length) return null;
+
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Mover bloque');
+      }
+
+      const fields = resolved.fields;
+      const targetId = targetRootIdx !== null && targetRootIdx >= 0 && targetRootIdx < fields.length
+        ? fields[targetRootIdx]?.id
+        : null;
+      const wasTargetingOwnColumns = resolved.isColumns && targetId === colBlockId;
+      const ownColumnsIdxBefore = resolved.idx;
+
+      const [moved] = resolved.list.splice(fieldIdx, 1);
+      moved.breakAfter = false;
+
+      // Limpiar la columna de origen si quedó vacía tras arrastrar fuera su último bloque
+      if (resolved.isColumns) {
+        this._cleanupEmptyColumnAfterDragOut(fields, colBlockId, colIdx);
+      }
+
+      let insertIdx = fields.length;
+      if (targetId) {
+        const resolvedIdx = fields.findIndex((f) => f && f.id === targetId);
+        if (resolvedIdx !== -1) {
+          insertIdx = pos === 'before' ? resolvedIdx : resolvedIdx + 1;
+        } else if (wasTargetingOwnColumns) {
+          insertIdx = pos === 'before'
+            ? Math.min(ownColumnsIdxBefore, fields.length)
+            : Math.min(ownColumnsIdxBefore + 1, fields.length);
+        }
+      }
+
+      fields.splice(insertIdx, 0, moved);
+      this._applySmartRowBreak(fields, insertIdx);
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 60);
+      return moved.id;
+    },
+
+    addColumnToColumnsBlock(colBlockId) {
+      const found = this._findStudioColumnsBlock(colBlockId);
+      if (!found || found.colBlock.columns.length >= 3) return false;
+
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Añadir columna');
+      }
+
+      found.colBlock.columns.push(createStudioColumnPane(33, []));
+      const eq = getEqualColumnWidths(found.colBlock.columns.length);
+      found.colBlock.columns.forEach((p, i) => {
+        p.width = eq[i];
+      });
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+      return true;
+    },
+
+    removeColumnFromColumnsBlock(colBlockId, colIdx) {
+      const found = this._findStudioColumnsBlock(colBlockId);
+      if (!found) return false;
+      const cols = found.colBlock.columns;
+      if (colIdx < 0 || colIdx >= cols.length) return false;
+
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Quitar columna');
+      }
+
+      const [removed] = cols.splice(colIdx, 1);
+      const rescued = Array.isArray(removed?.fields) ? removed.fields.filter(Boolean) : [];
+      if (rescued.length > 0 && cols.length > 0) {
+        const neighborIdx = Math.min(colIdx, cols.length - 1);
+        if (!Array.isArray(cols[neighborIdx].fields)) cols[neighborIdx].fields = [];
+        cols[neighborIdx].fields.push(...rescued);
+      }
+
+      if (cols.length <= 1) {
+        const promoted = cols[0] && Array.isArray(cols[0].fields) ? cols[0].fields.filter(Boolean) : [];
+        promoted.forEach((f) => {
+          f.breakAfter = false;
+        });
+        found.fields.splice(found.idx, 1, ...promoted);
+      } else {
+        const nextWidths = normalizeColumnWidths(cols.map((c) => c.width));
+        cols.forEach((c, i) => {
+          c.width = nextWidths[i];
+        });
+      }
+
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+      return true;
+    },
+
+    setColumnsBlockWidths(colBlockId, widths, skipUndo = false) {
+      const found = this._findStudioColumnsBlock(colBlockId);
+      if (!found || !Array.isArray(widths) || widths.length !== found.colBlock.columns.length) return;
+
+      if (!skipUndo && typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Ajustar ancho de columnas');
+      }
+
+      const normalized = normalizeColumnWidths(widths);
+      found.colBlock.columns.forEach((c, i) => {
+        c.width = normalized[i];
+      });
+      this.scheduleAutoSave();
+    },
+
+    resetColumnsBlockWidths(colBlockId) {
+      const found = this._findStudioColumnsBlock(colBlockId);
+      if (!found) return;
+      this.setColumnsBlockWidths(colBlockId, getEqualColumnWidths(found.colBlock.columns.length), false);
+    },
+
+    unwrapStudioContainer(containerId) {
+      const fields = this.getStudioFields();
+      const idx = fields.findIndex((f) => f && f.id === containerId && isStudioContainerType(f.type));
+      if (idx === -1) return;
+      const container = fields[idx];
+
+      if (typeof this.pushUndoSnapshot === 'function') {
+        const msg = container.type === 'columns'
+          ? 'Desagrupar columnas'
+          : container.type === 'toggle'
+            ? 'Desagrupar acordeón'
+            : 'Desagrupar tarjeta';
+        this.pushUndoSnapshot(msg);
+      }
+
+      const flattened = [];
+      if (container.type === 'columns' && Array.isArray(container.columns)) {
+        for (const pane of container.columns) {
+          if (pane && Array.isArray(pane.fields)) {
+            for (const child of pane.fields) {
+              if (!child) continue;
+              child.breakAfter = false;
+              flattened.push(child);
+            }
+          }
+        }
+      } else if (Array.isArray(container.fields)) {
+        for (const child of container.fields) {
+          if (!child) continue;
+          child.breakAfter = false;
+          flattened.push(child);
+        }
+      }
+
+      fields.splice(idx, 1, ...flattened);
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+    },
+
+    unwrapColumnsBlock(colBlockId) {
+      return this.unwrapStudioContainer(colBlockId);
+    },
+
+    toggleStudioAccordion(field) {
+      if (!field || field.type !== 'toggle') return;
+      field.collapsed = !field.collapsed;
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 40);
+    },
+
+    setStudioCardColor(field, color = '') {
+      if (!field || field.type !== 'card') return;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Cambiar acento de tarjeta');
+      }
+      field.cardColor = String(color || '');
+      this.scheduleAutoSave();
+    },
+
+    toggleStudioCardHeader(field) {
+      if (!field || field.type !== 'card') return;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Alternar cabecera de tarjeta');
+      }
+      field.showHeader = field.showHeader === false;
+      this.scheduleAutoSave();
+    },
+
+    toggleStudioCardProgress(field) {
+      if (!field || field.type !== 'card') return;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Alternar contador de progreso');
+      }
+      field.showProgress = !field.showProgress;
+      this.scheduleAutoSave();
+    },
+
+    getStudioCardProgress(cardField) {
+      if (!cardField || !Array.isArray(cardField.fields)) return { filled: 0, total: 0 };
+      const isVal = (v) => v !== null && v !== undefined && String(v).trim() !== '';
+      let total = 0;
+      let filled = 0;
+      for (const f of cardField.fields) {
+        if (!f || ['divider', 'spacer', 'heading'].includes(f.type)) continue;
+        total++;
+        if (f.type === 'stat') {
+          if (Number(f.current) > 0) filled++;
+        } else if (f.type === 'number' || f.type === 'scale' || f.type === 'rating') {
+          if (f.value !== '' && f.value !== null && f.value !== undefined && Number(f.value) !== 0) filled++;
+        } else if (f.type === 'time_cost') {
+          if (isVal(f.td) || isVal(f.cd) || isVal(f.cost)) filled++;
+        } else if (f.type === 'checklist' || f.type === 'ranking') {
+          if ((f.items || []).some((it) => isVal(it?.text))) filled++;
+        } else if (f.type === 'collection' || f.type === 'gallery') {
+          if ((f.items || []).length > 0) filled++;
+        } else if (f.type === 'color_palette') {
+          if ((f.swatches || []).length > 0) filled++;
+        } else if (f.type === 'char_link') {
+          if ((f.links || []).length > 0) filled++;
+        } else if (isVal(f.value)) {
+          filled++;
+        }
+      }
+      return { filled, total };
+    },
+
+    // ── COLORES SEMÁNTICOS POR OPCIÓN EN ETIQUETAS (badge_select) ────
+    getFieldTagColor(field, option) {
+      if (!field || !option || !field.optionColors || typeof field.optionColors !== 'object') return '';
+      return String(field.optionColors[option] || '');
+    },
+
+    cycleFieldTagColor(field, option) {
+      if (!field || !option) return;
+      const palette = ['', '#10b981', '#38bdf8', '#f59e0b', '#f97316', '#f43f5e', '#a855f7'];
+      if (!field.optionColors || typeof field.optionColors !== 'object') field.optionColors = {};
+      const cur = String(field.optionColors[option] || '');
+      const idx = palette.indexOf(cur);
+      const next = palette[(idx + 1) % palette.length];
+      if (next) field.optionColors[option] = next;
+      else delete field.optionColors[option];
+      this.scheduleAutoSave();
+    },
+
+    // ── ESCALA DISCRETA (1-5) VS EJE CONTINUO (0-100%) ───────────────
+    toggleScaleMode(field) {
+      if (!field || field.type !== 'scale') return;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Cambiar modo de escala');
+      }
+      if ((field.mode || 'discrete') === 'continuous') {
+        field.mode = 'discrete';
+        field.min = 1;
+        field.max = 5;
+        field.value = Math.max(1, Math.min(5, Math.round((Number(field.value) || 50) / 25) + 1));
+      } else {
+        field.mode = 'continuous';
+        field.min = 0;
+        field.max = 100;
+        const cur = Number(field.value) || 3;
+        field.value = cur <= 5 ? Math.round(((cur - 1) / 4) * 100) : Math.max(0, Math.min(100, cur));
+      }
+      this.scheduleAutoSave();
+    },
+
+    // ── BLOQUE: PALETA CROMÁTICA (color_palette) ─────────────────────
+    syncColorPaletteSummary(field) {
+      if (!field) return;
+      const list = Array.isArray(field.swatches) ? field.swatches : [];
+      field.value = list
+        .map((s) => `${(s.label || 'Color').trim()} (${(s.hex || '#C8AA6E').toUpperCase()})`)
+        .join(', ');
+    },
+
+    addColorSwatch(field, label = '', hex = '#C8AA6E') {
+      if (!field) return null;
+      if (!Array.isArray(field.swatches)) field.swatches = [];
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Añadir color a paleta');
+      }
+      const defaults = ['#C8AA6E', '#38bdf8', '#10b981', '#a855f7', '#f43f5e', '#f59e0b'];
+      const chosenHex = hex || defaults[field.swatches.length % defaults.length];
+      const sw = {
+        id: `sw_${crypto.randomUUID().slice(0, 6)}`,
+        label: String(label || '').trim() || `Tono ${field.swatches.length + 1}`,
+        hex: chosenHex,
+      };
+      field.swatches.push(sw);
+      this.syncColorPaletteSummary(field);
+      this.scheduleAutoSave();
+      return sw.id;
+    },
+
+    removeColorSwatch(field, swatchId) {
+      if (!field || !Array.isArray(field.swatches)) return;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Quitar color de paleta');
+      }
+      field.swatches = field.swatches.filter((s) => s && s.id !== swatchId);
+      this.syncColorPaletteSummary(field);
+      this.scheduleAutoSave();
+    },
+
+    copyStudioColorHex(hex) {
+      const clean = String(hex || '').trim().toUpperCase();
+      if (!clean) return;
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(clean).catch(() => {});
+      }
+      window.Alpine?.store('app')?.toast?.(`Color ${clean} copiado.`, 'info', 1800);
+    },
+
+    // ── BLOQUE: VÍNCULO A FICHA DEL ARCHIVO (char_link) ──────────────
+    resolveStudioLinkedChar(charId) {
+      if (!charId) return null;
+      const list = Array.isArray(this.list) ? this.list : [];
+      return list.find((c) => c && c.id === charId) || null;
+    },
+
+    getStudioCharLinkCandidates(field, query = '') {
+      const list = Array.isArray(this.list) ? this.list : [];
+      const activeId = this.active?.id || this.activeId;
+      const linkedIds = new Set((Array.isArray(field?.links) ? field.links : []).map((l) => l.charId));
+      const q = String(query || '')
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+
+      return list
+        .filter((c) => c && c.id && c.id !== activeId && !linkedIds.has(c.id))
+        .filter((c) => {
+          if (!q) return true;
+          const hay = `${c.name || ''} ${c.basics?.fullName || ''} ${c.basics?.nickname || ''} ${c.basics?.role || ''}`
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
+          return hay.includes(q);
+        })
+        .slice(0, 14);
+    },
+
+    syncCharLinksSummary(field) {
+      if (!field) return;
+      const links = Array.isArray(field.links) ? field.links : [];
+      field.value = links
+        .map((l) => {
+          const ch = this.resolveStudioLinkedChar(l.charId);
+          const name = ch?.basics?.fullName || ch?.name || l.fallbackName || 'Personaje';
+          return l.note ? `${name} (${l.note})` : name;
+        })
+        .join(', ');
+    },
+
+    addStudioCharLink(field, charId, note = '') {
+      if (!field || !charId) return false;
+      if (!Array.isArray(field.links)) field.links = [];
+      if (field.links.some((l) => l.charId === charId)) return false;
+      const ch = this.resolveStudioLinkedChar(charId);
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Vincular ficha');
+      }
+      field.links.push({
+        id: `lnk_${crypto.randomUUID().slice(0, 6)}`,
+        charId,
+        fallbackName: ch?.basics?.fullName || ch?.name || 'Personaje',
+        note: String(note || '').trim(),
+      });
+      this.syncCharLinksSummary(field);
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 40);
+      return true;
+    },
+
+    removeStudioCharLink(field, charId) {
+      if (!field || !Array.isArray(field.links)) return;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Desvincular ficha');
+      }
+      field.links = field.links.filter((l) => l && l.charId !== charId);
+      this.syncCharLinksSummary(field);
+      this.scheduleAutoSave();
+    },
+
+    openStudioLinkedChar(charId) {
+      if (!charId || !this.resolveStudioLinkedChar(charId)) return;
+      if (this.studioOpen) this.closeSectionStudio();
+      if (typeof this.openCharacterSheet === 'function') {
+        this.openCharacterSheet(charId);
+      }
+    },
+
+    // ── BLOQUE: COLECCIÓN / TARJETAS REPETIBLES (collection) ─────────
+    syncCollectionSummary(field) {
+      if (!field) return;
+      const items = Array.isArray(field.items) ? field.items : [];
+      field.value = items
+        .map((it) => {
+          const head = [it.title || 'Entrada', it.tag ? `[${it.tag}]` : ''].filter(Boolean).join(' ');
+          return it.description ? `${head}: ${it.description}` : head;
+        })
+        .filter(Boolean)
+        .join('\n');
+    },
+
+    getCollectionTagFilters(field) {
+      const items = Array.isArray(field?.items) ? field.items : [];
+      const map = new Map();
+      for (const it of items) {
+        const tag = String(it?.tag || '').trim();
+        if (!tag) continue;
+        map.set(tag, (map.get(tag) || 0) + 1);
+      }
+      return Array.from(map.entries()).map(([tag, count]) => ({ tag, count }));
+    },
+
+    getFilteredCollectionItems(field, query = '', tagFilter = 'all') {
+      const items = Array.isArray(field?.items) ? field.items : [];
+      const q = String(query || '')
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      return items.filter((it) => {
+        if (!it) return false;
+        if (tagFilter && tagFilter !== 'all' && String(it.tag || '').trim() !== tagFilter) return false;
+        if (!q) return true;
+        const hay = `${it.title || ''} ${it.subtitle || ''} ${it.tag || ''} ${it.description || ''}`
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+        return hay.includes(q);
+      });
+    },
+
+    addCollectionItem(field, presetTag = '') {
+      if (!field) return null;
+      if (!Array.isArray(field.items)) field.items = [];
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot(`Añadir ${field.itemNoun || 'entrada'}`);
+      }
+      const defaultTag = presetTag || (Array.isArray(field.tagPresets) && field.tagPresets[0]) || '';
+      const item = {
+        id: `colit_${crypto.randomUUID().slice(0, 6)}`,
+        title: `Nueva ${field.itemNoun || 'entrada'}`,
+        subtitle: '',
+        tag: defaultTag,
+        color: '',
+        image: '',
+        imageTransform: '',
+        imageIsGif: false,
+        description: '',
+        td: '',
+        cd: '',
+        cost: '',
+        counter: 1,
+        collapsed: false,
+      };
+      field.items.push(item);
+      this.syncCollectionSummary(field);
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+      return item.id;
+    },
+
+    duplicateCollectionItem(field, itemId) {
+      if (!field || !Array.isArray(field.items)) return null;
+      const idx = field.items.findIndex((it) => it && it.id === itemId);
+      if (idx === -1) return null;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Duplicar entrada');
+      }
+      const clone = JSON.parse(JSON.stringify(field.items[idx]));
+      clone.id = `colit_${crypto.randomUUID().slice(0, 6)}`;
+      clone.title = clone.title ? `${clone.title} (copia)` : 'Copia';
+      clone.collapsed = false;
+      field.items.splice(idx + 1, 0, clone);
+      this.syncCollectionSummary(field);
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+      return clone.id;
+    },
+
+    removeCollectionItem(field, itemId) {
+      if (!field || !Array.isArray(field.items)) return;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Eliminar entrada');
+      }
+      field.items = field.items.filter((it) => it && it.id !== itemId);
+      this.syncCollectionSummary(field);
+      this.scheduleAutoSave();
+    },
+
+    moveCollectionItem(field, itemId, delta) {
+      if (!field || !Array.isArray(field.items)) return;
+      const fromIdx = field.items.findIndex((it) => it && it.id === itemId);
+      const toIdx = fromIdx + delta;
+      if (fromIdx === -1 || toIdx < 0 || toIdx >= field.items.length) return;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Reordenar colección');
+      }
+      const [moved] = field.items.splice(fromIdx, 1);
+      field.items.splice(toIdx, 0, moved);
+      this.syncCollectionSummary(field);
+      this.scheduleAutoSave();
+    },
+
+    toggleCollectionItemCollapsed(field, itemId) {
+      const it = (field?.items || []).find((x) => x && x.id === itemId);
+      if (!it) return;
+      it.collapsed = !it.collapsed;
+      this.scheduleAutoSave();
+    },
+
+    setAllCollectionItemsCollapsed(field, collapsed) {
+      if (!field || !Array.isArray(field.items)) return;
+      field.items.forEach((it) => {
+        if (it) it.collapsed = Boolean(collapsed);
+      });
+      this.scheduleAutoSave();
+    },
+
+    toggleCollectionSchemaFlag(field, key) {
+      if (!field) return;
+      if (!field.schema || typeof field.schema !== 'object') {
+        field.schema = { showImage: true, showTag: true, showSubtitle: true, showDescription: true, showTimeCost: false, showCounter: false };
+      }
+      field.schema[key] = !field.schema[key];
+      this.scheduleAutoSave();
+    },
+
+    async uploadCollectionItemImage(event, field, item) {
+      const file = event?.target?.files?.[0] || event?.dataTransfer?.files?.[0];
+      if (!file || !item) return;
+      if (!file.type.startsWith('image/')) {
+        window.Alpine?.store('app')?.toast?.('Selecciona una imagen o GIF válido.', 'warning');
+        if (event?.target) event.target.value = '';
+        return;
+      }
+      try {
+        if (file.type === 'image/gif') {
+          const dataUrl = await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(String(r.result || ''));
+            r.onerror = reject;
+            r.readAsDataURL(file);
+          });
+          item.image = dataUrl;
+          item.imageIsGif = true;
+        } else {
+          const { dataUrl } = await compressImageWithStats(file, 960, 640);
+          item.image = dataUrl;
+          item.imageIsGif = false;
+        }
+        item.imageTransform = '';
+        this.syncCollectionSummary(field);
+        this.scheduleAutoSave();
+      } catch (e) {
+        console.error('[customTabs] Error cargando imagen de colección:', e);
+        window.Alpine?.store('app')?.toast?.('No se pudo cargar la imagen.', 'error');
+      } finally {
+        if (event?.target) event.target.value = '';
+      }
+    },
+
+    removeCollectionItemImage(field, item) {
+      if (!item) return;
+      item.image = '';
+      item.imageTransform = '';
+      item.imageIsGif = false;
+      this.syncCollectionSummary(field);
+      this.scheduleAutoSave();
+    },
+
+    // ── BLOQUE: GALERÍA MULTI-IMAGEN (gallery) ───────────────────────
+    syncGallerySummary(field) {
+      if (!field) return;
+      const items = Array.isArray(field.items) ? field.items : [];
+      field.value = items.length > 0 ? `${items.length} imagen(es)` : '';
+    },
+
+    async addStudioGalleryFiles(event, field) {
+      const rawFiles = event?.target?.files || event?.dataTransfer?.files;
+      if (!rawFiles || !rawFiles.length || !field) return;
+      if (!Array.isArray(field.items)) field.items = [];
+      const files = Array.from(rawFiles).filter((f) => f && f.type && f.type.startsWith('image/'));
+      if (files.length === 0) {
+        window.Alpine?.store('app')?.toast?.('Selecciona imágenes o GIFs válidos.', 'warning');
+        if (event?.target) event.target.value = '';
+        return;
+      }
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Añadir imágenes a galería');
+      }
+      let added = 0;
+      for (const file of files) {
+        try {
+          let dataUrl = '';
+          let isGif = false;
+          if (file.type === 'image/gif') {
+            dataUrl = await new Promise((resolve, reject) => {
+              const r = new FileReader();
+              r.onload = () => resolve(String(r.result || ''));
+              r.onerror = reject;
+              r.readAsDataURL(file);
+            });
+            isGif = true;
+          } else {
+            const res = await compressImageWithStats(file, 1280, 960);
+            dataUrl = res.dataUrl;
+          }
+          if (dataUrl) {
+            field.items.push({
+              id: `gal_${crypto.randomUUID().slice(0, 6)}`,
+              dataUrl,
+              isGif,
+              caption: '',
+            });
+            added++;
+          }
+        } catch (e) {
+          console.error('[customTabs] Error procesando imagen de galería:', e);
+        }
+      }
+      if (added > 0) {
+        this.syncGallerySummary(field);
+        this.scheduleAutoSave();
+        window.Alpine?.store('app')?.toast?.(
+          added === 1 ? 'Imagen añadida a la galería.' : `${added} imágenes añadidas a la galería.`,
+          'success'
+        );
+      }
+      if (event?.target) event.target.value = '';
+    },
+
+    removeStudioGalleryItem(field, itemId) {
+      if (!field || !Array.isArray(field.items)) return;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Quitar imagen de galería');
+      }
+      field.items = field.items.filter((it) => it && it.id !== itemId);
+      this.syncGallerySummary(field);
+      this.scheduleAutoSave();
+    },
+
+    moveStudioGalleryItem(field, itemId, delta) {
+      if (!field || !Array.isArray(field.items)) return;
+      const fromIdx = field.items.findIndex((it) => it && it.id === itemId);
+      const toIdx = fromIdx + delta;
+      if (fromIdx === -1 || toIdx < 0 || toIdx >= field.items.length) return;
+      const [moved] = field.items.splice(fromIdx, 1);
+      field.items.splice(toIdx, 0, moved);
       this.scheduleAutoSave();
     },
 
@@ -2026,8 +3598,21 @@ export function createCustomTabMethods() {
       if (!tab || !Array.isArray(tab.blocks)) return null;
       for (const block of tab.blocks) {
         if (!Array.isArray(block.fields)) continue;
-        const field = block.fields.find(f => f.id === fieldId);
-        if (field) return { tab, block, field };
+        for (const f of block.fields) {
+          if (!f) continue;
+          if (f.id === fieldId) return { tab, block, field: f };
+          if (f.type === 'columns' && Array.isArray(f.columns)) {
+            for (const pane of f.columns) {
+              if (!pane || !Array.isArray(pane.fields)) continue;
+              const child = pane.fields.find(ch => ch && ch.id === fieldId);
+              if (child) return { tab, block, field: child };
+            }
+          }
+          if ((f.type === 'toggle' || f.type === 'card') && Array.isArray(f.fields)) {
+            const child = f.fields.find(ch => ch && ch.id === fieldId);
+            if (child) return { tab, block, field: child };
+          }
+        }
       }
       return null;
     },
