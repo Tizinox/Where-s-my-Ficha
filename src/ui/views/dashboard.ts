@@ -634,7 +634,7 @@ function renderBannerCharacterCards(): string {
                       <circle cx="8.5" cy="8.5" r="1.5" />
                       <polyline points="21 15 16 10 5 21" />
                     </svg>
-                    <span x-text="char.sheetType === 'classic' ? 'Exportar PDF' : 'Exportar Imagen'"></span>
+                    <span x-text="char.sheetType === 'classic' ? 'Exportar .JSON' : 'Exportar Imagen'"></span>
                   </button>
 
                   <button
@@ -1002,7 +1002,7 @@ function renderCharacterCard(): string {
                       <circle cx="8.5" cy="8.5" r="1.5" />
                       <polyline points="21 15 16 10 5 21" />
                     </svg>
-                    <span x-text="char.sheetType === 'classic' ? 'Exportar PDF' : 'Exportar Imagen'"></span>
+                    <span x-text="char.sheetType === 'classic' ? 'Exportar .JSON' : 'Exportar Imagen'"></span>
                   </button>
                   <button type="button" @click.stop="$store.characters.exportJSONForChar(char.id); isMenuOpen = false"
                     class="w-full text-left px-2.5 py-1.5 hover:bg-white/10 flex items-center gap-2 text-slate-200 cursor-pointer">

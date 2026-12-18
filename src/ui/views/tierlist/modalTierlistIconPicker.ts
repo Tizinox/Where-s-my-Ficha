@@ -5,7 +5,7 @@
 export function renderModalTierlistIconPicker(): string {
   return `<!-- Modal Selector de Ícono / Emblema Personalizado para la Tier List -->
 <div id="tierlist-icon-picker-modal"
-  class="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
+  class="fixed inset-0 z-[100020] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
   x-show="$store.tierlist.showIconPickerModal" x-cloak
   @keydown.escape.window="if (!$store.app.showCropper) $store.tierlist.closeIconPicker()"
   @click.self="if (!$store.app.showCropper) $store.tierlist.closeIconPicker()"

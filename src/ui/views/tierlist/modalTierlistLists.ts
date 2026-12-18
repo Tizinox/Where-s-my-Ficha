@@ -51,7 +51,7 @@ export function renderModalTierlistLists(): string {
   x-effect="if (!$store.tierlist.showListsModal) { showCreateForm = false; openMenuListId = null; }"
   class="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
   x-show="$store.tierlist.showListsModal" x-cloak
-  @keydown.escape.window="$store.tierlist.closeListsModal()"
+  @keydown.escape.window="if (!$store.tierlist.showIconPickerModal && !$store.app.showCropper) $store.tierlist.closeListsModal()"
   @resize.window="closeListMenu()"
   @click.self="if (openMenuListId) { closeListMenu(); } else { $store.tierlist.closeListsModal(); }"
   role="dialog" aria-modal="true" aria-labelledby="tierlist-lists-modal-title">
@@ -75,18 +75,17 @@ export function renderModalTierlistLists(): string {
           x-text="$store.tierlist.lists.length"></span>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 shrink-0">
         <button type="button"
           @click="closeListMenu(); showCreateForm = !showCreateForm; if (showCreateForm) $nextTick(() => $refs.newListTitleInput?.focus())"
-          class="souls-btn text-xs py-1.5 px-3 font-semibold cursor-pointer inline-flex items-center gap-1.5"
-          :class="showCreateForm ? '' : 'souls-btn-primary'">
+          class="wiki-flat-btn text-xs py-1.5 px-2.5 font-semibold cursor-pointer inline-flex items-center gap-1.5"
+          :class="showCreateForm ? '' : 'is-primary'">
           <span class="text-sm font-bold leading-none" x-text="showCreateForm ? '×' : '+'"></span>
           <span x-text="showCreateForm ? 'Cancelar' : 'Nueva lista'"></span>
         </button>
 
         <button type="button" @click="$store.tierlist.closeListsModal()"
-          class="p-1.5 border transition-opacity hover:opacity-80 cursor-pointer"
-          style="border-color: var(--border-subtle, rgba(255,255,255,0.12)); background-color: var(--bg-panel, #14161d); color: var(--text-secondary, #94a3b8);"
+          class="wiki-flat-btn !p-1.5"
           title="Cerrar (Esc)" aria-label="Cerrar Mis Listas">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
@@ -162,9 +161,11 @@ export function renderModalTierlistLists(): string {
           <div class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
             @click="closeListMenu(); $store.tierlist.switchTierList(list.id)">
 
-            <!-- Ícono / Miniatura -->
-            <div class="w-10 h-10 flex items-center justify-center shrink-0 border overflow-hidden relative"
-              :style="$store.tierlist.activeListId === list.id
+            <!-- Ícono / Miniatura (en modo edición permite cambiar la foto/ícono con 1 clic) -->
+            <div class="w-10 h-10 flex items-center justify-center shrink-0 border overflow-hidden relative group/lthumb"
+              @click="if ($store.tierlist.editingListId === list.id) { $event.stopPropagation(); $store.tierlist.openIconPickerForList(list.id); }"
+              :title="$store.tierlist.editingListId === list.id ? 'Cambiar foto o ícono de esta Tier List' : ''"
+              :style="$store.tierlist.activeListId === list.id || $store.tierlist.editingListId === list.id
                 ? 'border-color: var(--wiki-accent, var(--accent)); color: var(--wiki-accent, var(--accent)); background-color: rgba(0,0,0,0.35);'
                 : 'border-color: var(--border-subtle, rgba(255,255,255,0.12)); color: var(--text-secondary, #cbd5e1); background-color: rgba(0,0,0,0.35);'">
               <template x-if="list.customIconUrl">
@@ -176,23 +177,35 @@ export function renderModalTierlistLists(): string {
               <template x-if="!list.customIconUrl">
                 <i :data-lucide="list.icon || 'trophy'" class="w-4 h-4"></i>
               </template>
+              <template x-if="$store.tierlist.editingListId === list.id">
+                <span class="absolute inset-0 bg-black/60 flex items-center justify-center text-white transition-opacity hover:bg-black/75 cursor-pointer">
+                  <i data-lucide="camera" class="w-4 h-4"></i>
+                </span>
+              </template>
             </div>
 
             <!-- Título y resumen mínimo -->
             <div class="min-w-0 flex-1">
-              <!-- Renombrado inline -->
+              <!-- Renombrado inline (plano, sin marcos ni cajas alrededor del input ni botones) -->
               <template x-if="$store.tierlist.editingListId === list.id">
-                <div class="flex items-center gap-1.5" @click.stop>
+                <div class="flex items-center gap-1" @click.stop>
                   <input type="text" x-model="$store.tierlist.editingListTitleInput"
                     @keydown.enter.prevent="$store.tierlist.saveRenameList(list.id)"
                     @keydown.escape.prevent="$store.tierlist.cancelRenameList()"
-                    class="souls-input text-xs font-semibold !py-1 w-full max-w-xs" />
+                    placeholder="Nombre de la lista..."
+                    class="no-multiline bg-transparent border-0 border-b border-white/25 focus:border-[var(--wiki-accent)] focus:outline-none px-0 py-1 text-sm font-semibold w-full max-w-xs"
+                    style="color: var(--text-primary, #ffffff);" />
+                  <button type="button" @click.stop="$store.tierlist.openIconPickerForList(list.id)"
+                    class="wiki-flat-btn !p-1.5" title="Cambiar foto o ícono de esta lista"
+                    data-list-edit-photo="true">
+                    <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                  </button>
                   <button type="button" @click.stop="$store.tierlist.saveRenameList(list.id)"
-                    class="souls-btn souls-btn-primary !p-1.5 cursor-pointer" title="Guardar nombre">
+                    class="wiki-flat-btn is-primary !p-1.5" title="Guardar nombre">
                     <i data-lucide="check" class="w-3.5 h-3.5"></i>
                   </button>
                   <button type="button" @click.stop="$store.tierlist.cancelRenameList()"
-                    class="souls-btn !p-1.5 cursor-pointer" title="Cancelar">
+                    class="wiki-flat-btn !p-1.5" title="Cancelar">
                     <i data-lucide="x" class="w-3.5 h-3.5"></i>
                   </button>
                 </div>
@@ -225,21 +238,19 @@ export function renderModalTierlistLists(): string {
             </div>
           </div>
 
-          <!-- Acciones compactas: Renombrar + Menú (⋯) -->
-          <div class="flex items-center gap-1 shrink-0" @click.stop>
+          <!-- Acciones compactas planas (sin marco): Editar nombre/foto + Menú (⋯) -->
+          <div class="flex items-center gap-0.5 shrink-0" @click.stop>
             <button type="button"
-              @click="closeListMenu(); $store.tierlist.startRenameList(list.id, list.title)"
-              class="p-1.5 border transition-colors cursor-pointer opacity-75 hover:opacity-100"
-              style="border-color: var(--border-subtle, rgba(255,255,255,0.1)); color: var(--text-secondary, #cbd5e1);"
-              title="Renombrar">
+              @click="closeListMenu(); $store.tierlist.startRenameList(list.id, list.title); $nextTick(() => $store.tierlist.refreshIcons?.())"
+              class="wiki-flat-btn !p-1.5 opacity-75 hover:opacity-100"
+              title="Editar nombre y foto">
               <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
             </button>
 
             <button type="button"
               @click.stop="toggleListMenu(list.id, $el)"
-              class="p-1.5 border transition-colors cursor-pointer"
-              :class="openMenuListId === list.id ? 'opacity-100' : 'opacity-75 hover:opacity-100'"
-              style="border-color: var(--border-subtle, rgba(255,255,255,0.1)); color: var(--text-secondary, #cbd5e1);"
+              class="wiki-flat-btn !p-1.5"
+              :class="openMenuListId === list.id ? 'opacity-100 is-primary' : 'opacity-75 hover:opacity-100'"
               :aria-expanded="openMenuListId === list.id ? 'true' : 'false'"
               aria-haspopup="menu"
               title="Más opciones" aria-label="Más opciones de lista">

@@ -1,133 +1,143 @@
 /**
  * @file src/ui/views/tierlist/modalTierlistTiermaker.ts
+ * Modal de importación de plantillas web (TierMaker, TierMaker Pro y TierBuddy).
+ * Estética editorial limpia y adaptable al tema activo del programa.
  */
 
 export function renderModalTierlistTiermaker(): string {
   return `<!-- Modal de Importación Directa desde TierMaker -->
 <div id="tierlist-tiermaker-modal"
-  class="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md"
+  class="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm"
   x-show="$store.tierlist.showTierMakerModal" x-cloak
   @keydown.escape.window="$store.tierlist.closeTierMakerModal()"
-  role="dialog" aria-modal="true">
+  role="dialog" aria-modal="true" aria-labelledby="tierlist-tiermaker-modal-title">
 
   <!-- Backdrop click -->
   <div class="absolute inset-0" @click="$store.tierlist.closeTierMakerModal()"></div>
 
   <div
-    data-protect-contrast="true" class="relative w-full max-w-2xl sm:max-w-3xl bg-[#0b0e17] border border-amber-500/40 rounded-2xl shadow-[0_0_35px_rgba(245,158,11,0.22)] shadow-2xl overflow-hidden flex flex-col text-slate-100 max-h-[90vh]"
+    data-protect-contrast="true"
+    class="relative w-full max-w-2xl sm:max-w-3xl rounded-xl border shadow-2xl overflow-hidden flex flex-col max-h-[88vh]"
+    style="background-color: var(--bg-panel, #14161d); border-color: var(--border-custom, rgba(255,255,255,0.14)); color: var(--text-primary, #f1f5f9);"
     @click.stop>
 
-    <!-- Modal Header -->
-    <div
-      class="px-6 sm:px-7 py-5 border-b border-white/10 bg-gradient-to-r from-amber-950/70 via-[#0f1422] to-[#07090e] flex items-center justify-between">
-      <div class="flex items-center gap-3.5">
-        <div
-          class="w-11 h-11 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-400/40 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(245,158,11,0.3)]">
-          <i data-lucide="globe" class="w-5 h-5"></i>
-        </div>
-        <div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <h3 class="font-title text-xl font-bold text-white uppercase tracking-wider">
-              Importar Plantilla Web
-            </h3>
-          </div>
-          <p class="text-xs font-mono text-slate-400 mt-0.5">
-            Convierte cualquier plantilla o lista de TierMaker, TierBuddy y TierMaker Pro en una Tier List interactiva
+    <!-- Cabecera limpia adaptada al tema -->
+    <header class="px-5 sm:px-6 py-4 border-b flex items-center justify-between gap-3 shrink-0"
+      style="border-color: var(--border-subtle, rgba(255,255,255,0.1)); background-color: var(--bg-panel-elevated, #1c1f28);">
+      <div class="flex items-center gap-3 min-w-0">
+        <i data-lucide="globe" class="w-5 h-5 shrink-0" style="color: var(--wiki-accent, var(--accent, #C8AA6E));"></i>
+        <div class="min-w-0">
+          <h3 id="tierlist-tiermaker-modal-title"
+            class="font-title text-base sm:text-lg font-bold tracking-tight leading-snug truncate"
+            style="color: var(--text-primary, #ffffff);">
+            Importar plantilla web
+          </h3>
+          <p class="text-xs m-0 mt-0.5 truncate" style="color: var(--text-secondary, #94a3b8);">
+            Importa plantillas y listas de TierMaker, TierMaker Pro o TierBuddy
           </p>
         </div>
       </div>
       <button type="button" @click="$store.tierlist.closeTierMakerModal()"
-        class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+        class="wiki-flat-btn !p-1.5 shrink-0"
         aria-label="Cerrar modal">
-        <i data-lucide="x" class="w-5 h-5"></i>
+        <i data-lucide="x" class="w-4 h-4"></i>
       </button>
-    </div>
+    </header>
 
-    <!-- Modal Body -->
-    <div class="p-6 sm:p-7 space-y-6 overflow-y-auto flex-1">
+    <!-- Cuerpo -->
+    <div class="p-5 sm:p-6 space-y-5 overflow-y-auto custom-scrollbar flex-1">
 
-      <!-- Caja de Entrada de Enlace -->
-      <div class="p-5 rounded-2xl bg-amber-950/20 border border-amber-500/30 space-y-3.5 shadow-lg">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-          <label class="text-xs font-mono font-bold text-amber-300 uppercase tracking-wider flex items-center gap-2">
-            <i data-lucide="link" class="w-3.5 h-3.5 text-amber-400"></i>
-            Enlace de la Plantilla
+      <!-- Entrada de Enlace -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <label class="text-xs font-semibold tracking-wide flex items-center gap-1.5"
+            style="color: var(--text-primary, #f1f5f9);">
+            <i data-lucide="link" class="w-3.5 h-3.5 opacity-75" style="color: var(--wiki-accent, var(--accent, #C8AA6E));"></i>
+            <span>Enlace de la plantilla</span>
           </label>
-          <span class="text-[11px] font-mono text-slate-400">
-            Ej: <span class="text-slate-300">tiermaker.com/create/..., tierbuddy.com/list/... o tiermakerpro.com/templates/...</span>
+          <span class="text-[11px] font-mono opacity-75" style="color: var(--text-secondary, #94a3b8);">
+            tiermaker.com · tiermakerpro.com · tierbuddy.com
           </span>
         </div>
 
-        <div class="flex flex-col sm:flex-row gap-2.5 items-stretch">
-          <div class="relative flex-1">
-            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
-              <i data-lucide="globe" class="w-4 h-4 text-amber-400/60"></i>
-            </div>
+        <div class="flex flex-col sm:flex-row gap-2 items-stretch">
+          <div class="relative flex-1 min-w-0">
             <input type="url" x-model="$store.tierlist.tierMakerUrlInput"
               @keydown.enter.prevent="$store.tierlist.analyzeTierMakerUrl()"
-              placeholder="https://tiermaker.com/create/..., https://tierbuddy.com/... o https://tiermakerpro.com/templates/..."
+              placeholder="https://tiermaker.com/create/..."
               :disabled="$store.tierlist.tierMakerIsAnalyzing"
-              class="w-full h-11 pl-10 pr-24 rounded-xl bg-black/80 border border-white/20 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/40 transition-all shadow-inner disabled:opacity-50" />
+              class="form-input w-full h-10 !pl-3.5 !pr-20 text-xs font-mono disabled:opacity-50" />
 
-            <!-- Botón Pegar integrado con buen espaciado -->
+            <!-- Botón Pegar plano integrado -->
             <button type="button" @click="$store.tierlist.pasteFromClipboardToTierMaker()"
               :disabled="$store.tierlist.tierMakerIsAnalyzing"
-              class="absolute right-1.5 top-1/2 -translate-y-1/2 h-8 px-3 rounded-lg bg-white/10 hover:bg-amber-500/20 border border-white/10 hover:border-amber-400/40 text-slate-300 hover:text-amber-300 text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40"
+              class="absolute right-1.5 top-1/2 -translate-y-1/2 wiki-flat-btn !py-1 !px-2 text-[11px] font-medium disabled:opacity-40"
               title="Pegar enlace del portapapeles">
-              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect width="8" height="4" x="8" y="2" rx="1" ry="1"/>
-                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect>
+                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
               </svg>
               <span>Pegar</span>
             </button>
           </div>
 
-          <!-- Botón Analizar Plantilla -->
+          <!-- Botón Analizar -->
           <button type="button" @click="$store.tierlist.analyzeTierMakerUrl()"
             :disabled="$store.tierlist.tierMakerIsAnalyzing || !($store.tierlist.tierMakerUrlInput || '').trim()"
-            class="h-11 px-5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-amber-900/30 transition-all hover:scale-[1.02] cursor-pointer disabled:opacity-40 disabled:pointer-events-none disabled:transform-none shrink-0">
+            class="souls-btn souls-btn-primary h-10 px-4 text-xs font-semibold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-40 disabled:pointer-events-none">
             <template x-if="!$store.tierlist.tierMakerIsAnalyzing">
-              <span class="flex items-center gap-2">
-                <i data-lucide="search" class="w-4 h-4 stroke-[2.5]"></i>
-                <span>Analizar Plantilla</span>
+              <span class="inline-flex items-center gap-1.5">
+                <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                <span>Analizar</span>
               </span>
             </template>
             <template x-if="$store.tierlist.tierMakerIsAnalyzing">
-              <span class="flex items-center gap-2">
-                <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+              <span class="inline-flex items-center gap-1.5">
+                <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>
                 <span>Analizando...</span>
               </span>
             </template>
           </button>
         </div>
-
-        <p class="text-[11px] font-mono text-slate-400 leading-normal flex items-center gap-1.5 flex-wrap">
-          <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
-          <span>Admite plantillas directas de <code class="px-1.5 py-0.5 rounded bg-black/50 text-amber-300 border border-amber-400/20">tiermaker.com</code>, <code class="px-1.5 py-0.5 rounded bg-black/50 text-rose-300 border border-rose-400/20">tiermakerpro.com</code> y rankings de <code class="px-1.5 py-0.5 rounded bg-black/50 text-cyan-300 border border-cyan-400/20">tierbuddy.com</code>.</span>
-        </p>
       </div>
 
-      <!-- Guía Rápida: Visible en estado inicial (antes de analizar) -->
+      <!-- Guía Rápida compacta (estado inicial) -->
       <template x-if="!$store.tierlist.tierMakerPreview && !$store.tierlist.tierMakerIsAnalyzing">
-        <div class="space-y-3 pt-1">
-          <div class="text-[11px] font-mono text-slate-400 uppercase tracking-wider font-bold px-1">
-            ¿Cómo funciona la importación?
-          </div>
+        <div class="pt-3 border-t space-y-3" style="border-color: var(--border-subtle, rgba(255,255,255,0.08));">
+          <span class="text-[11px] font-mono uppercase tracking-wider font-semibold block opacity-70"
+            style="color: var(--text-secondary, #94a3b8);">
+            Cómo funciona
+          </span>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div class="p-4 rounded-xl bg-black/50 border border-white/10 space-y-2">
-              <div class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/30 flex items-center justify-center text-xs font-mono font-bold">1</div>
-              <h5 class="text-xs font-mono font-bold text-white">Copia el enlace</h5>
-              <p class="text-[11px] font-mono text-slate-400 leading-relaxed">Entra a cualquier plantilla en tiermaker.com, tiermakerpro.com o tierbuddy.com y copia su URL del navegador.</p>
+            <div class="p-3.5 rounded-xl border space-y-1.5"
+              style="background: rgba(0,0,0,0.2); border-color: var(--border-subtle, rgba(255,255,255,0.08));">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-mono font-bold" style="color: var(--wiki-accent, var(--accent, #C8AA6E));">01</span>
+                <h5 class="text-xs font-semibold m-0" style="color: var(--text-primary, #f1f5f9);">Copia el enlace</h5>
+              </div>
+              <p class="text-[11px] m-0 leading-relaxed" style="color: var(--text-secondary, #94a3b8);">
+                Abre una plantilla en TierMaker, TierMaker Pro o TierBuddy y copia su URL del navegador.
+              </p>
             </div>
-            <div class="p-4 rounded-xl bg-black/50 border border-white/10 space-y-2">
-              <div class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/30 flex items-center justify-center text-xs font-mono font-bold">2</div>
-              <h5 class="text-xs font-mono font-bold text-white">Analiza el contenido</h5>
-              <p class="text-[11px] font-mono text-slate-400 leading-relaxed">Bypasseamos Cloudflare para extraer el título, rangos y todas las imágenes originales.</p>
+            <div class="p-3.5 rounded-xl border space-y-1.5"
+              style="background: rgba(0,0,0,0.2); border-color: var(--border-subtle, rgba(255,255,255,0.08));">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-mono font-bold" style="color: var(--wiki-accent, var(--accent, #C8AA6E));">02</span>
+                <h5 class="text-xs font-semibold m-0" style="color: var(--text-primary, #f1f5f9);">Analiza el contenido</h5>
+              </div>
+              <p class="text-[11px] m-0 leading-relaxed" style="color: var(--text-secondary, #94a3b8);">
+                Se detectan automáticamente el título, los rangos configurados y el catálogo de imágenes.
+              </p>
             </div>
-            <div class="p-4 rounded-xl bg-black/50 border border-white/10 space-y-2">
-              <div class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/30 flex items-center justify-center text-xs font-mono font-bold">3</div>
-              <h5 class="text-xs font-mono font-bold text-white">Crea tu Tier List</h5>
-              <p class="text-[11px] font-mono text-slate-400 leading-relaxed">Se genera tu nueva lista con los rangos y los personajes en el banco listos para mover.</p>
+            <div class="p-3.5 rounded-xl border space-y-1.5"
+              style="background: rgba(0,0,0,0.2); border-color: var(--border-subtle, rgba(255,255,255,0.08));">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-mono font-bold" style="color: var(--wiki-accent, var(--accent, #C8AA6E));">03</span>
+                <h5 class="text-xs font-semibold m-0" style="color: var(--text-primary, #f1f5f9);">Crea tu lista</h5>
+              </div>
+              <p class="text-[11px] m-0 leading-relaxed" style="color: var(--text-secondary, #94a3b8);">
+                Ajusta las opciones de vista previa e importa todo como una nueva Tier List lista para ordenar.
+              </p>
             </div>
           </div>
         </div>
@@ -135,9 +145,9 @@ export function renderModalTierlistTiermaker(): string {
 
       <!-- Estado: Cargando / Analizando -->
       <template x-if="$store.tierlist.tierMakerIsAnalyzing">
-        <div class="p-8 sm:p-9 rounded-2xl bg-black/60 border border-amber-500/30 flex flex-col items-center justify-center gap-6 text-center shadow-[0_0_30px_rgba(245,158,11,0.12)]">
-          <!-- Cubo 3D Isométrico Giratorio (Uiverse.io by bociKond) -->
-          <div class="relative w-28 h-28 flex items-center justify-center [perspective:800px] select-none pointer-events-none my-1">
+        <div class="p-7 rounded-xl border flex flex-col items-center justify-center gap-5 text-center"
+          style="background: rgba(0,0,0,0.22); border-color: var(--border-subtle, rgba(255,255,255,0.1));">
+          <div class="relative w-24 h-24 flex items-center justify-center [perspective:800px] select-none pointer-events-none">
             <div class="tiermaker-cube-spinner">
               <div></div>
               <div></div>
@@ -147,12 +157,15 @@ export function renderModalTierlistTiermaker(): string {
               <div></div>
             </div>
           </div>
-          <div class="space-y-1.5">
-            <h4 class="font-title text-base sm:text-lg font-bold text-white uppercase tracking-wider drop-shadow"
-              x-text="($store.tierlist.tierMakerUrlInput || '').includes('tierbuddy.com') ? 'Conectando con TierBuddy' : 'Conectando con TierMaker'">
+          <div class="space-y-1">
+            <h4 class="text-sm font-bold tracking-wide m-0"
+              style="color: var(--text-primary, #ffffff);"
+              x-text="($store.tierlist.tierMakerUrlInput || '').includes('tierbuddy.com')
+                ? 'Conectando con TierBuddy...'
+                : (($store.tierlist.tierMakerUrlInput || '').includes('tiermakerpro.com') ? 'Conectando con TierMaker Pro...' : 'Conectando con TierMaker...')">
             </h4>
-            <p class="text-xs font-mono text-slate-400 max-w-md leading-relaxed">
-              Extrayendo estructura de plantilla, rangos sugeridos y catálogo de imágenes...
+            <p class="text-xs m-0 max-w-md leading-relaxed" style="color: var(--text-secondary, #94a3b8);">
+              Extrayendo estructura de la plantilla, rangos y catálogo de imágenes.
             </p>
           </div>
         </div>
@@ -160,63 +173,60 @@ export function renderModalTierlistTiermaker(): string {
 
       <!-- Estado: Error -->
       <template x-if="$store.tierlist.tierMakerError && !$store.tierlist.tierMakerIsAnalyzing">
-        <div class="p-4 rounded-xl bg-rose-950/40 border border-rose-500/40 text-rose-200 flex items-start gap-3 shadow-lg">
-          <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-400 shrink-0 mt-0.5"></i>
-          <div class="space-y-0.5 text-xs font-mono flex-1">
-            <strong class="font-bold text-rose-300 block">No se pudo procesar la plantilla</strong>
-            <span x-text="$store.tierlist.tierMakerError"></span>
+        <div class="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 flex items-start gap-3">
+          <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400 shrink-0 mt-0.5"></i>
+          <div class="space-y-0.5 text-xs flex-1 min-w-0">
+            <strong class="font-semibold text-rose-300 block">No se pudo procesar la plantilla</strong>
+            <span class="opacity-90" x-text="$store.tierlist.tierMakerError"></span>
           </div>
         </div>
       </template>
 
       <!-- Estado: Vista Previa de la Plantilla Parseada -->
       <template x-if="$store.tierlist.tierMakerPreview && !$store.tierlist.tierMakerIsAnalyzing">
-        <div class="space-y-5 animate-in fade-in duration-200">
+        <div class="space-y-5">
 
-          <!-- Resumen de Plantilla -->
-          <div class="p-5 rounded-2xl bg-black/60 border border-emerald-500/40 space-y-4 shadow-[0_0_25px_rgba(16,185,129,0.15)]">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-3">
+          <!-- Resumen editable + Rangos -->
+          <div class="p-4 rounded-xl border space-y-3.5"
+            style="background: rgba(0,0,0,0.22); border-color: var(--border-subtle, rgba(255,255,255,0.1));">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b"
+              style="border-color: var(--border-subtle, rgba(255,255,255,0.08));">
               <div class="space-y-1 flex-1 min-w-0">
-                <label class="text-[10px] font-mono text-emerald-400 uppercase tracking-wider font-bold block">
-                  Título Detectado (Puedes editarlo):
+                <label class="text-[11px] font-medium block" style="color: var(--text-secondary, #94a3b8);">
+                  Título de la Tier List
                 </label>
                 <input type="text" x-model="$store.tierlist.tierMakerPreview.title"
-                  class="font-title text-lg sm:text-xl font-bold uppercase text-white bg-transparent border-b border-white/20 hover:border-emerald-400 focus:border-emerald-400 focus:outline-none w-full py-1 transition-colors"
+                  class="no-multiline w-full bg-transparent border-b pb-1 text-base sm:text-lg font-bold focus:outline-none transition-colors"
+                  style="color: var(--text-primary, #ffffff); border-color: var(--border-subtle, rgba(255,255,255,0.16));"
                   placeholder="Nombre de la Tier List..." />
               </div>
 
-              <!-- Badges de conteo -->
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs font-mono font-bold flex items-center gap-1.5 shadow-sm">
-                  <i data-lucide="users" class="w-3.5 h-3.5"></i>
-                  <span x-text="\`\${$store.tierlist.tierMakerPreview.totalCount} Personajes\`"></span>
+              <div class="flex items-center gap-2 shrink-0 text-[11px] font-mono">
+                <span class="px-2.5 py-1 rounded-full border inline-flex items-center gap-1.5"
+                  style="background: rgba(255,255,255,0.04); border-color: var(--border-subtle, rgba(255,255,255,0.1)); color: var(--text-primary, #f1f5f9);">
+                  <i data-lucide="users" class="w-3.5 h-3.5" style="color: var(--wiki-accent, var(--accent, #C8AA6E));"></i>
+                  <span x-text="\`\${$store.tierlist.tierMakerPreview.totalCount} \${$store.tierlist.tierMakerPreview.totalCount === 1 ? 'personaje' : 'personajes'}\`"></span>
                 </span>
-                <span class="px-3 py-1.5 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 text-xs font-mono font-bold flex items-center gap-1.5 shadow-sm">
-                  <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-                  <span x-text="\`\${$store.tierlist.getEffectivePreviewTiers().length} Rangos\`"></span>
+                <span class="px-2.5 py-1 rounded-full border inline-flex items-center gap-1.5"
+                  style="background: rgba(255,255,255,0.04); border-color: var(--border-subtle, rgba(255,255,255,0.1)); color: var(--text-primary, #f1f5f9);">
+                  <i data-lucide="layers" class="w-3.5 h-3.5 opacity-75"></i>
+                  <span x-text="\`\${$store.tierlist.getEffectivePreviewTiers().length} rangos\`"></span>
                 </span>
               </div>
             </div>
 
-            <!-- Vista previa de niveles dinámica -->
+            <!-- Vista previa de rangos -->
             <div class="space-y-2">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="text-[11px] font-mono text-slate-400 uppercase tracking-wider block font-bold">
-                  Rangos que se generarán:
-                </span>
-                <span class="text-[10px] font-mono px-2 py-0.5 rounded-full border shadow-sm flex items-center gap-1"
-                  :class="$store.tierlist.tierMakerOptions.useCustomTiers && $store.tierlist.tierMakerPreview.hasCustomTiers
-                    ? 'bg-amber-500/20 text-amber-300 border-amber-400/30'
-                    : 'bg-white/5 text-slate-400 border-white/10'">
-                  <i data-lucide="type" class="w-3 h-3"></i>
-                  <span x-text="$store.tierlist.tierMakerOptions.useCustomTiers && $store.tierlist.tierMakerPreview.hasCustomTiers 
-                    ? 'Títulos originales de la plantilla' 
-                    : 'Rangos canónicos (S, A, B, C...)'"></span>
-                </span>
+              <div class="flex items-center justify-between gap-2 flex-wrap text-[11px]">
+                <span class="font-medium" style="color: var(--text-secondary, #94a3b8);">Rangos que se generarán</span>
+                <span class="font-mono opacity-75" style="color: var(--text-secondary, #94a3b8);"
+                  x-text="$store.tierlist.tierMakerOptions.useCustomTiers && $store.tierlist.tierMakerPreview.hasCustomTiers
+                    ? 'Títulos originales'
+                    : 'Rangos estándar (S, A, B, C...)'"></span>
               </div>
-              <div class="flex items-center gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
                 <template x-for="t in $store.tierlist.getEffectivePreviewTiers()" :key="t.id || t.label">
-                  <span class="px-3 py-1.5 rounded-lg text-xs font-title font-bold text-white shadow-md border border-white/20 transition-all max-w-sm truncate"
+                  <span class="px-2.5 py-1 rounded-md text-xs font-title font-bold text-white shadow-sm border border-white/15 max-w-xs truncate"
                     :style="\`background-color: \${t.color || '#3b82f6'};\`"
                     :title="t.label"
                     x-text="t.label"></span>
@@ -225,177 +235,156 @@ export function renderModalTierlistTiermaker(): string {
             </div>
           </div>
 
-          <!-- Opciones de Configuración para la Nueva Tier List -->
-          <div class="space-y-2.5">
-            <span class="text-xs font-mono font-bold text-slate-300 uppercase tracking-wider block">
-              Opciones de Configuración de la Lista:
+          <!-- Opciones de Importación (unificadas al tema activo) -->
+          <div class="space-y-2">
+            <span class="text-xs font-semibold block" style="color: var(--text-primary, #f1f5f9);">
+              Opciones de importación
             </span>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <!-- Opción 1: Títulos y Colores de los Rangos -->
-              <div class="p-3.5 rounded-xl border transition-all cursor-pointer select-none space-y-2 sm:col-span-2"
-                :class="$store.tierlist.tierMakerOptions.useCustomTiers && $store.tierlist.tierMakerPreview.hasCustomTiers
-                  ? 'bg-purple-950/25 border-purple-400/50 shadow-sm' 
-                  : 'bg-black/40 border-white/10 opacity-75'"
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <!-- Opción 1: Títulos y colores originales -->
+              <div class="p-3 rounded-xl border transition-colors cursor-pointer select-none space-y-1.5"
+                :style="$store.tierlist.tierMakerOptions.useCustomTiers && $store.tierlist.tierMakerPreview.hasCustomTiers
+                  ? 'background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 9%, rgba(0,0,0,0.2)); border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 45%, transparent);'
+                  : 'background: rgba(0,0,0,0.18); border-color: var(--border-subtle, rgba(255,255,255,0.09)); opacity: 0.78;'"
                 @click="if ($store.tierlist.tierMakerPreview.hasCustomTiers) $store.tierlist.tierMakerOptions.useCustomTiers = !$store.tierlist.tierMakerOptions.useCustomTiers">
-                
                 <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
-                    <div class="w-6 h-6 rounded-md flex items-center justify-center shrink-0 border"
-                      :class="$store.tierlist.tierMakerOptions.useCustomTiers && $store.tierlist.tierMakerPreview.hasCustomTiers ? 'bg-purple-500/20 text-purple-300 border-purple-400/40' : 'bg-white/5 text-slate-400 border-white/10'">
-                      <i data-lucide="type" class="w-3.5 h-3.5"></i>
-                    </div>
-                    <span class="font-mono text-xs font-bold text-white">Títulos y Colores de los Rangos</span>
-                  </div>
-                  <!-- Switch visual -->
+                  <span class="text-xs font-semibold flex items-center gap-1.5" style="color: var(--text-primary, #f1f5f9);">
+                    <i data-lucide="type" class="w-3.5 h-3.5 opacity-80"></i>
+                    <span>Rangos de la plantilla</span>
+                  </span>
                   <div role="switch" :aria-checked="String(Boolean($store.tierlist.tierMakerOptions.useCustomTiers && $store.tierlist.tierMakerPreview.hasCustomTiers))"
-                    class="w-9 h-5 rounded-full transition-colors relative shrink-0 p-0.5 border"
-                    :class="$store.tierlist.tierMakerOptions.useCustomTiers && $store.tierlist.tierMakerPreview.hasCustomTiers ? 'bg-purple-500 border-purple-400' : 'bg-black/60 border-white/20'">
-                    <div class="w-3.5 h-3.5 rounded-full bg-white transition-transform shadow-sm"
-                      :class="$store.tierlist.tierMakerOptions.useCustomTiers && $store.tierlist.tierMakerPreview.hasCustomTiers ? 'translate-x-4' : 'translate-x-0'"></div>
+                    class="w-8 h-5 rounded-full transition-colors relative shrink-0 p-0.5 border"
+                    :style="$store.tierlist.tierMakerOptions.useCustomTiers && $store.tierlist.tierMakerPreview.hasCustomTiers
+                      ? 'background: var(--wiki-accent, #C8AA6E); border-color: var(--wiki-accent, #C8AA6E);'
+                      : 'background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18);'">
+                    <div class="w-3 h-3 rounded-full bg-white transition-transform shadow-sm"
+                      :class="$store.tierlist.tierMakerOptions.useCustomTiers && $store.tierlist.tierMakerPreview.hasCustomTiers ? 'translate-x-3.5' : 'translate-x-0'"></div>
                   </div>
                 </div>
-
-                <p class="text-[11px] font-mono text-slate-400 leading-normal"
+                <p class="text-[11px] m-0 leading-snug" style="color: var(--text-secondary, #94a3b8);"
                   x-text="$store.tierlist.tierMakerPreview.hasCustomTiers
-                    ? ($store.tierlist.tierMakerOptions.useCustomTiers 
-                        ? 'Se copiarán los títulos específicos y colores exactos diseñados en la plantilla original.' 
-                        : 'Se sustituirán por los rangos canónicos tradicionales del sistema (S, A, B, C, D, E...).')
-                    : 'Esta plantilla no contiene títulos personalizados adicionales (usa el estándar S, A, B, C...).'">
-                </p>
+                    ? ($store.tierlist.tierMakerOptions.useCustomTiers
+                        ? 'Conserva los títulos y colores de la plantilla.'
+                        : 'Usa los rangos estándar (S, A, B, C...).')
+                    : 'Esta plantilla usa los rangos estándar (S, A, B, C...).'"></p>
               </div>
 
-              <!-- Opción 2: Personajes Temporales de la Plantilla -->
-              <div class="p-3.5 rounded-xl border transition-all cursor-pointer select-none space-y-2"
-                :class="$store.tierlist.tierMakerOptions.importTemplateGuests 
-                  ? 'bg-amber-950/25 border-amber-400/50 shadow-sm' 
-                  : 'bg-black/40 border-white/10 opacity-75'"
+              <!-- Opción 2: Personajes de la Plantilla -->
+              <div class="p-3 rounded-xl border transition-colors cursor-pointer select-none space-y-1.5"
+                :style="$store.tierlist.tierMakerOptions.importTemplateGuests
+                  ? 'background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 9%, rgba(0,0,0,0.2)); border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 45%, transparent);'
+                  : 'background: rgba(0,0,0,0.18); border-color: var(--border-subtle, rgba(255,255,255,0.09)); opacity: 0.78;'"
                 @click="$store.tierlist.tierMakerOptions.importTemplateGuests = !$store.tierlist.tierMakerOptions.importTemplateGuests">
-                
                 <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
-                    <div class="w-6 h-6 rounded-md flex items-center justify-center shrink-0 border"
-                      :class="$store.tierlist.tierMakerOptions.importTemplateGuests ? 'bg-amber-500/20 text-amber-300 border-amber-400/40' : 'bg-white/5 text-slate-400 border-white/10'">
-                      <i data-lucide="users" class="w-3.5 h-3.5"></i>
-                    </div>
-                    <span class="font-mono text-xs font-bold text-white">Personajes de la Plantilla</span>
-                  </div>
-                  <!-- Switch visual -->
+                  <span class="text-xs font-semibold flex items-center gap-1.5" style="color: var(--text-primary, #f1f5f9);">
+                    <i data-lucide="users" class="w-3.5 h-3.5 opacity-80"></i>
+                    <span>Personajes de la plantilla</span>
+                  </span>
                   <div role="switch" :aria-checked="String(Boolean($store.tierlist.tierMakerOptions.importTemplateGuests))"
-                    class="w-9 h-5 rounded-full transition-colors relative shrink-0 p-0.5 border"
-                    :class="$store.tierlist.tierMakerOptions.importTemplateGuests ? 'bg-amber-500 border-amber-400' : 'bg-black/60 border-white/20'">
-                    <div class="w-3.5 h-3.5 rounded-full bg-white transition-transform shadow-sm"
-                      :class="$store.tierlist.tierMakerOptions.importTemplateGuests ? 'translate-x-4' : 'translate-x-0'"></div>
+                    class="w-8 h-5 rounded-full transition-colors relative shrink-0 p-0.5 border"
+                    :style="$store.tierlist.tierMakerOptions.importTemplateGuests
+                      ? 'background: var(--wiki-accent, #C8AA6E); border-color: var(--wiki-accent, #C8AA6E);'
+                      : 'background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18);'">
+                    <div class="w-3 h-3 rounded-full bg-white transition-transform shadow-sm"
+                      :class="$store.tierlist.tierMakerOptions.importTemplateGuests ? 'translate-x-3.5' : 'translate-x-0'"></div>
                   </div>
                 </div>
-
-                <p class="text-[11px] font-mono text-slate-400 leading-normal"
-                  x-text="$store.tierlist.tierMakerOptions.importTemplateGuests 
-                    ? \`Importar los \${$store.tierlist.tierMakerPreview.totalCount} personajes (exclusivos de esta lista, sin contaminar tus otras listas).\` 
-                    : 'Solo se creará la estructura de rangos vacía (sin importar las imágenes de la plantilla).'">
-                </p>
+                <p class="text-[11px] m-0 leading-snug" style="color: var(--text-secondary, #94a3b8);"
+                  x-text="$store.tierlist.tierMakerOptions.importTemplateGuests
+                    ? \`Importa los \${$store.tierlist.tierMakerPreview.totalCount} elementos exclusivos para esta lista.\`
+                    : 'Crea solo la estructura de rangos vacía.'"></p>
               </div>
 
-              <!-- Opción 3: Fichas Registradas del Programa -->
-              <div class="p-3.5 rounded-xl border transition-all cursor-pointer select-none space-y-2"
-                :class="$store.tierlist.tierMakerOptions.includeRegistered 
-                  ? 'bg-cyan-950/25 border-cyan-400/50 shadow-sm' 
-                  : 'bg-black/40 border-white/10 opacity-75'"
+              <!-- Opción 3: Fichas Registradas -->
+              <div class="p-3 rounded-xl border transition-colors cursor-pointer select-none space-y-1.5"
+                :style="$store.tierlist.tierMakerOptions.includeRegistered
+                  ? 'background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 9%, rgba(0,0,0,0.2)); border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 45%, transparent);'
+                  : 'background: rgba(0,0,0,0.18); border-color: var(--border-subtle, rgba(255,255,255,0.09)); opacity: 0.78;'"
                 @click="$store.tierlist.tierMakerOptions.includeRegistered = !$store.tierlist.tierMakerOptions.includeRegistered">
-                
                 <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
-                    <div class="w-6 h-6 rounded-md flex items-center justify-center shrink-0 border"
-                      :class="$store.tierlist.tierMakerOptions.includeRegistered ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40' : 'bg-white/5 text-slate-400 border-white/10'">
-                      <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                    </div>
-                    <span class="font-mono text-xs font-bold text-white">Fichas Registradas</span>
-                  </div>
-                  <!-- Switch visual -->
+                  <span class="text-xs font-semibold flex items-center gap-1.5" style="color: var(--text-primary, #f1f5f9);">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5 opacity-80"></i>
+                    <span>Fichas registradas</span>
+                  </span>
                   <div role="switch" :aria-checked="String(Boolean($store.tierlist.tierMakerOptions.includeRegistered))"
-                    class="w-9 h-5 rounded-full transition-colors relative shrink-0 p-0.5 border"
-                    :class="$store.tierlist.tierMakerOptions.includeRegistered ? 'bg-cyan-500 border-cyan-400' : 'bg-black/60 border-white/20'">
-                    <div class="w-3.5 h-3.5 rounded-full bg-white transition-transform shadow-sm"
-                      :class="$store.tierlist.tierMakerOptions.includeRegistered ? 'translate-x-4' : 'translate-x-0'"></div>
+                    class="w-8 h-5 rounded-full transition-colors relative shrink-0 p-0.5 border"
+                    :style="$store.tierlist.tierMakerOptions.includeRegistered
+                      ? 'background: var(--wiki-accent, #C8AA6E); border-color: var(--wiki-accent, #C8AA6E);'
+                      : 'background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18);'">
+                    <div class="w-3 h-3 rounded-full bg-white transition-transform shadow-sm"
+                      :class="$store.tierlist.tierMakerOptions.includeRegistered ? 'translate-x-3.5' : 'translate-x-0'"></div>
                   </div>
                 </div>
-
-                <p class="text-[11px] font-mono text-slate-400 leading-normal"
-                  x-text="$store.tierlist.tierMakerOptions.includeRegistered 
-                    ? 'Habilitar tus fichas creadas en el programa para poder clasificarlas en esta lista.' 
-                    : 'Esta Tier List no mostrará tus fichas registradas en el banco (quedará aislada).'">
-                </p>
+                <p class="text-[11px] m-0 leading-snug" style="color: var(--text-secondary, #94a3b8);"
+                  x-text="$store.tierlist.tierMakerOptions.includeRegistered
+                    ? 'Incluye tus fichas del programa en el banco.'
+                    : 'Mantiene la lista aislada sin tus fichas.'"></p>
               </div>
 
-              <!-- Opción 4: Mis Invitados (Fichas Temporales Propias) -->
-              <div class="p-3.5 rounded-xl border transition-all cursor-pointer select-none space-y-2"
-                :class="$store.tierlist.tierMakerOptions.includeGuests 
-                  ? 'bg-violet-950/25 border-violet-400/50 shadow-sm' 
-                  : 'bg-black/40 border-white/10 opacity-75'"
+              <!-- Opción 4: Mis Invitados -->
+              <div class="p-3 rounded-xl border transition-colors cursor-pointer select-none space-y-1.5"
+                :style="$store.tierlist.tierMakerOptions.includeGuests
+                  ? 'background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 9%, rgba(0,0,0,0.2)); border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 45%, transparent);'
+                  : 'background: rgba(0,0,0,0.18); border-color: var(--border-subtle, rgba(255,255,255,0.09)); opacity: 0.78;'"
                 @click="$store.tierlist.tierMakerOptions.includeGuests = !$store.tierlist.tierMakerOptions.includeGuests">
-                
                 <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
-                    <div class="w-6 h-6 rounded-md flex items-center justify-center shrink-0 border"
-                      :class="$store.tierlist.tierMakerOptions.includeGuests ? 'bg-violet-500/20 text-violet-300 border-violet-400/40' : 'bg-white/5 text-slate-400 border-white/10'">
-                      <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
-                    </div>
-                    <span class="font-mono text-xs font-bold text-white">Mis Invitados</span>
-                  </div>
-                  <!-- Switch visual -->
+                  <span class="text-xs font-semibold flex items-center gap-1.5" style="color: var(--text-primary, #f1f5f9);">
+                    <i data-lucide="user-check" class="w-3.5 h-3.5 opacity-80"></i>
+                    <span>Mis invitados</span>
+                  </span>
                   <div role="switch" :aria-checked="String(Boolean($store.tierlist.tierMakerOptions.includeGuests))"
-                    class="w-9 h-5 rounded-full transition-colors relative shrink-0 p-0.5 border"
-                    :class="$store.tierlist.tierMakerOptions.includeGuests ? 'bg-violet-500 border-violet-400' : 'bg-black/60 border-white/20'">
-                    <div class="w-3.5 h-3.5 rounded-full bg-white transition-transform shadow-sm"
-                      :class="$store.tierlist.tierMakerOptions.includeGuests ? 'translate-x-4' : 'translate-x-0'"></div>
+                    class="w-8 h-5 rounded-full transition-colors relative shrink-0 p-0.5 border"
+                    :style="$store.tierlist.tierMakerOptions.includeGuests
+                      ? 'background: var(--wiki-accent, #C8AA6E); border-color: var(--wiki-accent, #C8AA6E);'
+                      : 'background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18);'">
+                    <div class="w-3 h-3 rounded-full bg-white transition-transform shadow-sm"
+                      :class="$store.tierlist.tierMakerOptions.includeGuests ? 'translate-x-3.5' : 'translate-x-0'"></div>
                   </div>
                 </div>
-
-                <p class="text-[11px] font-mono text-slate-400 leading-normal"
-                  x-text="$store.tierlist.tierMakerOptions.includeGuests 
-                    ? \`Habilitar tus \${($store.tierlist.guestCharacters || []).length} invitados creados en el programa para clasificarlos en esta lista.\` 
-                    : 'No mostrar tus invitados creados en otras listas (esta lista quedará limpia y aislada de invitados previos).'">
-                </p>
+                <p class="text-[11px] m-0 leading-snug" style="color: var(--text-secondary, #94a3b8);"
+                  x-text="$store.tierlist.tierMakerOptions.includeGuests
+                    ? \`Incluye tus \${($store.tierlist.guestCharacters || []).length} invitados previos en el banco.\`
+                    : 'No mezcla invitados creados en otras listas.'"></p>
               </div>
             </div>
           </div>
 
-          <!-- Galería de Personajes Detectados -->
-          <div class="space-y-2.5">
-            <div class="flex items-center justify-between text-xs font-mono text-slate-400">
-              <span class="uppercase tracking-wider font-bold text-slate-200 flex items-center gap-2">
-                <i data-lucide="layout-grid" class="w-4 h-4 text-amber-400"></i>
-                Catálogo de la Plantilla (<span x-text="$store.tierlist.tierMakerPreview.totalCount" class="text-amber-300 font-bold"></span>)
+          <!-- Catálogo detectado -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold flex items-center gap-1.5" style="color: var(--text-primary, #f1f5f9);">
+                <i data-lucide="layout-grid" class="w-3.5 h-3.5" style="color: var(--wiki-accent, var(--accent, #C8AA6E));"></i>
+                <span>Catálogo detectado (<span x-text="$store.tierlist.tierMakerPreview.totalCount"></span>)</span>
               </span>
-              <span class="text-[11px]"
-                :class="$store.tierlist.tierMakerOptions.importTemplateGuests ? 'text-amber-300/80' : 'text-slate-500'"
-                x-text="$store.tierlist.tierMakerOptions.importTemplateGuests ? 'Se añadirán al banco de reserva' : 'Importación de personajes omitida'"></span>
+              <span class="text-[11px]" style="color: var(--text-secondary, #94a3b8);"
+                x-text="$store.tierlist.tierMakerOptions.importTemplateGuests ? 'Se añadirán al banco' : 'Importación omitida'"></span>
             </div>
 
-            <!-- Si está activo importar personajes -->
             <template x-if="$store.tierlist.tierMakerOptions.importTemplateGuests">
-              <div class="p-3 rounded-2xl bg-black/80 border border-white/10 max-h-64 overflow-y-auto grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5 shadow-inner">
+              <div class="p-3 rounded-xl border max-h-56 overflow-y-auto custom-scrollbar grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2"
+                style="background: rgba(0,0,0,0.28); border-color: var(--border-subtle, rgba(255,255,255,0.08));">
                 <template x-for="(item, idx) in $store.tierlist.tierMakerPreview.items" :key="item.id || idx">
-                  <div class="group/item relative rounded-xl bg-white/[0.04] border border-white/10 overflow-hidden flex flex-col items-center p-1.5 hover:border-amber-400/60 transition-all hover:scale-105 shadow-sm"
+                  <div class="rounded-lg border overflow-hidden flex flex-col items-center p-1 transition-colors hover:border-[var(--wiki-accent)]"
+                    style="background: rgba(255,255,255,0.03); border-color: var(--border-subtle, rgba(255,255,255,0.08));"
                     :title="item.name">
-                   <div class="w-full aspect-square rounded-lg overflow-hidden bg-black/60 relative">
-                     <img :src="item.avatarDataUrl" :alt="item.name"
-                       loading="lazy"
-                       class="w-full h-full object-cover pointer-events-none" />
-                   </div>
-                   <span class="w-full text-[10px] font-mono text-slate-300 text-center truncate px-0.5 mt-1.5"
-                     x-text="item.name"></span>
-                 </div>
-               </template>
+                    <div class="w-full aspect-square rounded overflow-hidden bg-black/40">
+                      <img :src="item.avatarDataUrl" :alt="item.name" loading="lazy"
+                        class="w-full h-full object-cover pointer-events-none" />
+                    </div>
+                    <span class="w-full text-[10px] text-center truncate px-0.5 mt-1"
+                      style="color: var(--text-secondary, #cbd5e1);"
+                      x-text="item.name"></span>
+                  </div>
+                </template>
               </div>
             </template>
 
-            <!-- Si está apagado importar personajes -->
             <template x-if="!$store.tierlist.tierMakerOptions.importTemplateGuests">
-              <div class="p-5 rounded-2xl bg-black/40 border border-dashed border-white/15 text-center text-xs font-mono text-slate-400 space-y-1">
-                <i data-lucide="info" class="w-5 h-5 text-amber-400/60 mx-auto mb-1"></i>
-                <p class="font-bold text-slate-300">Importación de personajes temporales desactivada</p>
-                <p class="text-[11px] text-slate-500">Se generará únicamente la Tier List con los rangos configurados en blanco.</p>
+              <div class="p-4 rounded-xl border border-dashed text-center text-xs space-y-0.5"
+                style="background: rgba(0,0,0,0.16); border-color: var(--border-subtle, rgba(255,255,255,0.12)); color: var(--text-secondary, #94a3b8);">
+                <p class="font-medium m-0" style="color: var(--text-primary, #e2e8f0);">Solo se importará la estructura de rangos</p>
+                <p class="text-[11px] m-0 opacity-80">Las imágenes de la plantilla no se añadirán al banco.</p>
               </div>
             </template>
           </div>
@@ -405,27 +394,28 @@ export function renderModalTierlistTiermaker(): string {
 
     </div>
 
-    <!-- Modal Footer -->
-    <div class="px-6 sm:px-7 py-4.5 border-t border-white/10 bg-black/80 flex flex-col sm:flex-row items-center justify-between gap-3">
-      <div class="flex items-center gap-2 text-xs font-mono text-slate-400 self-start sm:self-auto">
-        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400 shrink-0"></i>
-        <span>Imágenes WebP de alta fidelidad y rendimiento</span>
-      </div>
+    <!-- Pie de modal limpio -->
+    <footer class="px-5 sm:px-6 py-3.5 border-t flex items-center justify-between gap-3 flex-wrap shrink-0"
+      style="border-color: var(--border-subtle, rgba(255,255,255,0.1)); background-color: var(--bg-panel-elevated, #1c1f28);">
+      <span class="text-[11px] hidden sm:inline-flex items-center gap-1.5" style="color: var(--text-secondary, #94a3b8);">
+        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+        <span>Conversión optimizada a WebP</span>
+      </span>
 
-      <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+      <div class="flex items-center gap-2 ml-auto">
         <button type="button" @click="$store.tierlist.closeTierMakerModal()"
-          class="px-5 py-2.5 rounded-xl text-xs font-mono font-bold text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer">
+          class="wiki-flat-btn !px-3.5 !py-2 text-xs">
           Cancelar
         </button>
 
         <button type="button" @click="$store.tierlist.confirmImportTierMaker()"
           :disabled="!$store.tierlist.tierMakerPreview || $store.tierlist.tierMakerIsAnalyzing"
-          class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 hover:from-amber-400 hover:to-orange-400 text-black font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-amber-900/40 transition-all hover:scale-[1.02] cursor-pointer disabled:opacity-30 disabled:pointer-events-none disabled:transform-none">
-          <i data-lucide="download" class="w-4 h-4 stroke-[2.5]"></i>
-          <span x-text="$store.tierlist.tierMakerOptions.importTemplateGuests ? 'Importar como Nueva Tier List' : 'Crear Tier List (Solo Rangos)'"></span>
+          class="souls-btn souls-btn-primary text-xs px-4 py-2 font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-35 disabled:pointer-events-none">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span x-text="$store.tierlist.tierMakerOptions.importTemplateGuests ? 'Importar como nueva Tier List' : 'Crear solo con rangos'"></span>
         </button>
       </div>
-    </div>
+    </footer>
 
   </div>
 </div>

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file src/ui/modals/modalExport.ts
  * Modal unificado y simplificado de exportación de ficha:
  *  - Pestaña PDF con Imágenes (editorial para Ficha B / dosier)
@@ -71,13 +71,14 @@ export function renderModalExport(): string {
       aria-label="Formato de exportación">
 
       <button type="button"
+        x-show="$store.app.exportTargetChar?.sheetType !== 'classic'"
         role="tab"
         :aria-selected="$store.app.exportModalTab === 'pdf'"
         @click="$store.app.setExportModalTab('pdf')"
         class="px-3.5 py-2 text-xs sm:text-sm font-medium border border-b-0 flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
         :style="$store.app.exportModalTab === 'pdf'
-          ? 'background-color: var(--wiki-bg-canvas, var(--bg-panel)); border-color: var(--wiki-border-strong, var(--border-custom)); color: var(--wiki-accent, var(--accent)); border-top: 2px solid var(--wiki-accent, var(--accent)); margin-bottom: -1px;'
-          : 'background-color: transparent; border-color: transparent; color: var(--wiki-text-muted, var(--text-secondary));'">
+          ? { backgroundColor: 'var(--wiki-bg-canvas, var(--bg-panel))', borderColor: 'var(--wiki-border-strong, var(--border-custom))', color: 'var(--wiki-accent, var(--accent))', borderTop: '2px solid var(--wiki-accent, var(--accent))', marginBottom: '-1px' }
+          : { backgroundColor: 'transparent', borderColor: 'transparent', color: 'var(--wiki-text-muted, var(--text-secondary))', borderTop: 'none', marginBottom: '0' }">
         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
           <polyline points="14 2 14 8 20 8" />
@@ -85,28 +86,24 @@ export function renderModalExport(): string {
           <path d="M14 13v4" />
         </svg>
         <span>PDF con Imágenes</span>
-        <span x-show="$store.app.exportTargetChar?.sheetType === 'classic'"
-          class="text-[10px] font-mono uppercase px-1.5 py-0.5 border"
-          style="border-color: var(--wiki-border, var(--border-subtle)); color: var(--wiki-accent, var(--accent));">
-          Ficha B
-        </span>
       </button>
 
       <button type="button"
+        x-show="$store.app.exportTargetChar?.sheetType !== 'classic'"
         role="tab"
         :aria-selected="$store.app.exportModalTab === 'image'"
         @click="$store.app.setExportModalTab('image')"
         class="px-3.5 py-2 text-xs sm:text-sm font-medium border border-b-0 flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap"
         :style="$store.app.exportModalTab === 'image'
-          ? 'background-color: var(--wiki-bg-canvas, var(--bg-panel)); border-color: var(--wiki-border-strong, var(--border-custom)); color: var(--wiki-accent, var(--accent)); border-top: 2px solid var(--wiki-accent, var(--accent)); margin-bottom: -1px;'
-          : 'background-color: transparent; border-color: transparent; color: var(--wiki-text-muted, var(--text-secondary));'">
+          ? { backgroundColor: 'var(--wiki-bg-canvas, var(--bg-panel))', borderColor: 'var(--wiki-border-strong, var(--border-custom))', color: 'var(--wiki-accent, var(--accent))', borderTop: '2px solid var(--wiki-accent, var(--accent))', marginBottom: '-1px' }
+          : { backgroundColor: 'transparent', borderColor: 'transparent', color: 'var(--wiki-text-muted, var(--text-secondary))', borderTop: 'none', marginBottom: '0' }">
         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
           <circle cx="8.5" cy="8.5" r="1.5" />
           <polyline points="21 15 16 10 5 21" />
         </svg>
         <span>Imagen PNG</span>
-        <span x-show="$store.app.exportTargetChar?.sheetType !== 'classic'"
+        <span
           class="text-[10px] font-mono uppercase px-1.5 py-0.5 border"
           style="border-color: var(--wiki-border, var(--border-subtle)); color: var(--wiki-accent, var(--accent));">
           Recomendado

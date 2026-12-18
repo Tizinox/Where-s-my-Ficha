@@ -41,25 +41,28 @@ export function renderSettingsData(): string {
             </p>
           </div>
 
-          <!-- Acción principal #1: Copia completa real -->
-          <button type="button" @click="$store.characters.exportAllJSON()" class="wiki-flat-btn is-primary !px-0">
-            <i data-lucide="download" class="w-4 h-4"></i>
-            <span>Descargar copia completa (.json)</span>
-          </button>
+          <!-- Acción principal #1: Copia completa real (centrada) -->
+          <div class="flex justify-center pt-1">
+            <button type="button" @click="$store.characters.exportAllJSON()" class="wiki-flat-btn is-primary w-full justify-center py-2.5 border"
+              style="border-color: color-mix(in srgb, var(--wiki-accent) 40%, transparent); background: color-mix(in srgb, var(--wiki-accent) 8%, transparent);">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Descargar copia completa (.json)</span>
+            </button>
+          </div>
         </div>
 
         <!-- Bloque secundario separado: Solo ficha activa (muestra el nombre exacto) -->
-        <div class="pt-3 border-t space-y-2" style="border-color: var(--wiki-border);">
+        <div class="pt-3 border-t space-y-2.5" style="border-color: var(--wiki-border);">
           <div class="flex items-center justify-between gap-2 text-[11px]">
             <span class="font-mono uppercase tracking-wider" style="color: var(--wiki-text-muted);">Solo ficha activa</span>
             <span class="font-semibold truncate max-w-[160px]" style="color: var(--wiki-accent);"
               x-text="$store.characters.active ? ($store.characters.active.name || 'Sin nombre') : 'Ninguna abierta'"></span>
           </div>
 
-          <div class="space-y-1.5" x-show="$store.characters.active">
-            <div class="flex flex-wrap items-center gap-2">
+          <div class="space-y-2" x-show="$store.characters.active">
+            <div class="flex flex-wrap items-center justify-center gap-2">
               <button type="button" @click="$store.characters.exportJSON()"
-                class="wiki-flat-btn !px-0"
+                class="wiki-flat-btn"
                 title="Descargar solo la ficha activa en formato .json">
                 <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Descargar .json</span>
@@ -72,16 +75,18 @@ export function renderSettingsData(): string {
                 <span>Copiar .json</span>
               </button>
             </div>
-            <button type="button"
-              @click="$store.settings.closeModal(); $store.app.openExportModal(null)"
-              class="wiki-flat-btn !px-0"
-              title="Exportar esta ficha como imagen o PDF para compartir (no restaurable)">
-              <i data-lucide="file-image" class="w-3.5 h-3.5 shrink-0"></i>
-              <span x-text="$store.characters.active?.sheetType === 'classic' ? 'Exportar como PDF (compartir)' : 'Exportar como Imagen PNG (compartir)'"></span>
-            </button>
+            <div class="flex justify-center" x-show="$store.characters.active?.sheetType !== 'classic'">
+              <button type="button"
+                @click="$store.settings.closeModal(); $store.app.openExportModal(null)"
+                class="wiki-flat-btn"
+                title="Exportar esta ficha como imagen PNG para compartir (no restaurable)">
+                <i data-lucide="file-image" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Exportar como Imagen PNG (compartir)</span>
+              </button>
+            </div>
           </div>
 
-          <p x-show="!$store.characters.active" class="text-[11px] m-0 italic" style="color: var(--wiki-text-dim);">
+          <p x-show="!$store.characters.active" class="text-[11px] m-0 italic text-center" style="color: var(--wiki-text-dim);">
             Abre una ficha desde el panel principal para exportarla individualmente.
           </p>
         </div>
@@ -116,10 +121,10 @@ export function renderSettingsData(): string {
           <span class="text-[11px]" style="color: var(--wiki-text-muted);">o haz clic para elegir desde tu equipo</span>
         </button>
 
-        <!-- Opciones alternativas de pegado -->
-        <div class="flex flex-wrap items-center gap-2">
+        <!-- Opciones alternativas de pegado (centradas) -->
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
           <button type="button" @click="$store.characters.pasteJSONFromClipboard()"
-            class="wiki-flat-btn !px-0"
+            class="wiki-flat-btn"
             title="Leer JSON directamente desde el portapapeles">
             <i data-lucide="clipboard" class="w-3.5 h-3.5 shrink-0"></i>
             <span>Pegar portapapeles</span>

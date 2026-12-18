@@ -75,8 +75,14 @@ export function createExportMethods() {
 
       this.exportTargetCharId = targetId;
       const targetChar = this.resolveExportTargetChar();
-      const autoTab = targetChar?.sheetType === 'classic' ? 'pdf' : 'image';
-      this.exportModalTab = ['pdf', 'image', 'json'].includes(initialTab) ? initialTab : autoTab;
+      const isClassicSheet = targetChar?.sheetType === 'classic';
+      // En Ficha B (classic) se deshabilitan temporalmente PDF e Imagen PNG: solo queda disponible .JSON
+      if (isClassicSheet) {
+        this.exportModalTab = 'json';
+      } else {
+        const autoTab = 'image';
+        this.exportModalTab = ['pdf', 'image', 'json'].includes(initialTab) ? initialTab : autoTab;
+      }
 
       this.exportImageError = '';
       this.exportPdfError = '';
@@ -167,6 +173,10 @@ export function createExportMethods() {
 
     setExportModalTab(tab) {
       if (!['pdf', 'image', 'json'].includes(tab)) return;
+      if (this.resolveExportTargetChar()?.sheetType === 'classic' && tab !== 'json') {
+        this.exportModalTab = 'json';
+        return;
+      }
       this.exportModalTab = tab;
       if (tab === 'pdf' && this.exportPdfPreviews.length === 0 && !this.exportPdfLoading) {
         void this.refreshExportPdfPreview();

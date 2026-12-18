@@ -191,7 +191,12 @@ export function renderTierlistPool(): string {
       <button type="button" @click="$store.tierlist.togglePoolPosition()"
         class="wiki-flat-btn !px-1.5"
         :title="$store.tierlist.poolPosition === 'top' ? 'Mover banco hacia abajo (debajo del tablero)' : 'Mover banco hacia arriba (encima del tablero)'">
-        <i data-lucide="arrow-up-down" class="w-4 h-4"></i>
+        <span x-show="$store.tierlist.poolPosition !== 'top'" class="inline-flex items-center justify-center shrink-0">
+          <i data-lucide="arrow-up-to-line" class="w-4 h-4"></i>
+        </span>
+        <span x-show="$store.tierlist.poolPosition === 'top'" x-cloak class="inline-flex items-center justify-center shrink-0">
+          <i data-lucide="arrow-down-to-line" class="w-4 h-4"></i>
+        </span>
       </button>
 
       <!-- Botón compacto: Anclar Banco con scroll interno (ver tablero y banco al mismo tiempo) -->

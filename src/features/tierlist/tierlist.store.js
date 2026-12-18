@@ -1533,10 +1533,12 @@ export function registerTierListStore(Alpine) {
       const count = tier.characterIds?.length || 0;
       if (count > 0) {
         this.openConfirm({
-          title: `¿Eliminar Rango «${tier.label}»?`,
-          message: `Este rango contiene ${count} operativo(s) clasificado(s).`,
-          submessage: 'Los operativos regresarán automáticamente al banco de reserva.',
-          confirmText: 'Eliminar Rango',
+          title: `¿Eliminar rango «${tier.label}»?`,
+          message: count === 1
+            ? 'Este rango contiene 1 elemento clasificado.'
+            : `Este rango contiene ${count} elementos clasificados.`,
+          submessage: 'Regresarán automáticamente al banco de reserva.',
+          confirmText: 'Eliminar rango',
           confirmType: 'danger',
           icon: 'layers',
           onConfirm: () => {
@@ -1694,6 +1696,13 @@ export function registerTierListStore(Alpine) {
       this.iconPickerTab = this.customIconUrl ? 'upload' : 'presets';
       this.showIconPickerModal = true;
       this.refreshIcons();
+    },
+
+    openIconPickerForList(listId) {
+      if (listId && listId !== this.activeListId) {
+        this.switchTierList(listId);
+      }
+      this.openIconPicker();
     },
 
     closeIconPicker() {
@@ -4968,7 +4977,7 @@ export function registerTierListStore(Alpine) {
       if (opCount > 0 && charCount > 0) {
         Alpine.store('app')?.toast?.(`${charCount} operativos devueltos al banco y ${opCount} operadores eliminados.`, 'info');
       } else if (opCount > 0) {
-        Alpine.store('app')?.toast?.(`${opCount} operador(es) eliminado(s) de la fila.`, 'info');
+        Alpine.store('app')?.toast?.(opCount === 1 ? 'Operador eliminado de la fila.' : `${opCount} operadores eliminados de la fila.`, 'info');
       } else {
         Alpine.store('app')?.toast?.(`${count} operativos devueltos al Banco de reserva.`, 'info');
       }
@@ -4986,20 +4995,26 @@ export function registerTierListStore(Alpine) {
       const guests = selected.filter(c => c.isGuest && !c.isTemplate);
       const templates = selected.filter(c => c.isTemplate);
       const registered = selected.filter(c => !c.isGuest && !c.isTemplate);
+      const plural = (n, sing, plur) => (n === 1 ? `1 ${sing}` : `${n} ${plur}`);
+      const joinList = (arr) => arr.length <= 1 ? (arr[0] || '') : `${arr.slice(0, -1).join(', ')} y ${arr[arr.length - 1]}`;
 
+      let title = count === 1 ? '¿Eliminar elemento?' : `¿Eliminar ${count} elementos?`;
       let message = '';
-      let submessage = 'Esta acción se puede deshacer con Ctrl+Z.';
+      let submessage = 'Puedes deshacer esta acción con Ctrl+Z.';
+      let confirmText = 'Eliminar';
 
       if (charIds.length === 0) {
-        // Solo hay operadores / modificadores seleccionados
-        const title = operatorIds.length === 1 ? '¿Eliminar Operador?' : `¿Eliminar ${operatorIds.length} Operadores?`;
-        message = `¿Deseas eliminar los ${operatorIds.length} operadores seleccionados del tablero?`;
-        submessage = 'Se removerán permanentemente de las filas. Esta acción se puede deshacer con Ctrl+Z.';
+        // Solo hay operadores / separadores seleccionados
+        title = operatorIds.length === 1 ? '¿Eliminar operador?' : `¿Eliminar ${operatorIds.length} operadores?`;
+        message = operatorIds.length === 1
+          ? 'Se quitará este operador o separador del tablero.'
+          : `Se quitarán los ${operatorIds.length} operadores seleccionados del tablero.`;
+        submessage = 'Puedes deshacer esta acción con Ctrl+Z.';
         this.openConfirm({
           title,
           message,
           submessage,
-          confirmText: 'Eliminar',
+          confirmText,
           confirmType: 'danger',
           icon: 'trash-2',
           onConfirm: () => {
@@ -5010,31 +5025,61 @@ export function registerTierListStore(Alpine) {
       }
 
       if (registered.length === 0) {
-        const parts = [];
-        if (templates.length > 0) parts.push(`${templates.length} de plantilla`);
-        if (guests.length > 0) parts.push(`${guests.length} invitado(s)`);
-        if (operatorIds.length > 0) parts.push(`${operatorIds.length} operador(es)`);
-        message = `¿Deseas eliminar permanentemente los ${count} elementos seleccionados (${parts.join(', ')})?`;
-        submessage = 'Se removerán por completo de los rangos y del banco de reserva.';
+        // Todos son permanentes (invitados, de plantilla y/o operadores)
+        if (count === 1 && selected.length === 1) {
+          const singleName = (selected[0]?.name || '').trim();
+          title = singleName ? `¿Eliminar «${singleName}»?` : '¿Eliminar elemento?';
+          message = 'Se eliminará permanentemente de los rangos y del banco de reserva.';
+          submessage = 'Puedes deshacer esta acción con Ctrl+Z.';
+        } else {
+          const parts = [];
+          if (templates.length > 0) parts.push(plural(templates.length, 'elemento de plantilla', 'elementos de plantilla'));
+          if (guests.length > 0) parts.push(plural(guests.length, 'invitado', 'invitados'));
+          if (operatorIds.length > 0) parts.push(plural(operatorIds.length, 'operador', 'operadores'));
+
+          if (parts.length === 1 && guests.length === count) {
+            message = `¿Deseas eliminar permanentemente los ${guests.length} invitados seleccionados?`;
+            submessage = 'Se quitarán de los rangos y del banco de reserva. Puedes deshacerlo con Ctrl+Z.';
+          } else if (parts.length === 1 && templates.length === count) {
+            message = `¿Deseas eliminar permanentemente los ${templates.length} elementos de plantilla seleccionados?`;
+            submessage = 'Se quitarán de los rangos y del banco de reserva. Puedes deshacerlo con Ctrl+Z.';
+          } else {
+            message = `¿Deseas eliminar permanentemente los ${count} elementos seleccionados?`;
+            submessage = `Incluye ${joinList(parts)}. Se quitarán de los rangos y del banco de reserva.`;
+          }
+        }
       } else if (guests.length === 0 && templates.length === 0) {
         if (operatorIds.length > 0) {
-          message = `¿Deseas procesar los ${count} elementos seleccionados (${operatorIds.length} operadores y ${registered.length} operativos)?`;
-          submessage = 'Los operadores se eliminarán del tablero y los operativos registrados regresarán al banco de reserva.';
+          message = `¿Deseas quitar ${plural(operatorIds.length, 'operador', 'operadores')} y retirar ${plural(registered.length, 'ficha registrada', 'fichas registradas')} del tablero?`;
+          submessage = 'Los operadores se eliminarán y tus fichas registradas volverán al banco de reserva.';
+        } else if (registered.length === 1) {
+          const singleName = (registered[0]?.name || '').trim();
+          title = '¿Retirar del tablero?';
+          confirmText = 'Retirar';
+          message = singleName
+            ? `«${singleName}» volverá al banco de reserva.`
+            : 'Este personaje volverá al banco de reserva.';
+          submessage = 'Su ficha de personaje se mantendrá intacta.';
         } else {
-          message = `¿Deseas retirar del tablero los ${count} operativos registrados seleccionados?`;
-          submessage = 'Regresarán al banco de reserva. Sus fichas de personaje se mantendrán intactas.';
+          title = `¿Retirar ${registered.length} elementos del tablero?`;
+          confirmText = 'Retirar';
+          message = `Los ${registered.length} personajes registrados volverán al banco de reserva.`;
+          submessage = 'Sus fichas de personaje se mantendrán intactas.';
         }
       } else {
-        const permanentCount = guests.length + templates.length + operatorIds.length;
-        message = `¿Deseas eliminar los ${count} elementos seleccionados?`;
-        submessage = `${permanentCount} elementos (invitados/plantilla/operadores) se eliminarán definitivamente, mientras que los ${registered.length} registrados solo regresarán al banco.`;
+        const permParts = [];
+        if (templates.length > 0) permParts.push(plural(templates.length, 'de plantilla', 'de plantilla'));
+        if (guests.length > 0) permParts.push(plural(guests.length, 'invitado', 'invitados'));
+        if (operatorIds.length > 0) permParts.push(plural(operatorIds.length, 'operador', 'operadores'));
+        message = `¿Deseas procesar los ${count} elementos seleccionados?`;
+        submessage = `Se eliminarán ${joinList(permParts)} y ${plural(registered.length, 'ficha registrada volverá', 'fichas registradas volverán')} al banco.`;
       }
 
       this.openConfirm({
-        title: count === 1 ? '¿Eliminar Elemento?' : `¿Eliminar ${count} Elementos?`,
+        title,
         message,
         submessage,
-        confirmText: 'Eliminar',
+        confirmText,
         confirmType: 'danger',
         icon: 'trash-2',
         onConfirm: () => {
@@ -5094,13 +5139,21 @@ export function registerTierListStore(Alpine) {
       this.refreshIcons();
 
       if (opCount > 0 && charCount === 0) {
-        Alpine.store('app')?.toast?.(`${opCount} operador(es) eliminado(s) del tablero.`, 'info');
+        Alpine.store('app')?.toast?.(opCount === 1 ? 'Operador eliminado del tablero.' : `${opCount} operadores eliminados del tablero.`, 'info');
       } else if (opCount > 0 && charCount > 0) {
-        Alpine.store('app')?.toast?.(`${opCount} operador(es) eliminado(s) y ${charCount} operativos procesados.`, 'info');
+        const opLbl = opCount === 1 ? '1 operador eliminado' : `${opCount} operadores eliminados`;
+        const chLbl = charCount === 1 ? '1 personaje procesado' : `${charCount} personajes procesados`;
+        Alpine.store('app')?.toast?.(`${opLbl} y ${chLbl}.`, 'info');
       } else if (totalDeletedPermanent > 0) {
-        Alpine.store('app')?.toast?.(`${count} operativos procesados (${totalDeletedPermanent} eliminados permanentemente).`, 'info');
+        if (count === 1) {
+          Alpine.store('app')?.toast?.('Elemento eliminado permanentemente.', 'info');
+        } else if (totalDeletedPermanent === count) {
+          Alpine.store('app')?.toast?.(`${count} elementos eliminados permanentemente.`, 'info');
+        } else {
+          Alpine.store('app')?.toast?.(`${totalDeletedPermanent} eliminados y ${count - totalDeletedPermanent} devueltos al banco.`, 'info');
+        }
       } else {
-        Alpine.store('app')?.toast?.(`${count} operativos devueltos al banco de reserva.`, 'info');
+        Alpine.store('app')?.toast?.(count === 1 ? 'Personaje devuelto al banco de reserva.' : `${count} personajes devueltos al banco de reserva.`, 'info');
       }
     },
 
