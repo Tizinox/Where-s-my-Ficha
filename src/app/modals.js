@@ -337,15 +337,24 @@ export function createModalMethods() {
 
 
         // 4. Ctrl + Z / Cmd + Z (sin Shift): Deshacer snapshot
+        const charStoreForUndo = window.Alpine?.store('characters');
+        const inStudioDialog = Boolean(charStoreForUndo?.studioOpen && !charStoreForUndo?.studioReadOnly);
         const isEmptyStudioFreeWrite = Boolean(
-          document.activeElement?.dataset?.studioFreeWrite === 'true' &&
-          !(document.activeElement.value || '').trim()
+          activeEl?.dataset?.studioFreeWrite === 'true' &&
+          !(activeEl.value || '').trim()
+        );
+        const canStudioUndoOverInput = Boolean(
+          inStudioDialog &&
+          activeEl &&
+          activeEl.closest?.('#custom-section-studio') &&
+          !window._wimsfStudioInputDirty
         );
         if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z') && !e.shiftKey) {
-          if (!isInputField || isEmptyStudioFreeWrite) {
+          if (!isInputField || isEmptyStudioFreeWrite || canStudioUndoOverInput) {
             e.preventDefault();
+            window._wimsfStudioInputDirty = false;
             const appStore = window.Alpine?.store('app');
-            const charStore = window.Alpine?.store('characters');
+            const charStore = charStoreForUndo;
             if (appStore?.activeView === 'tierlist' && !charStore?.studioOpen) {
               const tierStore = window.Alpine?.store('tierlist');
               if (tierStore && typeof tierStore.undo === 'function') {
@@ -364,10 +373,11 @@ export function createModalMethods() {
         // 5. Ctrl + Y / Cmd + Shift + Z: Rehacer snapshot
         if (((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) ||
             ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'z' || e.key === 'Z'))) {
-          if (!isInputField || isEmptyStudioFreeWrite) {
+          if (!isInputField || isEmptyStudioFreeWrite || canStudioUndoOverInput) {
             e.preventDefault();
+            window._wimsfStudioInputDirty = false;
             const appStore = window.Alpine?.store('app');
-            const charStore = window.Alpine?.store('characters');
+            const charStore = charStoreForUndo;
             if (appStore?.activeView === 'tierlist' && !charStore?.studioOpen) {
               const tierStore = window.Alpine?.store('tierlist');
               if (tierStore && typeof tierStore.redo === 'function') {

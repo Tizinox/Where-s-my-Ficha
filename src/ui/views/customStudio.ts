@@ -32,22 +32,40 @@ function renderSidebarBlockRow(): string {
   `;
 }
 
-function renderNestedContainerChildren(listExpr: string, emptyHint: string): string {
+function renderNestedContainerChildren(listExpr: string, emptyHint: string, allowBentoGrid = false): string {
+  const gridContainerClass = allowBentoGrid
+    ? 'grid grid-cols-1 md:grid-cols-12 gap-x-4 gap-y-3.5 flex-1'
+    : 'space-y-3.5 flex-1';
+  const itemSpanExpr = allowBentoGrid
+    ? `['heading', 'text_block', 'callout', 'divider', 'spacer', 'matrix', 'columns', 'collection'].includes(field?.type)
+        ? 'col-span-12'
+        : (field?.width === 'quarter' ? 'col-span-12 sm:col-span-6 md:col-span-3'
+          : field?.width === 'third' ? 'col-span-12 md:col-span-4'
+          : field?.width === 'half' ? 'col-span-12 md:col-span-6'
+          : field?.width === 'two-thirds' ? 'col-span-12 md:col-span-8'
+          : field?.width === 'three-quarters' ? 'col-span-12 md:col-span-9'
+          : 'col-span-12')`
+    : `''`;
+
   return `
-    <!-- BLOQUES APILADOS DENTRO DEL CONTENEDOR -->
-    <div x-show="(${listExpr}).length > 0" class="space-y-3.5 flex-1">
+    <!-- BLOQUES APILADOS O EN GRILLA 12 COLS DENTRO DEL CONTENEDOR -->
+    <div x-show="(${listExpr}).length > 0" class="${gridContainerClass}">
       <template x-for="(field, cFieldIdx) in (${listExpr})" :key="field?.id || cFieldIdx">
-        <div class="group/cblock relative rounded-lg transition-opacity"
+        <div class="group/cblock relative rounded-lg transition-opacity min-w-0"
+          x-data="{ childWidthOpen: false }"
           :draggable="dragArmedColKey === (colBlockId + ':' + (colIdx ?? 'g') + ':' + cFieldIdx) && resizingIdx === null && colResizing === null"
-          @dragstart.stop="if (dragArmedColKey !== (colBlockId + ':' + (colIdx ?? 'g') + ':' + cFieldIdx)) { $event.preventDefault(); return; } draggedColRef = { colBlockId, colIdx, fieldIdx: cFieldIdx }; draggedIdx = null; draggingCatalogBlockId = null; dragOverIdx = null; dragOverPos = null; dragOverCol = null; canvasDropActive = false; $event.dataTransfer.effectAllowed = 'move';"
+          @dragstart.stop="if (dragArmedColKey !== (colBlockId + ':' + (colIdx ?? 'g') + ':' + cFieldIdx)) { $event.preventDefault(); return; } draggedColRef = { colBlockId, colIdx, fieldIdx: cFieldIdx }; draggedIdx = null; draggingCatalogBlockId = null; dragOverIdx = null; dragOverPos = null; dragOverFullRow = false; dragOverCol = null; canvasDropActive = false; $event.dataTransfer.effectAllowed = 'move';"
           @dragover.prevent.stop="handleColFieldDragOver(colBlockId, colIdx, cFieldIdx, $el, $event)"
           @dragleave="if (!$el.contains($event.relatedTarget) && dragOverCol?.colBlockId === colBlockId && (dragOverCol?.colIdx ?? null) === (colIdx ?? null) && dragOverCol?.fieldIdx === cFieldIdx) dragOverCol = null;"
           @drop.prevent.stop="handleColDrop(colBlockId, colIdx)"
           @dragend.stop="resetDragState()"
-          :class="(draggedColRef?.colBlockId === colBlockId && (draggedColRef?.colIdx ?? null) === (colIdx ?? null) && draggedColRef?.fieldIdx === cFieldIdx) ? 'opacity-35' : ''">
+          :class="[
+            ${itemSpanExpr},
+            (draggedColRef?.colBlockId === colBlockId && (draggedColRef?.colIdx ?? null) === (colIdx ?? null) && draggedColRef?.fieldIdx === cFieldIdx) ? 'opacity-35' : ''
+          ]">
 
           <!-- Guía horizontal arriba dentro del contenedor -->
-          <div x-show="dragOverCol?.colBlockId === colBlockId && (dragOverCol?.colIdx ?? null) === (colIdx ?? null) && dragOverCol?.fieldIdx === cFieldIdx && dragOverCol?.pos === 'before'" x-cloak
+          <div x-show="hasActiveDrag && dragOverCol?.colBlockId === colBlockId && (dragOverCol?.colIdx ?? null) === (colIdx ?? null) && dragOverCol?.fieldIdx === cFieldIdx && dragOverCol?.pos === 'before'" x-cloak
             data-col-drop-indicator="before"
             class="pointer-events-none absolute -top-2 inset-x-0 z-30 flex items-center">
             <span class="w-2 h-2 rounded-full shrink-0 -ml-1"
@@ -57,7 +75,7 @@ function renderNestedContainerChildren(listExpr: string, emptyHint: string): str
           </div>
 
           <!-- Guía horizontal abajo dentro del contenedor -->
-          <div x-show="dragOverCol?.colBlockId === colBlockId && (dragOverCol?.colIdx ?? null) === (colIdx ?? null) && dragOverCol?.fieldIdx === cFieldIdx && dragOverCol?.pos === 'after'" x-cloak
+          <div x-show="hasActiveDrag && dragOverCol?.colBlockId === colBlockId && (dragOverCol?.colIdx ?? null) === (colIdx ?? null) && dragOverCol?.fieldIdx === cFieldIdx && dragOverCol?.pos === 'after'" x-cloak
             data-col-drop-indicator="after"
             class="pointer-events-none absolute -bottom-2 inset-x-0 z-30 flex items-center">
             <span class="w-2 h-2 rounded-full shrink-0 -ml-1"
@@ -66,54 +84,157 @@ function renderNestedContainerChildren(listExpr: string, emptyHint: string): str
               :style="\`background: \${accentColor}; box-shadow: 0 0 8px \${accentColor};\`"></div>
           </div>
 
-          <!-- Barra compacta de bloque hijo (arrastre + etiqueta + acciones) -->
-          <div class="flex items-center gap-1 mb-1"
-            x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer'].includes(field?.type)">
-            <span @mousedown="dragArmedColKey = colBlockId + ':' + (colIdx ?? 'g') + ':' + cFieldIdx"
-              @mouseup="dragArmedColKey = null"
-              class="w-4 h-5 rounded flex items-center justify-center opacity-35 group-hover/cblock:opacity-100 hover:bg-white/10 text-slate-400 hover:text-white cursor-grab active:cursor-grabbing select-none shrink-0"
-              title="Arrastra para mover este bloque dentro o fuera del contenedor">
-              <i data-lucide="grip-vertical" class="w-3 h-3"></i>
-            </span>
-            <input type="text"
-              x-model="field.label"
-              :data-studio-focus="field.id"
-              @input="$store.characters.scheduleAutoSave()"
-              placeholder="Nombre del campo..."
-              class="no-multiline flex-1 min-w-0 bg-transparent border-none text-xs font-semibold tracking-wide focus:outline-none placeholder-white/25"
-              style="color: var(--wiki-text-main, #f1f5f9);" />
-            <div class="flex items-center gap-0.5 opacity-0 group-hover/cblock:opacity-100 group-focus-within/cblock:opacity-100 transition-opacity shrink-0">
-              <button type="button" @click.stop="openSidebarForColumn(colBlockId, colIdx, cFieldIdx)"
-                class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
-                title="Insertar bloque debajo">
-                <i data-lucide="plus" class="w-3 h-3"></i>
-              </button>
-              <button type="button" @click="$store.characters.duplicateStudioColumnField(colBlockId, colIdx, cFieldIdx)"
-                class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
-                title="Duplicar bloque">
-                <i data-lucide="copy" class="w-3 h-3"></i>
-              </button>
-              <button type="button" @click="$store.characters.removeStudioColumnField(colBlockId, colIdx, cFieldIdx)"
-                class="p-1 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer"
-                title="Eliminar bloque">
-                <i data-lucide="trash-2" class="w-3 h-3"></i>
-              </button>
-            </div>
+          <!-- Indicador de acoplar @ficha sobre bloque de texto hijo (object :style para no pisar display:none de x-show en undo) -->
+          <div x-show="hasActiveDrag && dragOverCol?.colBlockId === colBlockId && (dragOverCol?.colIdx ?? null) === (colIdx ?? null) && dragOverCol?.fieldIdx === cFieldIdx && dragOverCol?.pos === 'attach_char_link'" x-cloak
+            class="pointer-events-none absolute inset-0 z-40 rounded-xl border-2 flex items-center justify-center"
+            :style="{ borderColor: accentColor, background: 'color-mix(in srgb, ' + accentColor + ' 14%, rgba(0,0,0,0.45))' }">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold shadow-lg"
+              :style="\`background: \${accentColor}; color: #111;\`">Soltar para activar vínculos @ficha</span>
           </div>
 
-          <!-- Tirador compacto de arrastre para bloques inline (heading/text/callout/divider) -->
-          <div class="flex items-start gap-1">
-            <span x-show="['heading', 'text_block', 'callout', 'divider', 'spacer'].includes(field?.type)"
-              @mousedown="dragArmedColKey = colBlockId + ':' + (colIdx ?? 'g') + ':' + cFieldIdx"
-              @mouseup="dragArmedColKey = null"
-              class="w-4 h-5 mt-0.5 rounded flex items-center justify-center opacity-0 group-hover/cblock:opacity-80 hover:!opacity-100 hover:bg-white/10 text-slate-400 hover:text-white cursor-grab active:cursor-grabbing select-none shrink-0"
-              title="Arrastra para mover este bloque">
-              <i data-lucide="grip-vertical" class="w-3 h-3"></i>
-            </span>
-            <div class="flex-1 min-w-0">
-              ${renderStudioBlockTemplates('studio', 'studioTab', 'isDraggingStudioImg', { nested: true })}
+          ${
+            allowBentoGrid
+              ? `<!-- SUB-CONTENEDOR DE COLUMNAS ARRASTRADO DENTRO DE UNA TARJETA -->
+                <template x-if="field?.type === 'columns'">
+                  <div x-data="{ innerColId: field.id }" class="rounded-xl border border-dashed p-2 space-y-2"
+                    style="border-color: var(--wiki-border, rgba(255,255,255,0.12)); background: rgba(255,255,255,0.015);">
+                    <div class="flex items-center justify-between gap-2 text-[10px] font-mono opacity-75" style="color: var(--wiki-text-muted);">
+                      <span class="flex items-center gap-1">
+                        <span @mousedown="dragArmedColKey = colBlockId + ':' + (colIdx ?? 'g') + ':' + cFieldIdx"
+                          @mouseup="dragArmedColKey = null"
+                          class="cursor-grab active:cursor-grabbing p-0.5 hover:text-white"><i data-lucide="grip-vertical" class="w-3 h-3"></i></span>
+                        <i data-lucide="columns-2" class="w-3 h-3" :style="\`color: \${accentColor};\`"></i>
+                        <span>Columnas</span>
+                      </span>
+                      <div class="flex items-center gap-1">
+                        <button type="button" @click="$store.characters.duplicateStudioColumnField(colBlockId, colIdx, cFieldIdx)"
+                          class="p-0.5 rounded hover:bg-white/10 hover:text-white cursor-pointer" title="Duplicar"><i data-lucide="copy" class="w-3 h-3"></i></button>
+                        <button type="button" @click="$store.characters.removeStudioColumnField(colBlockId, colIdx, cFieldIdx)"
+                          class="p-0.5 rounded hover:bg-rose-500/15 hover:text-rose-400 cursor-pointer" title="Eliminar"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+                      </div>
+                    </div>
+                    <div class="studio-columns-row">
+                      <template x-for="(subPane, subIdx) in (field.columns || [])" :key="subPane.id || subIdx">
+                        <div class="contents">
+                          <div class="studio-column-pane rounded-lg border p-2 space-y-2.5"
+                            :style="\`--col-weight: \${subPane.width || 50}; border-color: var(--wiki-border, rgba(255,255,255,0.09));\`"
+                            @dragover.prevent.stop="handleColPaneDragOver(innerColId, subIdx, $event, $el)"
+                            @drop.prevent.stop="handleColDrop(innerColId, subIdx)">
+                            <template x-for="(field, subFIdx) in (subPane.fields || [])" :key="field?.id || subFIdx">
+                              <div class="space-y-1">
+                                <div class="flex items-center justify-between gap-1" x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type)">
+                                  <input type="text" x-model="field.label" @input="$store.characters.scheduleAutoSave()" placeholder="Campo..."
+                                    class="no-multiline flex-1 min-w-0 bg-transparent border-none text-[11.5px] font-semibold focus:outline-none placeholder-white/25"
+                                    style="color: var(--wiki-text-main, #f1f5f9);" />
+                                  <button type="button" @click="$store.characters.removeStudioColumnField(innerColId, subIdx, subFIdx)"
+                                    class="p-0.5 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer" title="Quitar">
+                                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                  </button>
+                                </div>
+                                ${renderStudioBlockTemplates('studio', 'studioTab', 'isDraggingStudioImg', { nested: true })}
+                              </div>
+                            </template>
+                            <button type="button" @click.stop="openSidebarForColumn(innerColId, subIdx, null)"
+                              class="w-full py-1 rounded border border-dashed text-[10px] opacity-60 hover:opacity-100 cursor-pointer flex items-center justify-center gap-1"
+                              style="border-color: var(--wiki-border, rgba(255,255,255,0.12)); color: var(--wiki-text-muted);">
+                              <i data-lucide="plus" class="w-3 h-3"></i><span>Bloque</span>
+                            </button>
+                          </div>
+                          <template x-if="subIdx < (field.columns || []).length - 1">
+                            <div class="studio-col-divider"
+                              @mousedown.prevent.stop="startColDividerResize(innerColId, subIdx, $event, $el.closest('.studio-columns-row'))"
+                              @dblclick.prevent.stop="$store.characters.resetColumnsBlockWidths(innerColId)"></div>
+                          </template>
+                        </div>
+                      </template>
+                    </div>
+                  </div>
+                </template>`
+              : ''
+          }
+
+          <template x-if="field?.type !== 'columns'">
+            <div>
+              <!-- Barra compacta de bloque hijo (arrastre + etiqueta + ancho + @ + acciones) -->
+              <div class="flex flex-wrap items-center gap-1 mb-1"
+                x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type)">
+                <span @mousedown="dragArmedColKey = colBlockId + ':' + (colIdx ?? 'g') + ':' + cFieldIdx"
+                  @mouseup="dragArmedColKey = null"
+                  class="w-4 h-5 rounded flex items-center justify-center opacity-35 group-hover/cblock:opacity-100 hover:bg-white/10 text-slate-400 hover:text-white cursor-grab active:cursor-grabbing select-none shrink-0"
+                  title="Arrastra para mover este bloque dentro o fuera del contenedor">
+                  <i data-lucide="grip-vertical" class="w-3 h-3"></i>
+                </span>
+                <input type="text"
+                  x-model="field.label"
+                  :data-studio-focus="field.id"
+                  @input="$store.characters.scheduleAutoSave()"
+                  placeholder="Nombre del campo..."
+                  class="no-multiline flex-1 min-w-[60px] bg-transparent border-none text-xs font-semibold tracking-wide focus:outline-none placeholder-white/25"
+                  style="color: var(--wiki-text-main, #f1f5f9);" />
+                <div class="flex items-center gap-0.5 ml-auto opacity-0 group-hover/cblock:opacity-100 group-focus-within/cblock:opacity-100 transition-opacity shrink-0"
+                  :class="childWidthOpen ? '!opacity-100' : ''">
+                  <button type="button"
+                    x-show="$store.characters.supportsCharLinksAttachment(field)"
+                    @click.stop="$store.characters.enableFieldCharLinks(field, !field.enableCharLinks)"
+                    class="px-1 py-0.5 rounded text-[10px] font-mono font-bold hover:bg-white/10 cursor-pointer"
+                    :style="{ color: field.enableCharLinks ? accentColor : 'var(--wiki-text-muted)' }"
+                    title="Activar o desactivar vínculos @ficha en este campo">@</button>
+                  ${
+                    allowBentoGrid
+                      ? `<div x-show="!['matrix', 'collection'].includes(field?.type)" class="relative" @click.stop @click.outside="childWidthOpen = false">
+                          <button type="button"
+                            @click="childWidthOpen = !childWidthOpen"
+                            class="px-1 py-0.5 rounded text-[10px] font-mono font-semibold hover:bg-white/10 cursor-pointer"
+                            style="color: var(--wiki-text-muted);"
+                            title="Cambiar proporción dentro de la tarjeta"
+                            x-text="$store.characters.getStudioWidthLabel(field.width)"></button>
+                          <div x-show="childWidthOpen" x-cloak
+                            class="absolute right-0 mt-1 w-28 p-1 rounded-xl border shadow-2xl z-50 space-y-0.5"
+                            style="background-color: var(--wiki-bg-panel, #181a22); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16));">
+                            <template x-for="opt in $store.characters.getStudioWidthOptions()" :key="opt.id">
+                              <button type="button"
+                                @click="$store.characters.setStudioContainerChildWidth(colBlockId, colIdx, cFieldIdx, opt.id); childWidthOpen = false;"
+                                class="w-full px-2 py-1 rounded-lg text-left text-[10.5px] font-mono cursor-pointer hover:bg-white/[0.07]"
+                                :style="(field.width || 'full') === opt.id ? \`color: \${accentColor}; font-weight: 700;\` : 'color: var(--wiki-text-muted);'"
+                                x-text="opt.label"></button>
+                            </template>
+                          </div>
+                        </div>`
+                      : ''
+                  }
+                  <button type="button" @click.stop="openSidebarForColumn(colBlockId, colIdx, cFieldIdx)"
+                    class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+                    title="Insertar bloque debajo">
+                    <i data-lucide="plus" class="w-3 h-3"></i>
+                  </button>
+                  <button type="button" @click="$store.characters.duplicateStudioColumnField(colBlockId, colIdx, cFieldIdx)"
+                    class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+                    title="Duplicar bloque">
+                    <i data-lucide="copy" class="w-3 h-3"></i>
+                  </button>
+                  <button type="button" @click="$store.characters.removeStudioColumnField(colBlockId, colIdx, cFieldIdx)"
+                    class="p-1 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer"
+                    title="Eliminar bloque">
+                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Tirador compacto de arrastre para bloques inline (heading/text/callout/divider/accent_bar) -->
+              <div class="flex items-start gap-1">
+                <span x-show="['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type)"
+                  @mousedown="dragArmedColKey = colBlockId + ':' + (colIdx ?? 'g') + ':' + cFieldIdx"
+                  @mouseup="dragArmedColKey = null"
+                  class="w-4 h-5 mt-0.5 rounded flex items-center justify-center opacity-0 group-hover/cblock:opacity-80 hover:!opacity-100 hover:bg-white/10 text-slate-400 hover:text-white cursor-grab active:cursor-grabbing select-none shrink-0"
+                  title="Arrastra para mover este bloque">
+                  <i data-lucide="grip-vertical" class="w-3 h-3"></i>
+                </span>
+                <div class="flex-1 min-w-0">
+                  ${renderStudioBlockTemplates('studio', 'studioTab', 'isDraggingStudioImg', { nested: true })}
+                </div>
+              </div>
             </div>
-          </div>
+          </template>
         </div>
       </template>
     </div>
@@ -212,10 +333,35 @@ export function renderCustomSectionStudio(): string {
       return $store.characters.isStudioContainer(this.draggingCatalogBlockId)
         || (this.draggedIdx !== null && $store.characters.isStudioContainer(this.studioFields[this.draggedIdx]));
     },
+    getActiveDragBlockType() {
+      if (this.draggingCatalogBlockId) {
+        if (this.draggingCatalogBlockId === 'heading2' || this.draggingCatalogBlockId === 'heading3') return 'heading';
+        return this.draggingCatalogBlockId;
+      }
+      if (this.draggedIdx !== null) return this.studioFields[this.draggedIdx]?.type || null;
+      if (this.draggedColRef) {
+        const res = $store.characters._resolveStudioContainerList(this.draggedColRef.colBlockId, this.draggedColRef.colIdx);
+        return res?.list?.[this.draggedColRef.fieldIdx]?.type || null;
+      }
+      return null;
+    },
+    canDropIntoContainer(colBlockId) {
+      const srcType = this.getActiveDragBlockType();
+      if (!srcType) return false;
+      const found = $store.characters._findContainerRecursive(this.studioFields, colBlockId);
+      if (!found?.container) return false;
+      if (this.draggedIdx !== null && this.studioFields[this.draggedIdx]?.id === colBlockId) return false;
+      return $store.characters._canContainerAcceptBlock(found.container.type, srcType);
+    },
+    openStudioColorPicker(triggerEl, cfg) {
+      window.dispatchEvent(new CustomEvent('wimsf-studio-color-open', { detail: { triggerEl, cfg } }));
+    },
     getSidebarColTargetLabel() {
       if (!this.sidebarColTarget) return '';
       const { colBlockId, colIdx } = this.sidebarColTarget;
-      const target = this.studioFields.find((f) => f && f.id === colBlockId);
+      const found = $store.characters._findContainerRecursive(this.studioFields, colBlockId);
+      const target = found?.container;
+      if (colIdx === 'template') return target?.label ? 'Tarjeta «' + target.label + '»' : 'Molde de tarjeta';
       if (colIdx !== null && colIdx !== undefined) return 'Columna ' + (colIdx + 1);
       if (target?.type === 'toggle') return target.label ? 'Acordeón «' + target.label + '»' : 'Acordeón';
       if (target?.type === 'card') return target.label ? 'Tarjeta «' + target.label + '»' : 'Tarjeta';
@@ -259,7 +405,8 @@ export function renderCustomSectionStudio(): string {
     },
     startColDividerResize(colBlockId, dividerIdx, event, rowEl) {
       if (!rowEl) return;
-      const colBlock = this.studioFields.find((f) => f && f.id === colBlockId && f.type === 'columns');
+      const found = $store.characters._findStudioColumnsBlock(colBlockId);
+      const colBlock = found?.colBlock;
       if (!colBlock || !Array.isArray(colBlock.columns) || dividerIdx < 0 || dividerIdx >= colBlock.columns.length - 1) return;
       this.widthMenuIdx = null;
       this.colResizing = {
@@ -290,7 +437,8 @@ export function renderCustomSectionStudio(): string {
       nextWidths[dividerIdx] = nextLeft;
       nextWidths[dividerIdx + 1] = nextRight;
 
-      const colBlock = this.studioFields.find((f) => f && f.id === colBlockId && f.type === 'columns');
+      const found = $store.characters._findStudioColumnsBlock(colBlockId);
+      const colBlock = found?.colBlock;
       if (!colBlock || !Array.isArray(colBlock.columns)) return;
       const changed = colBlock.columns.some((c, i) => Math.round(c.width) !== nextWidths[i]);
       if (changed) {
@@ -389,6 +537,17 @@ export function renderCustomSectionStudio(): string {
       const rect = el.getBoundingClientRect();
       const targetField = this.studioFields[fIndex];
 
+      // Si se arrastra un bloque char_link directamente sobre un campo de texto (input/textarea/callout), ofrecer acoplamiento @ficha
+      if (this.getActiveDragBlockType() === 'char_link' && $store.characters.supportsCharLinksAttachment(targetField)) {
+        const relY = (event.clientY - rect.top) / Math.max(1, rect.height);
+        if (relY >= 0.22 && relY <= 0.78) {
+          this.dragOverIdx = fIndex;
+          this.dragOverPos = 'attach_char_link';
+          this.dragOverFullRow = false;
+          return;
+        }
+      }
+
       // Detección de arrastre a los lados (izquierda / derecha) para crear columnas reales
       if (this.canDropSideOnRoot(fIndex)) {
         const edgeRatio = targetField?.type === 'columns' ? 0.11 : 0.22;
@@ -479,6 +638,11 @@ export function renderCustomSectionStudio(): string {
       this.resetDragState();
 
       if (!pos || !source) return;
+      if (pos === 'attach_char_link') {
+        const targetField = this.studioFields[targetIdx];
+        if (targetField) $store.characters.attachCharLinkToField(targetField, source);
+        return;
+      }
       if (pos === 'left' || pos === 'right') {
         const newId = $store.characters.wrapStudioFieldsInColumns(targetIdx, source, pos);
         if (source.kind === 'catalog' && newId) this.focusInsertedField(newId);
@@ -493,7 +657,10 @@ export function renderCustomSectionStudio(): string {
       }
     },
     handleColFieldDragOver(colBlockId, colIdx, cFieldIdx, el, event) {
-      if (!this.hasActiveDrag || this.isDraggingContainer) return;
+      if (!this.hasActiveDrag || !this.canDropIntoContainer(colBlockId)) {
+        this.dragOverCol = null;
+        return;
+      }
       this.canvasDropActive = false;
       this.dragOverIdx = null;
       this.dragOverPos = null;
@@ -508,6 +675,16 @@ export function renderCustomSectionStudio(): string {
       }
 
       const rect = el.getBoundingClientRect();
+      if (this.getActiveDragBlockType() === 'char_link') {
+        const resolved = $store.characters._resolveStudioContainerList(colBlockId, colIdx);
+        const childTarget = resolved?.list?.[cFieldIdx];
+        const relY = (event.clientY - rect.top) / Math.max(1, rect.height);
+        if (childTarget && $store.characters.supportsCharLinksAttachment(childTarget) && relY >= 0.22 && relY <= 0.78) {
+          this.dragOverCol = { colBlockId, colIdx: normCol, fieldIdx: cFieldIdx, pos: 'attach_char_link' };
+          return;
+        }
+      }
+
       const pos = event.clientY < (rect.top + rect.height / 2) ? 'before' : 'after';
 
       if (sameContainer) {
@@ -522,11 +699,21 @@ export function renderCustomSectionStudio(): string {
       this.dragOverCol = { colBlockId, colIdx: normCol, fieldIdx: cFieldIdx, pos };
     },
     handleColPaneDragOver(colBlockId, colIdx, event, paneEl) {
-      if (!this.hasActiveDrag || this.isDraggingContainer) return;
+      if (!this.hasActiveDrag) return;
+      if (!this.canDropIntoContainer(colBlockId)) {
+        this.dragOverCol = null;
+        // Si no cabe dentro (ej. arrastrar tarjeta sobre tarjeta), delegar al bloque raíz para que la guía no se atasque
+        const rootIdx = this.studioFields.findIndex((f) => f && f.id === colBlockId);
+        if (rootIdx !== -1 && paneEl) {
+          const rootEl = paneEl.closest('.studio-bento-item');
+          if (rootEl) this.handleBlockDragOver(rootIdx, rootEl, event);
+        }
+        return;
+      }
       const normCol = colIdx ?? null;
 
       // Permitir arrastre al borde exterior izquierdo/derecho de un bloque de 2 columnas para añadir una 3ª columna
-      if (normCol !== null) {
+      if (normCol !== null && normCol !== 'template') {
         const rootIdx = this.studioFields.findIndex((f) => f && f.id === colBlockId && f.type === 'columns');
         if (rootIdx !== -1 && paneEl && this.canDropSideOnRoot(rootIdx)) {
           const colBlock = this.studioFields[rootIdx];
@@ -558,8 +745,8 @@ export function renderCustomSectionStudio(): string {
     },
     handleColDrop(colBlockId, colIdx) {
       const normCol = colIdx ?? null;
-      // Si el usuario soltó en el borde exterior izquierdo/derecho para añadir una 3ª columna, delegar a wrap
-      if ((this.dragOverPos === 'left' || this.dragOverPos === 'right') && this.dragOverIdx !== null) {
+      // Si el usuario soltó en el borde exterior izquierdo/derecho o el contenedor delegó al bloque raíz
+      if (this.dragOverIdx !== null && this.dragOverPos && !this.dragOverCol) {
         this.handleBlockDrop(this.dragOverIdx);
         return;
       }
@@ -567,9 +754,16 @@ export function renderCustomSectionStudio(): string {
         ? this.dragOverCol
         : { colBlockId, colIdx: normCol, fieldIdx: null, pos: 'end' };
       const source = this.getActiveDragSource();
+      const canDrop = this.canDropIntoContainer(colBlockId);
       this.resetDragState();
 
-      if (!source || this.isDraggingContainer) return;
+      if (!source || !canDrop) return;
+      if (target.pos === 'attach_char_link' && target.fieldIdx !== null) {
+        const res = $store.characters._resolveStudioContainerList(target.colBlockId, target.colIdx);
+        const childTarget = res?.list?.[target.fieldIdx];
+        if (childTarget) $store.characters.attachCharLinkToField(childTarget, source);
+        return;
+      }
       const newId = $store.characters.moveStudioBlockToColumn(source, target.colBlockId, target.colIdx, target.fieldIdx, target.pos);
       if (source.kind === 'catalog' && newId) this.focusInsertedField(newId);
     },
@@ -577,6 +771,7 @@ export function renderCustomSectionStudio(): string {
       if (!this.hasActiveDrag) return;
       this.dragOverIdx = null;
       this.dragOverPos = null;
+      this.dragOverFullRow = false;
       this.dragOverCol = null;
       if (this.draggingCatalogBlockId || this.draggedColRef || (this.draggedIdx !== null && this.draggedIdx < this.studioFields.length - 1)) {
         this.canvasDropActive = true;
@@ -836,18 +1031,25 @@ export function renderCustomSectionStudio(): string {
     },
     closeStudioCleanly() {
       this.resetDragState();
+      if (typeof window !== 'undefined') {
+        window._wimsfStudioColorReady = false;
+        window._wimsfStudioColorCfg = null;
+        window._activeCyberColorPickers?.forEach?.(p => p.close?.());
+      }
       if (!$store.characters.studioReadOnly) this.commitFreeText(false);
       this.closeSlash();
       $store.characters.closeSectionStudio();
     }
   }"
+  @input="if ($event.target && ($event.target.tagName === 'INPUT' || $event.target.tagName === 'TEXTAREA')) window._wimsfStudioInputDirty = true;"
+  @focusin="window._wimsfStudioInputDirty = false;"
   @keydown.window="handleGlobalSlashShortcut($event)"
-  @keydown.escape.window="if ($store.characters.studioOpen && !$store.app.showCropper && !$store.characters.customTabModalOpen && !$store.characters.sectionReuseModalOpen && !document.querySelector('.cyber-color-popover:not([style*=&quot;display: none&quot;])')) { resetDragState(); endBlockResize(); endColDividerResize(); widthMenuIdx = null; if (slashOpen) { if ((freeText || '').startsWith('/')) freeText = ''; closeSlash(); } else { closeStudioCleanly(); } }"
+  @keydown.escape.window="if ($store.characters.studioOpen && !$store.app.showCropper && !$store.characters.customTabModalOpen && !$store.characters.sectionReuseModalOpen && !(window._activeCyberColorPickers?.size > 0)) { resetDragState(); endBlockResize(); endColDividerResize(); widthMenuIdx = null; if (slashOpen) { if ((freeText || '').startsWith('/')) freeText = ''; closeSlash(); } else { closeStudioCleanly(); } }"
   @dragend.window="resetDragState()"
   @drop.window="resetDragState()"
   @blur.window="resetDragState(); endBlockResize(); endColDividerResize();"
   @mousemove.window="if (resizingIdx !== null) handleBlockResizeMove($event); if (colResizing !== null) handleColDividerMove($event);"
-  @mouseup.window="dragArmedIdx = null; dragArmedColKey = null; endBlockResize(); endColDividerResize(); if (hasActiveDrag || canvasDropActive || dragOverIdx !== null || dragOverCol !== null) resetDragState();"
+  @mouseup.window="dragArmedIdx = null; dragArmedColKey = null; endBlockResize(); endColDividerResize(); if (hasActiveDrag || canvasDropActive || dragOverIdx !== null || dragOverFullRow || dragOverCol !== null) resetDragState();"
   class="fixed inset-0 z-[99990] flex flex-col overflow-hidden"
   style="background-color: var(--wiki-bg-outer, #16171d); color: var(--wiki-text-main, #f1f5f9);"
   role="dialog" aria-modal="true" aria-label="Estudio de sección personalizada">
@@ -857,7 +1059,7 @@ export function renderCustomSectionStudio(): string {
 
       <!-- BARRA SUPERIOR EDITORIAL PLANA (PARIDAD VISUAL CON EL HEADER PRINCIPAL) -->
       <header id="studio-header" data-protect-contrast="true"
-        @dragover.prevent="dragOverIdx = null; dragOverPos = null; dragOverCol = null; canvasDropActive = false;"
+        @dragover.prevent="dragOverIdx = null; dragOverPos = null; dragOverFullRow = false; dragOverCol = null; canvasDropActive = false;"
         @drop.prevent="resetDragState()"
         class="shrink-0 h-14 px-2.5 sm:px-5 border-b flex items-center justify-between gap-2 sm:gap-3 z-40"
         style="background-color: var(--wiki-bg-header); background-image: var(--wiki-bg-header-gradient, none); border-color: var(--wiki-header-border, var(--wiki-border)); color: var(--wiki-header-text, var(--wiki-text-main));">
@@ -1029,7 +1231,7 @@ export function renderCustomSectionStudio(): string {
           x-show="!$store.characters.studioReadOnly"
           :class="sidebarOpen ? 'is-open' : 'is-collapsed'"
           :aria-hidden="!sidebarOpen || $store.characters.studioReadOnly"
-          @dragover.prevent="dragOverIdx = null; dragOverPos = null; dragOverCol = null; canvasDropActive = false;"
+          @dragover.prevent="dragOverIdx = null; dragOverPos = null; dragOverFullRow = false; dragOverCol = null; canvasDropActive = false;"
           @drop.prevent="resetDragState()"
           class="shrink-0 h-full border-r flex flex-col z-30 shadow-2xl lg:shadow-none"
           style="background-color: var(--wiki-bg-panel, #181a22); border-color: var(--wiki-border, rgba(255,255,255,0.08));"
@@ -1039,10 +1241,7 @@ export function renderCustomSectionStudio(): string {
           <!-- Cabecera y buscador del panel lateral -->
           <div class="p-3 border-b space-y-2.5 shrink-0" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
             <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5">
-                <i data-lucide="plus" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
-                <span class="text-xs font-bold tracking-wide" style="color: var(--wiki-text-main, #f1f5f9);">Insertar bloque</span>
-              </div>
+              <span class="text-xs font-bold tracking-wide" style="color: var(--wiki-text-main, #f1f5f9);">Insertar bloque</span>
               <button type="button" @click="sidebarOpen = false"
                 class="p-1 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
                 title="Ocultar barra lateral">
@@ -1087,7 +1286,7 @@ export function renderCustomSectionStudio(): string {
             </div>
 
             <p x-show="sidebarInsertAfter === null && sidebarColTarget === null" class="text-[10.5px] m-0 opacity-65" style="color: var(--wiki-text-muted, #94a3b8);">
-              Haz clic o arrastra a los lados de un bloque para crear columnas. Atajo: <kbd class="font-mono px-1 rounded bg-white/10">/</kbd>.
+              Haz clic para insertar o arrastra a los lados de un bloque para crear columnas.
             </p>
           </div>
 
@@ -1196,7 +1395,7 @@ export function renderCustomSectionStudio(): string {
 
             <!-- CABECERA DEL DOCUMENTO (ZONA PROHIBIDA DE SOLTADO: ARRASTRAR AQUÍ CANCELA LIMPIAMENTE) -->
             <div
-              @dragover.prevent="dragOverIdx = null; dragOverPos = null; canvasDropActive = false;"
+              @dragover.prevent="dragOverIdx = null; dragOverPos = null; dragOverFullRow = false; dragOverCol = null; canvasDropActive = false;"
               @drop.prevent="resetDragState()"
               class="space-y-1.5 pb-4 border-b" style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
               <div class="flex items-center gap-3.5">
@@ -1240,14 +1439,15 @@ export function renderCustomSectionStudio(): string {
 
             <!-- PIZARRA CONTINUA DE BLOQUES (GRILLA BENTO 12 COLUMNAS + REDIMENSIONADO EN BORDE) -->
             <div id="studio-blocks-grid" x-show="studioFields.length > 0"
-              class="studio-bento-grid relative grid grid-cols-1 md:grid-cols-12 gap-x-5 gap-y-4"
+              @dragleave="if (!$el.contains($event.relatedTarget)) { dragOverIdx = null; dragOverPos = null; dragOverFullRow = false; }"
+              class="studio-bento-grid relative grid grid-cols-1 md:grid-cols-12 gap-x-5 gap-y-6"
               :class="$store.characters.studioReadOnly ? 'pointer-events-none select-none opacity-95' : ''">
 
               <!-- LÍNEA GUÍA DE FILA COMPLETA (CUANDO SE ARRASTRA UN SEPARADOR / BLOQUE 100% SOBRE UNA FILA DIVIDIDA) -->
-              <div x-show="dragOverFullRow && dragOverIdx !== null" x-cloak
+              <div x-show="hasActiveDrag && dragOverFullRow && dragOverIdx !== null" x-cloak
                 data-drop-indicator="full-row"
                 class="pointer-events-none absolute inset-x-0 z-40 flex items-center"
-                :style="\`top: \${dragRowLineTop}px;\`">
+                :style="{ top: dragRowLineTop + 'px' }">
                 <span class="w-2.5 h-2.5 rounded-full shrink-0 -ml-1"
                   :style="\`background: \${accentColor}; box-shadow: 0 0 8px \${accentColor};\`"></span>
                 <div class="h-[2.5px] flex-1 rounded-full"
@@ -1278,7 +1478,7 @@ export function renderCustomSectionStudio(): string {
                   ]">
 
                   <!-- LÍNEA GUÍA EXACTA ARRIBA (DROP BEFORE) -->
-                  <div x-show="!dragOverFullRow && dragOverIdx === fIndex && dragOverPos === 'before'" x-cloak
+                  <div x-show="hasActiveDrag && !dragOverFullRow && dragOverIdx === fIndex && dragOverPos === 'before'" x-cloak
                     data-drop-indicator="before"
                     class="pointer-events-none absolute -top-2 inset-x-0 z-30 flex items-center">
                     <span class="w-2.5 h-2.5 rounded-full shrink-0 -ml-1"
@@ -1288,7 +1488,7 @@ export function renderCustomSectionStudio(): string {
                   </div>
 
                   <!-- LÍNEA GUÍA EXACTA ABAJO (DROP AFTER) -->
-                  <div x-show="!dragOverFullRow && dragOverIdx === fIndex && dragOverPos === 'after'" x-cloak
+                  <div x-show="hasActiveDrag && !dragOverFullRow && dragOverIdx === fIndex && dragOverPos === 'after'" x-cloak
                     data-drop-indicator="after"
                     class="pointer-events-none absolute bottom-1.5 inset-x-0 z-30 flex items-center">
                     <span class="w-2.5 h-2.5 rounded-full shrink-0 -ml-1"
@@ -1298,7 +1498,7 @@ export function renderCustomSectionStudio(): string {
                   </div>
 
                   <!-- GUÍA VERTICAL IZQUIERDA (ARRASTRAR AL LADO -> CREA COLUMNA IZQUIERDA) -->
-                  <div x-show="dragOverIdx === fIndex && dragOverPos === 'left'" x-cloak
+                  <div x-show="hasActiveDrag && dragOverIdx === fIndex && dragOverPos === 'left'" x-cloak
                     data-drop-indicator="left"
                     class="pointer-events-none absolute -left-2.5 top-0 bottom-3 z-40 flex flex-col items-center">
                     <span class="w-2.5 h-2.5 rounded-full shrink-0 -mt-1"
@@ -1311,7 +1511,7 @@ export function renderCustomSectionStudio(): string {
                   </div>
 
                   <!-- GUÍA VERTICAL DERECHA (ARRASTRAR AL LADO -> CREA COLUMNA DERECHA) -->
-                  <div x-show="dragOverIdx === fIndex && dragOverPos === 'right'" x-cloak
+                  <div x-show="hasActiveDrag && dragOverIdx === fIndex && dragOverPos === 'right'" x-cloak
                     data-drop-indicator="right"
                     class="pointer-events-none absolute -right-2.5 top-0 bottom-3 z-40 flex flex-col items-center">
                     <span class="w-2.5 h-2.5 rounded-full shrink-0 -mt-1"
@@ -1321,6 +1521,15 @@ export function renderCustomSectionStudio(): string {
                     <span class="absolute right-3 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold whitespace-nowrap shadow-lg"
                       :style="\`background: \${accentColor}; color: #111;\`"
                       x-text="field.type === 'columns' ? '+ Columna der.' : 'Columna der.'"></span>
+                  </div>
+
+                  <!-- INDICADOR DE ACOPLAR @FICHA DIRECTO SOBRE BLOQUE DE TEXTO -->
+                  <div x-show="hasActiveDrag && dragOverIdx === fIndex && dragOverPos === 'attach_char_link'" x-cloak
+                    data-drop-indicator="attach-char-link"
+                    class="pointer-events-none absolute inset-0 z-40 rounded-xl border-2 flex items-center justify-center"
+                    :style="{ borderColor: accentColor, background: 'color-mix(in srgb, ' + accentColor + ' 14%, rgba(0,0,0,0.45))' }">
+                    <span class="px-3 py-1 rounded-full text-xs font-semibold shadow-lg"
+                      :style="\`background: \${accentColor}; color: #111;\`">Soltar para activar vínculos @ficha</span>
                   </div>
 
                   <!-- TIRADOR DE REDIMENSIONADO EN EL BORDE DERECHO (ARRASTRAR HORIZONTALMENTE EN 12 COLS) -->
@@ -1336,7 +1545,7 @@ export function renderCustomSectionStudio(): string {
                   <div x-show="resizingIdx === fIndex" x-cloak
                     data-resize-badge="live"
                     class="pointer-events-none absolute top-1/2 -translate-y-1/2 right-2 z-40 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold shadow-lg"
-                    :style="\`background: \${accentColor}; color: #111;\`"
+                    :style="{ background: accentColor, color: '#111' }"
                     x-text="$store.characters.getStudioWidthLabel(field.width)"></div>
 
                   <!-- GUTTER IZQUIERDO ESTILO TALLY (+ abre barra lateral para insertar debajo, ⋮⋮ arma drag sin bloquear selección de texto) -->
@@ -1467,7 +1676,7 @@ export function renderCustomSectionStudio(): string {
                                   <div x-show="colResizing?.colBlockId === colBlockId && colResizing?.dividerIdx === colIdx" x-cloak
                                     data-col-resize-badge="live"
                                     class="pointer-events-none absolute top-1/2 -translate-y-1/2 left-1/2 -translate-x-1/2 z-50 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold whitespace-nowrap shadow-xl"
-                                    :style="\`background: \${accentColor}; color: #111;\`"
+                                    :style="{ background: accentColor, color: '#111' }"
                                     x-text="Math.round(field.columns[colIdx]?.width || 50) + '% / ' + Math.round(field.columns[colIdx + 1]?.width || 50) + '%'"></div>
                                 </div>
                               </template>
@@ -1570,164 +1779,155 @@ export function renderCustomSectionStudio(): string {
                       </div>
                     </template>
 
-                    <!-- BLOQUE CONTENEDOR TARJETA / GRUPO (CARD) -->
+                    <!-- BLOQUE CONTENEDOR TARJETA / GRUPO (ESTILO NATIVO .form-card SEPARADO IGUAL A LAS SECCIONES DEL SISTEMA) -->
                     <template x-if="field?.type === 'card'">
-                      <div x-data="{ colBlockId: field.id, colIdx: null, cardMenuOpen: false }"
+                      <div x-data="{ colBlockId: field.id, colIdx: null, cardMenuOpen: false, cardIconOpen: false }"
                         data-studio-card-block="true"
-                        class="group/colpane rounded-2xl border border-l-[3.5px] transition-colors p-3 space-y-2.5 min-w-0"
-                        :style="\`border-color: \${(dragOverCol?.colBlockId === colBlockId && (dragOverCol?.colIdx ?? null) === null && dragOverCol?.pos === 'end') ? (field.cardColor || accentColor) : 'var(--wiki-border, rgba(255,255,255,0.11))'}; border-left-color: \${field.cardColor || accentColor}; background: color-mix(in srgb, \${field.cardColor || accentColor} 4%, rgba(255,255,255,0.02));\`">
+                        class="group/colpane transition-colors space-y-3 min-w-0"
+                        :class="[
+                          (field.cardStyle || 'framed') === 'transparent'
+                            ? 'py-2 px-1 rounded-xl'
+                            : 'form-card !p-4 sm:!p-5',
+                          (field.cardStyle || 'framed') === 'transparent' && (field.cardBarSide || 'left') === 'left'
+                            ? 'border-l-[3px] pl-4'
+                            : ((field.cardStyle || 'framed') === 'transparent' && (field.cardBarSide || 'left') === 'top' ? 'border-t-[3px] pt-3' : '')
+                        ]"
+                        :style="(() => {
+                          const col = field.cardColor || accentColor;
+                          const st = field.cardStyle || 'framed';
+                          const side = field.cardBarSide || 'left';
+                          const isDropEnd = dragOverCol?.colBlockId === colBlockId && (dragOverCol?.colIdx ?? null) === null && dragOverCol?.pos === 'end';
+                          let css = '';
+                          if (st === 'transparent') {
+                            css += 'background: transparent; border-color: ' + (isDropEnd ? col : 'transparent') + ';';
+                          } else if (st === 'section') {
+                            css += 'background: color-mix(in srgb, ' + col + ' 4%, var(--wiki-bg-panel, #181a22));';
+                            if (isDropEnd) css += ' border-color: ' + col + ';';
+                          } else {
+                            if (isDropEnd) css += ' border-color: ' + col + ';';
+                          }
+                          if (side === 'left') css += ' border-left: 3px solid ' + col + ';';
+                          else if (side === 'top') css += ' border-top: 3px solid ' + col + ';';
+                          return css;
+                        })()">
 
-                        <!-- Cabecera compacta de la tarjeta (nunca desborda ni al 25%) -->
-                        <div class="flex flex-wrap items-start justify-between gap-x-2 gap-y-1.5 pb-2 border-b min-w-0"
-                          :style="\`border-color: var(--wiki-border, rgba(255,255,255,0.08));\`">
-                          <div class="flex-1 min-w-[96px] space-y-0.5">
-                            <div class="flex items-center gap-1.5 min-w-0">
-                              <i data-lucide="box" class="w-3.5 h-3.5 shrink-0" :style="\`color: \${field.cardColor || accentColor};\`"></i>
+                        <!-- Cabecera nativa de tarjeta (ícono + título/subtítulo alineados + píldora • 0 / N + micro-controles) -->
+                        <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 pb-2.5 border-b min-w-0"
+                          :style="\`border-color: var(--wiki-border, rgba(255,255,255,0.09));\`">
+                          <div class="flex items-start gap-2.5 flex-1 min-w-[110px]">
+                            <!-- Selector de ícono de tarjeta (sistema o imagen propia) -->
+                            <div class="relative shrink-0 mt-0.5" @click.stop @click.outside="cardIconOpen = false">
+                              <button type="button"
+                                data-card-icon-picker-btn="true"
+                                @click="cardMenuOpen = false; widthMenuIdx = null; cardIconOpen = !cardIconOpen; $nextTick(() => window.lucide?.createIcons?.({ root: $el.parentElement }))"
+                                class="w-6 h-6 rounded-md flex items-center justify-center hover:bg-white/10 transition-colors cursor-pointer shrink-0 overflow-hidden"
+                                :style="\`color: \${field.cardColor || accentColor};\`"
+                                title="Cambiar ícono de la tarjeta (del sistema o propio)">
+                                <template x-if="field.cardCustomIconUrl">
+                                  <img :src="field.cardCustomIconUrl" alt="" class="w-5 h-5 object-contain" />
+                                </template>
+                                <template x-if="!field.cardCustomIconUrl && (field.cardIcon || 'box') !== 'none'">
+                                  <span class="w-5 h-5 flex items-center justify-center"
+                                    x-effect="(() => { $el.innerHTML = '<i data-lucide=&quot;' + (field.cardIcon || 'box') + '&quot; class=&quot;w-5 h-5&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
+                                </template>
+                                <template x-if="!field.cardCustomIconUrl && field.cardIcon === 'none'">
+                                  <span class="w-2 h-2 rounded-full opacity-45" :style="\`background: \${field.cardColor || accentColor};\`"></span>
+                                </template>
+                              </button>
+
+                              <!-- Popover selector de ícono (sistema + subir propio) -->
+                              <div x-show="cardIconOpen" x-cloak
+                                data-card-icon-popover="true"
+                                class="absolute left-0 mt-1 w-64 p-2.5 rounded-xl border shadow-2xl z-50 space-y-2"
+                                style="background-color: var(--wiki-bg-panel, #181a22); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16));">
+                                <div class="flex items-center justify-between gap-2 text-[10.5px] font-mono" style="color: var(--wiki-text-muted);">
+                                  <span>Ícono de tarjeta</span>
+                                  <button type="button" @click="$store.characters.setStudioCardIcon(field, 'none'); cardIconOpen = false;"
+                                    class="hover:text-white cursor-pointer">Sin ícono</button>
+                                </div>
+                                <div class="grid grid-cols-7 gap-1 max-h-36 overflow-y-auto custom-scrollbar">
+                                  <template x-for="ic in $store.characters.getStudioCardIcons()" :key="ic.id">
+                                    <button type="button"
+                                      @click="$store.characters.setStudioCardIcon(field, ic.id); cardIconOpen = false;"
+                                      :title="ic.label"
+                                      class="h-7 rounded-md flex items-center justify-center hover:bg-white/10 cursor-pointer transition-colors"
+                                      :style="(!field.cardCustomIconUrl && (field.cardIcon || 'box') === ic.id)
+                                        ? \`background: color-mix(in srgb, \${field.cardColor || accentColor} 20%, transparent); color: \${field.cardColor || accentColor};\`
+                                        : 'color: var(--wiki-text-muted);'"
+                                      x-effect="(() => { $el.innerHTML = '<i data-lucide=&quot;' + ic.id + '&quot; class=&quot;w-3.5 h-3.5&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></button>
+                                  </template>
+                                </div>
+                                <div class="pt-1.5 border-t flex items-center justify-between gap-2" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+                                  <label class="wiki-flat-btn !py-1 !px-2 text-[11px] cursor-pointer flex-1 justify-center">
+                                    <i data-lucide="upload" class="w-3 h-3"></i>
+                                    <span>Subir ícono propio</span>
+                                    <input type="file" accept="image/*,image/gif" class="hidden"
+                                      @change="$store.characters.uploadStudioCardIcon($event, field); cardIconOpen = false;" />
+                                  </label>
+                                  <button type="button" x-show="field.cardCustomIconUrl"
+                                    @click="$store.characters.clearStudioCardCustomIcon(field)"
+                                    class="p-1 rounded hover:bg-rose-500/15 text-rose-400 cursor-pointer" title="Quitar ícono propio">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div class="flex-1 min-w-0 space-y-0.5">
                               <input type="text"
                                 x-model="field.label"
                                 :data-studio-focus="field.id"
                                 @input="$store.characters.scheduleAutoSave()"
                                 placeholder="Título de la tarjeta..."
-                                class="no-multiline flex-1 min-w-0 bg-transparent border-none text-sm font-bold tracking-tight focus:outline-none placeholder-white/30"
+                                class="no-multiline w-full bg-transparent border-none text-base sm:text-[17px] font-bold tracking-tight leading-snug focus:outline-none placeholder-white/30"
                                 :class="field.showHeader === false ? 'opacity-45 line-through' : ''"
-                                :style="\`color: \${field.cardColor || accentColor};\`" />
-                              <span x-show="field.showProgress" x-cloak
-                                data-card-progress-badge="true"
-                                class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold shrink-0"
-                                :class="(() => { const p = $store.characters.getStudioCardProgress(field); return p.percent >= 100 && p.total > 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-white/10 text-slate-300'; })()"
-                                x-text="(() => { const p = $store.characters.getStudioCardProgress(field); return p.filled + '/' + p.total; })()"></span>
+                                :style="\`color: \${field.cardColor || accentColor}; font-family: var(--font-wiki-heading, inherit);\`" />
+                              <input type="text"
+                                x-model="field.cardSubtitle"
+                                @input="$store.characters.scheduleAutoSave()"
+                                placeholder="Subtítulo opcional..."
+                                class="no-multiline w-full bg-transparent border-none text-xs opacity-75 focus:outline-none placeholder-white/25"
+                                style="color: var(--wiki-text-muted, #94a3b8);" />
                             </div>
-                            <input type="text"
-                              x-model="field.cardSubtitle"
-                              @input="$store.characters.scheduleAutoSave()"
-                              placeholder="Subtítulo opcional..."
-                              class="no-multiline w-full min-w-0 bg-transparent border-none text-[11px] focus:outline-none placeholder-white/25 pl-5"
-                              style="color: var(--wiki-text-muted, #94a3b8);" />
                           </div>
 
-                          <!-- Micro-controles planos (Color libre + Ancho + Menú ⋯: caben incluso al 25%) -->
-                          <div x-show="resizingIdx !== fIndex"
-                            class="flex items-center gap-1 ml-auto max-w-full opacity-0 group-hover/sblock:opacity-100 group-focus-within/sblock:opacity-100 transition-opacity"
-                            :class="(widthMenuIdx === fIndex || cardMenuOpen) ? '!opacity-100' : ''">
+                          <div class="flex items-center gap-1.5 ml-auto shrink-0">
+                            <!-- Píldora nativa de progreso (• 0 / N) -->
+                            <span x-show="field.showProgress" x-cloak
+                              data-card-progress-badge="true"
+                              class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-0.5 rounded-full shrink-0"
+                              style="background: rgba(255,255,255,0.04); color: var(--wiki-text-muted, #94a3b8);">
+                              <span class="w-1.5 h-1.5 rounded-full"
+                                :style="(() => { const p = $store.characters.getStudioCardProgress(field); const c = field.cardColor || accentColor; return p.percent >= 100 && p.total > 0 ? 'background: #10b981;' : (p.filled > 0 ? 'background: ' + c + ';' : 'background: rgba(255,255,255,0.22);'); })()"></span>
+                              <span x-text="(() => { const p = $store.characters.getStudioCardProgress(field); return p.filled + ' / ' + p.total; })()"></span>
+                            </span>
 
-                            <!-- Selector de color completo (CyberColorPicker teletransportado al body) -->
-                            <div class="relative shrink-0"
+                            <!-- Micro-controles planos (Color libre compartido + Ancho + Menú ⋯: caben incluso al 25%) -->
+                            <div x-show="resizingIdx !== fIndex"
+                              class="flex items-center gap-1 max-w-full opacity-0 group-hover/sblock:opacity-100 group-focus-within/sblock:opacity-100 transition-opacity"
+                              :class="(widthMenuIdx === fIndex || cardMenuOpen || cardIconOpen) ? '!opacity-100' : ''">
+
+                            <!-- Disparador del CyberColorPicker compartido (100% funcional fuera de x-for) -->
+                            <button type="button"
                               data-card-accent-picker="true"
-                              x-data="cyberColorPicker({
+                              @click.stop="cardMenuOpen = false; cardIconOpen = false; widthMenuIdx = null; openStudioColorPicker($el, {
+                                channelKey: 'card_' + field.id,
                                 label: 'Color de Tarjeta',
                                 defaultColor: '#C8AA6E',
-                                liveUpdate: true,
-                                value: () => field.cardColor || '#C8AA6E',
-                                onSelect: (c) => { $store.characters.setStudioCardColor(field, c); }
-                              })">
-                              <button type="button"
-                                @click.stop="openAtAnchor($el, {
-                                  channelKey: 'cardColor_' + field.id,
-                                  label: 'Color de Tarjeta',
-                                  defaultColor: '#C8AA6E',
-                                  swatches: $store.characters.getStudioCardAccents().filter(a => a.color).map(a => ({ color: a.color, title: a.label }))
-                                }); $nextTick(() => window.lucide?.createIcons?.())"
-                                data-protect-circle data-protect-radius
-                                class="w-5 h-5 rounded-full border border-white/30 hover:border-white cursor-pointer flex items-center justify-center group/cp transition-transform active:scale-95"
-                                :style="\`background-color: \${field.cardColor || accentColor};\`"
-                                title="Elegir cualquier color para esta tarjeta">
-                                <i data-lucide="pipette" class="w-2.5 h-2.5 opacity-0 group-hover/cp:opacity-100 transition-opacity pointer-events-none text-white drop-shadow"></i>
-                              </button>
-
-                              <template x-teleport="body">
-                                <div x-show="isOpen"
-                                  x-cloak
-                                  @click.stop
-                                  @click.outside="close()"
-                                  @keydown.escape.window="if (isOpen) { $event.stopPropagation(); close(); }"
-                                  :style="popoverStyle"
-                                  data-protect-contrast="true"
-                                  class="cyber-color-popover p-3.5 rounded-2xl flex flex-col gap-2.5 w-72 backdrop-blur-xl border border-white/20 shadow-[0_24px_60px_rgba(0,0,0,0.95)]">
-
-                                  <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
-                                    <div class="flex items-center gap-2 min-w-0">
-                                      <span class="w-6 h-6 rounded-full border border-white/60 shadow-inner shrink-0" data-protect-circle data-protect-radius :style="\`background-color: \${currentHex};\`"></span>
-                                      <span class="text-xs font-semibold text-white tracking-wide font-sans truncate" x-text="label"></span>
-                                    </div>
-                                    <button type="button" @click="$store.characters.setStudioCardColor(field, ''); close();"
-                                      class="text-[11px] font-medium font-sans text-white/75 hover:text-white px-2 py-0.5 rounded-md bg-white/5 hover:bg-white/15 border border-white/15 transition-colors cursor-pointer shrink-0"
-                                      title="Usar color del tema de la sección">Tema</button>
-                                  </div>
-
-                                  <div class="w-full h-28 rounded-lg relative overflow-hidden cursor-crosshair border border-white/20 select-none touch-none"
-                                    :style="\`background-color: hsl(\${h}, 100%, 50%); background-image: linear-gradient(to bottom, transparent, #000000), linear-gradient(to right, #ffffff, transparent);\`"
-                                    @pointerdown="handleSvPointerDown($event)">
-                                    <div class="absolute w-4 h-4 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.9),0_0_4px_rgba(0,0,0,0.8)] -translate-x-1/2 -translate-y-1/2 pointer-events-none bg-transparent"
-                                      data-protect-circle data-protect-radius
-                                      :style="\`left: \${s}%; top: \${100 - v}%;\`"></div>
-                                  </div>
-
-                                  <div class="flex flex-col gap-1">
-                                    <div class="flex items-center justify-between text-[10px] text-white/50 font-mono">
-                                      <span>Tono Espectral</span>
-                                      <span x-text="\`\${h}°\`"></span>
-                                    </div>
-                                    <div class="w-full h-3.5 rounded-full relative cursor-pointer border border-black/70 select-none touch-none"
-                                      style="background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);"
-                                      @pointerdown="handleHuePointerDown($event)">
-                                      <div class="absolute top-1/2 -translate-y-1/2 w-4.5 h-4.5 rounded-full bg-white border border-black/80 shadow-[0_0_4px_rgba(0,0,0,0.8)] -translate-x-1/2 pointer-events-none"
-                                        data-protect-circle data-protect-radius
-                                        :style="\`left: \${(h / 360) * 100}%;\`"></div>
-                                    </div>
-                                  </div>
-
-                                  <div class="flex items-center gap-1.5 p-1 rounded-xl bg-[#06080d] border border-white/15">
-                                    <div x-show="mode === 'hex'" class="flex-1 flex items-center gap-1.5 px-2">
-                                      <span class="text-[10px] font-mono font-bold text-amber-400 select-none">HEX</span>
-                                      <input type="text" class="w-full px-1.5 py-0.5 rounded bg-transparent border-none text-xs font-mono font-bold text-white focus:outline-none text-center uppercase"
-                                        maxlength="7" x-model="hexInput" @input="onHexInput($event)" @keydown.enter.prevent="applyColor()" spellcheck="false" />
-                                    </div>
-                                    <div x-show="mode === 'rgb'" class="flex-1 flex items-center justify-between gap-1 px-1">
-                                      <input type="number" min="0" max="255" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:outline-none" x-model.number="rgbR" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
-                                      <input type="number" min="0" max="255" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:outline-none" x-model.number="rgbG" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
-                                      <input type="number" min="0" max="255" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:outline-none" x-model.number="rgbB" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
-                                    </div>
-                                    <div x-show="mode === 'hsl'" class="flex-1 flex items-center justify-between gap-1 px-1">
-                                      <input type="number" min="0" max="360" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:outline-none" x-model.number="hslH" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
-                                      <input type="number" min="0" max="100" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:outline-none" x-model.number="hslS" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
-                                      <input type="number" min="0" max="100" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:outline-none" x-model.number="hslL" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
-                                    </div>
-                                    <button type="button" @click="pickWithEyeDropper()"
-                                      class="px-1.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-white/70 hover:text-amber-300 transition-colors cursor-pointer shrink-0 border border-white/10"
-                                      title="Cuentagotas">
-                                      <i data-lucide="pipette" class="w-3.5 h-3.5"></i>
-                                    </button>
-                                    <button type="button" @click="cycleMode()"
-                                      class="px-1.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-white/70 hover:text-white transition-colors cursor-pointer shrink-0 border border-white/10"
-                                      title="HEX / RGB / HSL">
-                                      <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
-                                    </button>
-                                  </div>
-
-                                  <template x-if="swatches && swatches.length > 0">
-                                    <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/10">
-                                      <template x-for="swatch in swatches" :key="swatch.color">
-                                        <button type="button" class="w-5 h-5 rounded-md border border-white/20 hover:scale-125 transition-transform cursor-pointer shadow-sm"
-                                          :style="\`background-color: \${swatch.color};\`"
-                                          :title="swatch.title || swatch.color"
-                                          @click.prevent="setFromHex(swatch.color, true)"></button>
-                                      </template>
-                                    </div>
-                                  </template>
-
-                                  <button type="button" @click="applyColor()"
-                                    class="w-full py-1.5 rounded-xl text-xs font-semibold text-white border border-white/20 bg-white/10 hover:bg-white/15 transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
-                                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                                    <span>Aplicar color</span>
-                                  </button>
-                                </div>
-                              </template>
-                            </div>
+                                getHex: () => field.cardColor || '',
+                                setHex: (c) => $store.characters.setStudioCardColor(field, c)
+                              })"
+                              data-protect-circle data-protect-radius
+                              class="w-5 h-5 rounded-full border border-white/30 hover:border-white cursor-pointer flex items-center justify-center group/cp transition-transform active:scale-95 shrink-0"
+                              :style="\`background-color: \${field.cardColor || accentColor};\`"
+                              title="Elegir cualquier color para esta tarjeta">
+                              <i data-lucide="pipette" class="w-2.5 h-2.5 opacity-0 group-hover/cp:opacity-100 transition-opacity pointer-events-none text-white drop-shadow"></i>
+                            </button>
 
                             <!-- Selector compacto de ancho (%) -->
                             <div class="relative shrink-0" @click.stop>
                               <button type="button"
-                                @click="cardMenuOpen = false; widthMenuIdx = (widthMenuIdx === fIndex ? null : fIndex)"
+                                @click="cardMenuOpen = false; cardIconOpen = false; widthMenuIdx = (widthMenuIdx === fIndex ? null : fIndex)"
                                 class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold cursor-pointer transition-colors hover:bg-white/10 hover:text-white"
                                 style="color: var(--wiki-text-muted);"
                                 title="Cambiar proporción de la tarjeta"
@@ -1759,19 +1959,52 @@ export function renderCustomSectionStudio(): string {
                               </div>
                             </div>
 
-                            <!-- Menú compacto de acciones de tarjeta (evita desborde en 25%/33%) -->
+                            <!-- Menú compacto de opciones de tarjeta (marco/transparente/sección, barra, título, progreso, desagrupar) -->
                             <div class="relative shrink-0" @click.stop @click.outside="cardMenuOpen = false">
                               <button type="button"
                                 data-card-options-btn="true"
-                                @click="widthMenuIdx = null; cardMenuOpen = !cardMenuOpen; $nextTick(() => window.lucide?.createIcons?.({ root: $el.parentElement }))"
+                                @click="widthMenuIdx = null; cardIconOpen = false; cardMenuOpen = !cardMenuOpen; $nextTick(() => window.lucide?.createIcons?.({ root: $el.parentElement }))"
                                 class="p-1 rounded-md hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
                                 title="Opciones de tarjeta">
                                 <i data-lucide="more-horizontal" class="w-3.5 h-3.5"></i>
                               </button>
 
                               <div x-show="cardMenuOpen" x-cloak
-                                class="absolute right-0 mt-1 w-44 p-1.5 rounded-xl border shadow-2xl z-50 space-y-0.5 text-xs"
+                                class="absolute right-0 mt-1 w-52 p-2 rounded-xl border shadow-2xl z-50 space-y-1.5 text-xs"
                                 style="background-color: var(--wiki-bg-panel, #181a22); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16));">
+                                <!-- Estilo de marco: Marco / Transparente / Sección -->
+                                <div class="space-y-1 px-1">
+                                  <span class="text-[10px] font-mono uppercase opacity-60" style="color: var(--wiki-text-muted);">Marco</span>
+                                  <div class="grid grid-cols-3 gap-1" data-card-style-picker="true">
+                                    <template x-for="st in [{ id: 'framed', lbl: 'Marco' }, { id: 'transparent', lbl: 'Sin marco' }, { id: 'section', lbl: 'Sección' }]" :key="st.id">
+                                      <button type="button"
+                                        @click="$store.characters.setStudioCardStyle(field, st.id)"
+                                        class="px-1.5 py-1 rounded-md text-[10px] font-mono cursor-pointer transition-colors text-center"
+                                        :style="(field.cardStyle || 'framed') === st.id
+                                          ? \`background: color-mix(in srgb, \${field.cardColor || accentColor} 22%, transparent); color: \${field.cardColor || accentColor}; font-weight: 700;\`
+                                          : 'background: rgba(255,255,255,0.04); color: var(--wiki-text-muted);'"
+                                        x-text="st.lbl"></button>
+                                    </template>
+                                  </div>
+                                </div>
+
+                                <!-- Barra de acento: Izq / Arriba / Sin barra -->
+                                <div class="space-y-1 px-1">
+                                  <span class="text-[10px] font-mono uppercase opacity-60" style="color: var(--wiki-text-muted);">Barra de acento</span>
+                                  <div class="grid grid-cols-3 gap-1">
+                                    <template x-for="bs in [{ id: 'left', lbl: 'Izq.' }, { id: 'top', lbl: 'Arriba' }, { id: 'none', lbl: 'Ninguna' }]" :key="bs.id">
+                                      <button type="button"
+                                        @click="$store.characters.setStudioCardBarSide(field, bs.id)"
+                                        class="px-1.5 py-1 rounded-md text-[10px] font-mono cursor-pointer transition-colors text-center"
+                                        :style="(field.cardBarSide || 'left') === bs.id
+                                          ? \`background: color-mix(in srgb, \${field.cardColor || accentColor} 22%, transparent); color: \${field.cardColor || accentColor}; font-weight: 700;\`
+                                          : 'background: rgba(255,255,255,0.04); color: var(--wiki-text-muted);'"
+                                        x-text="bs.lbl"></button>
+                                    </template>
+                                  </div>
+                                </div>
+
+                                <div class="my-1 border-t" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));"></div>
                                 <button type="button"
                                   @click="$store.characters.toggleStudioCardHeader(field)"
                                   class="w-full px-2 py-1.5 rounded-lg flex items-center justify-between gap-2 hover:bg-white/[0.07] cursor-pointer transition-colors"
@@ -1814,20 +2047,21 @@ export function renderCustomSectionStudio(): string {
                               </div>
                             </div>
                           </div>
+                          </div>
                         </div>
 
-                        <!-- Cuerpo interior de la tarjeta con zona de soltado -->
+                        <!-- Cuerpo interior de la tarjeta con grilla real 12 columnas y soporte para arrastrar columnas dentro -->
                         <div class="space-y-2 min-w-0"
                           @dragover.prevent.stop="handleColPaneDragOver(colBlockId, null, $event, $el)"
                           @dragleave="if (!$el.contains($event.relatedTarget) && dragOverCol?.colBlockId === colBlockId && (dragOverCol?.colIdx ?? null) === null) dragOverCol = null;"
                           @drop.prevent.stop="handleColDrop(colBlockId, null)">
-                          ${renderNestedContainerChildren('field.fields || []', 'Arrastra bloques dentro de esta tarjeta')}
+                          ${renderNestedContainerChildren('field.fields || []', 'Arrastra cualquier bloque o columnas dentro de esta tarjeta', true)}
                         </div>
                       </div>
                     </template>
 
-                    <!-- BARRA SUPERIOR DISCRETA AL HOVER (Solo bloques con etiqueta; heading, text_block, callout, divider y contenedores llevan controles propios) -->
-                    <div x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'columns', 'toggle', 'card'].includes(field.type)"
+                    <!-- BARRA SUPERIOR DISCRETA AL HOVER (Solo bloques con etiqueta; heading, text_block, callout, divider, accent_bar y contenedores llevan controles propios) -->
+                    <div x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar', 'columns', 'toggle', 'card'].includes(field.type)"
                       class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-1.5 min-w-0">
                       <div class="flex items-center gap-1.5 flex-1 min-w-0">
                         <input type="text"
@@ -1839,10 +2073,17 @@ export function renderCustomSectionStudio(): string {
                           style="color: var(--wiki-text-main, #f1f5f9);" />
                       </div>
 
-                      <!-- Micro-controles discretos (Selector compacto de 1 botón para no pisar el título; oculto al redimensionar) -->
+                      <!-- Micro-controles discretos (incluye toggle @Ficha en bloques de texto) -->
                       <div x-show="resizingIdx !== fIndex"
                         class="flex items-center gap-1 opacity-0 group-hover/sblock:opacity-100 group-focus-within/sblock:opacity-100 transition-opacity shrink-0"
                         :class="widthMenuIdx === fIndex ? '!opacity-100' : ''">
+                        <button type="button"
+                          x-show="$store.characters.supportsCharLinksAttachment(field)"
+                          data-toggle-charlinks-btn="true"
+                          @click.stop="$store.characters.enableFieldCharLinks(field, !field.enableCharLinks)"
+                          class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold cursor-pointer transition-colors hover:bg-white/10"
+                          :style="field.enableCharLinks ? { color: accentColor, background: 'color-mix(in srgb, ' + accentColor + ' 14%, transparent)' } : { color: 'var(--wiki-text-muted)', background: 'transparent' }"
+                          :title="field.enableCharLinks ? 'Desactivar vínculos @ficha' : 'Activar vínculos @ficha en este bloque'">@</button>
                         <div x-show="!['matrix', 'collection'].includes(field.type)" class="relative" @click.stop>
                           <button type="button"
                             @click="widthMenuIdx = (widthMenuIdx === fIndex ? null : fIndex)"
@@ -2016,6 +2257,177 @@ export function renderCustomSectionStudio(): string {
       </div>
     </div>
   </template>
+
+  <!-- SELECTOR DE COLOR COMPARTIDO DEL ESTUDIO (MONTAJE ÚNICO FUERA DE x-for PARA EVITAR FALLOS DE REACTIVIDAD/PIPETA) -->
+  <div id="studio-shared-color-picker"
+    x-data="cyberColorPicker({
+      label: 'Color',
+      defaultColor: '#C8AA6E',
+      liveUpdate: true,
+      value: () => window._wimsfStudioColorCfg?.getHex?.() || '#C8AA6E',
+      onSelect: (hex) => {
+        if (window._wimsfStudioColorReady && window._wimsfStudioColorCfg?.setHex) {
+          window._wimsfStudioColorCfg.setHex(hex);
+        }
+      }
+    })"
+    @wimsf-studio-color-open.window="
+      const d = $event.detail || {};
+      if (!d.triggerEl || !d.cfg) return;
+      window._wimsfStudioColorReady = false;
+      window._wimsfStudioColorCfg = d.cfg;
+      const presetSwatches = ($store.characters.getStudioCardAccents?.() || []).filter(a => a.color).map(a => ({ color: a.color, title: a.label }));
+      openAtAnchor(d.triggerEl, {
+        channelKey: d.cfg.channelKey || 'studio_color',
+        label: d.cfg.label || 'Color',
+        defaultColor: d.cfg.defaultColor || '#C8AA6E',
+        swatches: presetSwatches
+      });
+      window._wimsfStudioColorReady = true;
+    ">
+    <template x-teleport="body">
+      <div x-show="isOpen" x-cloak
+        @click.outside="if (!isPickingEyeDropper && !window._wimsfEyeDropperActive) close()"
+        @keydown.escape.window="if (isOpen && !isPickingEyeDropper && !window._wimsfEyeDropperActive) close()">
+      <div
+        data-protect-contrast="true"
+        :style="popoverStyle"
+        @click.stop
+        class="cyber-color-popover w-72 max-w-[94vw] p-3.5 rounded-2xl flex flex-col gap-2.5 bg-[#0b0e14]/98 backdrop-blur-xl border border-white/20 shadow-[0_24px_60px_rgba(0,0,0,0.98)]">
+
+        <!-- Encabezado -->
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-5 h-5 rounded-full border border-white/60 shadow-inner shrink-0"
+              data-swatch data-protect-circle data-protect-radius
+              :style="\`background-color: \${currentHex};\`"></span>
+            <span class="text-xs font-semibold text-white tracking-wide font-sans truncate" x-text="label"></span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button"
+              @click="if (window._wimsfStudioColorCfg?.setHex) window._wimsfStudioColorCfg.setHex(''); close();"
+              class="text-[10.5px] font-medium font-sans text-white/75 hover:text-white px-2 py-0.5 rounded-md bg-white/5 hover:bg-white/15 border border-white/15 transition-colors cursor-pointer"
+              title="Usar color del tema actual">Tema</button>
+            <button type="button" @click="close()"
+              class="p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              title="Cerrar (Esc)">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Cuadro 2D: Saturación y Brillo (SV Box) -->
+        <div class="w-full h-28 rounded-lg relative overflow-hidden cursor-crosshair border border-white/20 select-none touch-none"
+          :style="\`background-color: hsl(\${h}, 100%, 50%); background-image: linear-gradient(to bottom, transparent, #000000), linear-gradient(to right, #ffffff, transparent);\`"
+          @pointerdown="handleSvPointerDown($event)">
+          <div class="absolute w-4 h-4 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.9),0_0_4px_rgba(0,0,0,0.8)] -translate-x-1/2 -translate-y-1/2 pointer-events-none bg-transparent"
+            data-protect-circle data-protect-radius
+            :style="\`left: \${s}%; top: \${100 - v}%;\`"></div>
+        </div>
+
+        <!-- Barra Horizontal: Hue (Tono 0 - 360°) -->
+        <div class="flex flex-col gap-1">
+          <div class="flex items-center justify-between text-[10px] text-white/50 font-mono">
+            <span>Tono</span>
+            <span x-text="\`\${h}°\`"></span>
+          </div>
+          <div class="w-full h-3.5 rounded-full relative cursor-pointer border border-black/70 select-none touch-none"
+            style="background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);"
+            @pointerdown="handleHuePointerDown($event)">
+            <div class="absolute top-1/2 -translate-y-1/2 w-4.5 h-4.5 rounded-full bg-white border border-black/80 shadow-[0_0_4px_rgba(0,0,0,0.8)] -translate-x-1/2 pointer-events-none"
+              data-protect-circle data-protect-radius
+              :style="\`left: \${(h / 360) * 100}%;\`"></div>
+          </div>
+        </div>
+
+        <!-- Fila de Inputs Multimodo (HEX / RGB / HSL) + Pipeta + Copiar -->
+        <div class="flex items-center gap-1.5 p-1 rounded-xl bg-[#06080d] border border-white/15">
+          <div x-show="mode === 'hex'" class="flex-1 flex items-center gap-1.5 px-2">
+            <span class="text-[10px] font-mono font-bold text-amber-400 select-none">HEX</span>
+            <input type="text" class="no-multiline w-full px-1 py-0.5 rounded bg-transparent border-none text-xs font-mono font-bold text-white focus:outline-none text-center uppercase"
+              maxlength="7"
+              x-model="hexInput"
+              @input="onHexInput($event)"
+              @keydown.enter.prevent="applyColor()"
+              spellcheck="false" />
+          </div>
+
+          <div x-show="mode === 'rgb'" class="flex-1 flex items-center justify-between gap-1 px-1">
+            <div class="flex flex-col items-center flex-1">
+              <input type="number" min="0" max="255" class="no-multiline w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
+                x-model.number="rgbR" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
+              <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">R</span>
+            </div>
+            <div class="flex flex-col items-center flex-1">
+              <input type="number" min="0" max="255" class="no-multiline w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
+                x-model.number="rgbG" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
+              <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">G</span>
+            </div>
+            <div class="flex flex-col items-center flex-1">
+              <input type="number" min="0" max="255" class="no-multiline w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
+                x-model.number="rgbB" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
+              <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">B</span>
+            </div>
+          </div>
+
+          <div x-show="mode === 'hsl'" class="flex-1 flex items-center justify-between gap-1 px-1">
+            <div class="flex flex-col items-center flex-1">
+              <input type="number" min="0" max="360" class="no-multiline w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
+                x-model.number="hslH" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
+              <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">H°</span>
+            </div>
+            <div class="flex flex-col items-center flex-1">
+              <input type="number" min="0" max="100" class="no-multiline w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
+                x-model.number="hslS" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
+              <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">S%</span>
+            </div>
+            <div class="flex flex-col items-center flex-1">
+              <input type="number" min="0" max="100" class="no-multiline w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
+                x-model.number="hslL" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
+              <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">L%</span>
+            </div>
+          </div>
+
+          <button type="button" @click="pickWithEyeDropper()"
+            class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 active:scale-95 text-white/70 hover:text-amber-300 transition-all flex items-center justify-center cursor-pointer shrink-0 border border-white/10"
+            title="Cuentagotas: Tomar color de la pantalla">
+            <i data-lucide="pipette" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" @click="copyColor()"
+            class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 active:scale-95 text-white/70 hover:text-white transition-all flex items-center justify-center cursor-pointer shrink-0 border border-white/10"
+            title="Copiar código actual">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          </button>
+          <button type="button" @click="cycleMode()"
+            class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 active:scale-95 text-white/70 hover:text-white transition-all flex items-center justify-center cursor-pointer shrink-0 border border-white/10"
+            title="Cambiar formato: HEX / RGB / HSL">
+            <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <!-- Paleta de Colores Rápidos -->
+        <template x-if="swatches && swatches.length > 0">
+          <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/10">
+            <template x-for="swatch in swatches" :key="swatch.color">
+              <button type="button" data-swatch data-protect-circle data-protect-radius
+                class="w-5 h-5 rounded-full border border-black/50 hover:scale-125 transition-transform cursor-pointer shadow-sm"
+                :style="\`background-color: \${swatch.color};\`"
+                :title="swatch.title || swatch.color"
+                @click.prevent="setFromHex(swatch.color, true)"></button>
+            </template>
+          </div>
+        </template>
+
+        <!-- Botón Aplicar Color -->
+        <button type="button" @click="applyColor()"
+          class="w-full py-1.5 px-3 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 border border-amber-500/60 text-amber-300 hover:text-white text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer shadow-sm">
+          <i data-lucide="check" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+          <span>Aplicar color</span>
+        </button>
+      </div>
+      </div>
+    </template>
+  </div>
 </div>
 `;
 }

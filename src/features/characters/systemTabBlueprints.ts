@@ -26,12 +26,22 @@ function makeCard(
   label: string,
   cardSubtitle: string,
   fields: Record<string, any>[],
-  opts: { cardColor?: string; width?: string; showProgress?: boolean } = {}
+  opts: {
+    cardColor?: string;
+    cardIcon?: string;
+    cardStyle?: 'framed' | 'transparent' | 'section';
+    cardBarSide?: 'left' | 'top' | 'none';
+    width?: string;
+    showProgress?: boolean;
+  } = {}
 ): Record<string, any> {
   const c = createStudioField('card', opts.cardColor || '');
   c.label = label;
   c.cardSubtitle = cardSubtitle;
   c.cardColor = opts.cardColor || '';
+  c.cardIcon = opts.cardIcon || 'box';
+  c.cardStyle = opts.cardStyle || 'framed';
+  c.cardBarSide = opts.cardBarSide || 'left';
   c.width = opts.width || 'full';
   c.showHeader = true;
   c.showProgress = opts.showProgress ?? true;
@@ -62,16 +72,20 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
         [
           makeField('input', { label: 'Estatura', placeholder: 'Ej. 1,78 m', width: 'third' }),
           makeField('input', { label: 'Peso', placeholder: 'Ej. 72 kg', width: 'third' }),
+          makeField('input', { label: 'Edad aparente', placeholder: 'Ej. 24 años', width: 'third' }),
           makeField('badge_select', {
             label: 'Complexión / Constitución',
+            width: 'full',
             options: ['Delgado', 'Atlético', 'Fibroso', 'Robusto', 'Menudo', 'Corpulento'],
             optionsText: 'Delgado, Atlético, Fibroso, Robusto, Menudo, Corpulento',
             multiSelect: true,
             selectedValues: [],
             value: '',
           }),
+          makeField('divider', { barColor: '#38bdf8', barThickness: 1, barStyle: 'gradient' }),
           makeField('color_palette', {
             label: 'Paleta corporal (Ojos · Cabello · Piel)',
+            width: 'full',
             swatches: [
               { id: 'sw_eyes', label: 'Ojos', hex: '#3b82f6' },
               { id: 'sw_hair', label: 'Cabello', hex: '#1e293b' },
@@ -80,21 +94,35 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
             value: 'Ojos (#3b82f6), Cabello (#1e293b), Piel (#d4a373)',
           }),
         ],
-        { cardColor: '#38bdf8' }
+        { cardColor: '#38bdf8', cardIcon: 'ruler', cardStyle: 'framed', cardBarSide: 'left' }
       ),
       makeColumns([
-        makeField('textarea', { label: 'Descripción física y vestimenta', placeholder: 'Estilo de ropa, accesorios y presencia...' }),
-        makeField('badge_select', {
-          label: 'Marcas y modificaciones',
-          options: ['Cicatrices', 'Tatuajes', 'Piercings', 'Prótesis', 'Marcas rituales', 'Ninguna'],
-          optionsText: 'Cicatrices, Tatuajes, Piercings, Prótesis, Marcas rituales, Ninguna',
-          multiSelect: true,
-          selectedValues: [],
-          value: '',
-        }),
+        makeCard(
+          'Presencia y vestimenta',
+          'Estilo cotidiano, marcas distintivas y accesorios.',
+          [
+            makeField('textarea', { label: 'Descripción física y vestimenta', placeholder: 'Estilo de ropa, accesorios y presencia...' }),
+            makeField('badge_select', {
+              label: 'Marcas y modificaciones',
+              options: ['Cicatrices', 'Tatuajes', 'Piercings', 'Prótesis', 'Marcas rituales', 'Ninguna'],
+              optionsText: 'Cicatrices, Tatuajes, Piercings, Prótesis, Marcas rituales, Ninguna',
+              multiSelect: true,
+              selectedValues: [],
+              value: '',
+            }),
+          ],
+          { cardColor: '#38bdf8', cardIcon: 'sparkles', cardStyle: 'section', cardBarSide: 'left', showProgress: false }
+        ),
       ], [
-        makeField('input', { label: 'Voz y expresión habitual', placeholder: 'Ej. Grave, pausada, mirada serena...' }),
-        makeField('textarea', { label: 'Salud, fisiología y aura', placeholder: 'Condiciones físicas, resistencia o presencia...' }),
+        makeCard(
+          'Fisiología, voz y aura',
+          'Expresión vocal, postura y estado corporal general.',
+          [
+            makeField('input', { label: 'Voz y expresión habitual', placeholder: 'Ej. Grave, pausada, mirada serena...' }),
+            makeField('textarea', { label: 'Salud, fisiología y aura', placeholder: 'Condiciones físicas, resistencia o presencia...' }),
+          ],
+          { cardColor: '#10b981', cardIcon: 'heart-pulse', cardStyle: 'section', cardBarSide: 'left', showProgress: false }
+        ),
       ]),
     ],
   },
@@ -102,7 +130,7 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
     id: 'mind',
     label: 'Mente y Psicología',
     icon: 'brain',
-    accentColor: '#a855f7',
+    accentColor: '',
     description: 'Temperamento, virtudes y defectos, semáforo de sanidad y ejes continuos de personalidad.',
     buildFields: () => [
       makeCard(
@@ -111,27 +139,35 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
         [
           makeField('badge_select', {
             label: 'Temperamento base',
+            width: 'full',
             options: ['Sereno', 'Analítico', 'Impulsivo', 'Empático', 'Cínico', 'Obsesivo', 'Resiliente'],
             optionsText: 'Sereno, Analítico, Impulsivo, Empático, Cínico, Obsesivo, Resiliente',
             multiSelect: true,
             selectedValues: [],
             value: '',
           }),
-          makeField('textarea', { label: 'Resumen de personalidad', placeholder: 'Cómo piensa, siente y trata a los demás...' }),
+          makeField('textarea', {
+            label: 'Resumen de personalidad y temperamento',
+            width: 'full',
+            placeholder: 'Marca rasgos rápidos arriba o describe cómo piensa, siente y trata a los demás...',
+          }),
+          makeColumns([
+            makeField('divider', { barColor: '#10b981', barThickness: 2, barStyle: 'solid' }),
+            makeField('textarea', { label: 'Virtudes / Rasgos positivos', placeholder: 'Cualidades positivas y fortalezas personales...' }),
+          ], [
+            makeField('divider', { barColor: '#f43f5e', barThickness: 2, barStyle: 'solid' }),
+            makeField('textarea', { label: 'Defectos / Rasgos negativos', placeholder: 'Debilidades de carácter, errores frecuentes o vicios...' }),
+          ]),
         ],
-        { cardColor: '#a855f7' }
+        { cardColor: '', cardIcon: 'brain', cardStyle: 'framed', cardBarSide: 'left' }
       ),
-      makeColumns([
-        makeField('textarea', { label: 'Virtudes / Rasgos positivos', placeholder: 'Fortalezas personales y cualidades...' }),
-      ], [
-        makeField('textarea', { label: 'Defectos / Rasgos negativos', placeholder: 'Debilidades de carácter, vicios o errores...' }),
-      ]),
       makeCard(
-        'Estabilidad emocional y sanidad',
-        'Estado mental actual, heridas abiertas y detonantes.',
+        'Estabilidad emocional, sanidad y vulnerabilidades',
+        'Estado mental actual, heridas abiertas, detonantes y ejes continuos de personalidad.',
         [
           makeField('badge_select', {
             label: 'Estado de sanidad',
+            width: 'full',
             options: ['Estable', 'Hiperalerta', 'Bajo estrés', 'Inestable', 'Fragmentado', 'Colapso'],
             optionsText: 'Estable, Hiperalerta, Bajo estrés, Inestable, Fragmentado, Colapso',
             optionColors: {
@@ -146,8 +182,10 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
             selectedValues: ['Estable'],
             value: 'Estable',
           }),
+          makeField('divider', { barColor: '', barThickness: 1, barStyle: 'gradient' }),
           makeField('scale', {
             label: 'Eje emocional',
+            width: 'half',
             mode: 'continuous',
             min: 0,
             max: 100,
@@ -157,6 +195,7 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
           }),
           makeField('scale', {
             label: 'Eje moral',
+            width: 'half',
             mode: 'continuous',
             min: 0,
             max: 100,
@@ -165,7 +204,7 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
             value: 50,
           }),
         ],
-        { cardColor: '#f43f5e' }
+        { cardColor: '', cardIcon: 'shield', cardStyle: 'framed', cardBarSide: 'left' }
       ),
     ],
   },
@@ -174,24 +213,32 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
     label: 'Social y Relaciones',
     icon: 'users',
     accentColor: '#10b981',
-    description: 'Identidad pública, vínculos con otros personajes (@Ficha) y colección de relaciones y facciones.',
+    description: 'Identidad pública, vínculos directos (@Ficha) y colección modular de relaciones y facciones.',
     buildFields: () => [
       makeCard(
         'Identidad pública y estatus',
         'Posición social, facción principal y la máscara que proyecta ante los demás.',
         [
-          makeField('input', { label: 'Afiliación / Facción principal', placeholder: 'Organización, gremio o casa...' }),
-          makeField('input', { label: 'Estatus social y reputación', placeholder: 'Cómo es conocido en su entorno...' }),
+          makeField('input', { label: 'Afiliación / Facción principal', placeholder: 'Organización, gremio o casa...', width: 'half' }),
+          makeField('input', { label: 'Estatus social y reputación', placeholder: 'Cómo es conocido en su entorno...', width: 'half' }),
           makeField('badge_select', {
             label: 'Idiomas y estilo de trato',
+            width: 'full',
             options: ['Común', 'Lengua Antigua', 'Diplomático', 'Directo', 'Reservado', 'Carismático'],
             optionsText: 'Común, Lengua Antigua, Diplomático, Directo, Reservado, Carismático',
             multiSelect: true,
             selectedValues: [],
             value: '',
           }),
+          makeField('textarea', {
+            label: 'Dinámica social y menciones clave',
+            width: 'full',
+            placeholder: 'Escribe cómo se relaciona con su círculo o vincula fichas con @...',
+            enableCharLinks: true,
+            links: [],
+          }),
         ],
-        { cardColor: '#10b981' }
+        { cardColor: '#10b981', cardIcon: 'users', cardStyle: 'framed', cardBarSide: 'left' }
       ),
       makeField('char_link', {
         label: 'Vínculos directos con fichas del archivo (@)',
@@ -202,42 +249,37 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
         label: 'Relaciones y facciones',
         itemNoun: 'vínculo',
         layoutCols: 2,
-        schema: {
-          showImage: true,
-          showTag: true,
-          showSubtitle: true,
-          showDescription: true,
-          showTimeCost: false,
-          showCounter: false,
-        },
-        tagPresets: ['Aliado', 'Rival', 'Enemigo', 'Familia', 'Mentor', 'Neutral'],
-        itemPlaceholders: {
-          title: 'Contacto o facción...',
-          tag: 'Aliado / Rival',
-          subtitle: 'Rol o vínculo exacto...',
-          description: 'Historia del vínculo, confianza actual y dinámica...',
-          td: '',
-          cd: '',
-          cost: '',
-        },
-        items: [
-          {
-            id: 'rel_tpl_1',
-            title: 'Contacto o facción',
-            subtitle: 'Rol o vínculo exacto',
-            tag: 'Aliado',
-            color: '#10b981',
-            image: '',
-            imageTransform: '',
-            imageIsGif: false,
-            description: 'Historia del vínculo, confianza actual y dinámica...',
-            td: '',
-            cd: '',
-            cost: '',
-            counter: 1,
-            collapsed: false,
-          },
+        cardColor: '#10b981',
+        allowCardColor: true,
+        templateFields: [
+          makeField('image', { label: 'Retrato / Emblema', width: 'third' }),
+          makeField('badge_select', {
+            label: 'Tipo de vínculo',
+            width: 'two-thirds',
+            options: ['Aliado', 'Rival', 'Enemigo', 'Familia', 'Mentor', 'Neutral'],
+            optionsText: 'Aliado, Rival, Enemigo, Familia, Mentor, Neutral',
+            optionColors: {
+              Aliado: '#10b981',
+              Rival: '#f59e0b',
+              Enemigo: '#f43f5e',
+              Familia: '#38bdf8',
+              Mentor: '#a855f7',
+              Neutral: '#94a3b8',
+            },
+            multiSelect: false,
+            selectedValues: [],
+            value: '',
+          }),
+          makeField('input', { label: 'Rol o posición', placeholder: 'Ej. Capitán de guardia, hermana mayor...', width: 'full' }),
+          makeField('textarea', {
+            label: 'Historia y dinámica del vínculo',
+            placeholder: 'Confianza actual, conflictos o recuerdos compartidos...',
+            width: 'full',
+            enableCharLinks: true,
+            links: [],
+          }),
         ],
+        items: [],
       }),
     ],
   },
@@ -254,17 +296,24 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
         [
           makeField('badge_select', {
             label: 'Arquetipo moral',
+            width: 'full',
             options: ['Código de honor', 'Pragmático', 'Altruista', 'Justicia estricta', 'Supervivencia', 'Caótico libre'],
             optionsText: 'Código de honor, Pragmático, Altruista, Justicia estricta, Supervivencia, Caótico libre',
             multiSelect: true,
             selectedValues: [],
             value: '',
           }),
-          makeField('textarea', { label: 'Código moral y principios', placeholder: 'Principios que guían sus decisiones...' }),
-          makeField('textarea', { label: 'Religión, fe o dogma', placeholder: 'Espiritualidad, deidades o escepticismo...' }),
+          makeField('textarea', { label: 'Código moral y principios', width: 'half', placeholder: 'Principios que guían sus decisiones...' }),
+          makeField('textarea', { label: 'Religión, fe o dogma', width: 'half', placeholder: 'Espiritualidad, deidades o escepticismo...' }),
         ],
-        { cardColor: '#f59e0b' }
+        { cardColor: '#f59e0b', cardIcon: 'book-open', cardStyle: 'framed', cardBarSide: 'left' }
       ),
+      makeField('accent_bar', {
+        label: 'Límite ético',
+        barColor: '#f43f5e',
+        barOrientation: 'horizontal',
+        barThickness: 3,
+      }),
       makeField('callout', {
         label: 'Línea roja infranqueable',
         value: '',
@@ -283,9 +332,10 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
         'Metas, ambición e hitos',
         'El norte principal que persigue, su urgencia y los pasos intermedios.',
         [
-          makeField('input', { label: 'Objetivo principal / Meta cumbre', placeholder: 'La meta que organiza su arco actual...' }),
+          makeField('input', { label: 'Objetivo principal / Meta cumbre', width: 'two-thirds', placeholder: 'La meta que organiza su arco actual...' }),
           makeField('badge_select', {
             label: 'Horizonte temporal',
+            width: 'third',
             options: ['Inmediata', 'Corto plazo', 'Largo plazo', 'Meta de vida'],
             optionsText: 'Inmediata, Corto plazo, Largo plazo, Meta de vida',
             optionColors: {
@@ -298,8 +348,10 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
             selectedValues: [],
             value: '',
           }),
+          makeField('divider', { barColor: '#C8AA6E', barThickness: 1, barStyle: 'gradient' }),
           makeField('checklist', {
             label: 'Hitos y metas secundarias',
+            width: 'full',
             items: [
               { id: 'hit_1', text: 'Primer paso clave', done: false },
               { id: 'hit_2', text: 'Objetivo intermedio', done: false },
@@ -307,17 +359,25 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
             value: '',
           }),
         ],
-        { cardColor: '#C8AA6E' }
+        { cardColor: '#C8AA6E', cardIcon: 'target', cardStyle: 'framed', cardBarSide: 'left' }
       ),
-      makeField('ranking', {
-        label: 'Jerarquía de valores (de mayor a menor)',
-        items: [
-          { id: 'val_1', text: 'Deber' },
-          { id: 'val_2', text: 'Vínculos' },
-          { id: 'val_3', text: 'Supervivencia' },
+      makeCard(
+        'Jerarquía de valores',
+        'Ordena de mayor a menor prioridad lo que realmente guía al personaje.',
+        [
+          makeField('ranking', {
+            label: 'Orden de prioridades',
+            width: 'full',
+            items: [
+              { id: 'val_1', text: 'Deber' },
+              { id: 'val_2', text: 'Vínculos' },
+              { id: 'val_3', text: 'Supervivencia' },
+            ],
+            value: '1. Deber\n2. Vínculos\n3. Supervivencia',
+          }),
         ],
-        value: '1. Deber\n2. Vínculos\n3. Supervivencia',
-      }),
+        { cardColor: '#C8AA6E', cardIcon: 'award', cardStyle: 'section', cardBarSide: 'left', showProgress: false }
+      ),
     ],
   },
   {
@@ -325,49 +385,42 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
     label: 'Habilidades y Poderes',
     icon: 'sparkles',
     accentColor: '#a855f7',
-    description: 'Colección repetible de técnicas con imagen, tipo (Activa/Pasiva/Definitiva), TD/CD/Coste y efectos.',
+    description: 'Colección modular repetible de técnicas con imagen, tipo, tiempos (TD/CD/Coste) y efectos mecánicos.',
     buildFields: () => [
-      makeField('heading', { level: 2, label: 'Repertorio de habilidades' }),
       makeField('collection', {
-        label: 'Habilidades y técnicas',
+        label: 'Repertorio de habilidades',
         itemNoun: 'habilidad',
         layoutCols: 2,
-        schema: {
-          showImage: true,
-          showTag: true,
-          showSubtitle: true,
-          showDescription: true,
-          showTimeCost: true,
-          showCounter: false,
-        },
-        tagPresets: ['Activa', 'Pasiva', 'Definitiva', 'Reacción', 'Transformación'],
-        itemPlaceholders: {
-          title: 'Nombre de la habilidad...',
-          tag: 'Activa / Pasiva',
-          subtitle: 'Elemento / Escuela...',
-          description: 'Descripción mecánica, alcance, condiciones y efectos...',
-          td: 'Instantánea',
-          cd: '2 turnos',
-          cost: '15 MP',
-        },
-        items: [
-          {
-            id: 'sk_tpl_1',
-            title: 'Técnica principal',
-            subtitle: 'Elemento / Escuela',
-            tag: 'Activa',
-            color: '#a855f7',
-            image: '',
-            imageTransform: '',
-            imageIsGif: false,
-            description: 'Descripción mecánica, alcance, condiciones y efectos...',
-            td: 'Instantánea',
-            cd: '2 turnos',
-            cost: '15 MP',
-            counter: 1,
-            collapsed: false,
-          },
+        cardColor: '#a855f7',
+        allowCardColor: true,
+        templateFields: [
+          makeField('image', { label: 'Ícono / Captura', width: 'third' }),
+          makeField('badge_select', {
+            label: 'Tipo de habilidad',
+            width: 'two-thirds',
+            options: ['Activa', 'Pasiva', 'Definitiva', 'Reacción', 'Transformación'],
+            optionsText: 'Activa, Pasiva, Definitiva, Reacción, Transformación',
+            optionColors: {
+              Activa: '#38bdf8',
+              Pasiva: '#10b981',
+              Definitiva: '#f43f5e',
+              Reacción: '#f59e0b',
+              Transformación: '#a855f7',
+            },
+            multiSelect: false,
+            selectedValues: [],
+            value: '',
+          }),
+          makeField('input', { label: 'Elemento / Escuela', placeholder: 'Ej. Pirokinesis, Esgrima astral...', width: 'half' }),
+          makeField('input', { label: 'Alcance / Objetivo', placeholder: 'Ej. 15 m · Área circular...', width: 'half' }),
+          makeField('time_cost', { label: 'Tiempos y Coste (TD / CD / Coste)', width: 'full' }),
+          makeField('textarea', {
+            label: 'Efecto y descripción mecánica',
+            placeholder: 'Condiciones de activación, daño, escalado y restricciones...',
+            width: 'full',
+          }),
         ],
+        items: [],
       }),
     ],
   },
@@ -376,49 +429,44 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
     label: 'Arsenal y Artefactos',
     icon: 'sword',
     accentColor: '#f43f5e',
-    description: 'Colección repetible de armas y equipo con imagen, rareza, estado/cantidad y propiedades.',
+    description: 'Colección modular repetible de armas, reliquias y equipo con imagen, rareza, estado y propiedades.',
     buildFields: () => [
-      makeField('heading', { level: 2, label: 'Armamento, reliquias y equipo' }),
       makeField('collection', {
         label: 'Arsenal y artefactos',
         itemNoun: 'arma',
         layoutCols: 2,
-        schema: {
-          showImage: true,
-          showTag: true,
-          showSubtitle: true,
-          showDescription: true,
-          showTimeCost: false,
-          showCounter: true,
-        },
-        tagPresets: ['Equipada', 'Secundaria', 'Inventario', 'Legendaria', 'Reliquia'],
-        itemPlaceholders: {
-          title: 'Nombre del arma o artefacto...',
-          tag: 'Equipada / Reliquia',
-          subtitle: 'Tipo · Material · Rareza...',
-          description: 'Propiedades especiales, filo, munición o historia del artefacto...',
-          td: '',
-          cd: '',
-          cost: '',
-        },
-        items: [
-          {
-            id: 'wp_tpl_1',
-            title: 'Arma principal',
-            subtitle: 'Tipo · Material · Rareza',
-            tag: 'Equipada',
-            color: '#f43f5e',
-            image: '',
-            imageTransform: '',
-            imageIsGif: false,
-            description: 'Propiedades especiales, filo, munición o historia del artefacto...',
-            td: '',
-            cd: '',
-            cost: '',
-            counter: 1,
-            collapsed: false,
-          },
+        cardColor: '#f43f5e',
+        allowCardColor: true,
+        templateFields: [
+          makeField('image', { label: 'Ilustración / Silueta', width: 'third' }),
+          makeField('badge_select', {
+            label: 'Rareza y estado',
+            width: 'two-thirds',
+            options: ['Común', 'Rara', 'Épica', 'Legendaria', 'Reliquia', 'Equipada'],
+            optionsText: 'Común, Rara, Épica, Legendaria, Reliquia, Equipada',
+            optionColors: {
+              Común: '#94a3b8',
+              Rara: '#38bdf8',
+              Épica: '#a855f7',
+              Legendaria: '#f59e0b',
+              Reliquia: '#f43f5e',
+              Equipada: '#10b981',
+            },
+            multiSelect: true,
+            selectedValues: [],
+            value: '',
+          }),
+          makeField('input', { label: 'Tipo y material', placeholder: 'Ej. Espada bastarda · Acero lunar...', width: 'half' }),
+          makeField('input', { label: 'Daño / Cargas', placeholder: 'Ej. 2d8 cortante · 3 cargas...', width: 'half' }),
+          makeField('textarea', {
+            label: 'Propiedades e historia del artefacto',
+            placeholder: 'Efectos especiales, forja, origen o vínculo con su portador...',
+            width: 'full',
+            enableCharLinks: true,
+            links: [],
+          }),
         ],
+        items: [],
       }),
     ],
   },
@@ -427,83 +475,82 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
     label: 'Power Scaling y Hazañas',
     icon: 'zap',
     accentColor: '#f59e0b',
-    description: 'Desplegables con buscador y descripciones, tabla de resistencias y colección de hazañas.',
+    description: 'Desplegables con buscador y descripciones, debilidades y registro modular de hazañas.',
     buildFields: () => [
-      makeColumns([
-        makeField('dropdown', {
-          label: 'Potencia de ataque (AP)',
-          placeholder: '— Seleccionar nivel —',
-          allowCustomNote: true,
-          customNote: '',
-          customNotePlaceholder: 'Nota o cálculo...',
-          options: [
-            { id: 'ap1', label: 'Nivel Muro (9-B)', description: 'Capaz de destruir muros o estructuras pequeñas.' },
-            { id: 'ap2', label: 'Nivel Edificio (8-C)', description: 'Energía equivalente a demoler un edificio.' },
-            { id: 'ap3', label: 'Nivel Ciudad (7-B)', description: 'Impacto destructivo a escala urbana.' },
-            { id: 'ap4', label: 'Nivel Continental (6-A)', description: 'Capaz de alterar continentes enteros.' },
-          ],
-          optionsText: 'Nivel Muro (9-B), Nivel Edificio (8-C), Nivel Ciudad (7-B), Nivel Continental (6-A)',
-          value: '',
-        }),
-        makeField('dropdown', {
-          label: 'Velocidad de combate',
-          placeholder: '— Seleccionar velocidad —',
-          allowCustomNote: true,
-          customNote: '',
-          customNotePlaceholder: 'Mach, reacción, desplazamiento...',
-          options: [
-            { id: 'sp1', label: 'Subsónica', description: 'Más rápido que el ojo humano.' },
-            { id: 'sp2', label: 'Supersónica', description: 'Supera la barrera del sonido (Mach 1+).' },
-            { id: 'sp3', label: 'Hipersónica', description: 'Mach 5 a Mach 100.' },
-            { id: 'sp4', label: 'Relativista / Luz', description: 'Fracción significativa o igual a c.' },
-          ],
-          optionsText: 'Subsónica, Supersónica, Hipersónica, Relativista / Luz',
-          value: '',
-        }),
-      ], [
-        makeField('textarea', { label: 'Hax y habilidades especiales', placeholder: 'Manipulación espacial, negación, regeneración...' }),
-        makeField('textarea', { label: 'Debilidades y límites', placeholder: 'Vulnerabilidades claras y condiciones de derrota...' }),
-      ]),
+      makeCard(
+        'Parámetros de combate y límites',
+        'Nivel destructivo, velocidad de reacción, hax clave y vulnerabilidades.',
+        [
+          makeColumns([
+            makeField('dropdown', {
+              label: 'Potencia de ataque (AP)',
+              placeholder: '— Seleccionar nivel —',
+              allowCustomNote: true,
+              customNote: '',
+              customNotePlaceholder: 'Nota o cálculo...',
+              options: [
+                { id: 'ap1', label: 'Nivel Muro (9-B)', description: 'Capaz de destruir muros o estructuras pequeñas.' },
+                { id: 'ap2', label: 'Nivel Edificio (8-C)', description: 'Energía equivalente a demoler un edificio.' },
+                { id: 'ap3', label: 'Nivel Ciudad (7-B)', description: 'Impacto destructivo a escala urbana.' },
+                { id: 'ap4', label: 'Nivel Continental (6-A)', description: 'Capaz de alterar continentes enteros.' },
+              ],
+              optionsText: 'Nivel Muro (9-B), Nivel Edificio (8-C), Nivel Ciudad (7-B), Nivel Continental (6-A)',
+              value: '',
+            }),
+            makeField('dropdown', {
+              label: 'Velocidad de combate',
+              placeholder: '— Seleccionar velocidad —',
+              allowCustomNote: true,
+              customNote: '',
+              customNotePlaceholder: 'Mach, reacción, desplazamiento...',
+              options: [
+                { id: 'sp1', label: 'Subsónica', description: 'Más rápido que el ojo humano.' },
+                { id: 'sp2', label: 'Supersónica', description: 'Supera la barrera del sonido (Mach 1+).' },
+                { id: 'sp3', label: 'Hipersónica', description: 'Mach 5 a Mach 100.' },
+                { id: 'sp4', label: 'Relativista / Luz', description: 'Fracción significativa o igual a c.' },
+              ],
+              optionsText: 'Subsónica, Supersónica, Hipersónica, Relativista / Luz',
+              value: '',
+            }),
+          ], [
+            makeField('textarea', { label: 'Hax y habilidades especiales', placeholder: 'Manipulación espacial, negación, regeneración...' }),
+            makeField('textarea', { label: 'Debilidades y límites', placeholder: 'Vulnerabilidades claras y condiciones de derrota...' }),
+          ]),
+        ],
+        { cardColor: '#f59e0b', cardIcon: 'zap', cardStyle: 'framed', cardBarSide: 'left' }
+      ),
       makeField('collection', {
         label: 'Registro de hazañas (Feat Log)',
         itemNoun: 'hazaña',
         layoutCols: 1,
-        schema: {
-          showImage: true,
-          showTag: true,
-          showSubtitle: true,
-          showDescription: true,
-          showTimeCost: false,
-          showCounter: false,
-        },
-        tagPresets: ['Fuerza', 'Velocidad', 'Resistencia', 'Hax', 'Intelecto'],
-        itemPlaceholders: {
-          title: 'Título de la hazaña...',
-          tag: 'Fuerza / Hax',
-          subtitle: 'Capítulo / Escena de referencia...',
-          description: 'Contexto exacto de la hazaña y justificación del nivel...',
-          td: '',
-          cd: '',
-          cost: '',
-        },
-        items: [
-          {
-            id: 'ft_tpl_1',
-            title: 'Hazaña destacada',
-            subtitle: 'Capítulo / Escena de referencia',
-            tag: 'Fuerza',
-            color: '#f59e0b',
-            image: '',
-            imageTransform: '',
-            imageIsGif: false,
-            description: 'Contexto exacto de la hazaña y justificación del nivel...',
-            td: '',
-            cd: '',
-            cost: '',
-            counter: 1,
-            collapsed: false,
-          },
+        cardColor: '#f59e0b',
+        allowCardColor: true,
+        templateFields: [
+          makeField('badge_select', {
+            label: 'Categoría',
+            width: 'half',
+            options: ['Fuerza', 'Velocidad', 'Resistencia', 'Hax', 'Intelecto'],
+            optionsText: 'Fuerza, Velocidad, Resistencia, Hax, Intelecto',
+            optionColors: {
+              Fuerza: '#f43f5e',
+              Velocidad: '#38bdf8',
+              Resistencia: '#10b981',
+              Hax: '#a855f7',
+              Intelecto: '#f59e0b',
+            },
+            multiSelect: false,
+            selectedValues: [],
+            value: '',
+          }),
+          makeField('input', { label: 'Capítulo / Escena de referencia', placeholder: 'Ej. Arco 2 · Cap. 14...', width: 'half' }),
+          makeField('image', { label: 'Evidencia / Captura', width: 'third' }),
+          makeField('textarea', {
+            label: 'Contexto y justificación del nivel',
+            placeholder: 'Detalle exacto de la hazaña, condiciones y cálculo...',
+            width: 'two-thirds',
+          }),
         ],
+        items: [],
       }),
     ],
   },
@@ -515,20 +562,40 @@ export const SYSTEM_TAB_BLUEPRINTS: SystemTabBlueprintMeta[] = [
     description: 'Concepto narrativo, estética, paleta cromática, galería multi-imagen y tema musical.',
     buildFields: () => [
       makeColumns([
-        makeField('textarea', { label: 'Concepto e inspiraciones', placeholder: 'Obras, mitos o personajes que inspiraron la idea...' }),
-        makeField('color_palette', {
-          label: 'Paleta estética / Moodboard',
-          swatches: [
-            { id: 'mb_1', label: 'Base', hex: '#1e1b4b' },
-            { id: 'mb_2', label: 'Acento', hex: '#C8AA6E' },
-            { id: 'mb_3', label: 'Contraste', hex: '#ec4899' },
+        makeCard(
+          'Concepto y estética',
+          'Inspiraciones originales y paleta cromática.',
+          [
+            makeField('textarea', { label: 'Concepto e inspiraciones', placeholder: 'Obras, mitos o personajes que inspiraron la idea...' }),
+            makeField('color_palette', {
+              label: 'Paleta estética / Moodboard',
+              swatches: [
+                { id: 'mb_1', label: 'Base', hex: '#1e1b4b' },
+                { id: 'mb_2', label: 'Acento', hex: '#C8AA6E' },
+                { id: 'mb_3', label: 'Contraste', hex: '#ec4899' },
+              ],
+              value: 'Base (#1e1b4b), Acento (#C8AA6E), Contraste (#ec4899)',
+            }),
           ],
-          value: 'Base (#1e1b4b), Acento (#C8AA6E), Contraste (#ec4899)',
-        }),
+          { cardColor: '#ec4899', cardIcon: 'palette', cardStyle: 'section', cardBarSide: 'left', showProgress: false }
+        ),
       ], [
-        makeField('audio', { label: 'Tema musical / Voz de referencia', value: '' }),
-        makeField('textarea', { label: 'Curiosidades y notas de rol', placeholder: 'Dinámicas favoritas, trivias o detalles ocultos...' }),
+        makeCard(
+          'Ambiente y notas de rol',
+          'Tema musical, voz y detalles adicionales.',
+          [
+            makeField('audio', { label: 'Tema musical / Voz de referencia', value: '' }),
+            makeField('textarea', {
+              label: 'Curiosidades y notas de rol',
+              placeholder: 'Dinámicas favoritas, trivias o detalles ocultos...',
+              enableCharLinks: true,
+              links: [],
+            }),
+          ],
+          { cardColor: '#a855f7', cardIcon: 'music', cardStyle: 'section', cardBarSide: 'left', showProgress: false }
+        ),
       ]),
+      makeField('divider', { barColor: '#ec4899', barThickness: 1, barStyle: 'gradient' }),
       makeField('gallery', {
         label: 'Galería de referencias',
         columns: 3,

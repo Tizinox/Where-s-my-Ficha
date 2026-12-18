@@ -6,6 +6,111 @@
 
 export interface StudioBlockRenderOptions {
   nested?: boolean;
+  insideCollection?: boolean;
+}
+
+function renderWidthSpanClassExpr(fieldVar = 'field'): string {
+  return `[
+    ['heading', 'text_block', 'callout', 'divider', 'spacer', 'matrix', 'columns', 'collection'].includes(${fieldVar}?.type)
+      ? 'col-span-12'
+      : (${fieldVar}?.width === 'quarter' ? 'col-span-12 sm:col-span-6 md:col-span-3'
+        : ${fieldVar}?.width === 'third' ? 'col-span-12 md:col-span-4'
+        : ${fieldVar}?.width === 'half' ? 'col-span-12 md:col-span-6'
+        : ${fieldVar}?.width === 'two-thirds' ? 'col-span-12 md:col-span-8'
+        : ${fieldVar}?.width === 'three-quarters' ? 'col-span-12 md:col-span-9'
+        : 'col-span-12')
+  ]`;
+}
+
+function renderInlineCharLinksFooter(isStudio: boolean, accentExpr: string): string {
+  if (isStudio) {
+    return `
+      <div x-show="field.enableCharLinks" x-cloak
+        data-field-charlinks-badge="true"
+        class="flex items-center justify-between gap-2 pt-1.5 text-[11px]"
+        style="color: var(--wiki-text-muted, #94a3b8);">
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10.5px] font-mono"
+          :style="\`background: color-mix(in srgb, \${${accentExpr}} 10%, transparent); border-color: color-mix(in srgb, \${${accentExpr}} 35%, transparent); color: \${${accentExpr}};\`">
+          <i data-lucide="contact" class="w-3 h-3"></i>
+          <span>Vínculos @ficha activos (escribe @ en la ficha)</span>
+        </span>
+        <button type="button" @click.stop="$store.characters.enableFieldCharLinks(field, false)"
+          class="text-[10.5px] opacity-60 hover:opacity-100 hover:text-rose-400 cursor-pointer px-1"
+          title="Desactivar vínculos @ficha en este bloque">Quitar @</button>
+      </div>`;
+  }
+  return `
+    <div x-show="field.enableCharLinks" x-cloak
+      data-sheet-field-charlinks="true"
+      class="pt-1.5 space-y-1.5 relative">
+      <!-- Autocompletado @Personaje al escribir @ o pulsar el botón -->
+      <div x-show="mentionOpen" x-cloak
+        @click.outside="mentionOpen = false; mentionFromText = false;"
+        class="p-2 rounded-xl border shadow-2xl space-y-1.5 max-w-xs z-40"
+        style="background: var(--wiki-bg-panel, #181a22); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16));">
+        <input x-show="!mentionFromText" type="text" x-ref="inlineMentionSearch" x-model="mentionQuery"
+          placeholder="Buscar personaje (@)..."
+          class="no-multiline form-input text-xs !py-1 w-full" />
+        <div class="max-h-40 overflow-y-auto custom-scrollbar space-y-0.5">
+          <template x-for="cand in $store.characters.getStudioCharLinkCandidates(field, mentionQuery)" :key="cand.id">
+            <button type="button"
+              @mousedown.prevent="$store.characters.insertCharMentionInFieldText(field, cand.id, mentionFromText); mentionOpen = false; mentionQuery = ''; mentionFromText = false;"
+              class="w-full px-2 py-1.5 rounded-lg flex items-center gap-2 text-left hover:bg-white/[0.08] cursor-pointer">
+              <span class="w-5 h-5 rounded overflow-hidden shrink-0 bg-black/40 border border-white/10 flex items-center justify-center text-[9px] font-bold"
+                :style="\`color: \${${accentExpr}};\`">
+                <template x-if="cand.basics?.iconDataUrl || cand.basics?.avatarDataUrl">
+                  <img :src="cand.basics?.iconDataUrl || cand.basics?.avatarDataUrl" alt="" class="w-full h-full object-cover" />
+                </template>
+                <template x-if="!(cand.basics?.iconDataUrl || cand.basics?.avatarDataUrl)">
+                  <span x-text="(cand.basics?.fullName || cand.name || '?').slice(0, 1).toUpperCase()"></span>
+                </template>
+              </span>
+              <span class="text-xs font-medium truncate" style="color: var(--wiki-text-main);"
+                x-text="cand.basics?.fullName || cand.name || 'Sin nombre'"></span>
+            </button>
+          </template>
+          <div x-show="$store.characters.getStudioCharLinkCandidates(field, mentionQuery).length === 0"
+            class="py-2 text-center text-[11px] opacity-65" style="color: var(--wiki-text-muted);">
+            Sin fichas disponibles para vincular.
+          </div>
+        </div>
+      </div>
+
+      <!-- Fichas vinculadas clicables + botón rápido @ -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <template x-for="lnk in (field.links || [])" :key="lnk.id || lnk.charId">
+          <span class="inline-flex items-center gap-1.5 pl-1 pr-1.5 py-0.5 rounded-full border text-[11px] group/mlnk"
+            style="background: rgba(255,255,255,0.04); border-color: var(--wiki-border, rgba(255,255,255,0.12));">
+            <button type="button" @click="$store.characters.openStudioLinkedChar(lnk.charId)"
+              class="inline-flex items-center gap-1.5 cursor-pointer hover:underline"
+              style="color: var(--wiki-text-main);"
+              title="Ir a la ficha de este personaje">
+              <span class="w-4 h-4 rounded-full overflow-hidden shrink-0 bg-black/40 flex items-center justify-center text-[9px] font-bold"
+                :style="\`color: \${${accentExpr}};\`">
+                <template x-if="$store.characters.resolveStudioLinkedChar(lnk.charId)?.basics?.iconDataUrl || $store.characters.resolveStudioLinkedChar(lnk.charId)?.basics?.avatarDataUrl">
+                  <img :src="$store.characters.resolveStudioLinkedChar(lnk.charId)?.basics?.iconDataUrl || $store.characters.resolveStudioLinkedChar(lnk.charId)?.basics?.avatarDataUrl" alt="" class="w-full h-full object-cover" />
+                </template>
+                <template x-if="!($store.characters.resolveStudioLinkedChar(lnk.charId)?.basics?.iconDataUrl || $store.characters.resolveStudioLinkedChar(lnk.charId)?.basics?.avatarDataUrl)">
+                  <span x-text="($store.characters.resolveStudioLinkedChar(lnk.charId)?.name || lnk.fallbackName || '?').slice(0, 1).toUpperCase()"></span>
+                </template>
+              </span>
+              <span x-text="'@' + ($store.characters.resolveStudioLinkedChar(lnk.charId)?.basics?.fullName || $store.characters.resolveStudioLinkedChar(lnk.charId)?.name || lnk.fallbackName || 'Ficha')"></span>
+            </button>
+            <button type="button" @click.stop="$store.characters.removeStudioCharLink(field, lnk.charId)"
+              class="opacity-50 hover:opacity-100 hover:text-rose-400 cursor-pointer leading-none"
+              title="Quitar vínculo">×</button>
+          </span>
+        </template>
+        <button type="button"
+          @click="mentionFromText = false; mentionQuery = ''; mentionOpen = !mentionOpen; if (mentionOpen) $nextTick(() => $refs.inlineMentionSearch?.focus());"
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-mono opacity-65 hover:opacity-100 hover:bg-white/[0.06] cursor-pointer transition-all"
+          style="color: var(--wiki-text-muted);"
+          title="Vincular una ficha de personaje (o escribe @ en el texto)">
+          <i data-lucide="user-plus" class="w-3 h-3"></i>
+          <span>@Ficha</span>
+        </button>
+      </div>
+    </div>`;
 }
 
 export function renderStudioBlockTemplates(
@@ -16,6 +121,7 @@ export function renderStudioBlockTemplates(
 ): string {
   const isStudio = mode === 'studio';
   const isNested = Boolean(options.nested);
+  const insideCollection = Boolean(options.insideCollection);
   const accentExpr = `(${tabExpr}?.accentColor || 'var(--wiki-accent, #C8AA6E)')`;
   const panelBg = isStudio ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.22)';
   const hoverGroup = isNested ? 'cblock' : 'sblock';
@@ -31,7 +137,7 @@ export function renderStudioBlockTemplates(
     ? '$store.characters.removeStudioColumnField(colBlockId, colIdx, cFieldIdx)'
     : '$store.characters.removeStudioField(fIndex)';
 
-  const headingActions = isStudio
+  const headingActions = isStudio && !insideCollection
     ? `
       <div class="flex items-center gap-1 opacity-0 group-hover/${hoverGroup}:opacity-100 group-focus-within/${hoverGroup}:opacity-100 transition-opacity shrink-0">
         <button type="button" @click.stop="${openSidebarExpr}"
@@ -141,9 +247,10 @@ export function renderStudioBlockTemplates(
 
     <!-- 3. NOTA DESTACADA / CALLOUT -->
     <template x-if="field?.type === 'callout'">
-      <div class="p-3.5 rounded-xl border-l-4 border flex items-start gap-3"
-        :style="\`background: color-mix(in srgb, \${${accentExpr}} 8%, transparent); border-color: var(--wiki-border, rgba(255,255,255,0.1)); border-left-color: \${${accentExpr}};\`">
-        <i data-lucide="bookmark" class="w-4 h-4 shrink-0 mt-0.5" :style="\`color: \${${accentExpr}};\`"></i>
+      <div x-data="{ mentionOpen: false, mentionQuery: '', mentionFromText: false }"
+        class="p-3.5 rounded-xl border-l-4 border flex items-start gap-3"
+        :style="\`background: color-mix(in srgb, \${field.barColor || ${accentExpr}} 8%, transparent); border-color: var(--wiki-border, rgba(255,255,255,0.1)); border-left-color: \${field.barColor || ${accentExpr}};\`">
+        <i data-lucide="bookmark" class="w-4 h-4 shrink-0 mt-0.5" :style="\`color: \${field.barColor || ${accentExpr}};\`"></i>
         <div class="flex-1 min-w-0 space-y-1">
           ${
             isStudio
@@ -154,64 +261,101 @@ export function renderStudioBlockTemplates(
                   style="color: var(--wiki-text-main, #f1f5f9);" />
                 <textarea x-model="field.placeholder"
                   data-studio-placeholder-input="callout"
+                  x-init="$nextTick(() => $store.characters.bindStudioTextareaResize($el, field, true))"
+                  x-effect="$store.characters.applyStudioTextareaHeight($el, field, true)"
                   @input="$store.characters.scheduleAutoSave()" rows="2"
                   placeholder="Escribe aquí el texto placeholder de esta nota..."
-                  title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+                  title="Lo que escribas aquí se mostrará como texto placeholder en la ficha (arrastra la esquina inferior derecha para definir su altura)"
                   class="no-rich w-full text-xs leading-relaxed focus:outline-none placeholder-white/25 resize-y"
                   style="background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; color: var(--wiki-text-muted, #94a3b8);"></textarea>`
               : `<div x-show="field.label" class="text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);" x-html="$store.characters.formatStudioRichText(field.label)"></div>
-                <textarea x-model="field.value" @input="$store.characters.scheduleAutoSave()" rows="2"
+                <textarea x-model="field.value"
+                  x-init="$nextTick(() => $store.characters.bindStudioTextareaResize($el, field, false))"
+                  x-effect="$store.characters.applyStudioTextareaHeight($el, field)"
+                  @input="
+                    $store.characters.scheduleAutoSave();
+                    if (field.enableCharLinks) {
+                      const m = String(field.value || '').match(/(?:^|\\s)@([^\\s@]*)$/);
+                      if (m) { mentionQuery = m[1] || ''; mentionFromText = true; mentionOpen = true; }
+                      else if (mentionFromText) { mentionOpen = false; mentionFromText = false; }
+                    }
+                  "
+                  rows="2"
                   :placeholder="field.placeholder || 'Nota...'"
                   class="no-rich w-full text-xs leading-relaxed focus:outline-none resize-y"
                   style="background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; color: var(--wiki-text-muted, #cbd5e1);"></textarea>`
           }
+          ${renderInlineCharLinksFooter(isStudio, accentExpr)}
         </div>
         ${headingActions}
       </div>
     </template>
 
-    <!-- 4. RESPUESTA LARGA (TEXTAREA — en Estudio edita el placeholder, en Ficha B el valor) -->
+    <!-- 4. RESPUESTA LARGA (TEXTAREA — en Estudio edita el placeholder, en Ficha B el valor + soporte @ficha) -->
     <template x-if="field?.type === 'textarea'">
-      ${
-        isStudio
-          ? `<textarea x-model="field.placeholder"
-              data-studio-placeholder-input="textarea"
-              @input="$store.characters.scheduleAutoSave()"
-              placeholder="Escribe aquí..."
-              title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
-              class="no-rich souls-textarea text-sm leading-relaxed w-full"
-              style="color: var(--wiki-text-muted, #94a3b8);"
-              :rows="field?.width === 'full' ? 4 : 3"></textarea>`
-          : `<textarea x-model="field.value"
-              @input="$store.characters.scheduleAutoSave()"
-              :placeholder="field.placeholder || 'Escribe aquí...'"
-              class="form-textarea text-sm leading-relaxed w-full"
-              :rows="field?.width === 'full' ? 4 : 3"></textarea>`
-      }
+      <div x-data="{ mentionOpen: false, mentionQuery: '', mentionFromText: false }" class="space-y-0.5">
+        ${
+          isStudio
+            ? `<textarea x-model="field.placeholder"
+                data-studio-placeholder-input="textarea"
+                x-init="$nextTick(() => $store.characters.bindStudioTextareaResize($el, field, true))"
+                x-effect="$store.characters.applyStudioTextareaHeight($el, field, true)"
+                @input="$store.characters.scheduleAutoSave()"
+                placeholder="Escribe aquí..."
+                title="Lo que escribas aquí se mostrará como texto placeholder en la ficha (arrastra la esquina inferior derecha para fijar su altura en la ficha)"
+                class="no-rich souls-textarea text-sm leading-relaxed w-full resize-y"
+                style="color: var(--wiki-text-muted, #94a3b8);"
+                :rows="field?.width === 'full' ? 4 : 3"></textarea>`
+            : `<textarea x-model="field.value"
+                x-init="$nextTick(() => $store.characters.bindStudioTextareaResize($el, field, false))"
+                x-effect="$store.characters.applyStudioTextareaHeight($el, field)"
+                @input="
+                  $store.characters.scheduleAutoSave();
+                  if (field.enableCharLinks) {
+                    const m = String(field.value || '').match(/(?:^|\\s)@([^\\s@]*)$/);
+                    if (m) { mentionQuery = m[1] || ''; mentionFromText = true; mentionOpen = true; }
+                    else if (mentionFromText) { mentionOpen = false; mentionFromText = false; }
+                  }
+                "
+                :placeholder="field.placeholder || 'Escribe aquí...'"
+                class="form-textarea text-sm leading-relaxed w-full"
+                :rows="field?.width === 'full' ? 4 : 3"></textarea>`
+        }
+        ${renderInlineCharLinksFooter(isStudio, accentExpr)}
+      </div>
     </template>
 
-    <!-- 5. RESPUESTA CORTA (INPUT — en Estudio edita el placeholder, en Ficha B el valor) -->
+    <!-- 5. RESPUESTA CORTA (INPUT — en Estudio edita el placeholder, en Ficha B el valor + soporte @ficha) -->
     <template x-if="field?.type === 'input'">
-      ${
-        isStudio
-          ? `<input type="text" x-model="field.placeholder"
-              data-studio-placeholder-input="input"
-              @input="$store.characters.scheduleAutoSave()"
-              placeholder="Valor breve..."
-              title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
-              class="no-multiline souls-input text-sm w-full"
-              style="color: var(--wiki-text-muted, #94a3b8);" />`
-          : `<input type="text" x-model="field.value"
-              @input="$store.characters.scheduleAutoSave()"
-              :placeholder="field.placeholder || 'Valor breve...'"
-              class="no-multiline form-input text-sm w-full" />`
-      }
+      <div x-data="{ mentionOpen: false, mentionQuery: '', mentionFromText: false }" class="space-y-0.5">
+        ${
+          isStudio
+            ? `<input type="text" x-model="field.placeholder"
+                data-studio-placeholder-input="input"
+                @input="$store.characters.scheduleAutoSave()"
+                placeholder="Valor breve..."
+                title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+                class="no-multiline souls-input text-sm w-full"
+                style="color: var(--wiki-text-muted, #94a3b8);" />`
+            : `<input type="text" x-model="field.value"
+                @input="
+                  $store.characters.scheduleAutoSave();
+                  if (field.enableCharLinks) {
+                    const m = String(field.value || '').match(/(?:^|\\s)@([^\\s@]*)$/);
+                    if (m) { mentionQuery = m[1] || ''; mentionFromText = true; mentionOpen = true; }
+                    else if (mentionFromText) { mentionOpen = false; mentionFromText = false; }
+                  }
+                "
+                :placeholder="field.placeholder || 'Valor breve...'"
+                class="no-multiline form-input text-sm w-full" />`
+        }
+        ${renderInlineCharLinksFooter(isStudio, accentExpr)}
+      </div>
     </template>
 
     <!-- 6. ETIQUETAS / OPCIÓN MÚLTIPLE (REWORK DE CATEGORÍA) -->
     <template x-if="field?.type === 'badge_select'">
-      <div class="${isStudio ? 'p-3 rounded-xl border space-y-2.5' : 'space-y-2 pt-0.5'}"
-        ${isStudio ? `style="background: ${panelBg}; border-color: var(--wiki-border, rgba(255,255,255,0.1));"` : ''}
+      <div class="space-y-2 pt-0.5"
         x-data="{ newTagText: '' }">
         ${
           isStudio
@@ -245,7 +389,7 @@ export function renderStudioBlockTemplates(
                     </button>`
                   : `<span x-show="$store.characters.getFieldTagColor(field, opt)"
                       class="w-2 h-2 rounded-full ml-2 shrink-0"
-                      :style="\`background: \${$store.characters.getFieldTagColor(field, opt)};\`"></span>`
+                      :style="{ background: $store.characters.getFieldTagColor(field, opt) }"></span>`
               }
               <button type="button" @click="$store.characters.toggleFieldTagSelection(field, opt)"
                 class="px-2 py-1 font-medium cursor-pointer" x-text="opt"></button>
@@ -648,7 +792,7 @@ export function renderStudioBlockTemplates(
                 <input type="text" x-model="field.rightLabel" @input="$store.characters.scheduleAutoSave()"
                   placeholder="Extremo der." class="no-multiline bg-transparent border-none text-xs text-right w-32 focus:outline-none placeholder-white/30" style="color: var(--wiki-text-muted);" />`
               : `<span class="text-xs font-medium" style="color: var(--wiki-text-muted);" x-text="field.leftLabel || ''"></span>
-                <span x-show="(field.mode || 'discrete') === 'continuous'" class="text-[11px] font-mono font-bold" :style="\`color: \${${accentExpr}};\`" x-text="(Number(field.value) || 0) + '%'"></span>
+                <span x-show="(field.mode || 'discrete') === 'continuous'" class="text-[11px] font-mono font-bold" :style="{ color: ${accentExpr} }" x-text="(Number(field.value) || 0) + '%'"></span>
                 <span class="text-xs font-medium" style="color: var(--wiki-text-muted);" x-text="field.rightLabel || ''"></span>`
           }
         </div>
@@ -1080,7 +1224,7 @@ export function renderStudioBlockTemplates(
               <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 overflow-hidden border"
                 style="background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.08);">
                 <img x-show="!faviconFailed && lp.favicon" :src="lp.favicon" alt="" class="w-4 h-4 object-contain" @error="faviconFailed = true" />
-                <i x-show="faviconFailed || !lp.favicon" data-lucide="link" class="w-3.5 h-3.5" :style="\`color: \${lp.accent || ${accentExpr}};\`"></i>
+                <i x-show="faviconFailed || !lp.favicon" data-lucide="link" class="w-3.5 h-3.5" :style="{ color: lp.accent || ${accentExpr} }"></i>
               </div>
               <div class="min-w-0 flex-1">
                 <div class="text-xs font-semibold truncate" style="color: var(--wiki-text-main);"
@@ -1257,32 +1401,156 @@ export function renderStudioBlockTemplates(
       </div>
     </template>
 
-    <!-- 20. SEPARADOR (Línea pura continua sin huecos cuando no tiene etiqueta) -->
+    <!-- 20. SEPARADOR (Línea horizontal personalizable: color libre, grosor, estilo y etiqueta) -->
     <template x-if="field?.type === 'divider'">
       ${
         isStudio
-          ? `<div class="py-2 flex items-center gap-2 w-full">
+          ? `<div data-studio-divider="true" class="py-2 flex items-center gap-2 w-full">
               <div class="relative flex-1 flex items-center justify-center min-h-[20px]">
-                <div class="h-px w-full" style="background: var(--wiki-border-strong, rgba(255,255,255,0.16));"></div>
+                <div class="w-full rounded-full"
+                  :style="\`height: \${field.barThickness || 1}px; background: \${(field.barStyle || 'solid') === 'gradient' ? 'linear-gradient(90deg, transparent, ' + (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.25))') + ', transparent)' : ((field.barStyle || 'solid') === 'dashed' ? 'none' : (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.18))'))}; border-top: \${(field.barStyle || 'solid') === 'dashed' ? ((field.barThickness || 1) + 'px dashed ' + (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.22))')) : 'none'};\`"></div>
                 <input type="text" x-model="field.label"
                   :data-studio-focus="field.id"
                   @input="$store.characters.scheduleAutoSave()"
                   placeholder="Etiqueta opcional..."
                   class="no-multiline absolute px-2.5 border-none text-center text-[11px] font-mono uppercase tracking-wider w-44 focus:outline-none placeholder-white/30 transition-opacity"
-                  :class="(field.label || '').trim() ? 'opacity-100' : 'opacity-0 group-hover/sblock:opacity-100 focus:opacity-100'"
-                  style="background-color: var(--wiki-bg-outer, #16171d); color: var(--wiki-text-muted, #94a3b8);" />
+                  :class="(field.label || '').trim() ? 'opacity-100' : 'opacity-0 group-hover/${hoverGroup}:opacity-100 focus:opacity-100'"
+                  :style="\`background-color: var(--wiki-bg-outer, #16171d); color: \${field.barColor || 'var(--wiki-text-muted, #94a3b8)'};\`" />
+              </div>
+              <div class="flex items-center gap-1 opacity-0 group-hover/${hoverGroup}:opacity-100 group-focus-within/${hoverGroup}:opacity-100 transition-opacity shrink-0">
+                <button type="button"
+                  data-divider-color-btn="true"
+                  @click.stop="openStudioColorPicker($el, { channelKey: 'div_' + field.id, label: 'Color de separador', defaultColor: '#C8AA6E', getHex: () => field.barColor || '', setHex: (c) => $store.characters.setStudioBarColor(field, c) })"
+                  data-protect-circle data-protect-radius
+                  class="w-4 h-4 rounded-full border border-white/30 hover:border-white cursor-pointer shrink-0"
+                  :style="\`background: \${field.barColor || ${accentExpr}};\`"
+                  title="Elegir color del separador"></button>
+                <button type="button"
+                  @click.stop="$store.characters.setStudioBarThickness(field, (field.barThickness || 1) >= 3 ? 1 : (field.barThickness || 1) + 1)"
+                  class="px-1.5 py-0.5 rounded text-[10px] font-mono hover:bg-white/10 cursor-pointer"
+                  style="color: var(--wiki-text-muted);"
+                  title="Cambiar grosor (1px / 2px / 3px)"
+                  x-text="(field.barThickness || 1) + 'px'"></button>
+                <button type="button"
+                  @click.stop="$store.characters.setStudioBarStyle(field, (field.barStyle || 'solid') === 'solid' ? 'gradient' : ((field.barStyle || 'solid') === 'gradient' ? 'dashed' : 'solid'))"
+                  class="px-1.5 py-0.5 rounded text-[10px] font-mono hover:bg-white/10 cursor-pointer"
+                  style="color: var(--wiki-text-muted);"
+                  title="Cambiar estilo (sólida / degradado / punteada)"
+                  x-text="(field.barStyle || 'solid') === 'gradient' ? 'Degrad.' : ((field.barStyle || 'solid') === 'dashed' ? 'Punteada' : 'Sólida')"></button>
               </div>
               ${headingActions}
             </div>`
           : `<div class="py-2 w-full">
               <template x-if="!(field.label || '').trim()">
-                <div class="h-px w-full" style="background: var(--wiki-border-strong, rgba(255,255,255,0.16));"></div>
+                <div class="w-full rounded-full"
+                  :style="\`height: \${field.barThickness || 1}px; background: \${(field.barStyle || 'solid') === 'gradient' ? 'linear-gradient(90deg, transparent, ' + (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.25))') + ', transparent)' : ((field.barStyle || 'solid') === 'dashed' ? 'none' : (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.18))'))}; border-top: \${(field.barStyle || 'solid') === 'dashed' ? ((field.barThickness || 1) + 'px dashed ' + (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.22))')) : 'none'};\`"></div>
               </template>
               <template x-if="Boolean((field.label || '').trim())">
                 <div class="flex items-center gap-3 w-full">
-                  <div class="h-px flex-1" style="background: var(--wiki-border-strong, rgba(255,255,255,0.16));"></div>
-                  <span class="text-[11px] font-mono uppercase tracking-wider shrink-0" style="color: var(--wiki-text-muted);" x-text="field.label"></span>
-                  <div class="h-px flex-1" style="background: var(--wiki-border-strong, rgba(255,255,255,0.16));"></div>
+                  <div class="flex-1 rounded-full"
+                    :style="\`height: \${field.barThickness || 1}px; background: \${(field.barStyle || 'solid') === 'gradient' ? 'linear-gradient(90deg, transparent, ' + (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.25))') + ')' : ((field.barStyle || 'solid') === 'dashed' ? 'none' : (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.18))'))}; border-top: \${(field.barStyle || 'solid') === 'dashed' ? ((field.barThickness || 1) + 'px dashed ' + (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.22))')) : 'none'};\`"></div>
+                  <span class="text-[11px] font-mono uppercase tracking-wider shrink-0" :style="\`color: \${field.barColor || 'var(--wiki-text-muted)'};\`" x-text="field.label"></span>
+                  <div class="flex-1 rounded-full"
+                    :style="\`height: \${field.barThickness || 1}px; background: \${(field.barStyle || 'solid') === 'gradient' ? 'linear-gradient(270deg, transparent, ' + (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.25))') + ')' : ((field.barStyle || 'solid') === 'dashed' ? 'none' : (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.18))'))}; border-top: \${(field.barStyle || 'solid') === 'dashed' ? ((field.barThickness || 1) + 'px dashed ' + (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.22))')) : 'none'};\`"></div>
+                </div>
+              </template>
+            </div>`
+      }
+    </template>
+
+    <!-- 20B. BARRA DE ACENTO VISUAL (HORIZONTAL O VERTICAL DE COLOR LIBRE) -->
+    <template x-if="field?.type === 'accent_bar'">
+      ${
+        isStudio
+          ? `<div data-studio-accent-bar="true" class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2 opacity-0 group-hover/${hoverGroup}:opacity-100 group-focus-within/${hoverGroup}:opacity-100 transition-opacity">
+                <div class="flex items-center gap-1.5 text-[10.5px] font-mono" style="color: var(--wiki-text-muted);">
+                  <button type="button"
+                    data-accent-bar-color-btn="true"
+                    @click.stop="openStudioColorPicker($el, { channelKey: 'bar_' + field.id, label: 'Color de barra', defaultColor: '#C8AA6E', getHex: () => field.barColor || '', setHex: (c) => $store.characters.setStudioBarColor(field, c) })"
+                    data-protect-circle data-protect-radius
+                    class="w-4 h-4 rounded-full border border-white/30 hover:border-white cursor-pointer shrink-0"
+                    :style="\`background: \${field.barColor || ${accentExpr}};\`"
+                    title="Elegir color de barra"></button>
+                  <button type="button"
+                    data-accent-bar-orient-btn="true"
+                    @click.stop="$store.characters.toggleStudioBarOrientation(field)"
+                    class="px-1.5 py-0.5 rounded hover:bg-white/10 cursor-pointer"
+                    x-text="(field.barOrientation || 'horizontal') === 'vertical' ? 'Vertical' : 'Horizontal'"></button>
+                  <button type="button"
+                    @click.stop="$store.characters.setStudioBarThickness(field, (field.barThickness || 3) >= 6 ? 2 : (field.barThickness || 3) + 2)"
+                    class="px-1.5 py-0.5 rounded hover:bg-white/10 cursor-pointer"
+                    x-text="(field.barThickness || 3) + 'px'"></button>
+                </div>
+                ${headingActions}
+              </div>
+
+              <!-- Modo Horizontal -->
+              <template x-if="(field.barOrientation || 'horizontal') !== 'vertical'">
+                <div class="space-y-1.5 py-1">
+                  <div class="w-full rounded-full transition-all"
+                    :style="\`height: \${field.barThickness || 3}px; background: linear-gradient(90deg, \${field.barColor || ${accentExpr}}, color-mix(in srgb, \${field.barColor || ${accentExpr}} 22%, transparent));\`"></div>
+                  <input type="text" x-model="field.label"
+                    :data-studio-focus="field.id"
+                    @input="$store.characters.scheduleAutoSave()"
+                    placeholder="Etiqueta o lema opcional sobre la barra..."
+                    class="no-multiline w-full bg-transparent border-none text-xs font-semibold focus:outline-none placeholder-white/25"
+                    :style="\`color: \${field.barColor || ${accentExpr}};\`" />
+                </div>
+              </template>
+
+              <!-- Modo Vertical (franja lateral de color + nota/bloque de acento estilo Ficha B) -->
+              <template x-if="(field.barOrientation || 'horizontal') === 'vertical'">
+                <div class="flex items-stretch gap-3 py-1">
+                  <div class="rounded-full shrink-0 transition-all"
+                    :style="\`width: \${field.barThickness || 3}px; background: \${field.barColor || ${accentExpr}};\`"></div>
+                  <div class="flex-1 min-w-0 space-y-1">
+                    <input type="text" x-model="field.label"
+                      :data-studio-focus="field.id"
+                      @input="$store.characters.scheduleAutoSave()"
+                      placeholder="Título de acento (opcional)..."
+                      class="no-multiline w-full bg-transparent border-none text-xs font-bold focus:outline-none placeholder-white/25"
+                      :style="\`color: \${field.barColor || ${accentExpr}};\`" />
+                    <textarea x-model="field.placeholder"
+                      data-studio-placeholder-input="accent_bar"
+                      x-init="$nextTick(() => $store.characters.bindStudioTextareaResize($el, field, true))"
+                      x-effect="$store.characters.applyStudioTextareaHeight($el, field, true)"
+                      @input="$store.characters.scheduleAutoSave()"
+                      rows="2"
+                      placeholder="Texto placeholder opcional junto a la barra vertical..."
+                      class="no-rich w-full text-xs leading-relaxed focus:outline-none placeholder-white/25 resize-y"
+                      style="background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; color: var(--wiki-text-muted, #94a3b8);"></textarea>
+                  </div>
+                </div>
+              </template>
+            </div>`
+          : `<div data-sheet-accent-bar="true" class="w-full">
+              <template x-if="(field.barOrientation || 'horizontal') !== 'vertical'">
+                <div class="space-y-1.5 py-1">
+                  <div x-show="(field.label || '').trim()" class="text-xs font-bold tracking-wide"
+                    :style="{ color: field.barColor || ${accentExpr} }"
+                    x-html="$store.characters.formatStudioRichText(field.label)"></div>
+                  <div class="w-full rounded-full"
+                    :style="\`height: \${field.barThickness || 3}px; background: linear-gradient(90deg, \${field.barColor || ${accentExpr}}, color-mix(in srgb, \${field.barColor || ${accentExpr}} 20%, transparent));\`"></div>
+                </div>
+              </template>
+              <template x-if="(field.barOrientation || 'horizontal') === 'vertical'">
+                <div class="flex items-stretch gap-3 py-1">
+                  <div class="rounded-full shrink-0"
+                    :style="\`width: \${field.barThickness || 3}px; background: \${field.barColor || ${accentExpr}};\`"></div>
+                  <div class="flex-1 min-w-0 space-y-1">
+                    <div x-show="(field.label || '').trim()" class="text-xs font-bold"
+                      :style="{ color: field.barColor || ${accentExpr} }"
+                      x-html="$store.characters.formatStudioRichText(field.label)"></div>
+                    <textarea x-model="field.value"
+                      x-init="$nextTick(() => $store.characters.bindStudioTextareaResize($el, field, false))"
+                      x-effect="$store.characters.applyStudioTextareaHeight($el, field)"
+                      @input="$store.characters.scheduleAutoSave()"
+                      rows="2"
+                      :placeholder="field.placeholder || 'Escribe aquí...'"
+                      class="no-rich w-full text-xs leading-relaxed focus:outline-none resize-y"
+                      style="background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; color: var(--wiki-text-main, #e2e8f0);"></textarea>
+                  </div>
                 </div>
               </template>
             </div>`
@@ -1579,328 +1847,348 @@ export function renderStudioBlockTemplates(
       </div>
     </template>
 
-    <!-- 26. COLECCIÓN / TARJETAS REPETIBLES (ESTILO HABILIDADES / ARSENAL / RELACIONES) -->
+    ${
+      !insideCollection
+        ? `<!-- 26. COLECCIÓN / TARJETAS REPETIBLES MODULARES (ESTILO HABILIDADES / ARSENAL 100% PERSONALIZABLE) -->
     <template x-if="field?.type === 'collection'">
       <div data-studio-collection="true"
-        x-data="{ colSearch: '', colTag: 'all' }"
-        class="space-y-3">
+        x-data="{ colSearch: '', colTag: 'all', colParent: field, tfWidthMenu: null }"
+        x-effect="colParent = field"
+        class="space-y-3.5">
 
-        <!-- Configuración del molde de entrada (solo visible en el Estudio) -->
         ${
           isStudio
-            ? `<div data-collection-schema-bar="true"
+            ? `<!-- Barra de configuración de colección (solo Estudio) -->
+              <div data-collection-schema-bar="true"
                 class="p-2.5 rounded-xl border flex items-center justify-between gap-2 flex-wrap text-[11px]"
                 style="background: rgba(255,255,255,0.025); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[10px] font-mono uppercase opacity-65 mr-0.5" style="color: var(--wiki-text-muted);">Campos por tarjeta:</span>
-                  <template x-for="flag in [
-                    { k: 'showImage', lbl: 'Imagen' },
-                    { k: 'showTag', lbl: 'Etiqueta' },
-                    { k: 'showSubtitle', lbl: 'Subtítulo' },
-                    { k: 'showDescription', lbl: 'Descripción' },
-                    { k: 'showTimeCost', lbl: 'TD/CD/Coste' },
-                    { k: 'showCounter', lbl: 'Cantidad' }
-                  ]" :key="flag.k">
-                    <button type="button" @click="$store.characters.toggleCollectionSchemaFlag(field, flag.k)"
-                      class="px-2 py-0.5 rounded-md border text-[10.5px] font-mono cursor-pointer transition-colors"
-                      :style="(field.schema && field.schema[flag.k])
-                        ? \`background: color-mix(in srgb, \${${accentExpr}} 18%, transparent); border-color: \${${accentExpr}}; color: \${${accentExpr}};\`
-                        : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted);'"
-                      x-text="flag.lbl"></button>
-                  </template>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <input type="text" x-model="field.itemNoun" @input="$store.characters.scheduleAutoSave()"
-                    placeholder="entrada"
-                    title="Nombre singular de cada tarjeta (ej. hechizo, arma, vínculo)"
-                    class="no-multiline w-20 px-1.5 py-0.5 rounded bg-black/35 border border-white/10 text-[10.5px] font-mono focus:outline-none"
-                    style="color: var(--wiki-text-main);" />
+                <div class="flex items-center gap-2 flex-wrap">
+                  <button type="button"
+                    data-collection-color-btn="true"
+                    @click.stop="openStudioColorPicker($el, { channelKey: 'col_' + field.id, label: 'Color de Tarjetas', defaultColor: '#C8AA6E', getHex: () => field.cardColor || '', setHex: (c) => $store.characters.setCollectionCardColor(field, c) })"
+                    data-protect-circle data-protect-radius
+                    class="w-5 h-5 rounded-full border border-white/30 hover:border-white cursor-pointer shrink-0"
+                    :style="\`background: \${field.cardColor || ${accentExpr}};\`"
+                    title="Color de acento predeterminado de las tarjetas"></button>
+
+                  <div class="flex items-center gap-1">
+                    <span class="text-[10px] font-mono opacity-65" style="color: var(--wiki-text-muted);">Cada tarjeta es:</span>
+                    <input type="text" x-model="field.itemNoun" @input="$store.characters.scheduleAutoSave()"
+                      placeholder="entrada"
+                      title="Nombre singular (ej. habilidad, arma, hechizo, vínculo)"
+                      class="no-multiline w-24 px-2 py-0.5 rounded bg-black/35 border border-white/10 text-[11px] font-mono focus:outline-none"
+                      style="color: var(--wiki-text-main);" />
+                  </div>
+
                   <div class="inline-flex items-center rounded-md border p-0.5 text-[10px] font-mono"
                     style="background: rgba(0,0,0,0.3); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
                     <button type="button" @click="field.layoutCols = 1; $store.characters.scheduleAutoSave()"
                       class="px-1.5 py-0.5 rounded cursor-pointer"
-                      :style="(field.layoutCols || 2) === 1 ? \`background: \${${accentExpr}}; color: #111; font-weight: 700;\` : 'color: var(--wiki-text-muted);'">1 col</button>
+                      :style="(field.layoutCols || 1) === 1 ? \`background: \${field.cardColor || ${accentExpr}}; color: #111; font-weight: 700;\` : 'color: var(--wiki-text-muted);'">1 col</button>
                     <button type="button" @click="field.layoutCols = 2; $store.characters.scheduleAutoSave()"
                       class="px-1.5 py-0.5 rounded cursor-pointer"
-                      :style="(field.layoutCols || 2) === 2 ? \`background: \${${accentExpr}}; color: #111; font-weight: 700;\` : 'color: var(--wiki-text-muted);'">2 col</button>
+                      :style="(field.layoutCols || 1) === 2 ? \`background: \${field.cardColor || ${accentExpr}}; color: #111; font-weight: 700;\` : 'color: var(--wiki-text-muted);'">2 col</button>
                   </div>
                 </div>
-              </div>`
-            : ''
-        }
 
-        <!-- Molde de tarjeta en Estudio (todos sus textos son placeholders para las tarjetas de Ficha B) -->
-        ${
-          isStudio
-            ? `<div data-collection-template-card="true"
-                class="grid grid-cols-1 gap-3"
-                :class="(field.layoutCols || 2) === 2 ? 'md:grid-cols-2' : ''">
-                <article class="rounded-xl border border-l-[3px] p-3 space-y-2.5"
-                  :style="\`background: ${panelBg}; border-color: var(--wiki-border, rgba(255,255,255,0.1)); border-left-color: \${${accentExpr}};\`">
-                  <div class="flex items-center justify-between gap-2">
+                <button type="button"
+                  data-collection-add-field-btn="true"
+                  @click.stop="openSidebarForColumn(field.id, 'template', null)"
+                  class="wiki-flat-btn is-primary !py-1 !px-2 text-[11px] shrink-0">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>Añadir campo a tarjeta</span>
+                </button>
+              </div>
+
+              <!-- MOLDE VISUAL DE TARJETA (ESTILO HABILIDADES / ARSENAL CON GRILLA REAL DE 12 COLUMNAS) -->
+              <div data-collection-template-card="true"
+                @dragover.prevent.stop="handleColPaneDragOver(field.id, 'template', $event, $el)"
+                @dragleave="if (!$el.contains($event.relatedTarget) && dragOverCol?.colBlockId === field.id && dragOverCol?.colIdx === 'template') dragOverCol = null;"
+                @drop.prevent.stop="handleColDrop(field.id, 'template')"
+                class="rounded-2xl border border-l-[3.5px] p-4 sm:p-5 space-y-4 transition-colors"
+                :style="\`background: color-mix(in srgb, \${field.cardColor || ${accentExpr}} 4%, rgba(0,0,0,0.24)); border-color: \${(dragOverCol?.colBlockId === field.id && dragOverCol?.colIdx === 'template') ? (field.cardColor || ${accentExpr}) : 'var(--wiki-border, rgba(255,255,255,0.12))'}; border-left-color: \${field.cardColor || ${accentExpr}};\`">
+
+                <!-- Cabecera del Molde (Título editable como placeholder + insignia de molde) -->
+                <div class="flex items-center justify-between gap-2 pb-3 border-b" style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+                  <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" data-protect-circle data-protect-radius
+                      :style="\`background: \${field.cardColor || ${accentExpr}};\`"></span>
                     <input type="text"
                       :value="$store.characters.getCollectionPlaceholder(field, 'title', '')"
                       data-studio-placeholder-input="collection_title"
                       @input="$store.characters.setCollectionPlaceholder(field, 'title', $event.target.value)"
-                      placeholder="Título..."
+                      :placeholder="'Nombre de ' + (field.itemNoun || 'entrada') + '...'"
                       title="Placeholder del título de cada tarjeta en la ficha"
-                      class="no-multiline flex-1 min-w-0 bg-transparent border-none text-xs sm:text-sm font-semibold focus:outline-none placeholder-white/30"
-                      style="color: var(--wiki-text-muted, #94a3b8);" />
-                    <span class="text-[9.5px] font-mono uppercase px-1.5 py-0.5 rounded bg-white/[0.06] opacity-70 shrink-0"
-                      style="color: var(--wiki-text-muted);">Molde</span>
+                      class="no-multiline flex-1 min-w-0 bg-transparent border-none text-sm sm:text-base font-bold focus:outline-none placeholder-white/30"
+                      style="color: var(--wiki-text-muted, #94a3b8); font-family: var(--font-wiki-heading, inherit);" />
                   </div>
+                  <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.06] opacity-75 shrink-0"
+                    style="color: var(--wiki-text-muted);">Molde de tarjeta</span>
+                </div>
 
-                  <div x-show="field.schema?.showImage"
-                    class="rounded-lg border border-dashed py-3 px-3 flex items-center justify-center gap-1.5 text-[11px] opacity-55 select-none"
-                    style="border-color: var(--wiki-border, rgba(255,255,255,0.12)); background: rgba(0,0,0,0.22); color: var(--wiki-text-muted);">
-                    <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
-                    <span>Zona de imagen o GIF (se sube en la ficha)</span>
-                  </div>
+                <!-- Grilla Bento real de 12 columnas de campos del molde -->
+                <div x-show="$store.characters.ensureCollectionTemplateFields(field).length > 0"
+                  class="grid grid-cols-1 md:grid-cols-12 gap-x-4 gap-y-4">
+                  <template x-for="(field, cFieldIdx) in $store.characters.ensureCollectionTemplateFields(colParent)" :key="field?.id || cFieldIdx">
+                    <div class="group/cblock relative rounded-xl p-2 -m-2 transition-colors hover:bg-white/[0.02]"
+                      :class="${renderWidthSpanClassExpr('field')}">
+                      <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5"
+                        x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type)">
+                        <input type="text"
+                          x-model="field.label"
+                          :data-studio-focus="field.id"
+                          @input="$store.characters.scheduleAutoSave()"
+                          placeholder="Nombre del campo..."
+                          class="no-multiline flex-1 min-w-[72px] bg-transparent border-none text-xs font-semibold tracking-wide focus:outline-none placeholder-white/25"
+                          style="color: var(--wiki-text-main, #f1f5f9);" />
 
-                  <div x-show="field.schema?.showTag || field.schema?.showSubtitle || field.schema?.showCounter"
-                    class="flex items-center gap-2 flex-wrap">
-                    <input x-show="field.schema?.showTag" type="text"
-                      :value="$store.characters.getCollectionPlaceholder(field, 'tag', '')"
-                      data-studio-placeholder-input="collection_tag"
-                      @input="$store.characters.setCollectionPlaceholder(field, 'tag', $event.target.value)"
-                      placeholder="Tipo / Etiqueta..."
-                      title="Placeholder de la etiqueta en la ficha"
-                      class="no-multiline souls-input text-[11px] font-mono !py-1 !px-2 w-32"
-                      style="color: var(--wiki-text-muted, #94a3b8);" />
-                    <input x-show="field.schema?.showSubtitle" type="text"
-                      :value="$store.characters.getCollectionPlaceholder(field, 'subtitle', '')"
-                      data-studio-placeholder-input="collection_subtitle"
-                      @input="$store.characters.setCollectionPlaceholder(field, 'subtitle', $event.target.value)"
-                      placeholder="Subtítulo o detalle..."
-                      title="Placeholder del subtítulo en la ficha"
-                      class="no-multiline souls-input text-xs !py-1 !px-2 flex-1 min-w-[120px]"
-                      style="color: var(--wiki-text-muted, #94a3b8);" />
-                    <div x-show="field.schema?.showCounter" class="inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-mono opacity-55 shrink-0 select-none"
-                      style="background: rgba(0,0,0,0.28); border-color: var(--wiki-border, rgba(255,255,255,0.12));">
-                      <span>−</span><span class="min-w-[1.25rem] text-center font-bold">1</span><span>+</span>
+                        <div class="flex items-center gap-0.5 ml-auto opacity-0 group-hover/cblock:opacity-100 group-focus-within/cblock:opacity-100 transition-opacity"
+                          :class="tfWidthMenu === cFieldIdx ? '!opacity-100' : ''">
+                          <div x-show="!['matrix', 'divider'].includes(field.type)" class="relative" @click.stop>
+                            <button type="button"
+                              data-collection-tf-width-btn="true"
+                              @click="tfWidthMenu = (tfWidthMenu === cFieldIdx ? null : cFieldIdx)"
+                              class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold hover:bg-white/10 cursor-pointer"
+                              style="color: var(--wiki-text-muted);"
+                              title="Cambiar proporción dentro de la tarjeta"
+                              x-text="$store.characters.getStudioWidthLabel(field.width)"></button>
+                            <div x-show="tfWidthMenu === cFieldIdx" x-cloak @click.outside="tfWidthMenu = null"
+                              class="absolute right-0 mt-1 w-32 p-1 rounded-xl border shadow-2xl z-50 space-y-0.5"
+                              style="background-color: var(--wiki-bg-panel, #181a22); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16));">
+                              <template x-for="opt in $store.characters.getStudioWidthOptions()" :key="opt.id">
+                                <button type="button"
+                                  @click="$store.characters.setCollectionTemplateFieldWidth(colParent, cFieldIdx, opt.id); tfWidthMenu = null;"
+                                  class="w-full px-2 py-1 rounded-lg flex items-center justify-between gap-2 text-[10.5px] font-mono cursor-pointer hover:bg-white/[0.07]"
+                                  :style="(field.width || 'full') === opt.id ? \`color: \${colParent.cardColor || ${accentExpr}}; font-weight: 700;\` : 'color: var(--wiki-text-muted);'">
+                                  <span x-text="opt.label"></span>
+                                </button>
+                              </template>
+                            </div>
+                          </div>
+                          <button type="button" x-show="cFieldIdx > 0"
+                            @click="$store.characters.moveCollectionTemplateField(colParent, cFieldIdx, -1)"
+                            class="p-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="Mover antes">
+                            <i data-lucide="chevron-left" class="w-3 h-3"></i>
+                          </button>
+                          <button type="button" x-show="cFieldIdx < (colParent.templateFields || []).length - 1"
+                            @click="$store.characters.moveCollectionTemplateField(colParent, cFieldIdx, 1)"
+                            class="p-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="Mover después">
+                            <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                          </button>
+                          <button type="button"
+                            @click="$store.characters.duplicateCollectionTemplateField(colParent, cFieldIdx)"
+                            class="p-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="Duplicar campo">
+                            <i data-lucide="copy" class="w-3 h-3"></i>
+                          </button>
+                          <button type="button"
+                            @click="$store.characters.removeCollectionTemplateField(colParent, cFieldIdx)"
+                            class="p-0.5 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer" title="Quitar campo">
+                            <i data-lucide="trash-2" class="w-3 h-3"></i>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div>
+                        ${renderStudioBlockTemplates('studio', tabExpr, imgDragVar, { nested: true, insideCollection: true })}
+                      </div>
                     </div>
-                  </div>
+                  </template>
+                </div>
 
-                  <div x-show="field.schema?.showTimeCost" class="grid grid-cols-3 gap-1.5">
-                    <input type="text"
-                      :value="$store.characters.getCollectionPlaceholder(field, 'td', '')"
-                      data-studio-placeholder-input="collection_td"
-                      @input="$store.characters.setCollectionPlaceholder(field, 'td', $event.target.value)"
-                      placeholder="TD"
-                      title="Placeholder de TD en la ficha"
-                      class="no-multiline souls-input text-[11px] font-mono !py-1 !px-2"
-                      style="color: var(--wiki-text-muted, #94a3b8);" />
-                    <input type="text"
-                      :value="$store.characters.getCollectionPlaceholder(field, 'cd', '')"
-                      data-studio-placeholder-input="collection_cd"
-                      @input="$store.characters.setCollectionPlaceholder(field, 'cd', $event.target.value)"
-                      placeholder="CD"
-                      title="Placeholder de CD en la ficha"
-                      class="no-multiline souls-input text-[11px] font-mono !py-1 !px-2"
-                      style="color: var(--wiki-text-muted, #94a3b8);" />
-                    <input type="text"
-                      :value="$store.characters.getCollectionPlaceholder(field, 'cost', '')"
-                      data-studio-placeholder-input="collection_cost"
-                      @input="$store.characters.setCollectionPlaceholder(field, 'cost', $event.target.value)"
-                      placeholder="Coste"
-                      title="Placeholder de Coste en la ficha"
-                      class="no-multiline souls-input text-[11px] font-mono !py-1 !px-2"
-                      style="color: var(--wiki-text-muted, #94a3b8);" />
-                  </div>
-
-                  <textarea x-show="field.schema?.showDescription !== false"
-                    :value="$store.characters.getCollectionPlaceholder(field, 'description', '')"
-                    data-studio-placeholder-input="collection_description"
-                    @input="$store.characters.setCollectionPlaceholder(field, 'description', $event.target.value)"
-                    rows="2"
-                    placeholder="Descripción, efectos o detalles..."
-                    title="Placeholder de la descripción en la ficha"
-                    class="no-rich souls-textarea text-xs leading-relaxed w-full"
-                    style="color: var(--wiki-text-muted, #94a3b8);"></textarea>
-                </article>
+                <!-- Pie del molde para arrastrar o sumar más bloques -->
+                <div class="pt-2 border-t flex items-center justify-between gap-2 flex-wrap" style="border-color: var(--wiki-border, rgba(255,255,255,0.07));">
+                  <span class="text-[11px] opacity-60" style="color: var(--wiki-text-muted);">
+                    Arrastra cualquier bloque aquí o pulsa «Añadir campo» para diseñar tu tarjeta ideal.
+                  </span>
+                  <button type="button"
+                    @click.stop="openSidebarForColumn(field.id, 'template', (field.templateFields || []).length - 1)"
+                    class="wiki-flat-btn !py-1 !px-2 text-[11px]">
+                    <i data-lucide="plus" class="w-3 h-3" :style="\`color: \${field.cardColor || ${accentExpr}};\`"></i>
+                    <span>Añadir campo</span>
+                  </button>
+                </div>
               </div>`
-            : `<!-- Barra de herramientas viva de la colección (buscar, filtrar, colapsar y + Añadir) -->
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-2 flex-wrap flex-1 min-w-0">
-            <div x-show="(field.items || []).length > 2" class="relative w-44 max-w-full">
-              <i data-lucide="search" class="w-3 h-3 opacity-55 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style="color: var(--wiki-text-muted);"></i>
-              <input type="text" x-model="colSearch" placeholder="Filtrar..."
-                style="padding-left: 1.7rem !important;"
-                class="no-multiline form-input text-xs !py-1 !pr-2 w-full" />
-            </div>
+            : `<!-- VISTA FICHA B: BARRA DE BÚSQUEDA, FILTROS Y + AÑADIR (ESTILO HABILIDADES / ARSENAL) -->
+              <div class="flex items-center justify-between gap-2.5 flex-wrap">
+                <div class="flex items-center gap-2 flex-wrap flex-1 min-w-0">
+                  <div x-show="(field.items || []).length > 1" class="relative w-48 max-w-full">
+                    <i data-lucide="search" class="w-3.5 h-3.5 opacity-55 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style="color: var(--wiki-text-muted);"></i>
+                    <input type="text" x-model="colSearch" :placeholder="'Buscar ' + (field.itemNoun || 'entrada') + '...'"
+                      style="padding-left: 1.85rem !important;"
+                      class="no-multiline form-input text-xs !py-1.5 !pr-2 w-full" />
+                  </div>
 
-            <div x-show="$store.characters.getCollectionTagFilters(field).length > 1" class="flex items-center gap-1 flex-wrap">
-              <button type="button" @click="colTag = 'all'"
-                class="px-2 py-0.5 rounded-full text-[10.5px] font-mono border cursor-pointer transition-colors"
-                :style="colTag === 'all'
-                  ? \`background: color-mix(in srgb, \${${accentExpr}} 18%, transparent); border-color: \${${accentExpr}}; color: \${${accentExpr}};\`
-                  : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted);'">
-                Todas
-              </button>
-              <template x-for="tf in $store.characters.getCollectionTagFilters(field)" :key="tf.tag">
-                <button type="button" @click="colTag = (colTag === tf.tag ? 'all' : tf.tag)"
-                  class="px-2 py-0.5 rounded-full text-[10.5px] font-mono border cursor-pointer transition-colors"
-                  :style="colTag === tf.tag
-                    ? \`background: color-mix(in srgb, \${${accentExpr}} 18%, transparent); border-color: \${${accentExpr}}; color: \${${accentExpr}};\`
-                    : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted);'"
-                  x-text="tf.tag + ' (' + tf.count + ')'"></button>
-              </template>
-            </div>
-          </div>
+                  <div x-show="$store.characters.getCollectionTagFilters(field).length > 0" class="flex items-center gap-1 flex-wrap">
+                    <button type="button" @click="colTag = 'all'"
+                      class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border cursor-pointer transition-colors"
+                      :style="colTag === 'all'
+                        ? \`background: color-mix(in srgb, \${field.cardColor || ${accentExpr}} 18%, transparent); border-color: \${field.cardColor || ${accentExpr}}; color: var(--wiki-text-main);\`
+                        : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted);'">
+                      Todas
+                    </button>
+                    <template x-for="tf in $store.characters.getCollectionTagFilters(field)" :key="tf.tag">
+                      <button type="button" @click="colTag = (colTag === tf.tag ? 'all' : tf.tag)"
+                        class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border cursor-pointer transition-colors"
+                        :style="colTag === tf.tag
+                          ? \`background: color-mix(in srgb, \${field.cardColor || ${accentExpr}} 18%, transparent); border-color: \${field.cardColor || ${accentExpr}}; color: var(--wiki-text-main);\`
+                          : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted);'"
+                        x-text="tf.tag + ' (' + tf.count + ')'"></button>
+                    </template>
+                  </div>
+                </div>
 
-          <div class="flex items-center gap-1 shrink-0">
-            <button type="button" x-show="(field.items || []).length > 1"
-              @click="$store.characters.setAllCollectionItemsCollapsed(field, !(field.items || []).every(i => i.collapsed))"
-              class="wiki-flat-btn !py-1 !px-2 text-[10.5px]"
-              :title="(field.items || []).every(i => i.collapsed) ? 'Expandir todas' : 'Colapsar todas'">
-              <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
-            </button>
-            <button type="button"
-              data-collection-add-btn="true"
-              @click="$store.characters.addCollectionItem(field); colTag = 'all'; colSearch = ''; ${inlineRootRefresh}"
-              class="wiki-flat-btn is-primary !py-1 !px-2">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              <span x-text="'Añadir ' + (field.itemNoun || 'entrada')"></span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Cuadrícula de tarjetas repetibles -->
-        <div x-show="$store.characters.getFilteredCollectionItems(field, colSearch, colTag).length > 0"
-          class="grid grid-cols-1 gap-3"
-          :class="(field.layoutCols || 2) === 2 ? 'md:grid-cols-2' : ''">
-          <template x-for="(item, itIdx) in $store.characters.getFilteredCollectionItems(field, colSearch, colTag)" :key="item.id || itIdx">
-            <article data-collection-item-card="true"
-              class="group/colit rounded-xl border border-l-[3px] p-3 space-y-2.5 transition-colors"
-              :style="\`background: ${panelBg}; border-color: var(--wiki-border, rgba(255,255,255,0.1)); border-left-color: \${item.color || ${accentExpr}};\`">
-
-              <!-- Cabecera de tarjeta repetible -->
-              <div class="flex items-center gap-2">
-                <button type="button" @click="$store.characters.toggleCollectionItemCollapsed(field, item.id)"
-                  class="w-5 h-5 rounded flex items-center justify-center hover:bg-white/10 cursor-pointer shrink-0"
-                  :style="\`color: \${item.color || ${accentExpr}};\`">
-                  <i data-lucide="chevron-right" class="w-3.5 h-3.5 transition-transform duration-150"
-                    :class="item.collapsed ? '' : 'rotate-90'"></i>
-                </button>
-                <input type="text" x-model="item.title"
-                  @input="$store.characters.syncCollectionSummary(field); $store.characters.scheduleAutoSave()"
-                  :placeholder="$store.characters.getCollectionPlaceholder(field, 'title', 'Título...')"
-                  class="no-multiline flex-1 min-w-0 bg-transparent border-none text-xs sm:text-sm font-bold focus:outline-none placeholder-white/30"
-                  style="color: var(--wiki-text-main, #f1f5f9);" />
-
-                <span x-show="field.schema?.showTag && item.tag && item.collapsed" x-cloak
-                  class="text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0"
-                  :style="\`border-color: \${item.color || ${accentExpr}}; color: \${item.color || ${accentExpr}};\`"
-                  x-text="item.tag"></span>
-
-                <div class="flex items-center gap-0.5 opacity-0 group-hover/colit:opacity-100 group-focus-within/colit:opacity-100 transition-opacity shrink-0">
-                  <button type="button" @click="$store.characters.moveCollectionItem(field, item.id, -1)"
-                    class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="Subir">
-                    <i data-lucide="chevron-up" class="w-3 h-3"></i>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" x-show="(field.items || []).length > 1"
+                    @click="$store.characters.setAllCollectionItemsCollapsed(field, !(field.items || []).every(i => i.collapsed))"
+                    class="wiki-flat-btn !py-1 !px-2 text-[11px]"
+                    :title="(field.items || []).every(i => i.collapsed) ? 'Expandir todas' : 'Colapsar todas'">
+                    <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
                   </button>
-                  <button type="button" @click="$store.characters.moveCollectionItem(field, item.id, 1)"
-                    class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="Bajar">
-                    <i data-lucide="chevron-down" class="w-3 h-3"></i>
-                  </button>
-                  <button type="button" @click="$store.characters.duplicateCollectionItem(field, item.id)"
-                    class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="Duplicar">
-                    <i data-lucide="copy" class="w-3 h-3"></i>
-                  </button>
-                  <button type="button" @click="$store.characters.removeCollectionItem(field, item.id)"
-                    class="p-1 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer" title="Eliminar">
-                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                  <button type="button"
+                    data-collection-add-btn="true"
+                    @click="$store.characters.addCollectionItem(field); colTag = 'all'; colSearch = ''; ${inlineRootRefresh}"
+                    class="wiki-flat-btn is-primary !py-1 !px-2.5">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span x-text="'Añadir ' + (field.itemNoun || 'entrada')"></span>
                   </button>
                 </div>
               </div>
 
-              <!-- Cuerpo desplegable de la tarjeta -->
-              <div x-show="!item.collapsed" class="space-y-2.5 pt-0.5">
-                <!-- Imagen opcional -->
-                <template x-if="field.schema?.showImage">
-                  <div class="relative rounded-lg border border-dashed overflow-hidden"
-                    style="border-color: var(--wiki-border, rgba(255,255,255,0.12)); background: rgba(0,0,0,0.28);"
-                    @dragover.prevent
-                    @drop.prevent="$store.characters.uploadCollectionItemImage($event, field, item)">
-                    <template x-if="item.image">
-                      <div class="relative aspect-[16/9] cursor-pointer group/cimg" @click="$store.app.openLightbox(item.image)">
-                        <img :src="item.image" :alt="item.title || 'Imagen'" class="w-full h-full object-cover" />
-                        <button type="button" @click.stop="$store.characters.removeCollectionItemImage(field, item)"
-                          class="absolute top-1.5 right-1.5 w-6 h-6 rounded-md bg-black/75 hover:bg-rose-600 text-white flex items-center justify-center opacity-0 group-hover/cimg:opacity-100 transition-opacity cursor-pointer"
-                          title="Quitar imagen">
-                          <i data-lucide="trash-2" class="w-3 h-3"></i>
+              <!-- CUADRÍCULA DE TARJETAS REPETIBLES (ESTILO NATIVO HABILIDADES / ARSENAL) -->
+              <div x-show="$store.characters.getFilteredCollectionItems(field, colSearch, colTag).length > 0"
+                class="grid grid-cols-1 gap-4"
+                :class="(field.layoutCols || 1) === 2 ? 'lg:grid-cols-2' : ''">
+                <template x-for="(item, itIdx) in $store.characters.getFilteredCollectionItems(field, colSearch, colTag)" :key="item.id || itIdx">
+                  <article data-collection-item-card="true"
+                    class="group/colit rounded-2xl border border-l-[3.5px] p-4 sm:p-5 space-y-4 transition-all"
+                    :style="\`background: color-mix(in srgb, \${item.color || field.cardColor || ${accentExpr}} 4%, rgba(0,0,0,0.26)); border-color: var(--wiki-border, rgba(255,255,255,0.11)); border-left-color: \${item.color || field.cardColor || ${accentExpr}};\`">
+
+                    <!-- Cabecera estilo Skills / Arsenal (miniatura o punto, título, badges vivos y acciones) -->
+                    <div class="flex items-start justify-between gap-3">
+                      <div class="flex items-start gap-3 flex-1 min-w-0">
+                        <template x-if="$store.characters.getCollectionItemThumb(item)">
+                          <button type="button" @click="$store.app.openLightbox($store.characters.getCollectionItemThumb(item))"
+                            class="w-11 h-11 rounded-xl overflow-hidden border border-white/15 shrink-0 cursor-pointer bg-black/40">
+                            <img :src="$store.characters.getCollectionItemThumb(item)" alt="" class="w-full h-full object-cover" />
+                          </button>
+                        </template>
+                        <template x-if="!$store.characters.getCollectionItemThumb(item)">
+                          <span class="w-2.5 h-2.5 rounded-full mt-2 shrink-0" data-protect-circle data-protect-radius
+                            :style="\`background: \${item.color || field.cardColor || ${accentExpr}};\`"></span>
+                        </template>
+
+                        <div class="min-w-0 flex-1 space-y-1">
+                          <div class="flex items-center gap-2 flex-wrap">
+                            <input type="text" x-model="item.title"
+                              @input="$store.characters.syncCollectionSummary(field); $store.characters.scheduleAutoSave()"
+                              :placeholder="$store.characters.getCollectionPlaceholder(field, 'title', 'Nombre de ' + (field.itemNoun || 'entrada') + '...')"
+                              class="no-multiline flex-1 min-w-[140px] bg-transparent border-none text-sm sm:text-base font-bold focus:outline-none placeholder-white/30"
+                              style="color: var(--wiki-text-main, #f1f5f9); font-family: var(--font-wiki-heading, inherit);" />
+
+                            <!-- Badges vivos auto-extraídos de los campos de la tarjeta -->
+                            <template x-for="(bdg, bIdx) in $store.characters.getCollectionItemBadges(item)" :key="bIdx">
+                              <span class="inline-flex items-center px-2 py-0.5 rounded text-[10.5px] font-semibold border shrink-0"
+                                :style="\`background: color-mix(in srgb, \${bdg.color || item.color || field.cardColor || ${accentExpr}} 14%, transparent); border-color: color-mix(in srgb, \${bdg.color || item.color || field.cardColor || ${accentExpr}} 42%, transparent); color: \${bdg.color || item.color || field.cardColor || ${accentExpr}};\`"
+                                x-text="bdg.label"></span>
+                            </template>
+                          </div>
+
+                          <!-- Resumen corto al estar colapsada -->
+                          <p x-show="item.collapsed && $store.characters.getCollectionItemSummary(item)"
+                            class="text-xs truncate italic m-0 opacity-75"
+                            style="color: var(--wiki-text-muted);"
+                            x-text="$store.characters.getCollectionItemSummary(item)"></p>
+                        </div>
+                      </div>
+
+                      <!-- Controles discretos de la tarjeta -->
+                      <div class="flex items-center gap-1 shrink-0">
+                        <label class="relative w-4 h-4 rounded-full border border-white/25 cursor-pointer shrink-0 overflow-hidden opacity-60 hover:opacity-100 transition-opacity"
+                          data-protect-circle data-protect-radius
+                          :style="\`background: \${item.color || field.cardColor || ${accentExpr}};\`"
+                          title="Color de acento de esta tarjeta">
+                          <input type="color" :value="item.color || field.cardColor || '#C8AA6E'"
+                            @input="$store.characters.setCollectionItemColor(item, $event.target.value)"
+                            class="opacity-0 absolute inset-0 w-full h-full cursor-pointer" />
+                        </label>
+                        <button type="button" @click="$store.characters.moveCollectionItem(field, item.id, -1)"
+                          class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="Subir">
+                          <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" @click="$store.characters.moveCollectionItem(field, item.id, 1)"
+                          class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="Bajar">
+                          <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" @click="$store.characters.duplicateCollectionItem(field, item.id)"
+                          class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="Duplicar">
+                          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" @click="$store.characters.removeCollectionItem(field, item.id)"
+                          class="p-1 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer" title="Eliminar">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" @click="$store.characters.toggleCollectionItemCollapsed(field, item.id)"
+                          class="p-1 rounded hover:bg-white/10 cursor-pointer"
+                          :style="\`color: \${item.color || field.cardColor || ${accentExpr}};\`"
+                          :title="item.collapsed ? 'Expandir tarjeta' : 'Colapsar tarjeta'">
+                          <i data-lucide="chevron-right" class="w-4 h-4 transition-transform duration-150"
+                            :class="item.collapsed ? '' : 'rotate-90'"></i>
                         </button>
                       </div>
-                    </template>
-                    <template x-if="!item.image">
-                      <label class="flex items-center justify-center gap-1.5 py-2.5 px-3 text-[11px] opacity-65 hover:opacity-100 cursor-pointer transition-opacity"
-                        style="color: var(--wiki-text-muted);">
-                        <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
-                        <span>Añadir imagen o GIF</span>
-                        <input type="file" accept="image/*,image/gif" class="hidden"
-                          @change="$store.characters.uploadCollectionItemImage($event, field, item)" />
-                      </label>
-                    </template>
-                  </div>
+                    </div>
+
+                    <!-- Cuerpo expandido: GRILLA REAL 12 COLUMNAS CON LOS CAMPOS PERSONALIZADOS DE LA TARJETA -->
+                    <div x-show="!item.collapsed" class="pt-3.5 border-t space-y-4" style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+                      <!-- A) Tarjeta modular moderna (item.fields[]) -->
+                      <template x-if="Array.isArray(item.fields) && item.fields.length > 0">
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-x-4 gap-y-4">
+                          <template x-for="(field, cFieldIdx) in item.fields" :key="field?.id || cFieldIdx">
+                            <div class="space-y-1.5"
+                              :class="${renderWidthSpanClassExpr('field')}"
+                              @input="$store.characters.syncCollectionSummary(colParent)">
+                              <label x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type) && field?.label"
+                                class="block text-xs font-semibold tracking-wide"
+                                style="color: var(--wiki-text-main, #f1f5f9);"
+                                x-text="field?.label"></label>
+                              ${renderStudioBlockTemplates('sheet', tabExpr, imgDragVar, { nested: true, insideCollection: true })}
+                            </div>
+                          </template>
+                        </div>
+                      </template>
+
+                      <!-- B) Retrocompatibilidad con tarjetas legadas (sin item.fields) -->
+                      <template x-if="!Array.isArray(item.fields) || item.fields.length === 0">
+                        <div class="space-y-2.5">
+                          <div class="flex items-center gap-2 flex-wrap">
+                            <input type="text" x-model="item.tag" @input="$store.characters.syncCollectionSummary(field); $store.characters.scheduleAutoSave()"
+                              placeholder="Tipo / Etiqueta..." class="no-multiline form-input text-xs w-32" />
+                            <input type="text" x-model="item.subtitle" @input="$store.characters.syncCollectionSummary(field); $store.characters.scheduleAutoSave()"
+                              placeholder="Subtítulo..." class="no-multiline form-input text-xs flex-1 min-w-[120px]" />
+                          </div>
+                          <textarea x-model="item.description" @input="$store.characters.syncCollectionSummary(field); $store.characters.scheduleAutoSave()"
+                            rows="2" placeholder="Descripción..." class="form-textarea text-xs leading-relaxed w-full"></textarea>
+                        </div>
+                      </template>
+                    </div>
+                  </article>
                 </template>
-
-                <!-- Fila de etiqueta + subtítulo + contador -->
-                <div x-show="field.schema?.showTag || field.schema?.showSubtitle || field.schema?.showCounter"
-                  class="flex items-center gap-2 flex-wrap">
-                  <input x-show="field.schema?.showTag" type="text" x-model="item.tag"
-                    @input="$store.characters.syncCollectionSummary(field); $store.characters.scheduleAutoSave()"
-                    :placeholder="$store.characters.getCollectionPlaceholder(field, 'tag', 'Tipo / Etiqueta...')"
-                    class="no-multiline form-input text-[11px] font-mono !py-1 !px-2 w-28" />
-                  <input x-show="field.schema?.showSubtitle" type="text" x-model="item.subtitle"
-                    @input="$store.characters.syncCollectionSummary(field); $store.characters.scheduleAutoSave()"
-                    :placeholder="$store.characters.getCollectionPlaceholder(field, 'subtitle', 'Subtítulo o detalle...')"
-                    class="no-multiline form-input text-xs !py-1 !px-2 flex-1 min-w-[120px]" />
-                  <div x-show="field.schema?.showCounter" class="inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-xs font-mono shrink-0"
-                    style="background: rgba(0,0,0,0.28); border-color: var(--wiki-border, rgba(255,255,255,0.12));">
-                    <button type="button" @click="item.counter = Math.max(0, (Number(item.counter) || 0) - 1); $store.characters.scheduleAutoSave()"
-                      class="px-1 hover:text-white cursor-pointer">−</button>
-                    <span class="min-w-[1.5rem] text-center font-bold" x-text="item.counter ?? 1"></span>
-                    <button type="button" @click="item.counter = (Number(item.counter) || 0) + 1; $store.characters.scheduleAutoSave()"
-                      class="px-1 hover:text-white cursor-pointer">+</button>
-                  </div>
-                </div>
-
-                <!-- Tiempos y coste opcionales -->
-                <div x-show="field.schema?.showTimeCost" class="grid grid-cols-3 gap-1.5">
-                  <input type="text" x-model="item.td" @input="$store.characters.scheduleAutoSave()"
-                    :placeholder="$store.characters.getCollectionPlaceholder(field, 'td', 'TD')"
-                    class="no-multiline form-input text-[11px] font-mono !py-1 !px-2" />
-                  <input type="text" x-model="item.cd" @input="$store.characters.scheduleAutoSave()"
-                    :placeholder="$store.characters.getCollectionPlaceholder(field, 'cd', 'CD')"
-                    class="no-multiline form-input text-[11px] font-mono !py-1 !px-2" />
-                  <input type="text" x-model="item.cost" @input="$store.characters.scheduleAutoSave()"
-                    :placeholder="$store.characters.getCollectionPlaceholder(field, 'cost', 'Coste')"
-                    class="no-multiline form-input text-[11px] font-mono !py-1 !px-2" />
-                </div>
-
-                <!-- Descripción opcional -->
-                <textarea x-show="field.schema?.showDescription !== false"
-                  x-model="item.description"
-                  @input="$store.characters.syncCollectionSummary(field); $store.characters.scheduleAutoSave()"
-                  rows="2"
-                  :placeholder="$store.characters.getCollectionPlaceholder(field, 'description', 'Descripción, efectos o detalles...')"
-                  class="form-textarea text-xs leading-relaxed w-full"></textarea>
               </div>
-            </article>
-          </template>
-        </div>
 
-        <div x-show="(field.items || []).length === 0"
-          class="py-6 px-4 rounded-xl border border-dashed text-center text-xs space-y-2"
-          style="border-color: var(--wiki-border, rgba(255,255,255,0.12)); color: var(--wiki-text-muted);">
-          <div>Aún no hay elementos en esta colección.</div>
-          <button type="button" @click="$store.characters.addCollectionItem(field); ${inlineRootRefresh}"
-            class="wiki-flat-btn is-primary">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-            <span x-text="'Añadir primera ' + (field.itemNoun || 'entrada')"></span>
-          </button>
-        </div>`
+              <!-- Estado vacío -->
+              <div x-show="(field.items || []).length === 0"
+                class="py-8 px-4 rounded-2xl border border-dashed text-center text-xs space-y-2.5"
+                style="border-color: var(--wiki-border, rgba(255,255,255,0.14)); color: var(--wiki-text-muted); background: rgba(0,0,0,0.16);">
+                <div x-text="'Aún no has añadido ninguna ' + (field.itemNoun || 'entrada') + '.'"></div>
+                <button type="button" @click="$store.characters.addCollectionItem(field); ${inlineRootRefresh}"
+                  class="wiki-flat-btn is-primary">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span x-text="'Añadir primera ' + (field.itemNoun || 'entrada')"></span>
+                </button>
+              </div>`
         }
       </div>
-    </template>
+    </template>`
+        : ''
+    }
   `;
 }

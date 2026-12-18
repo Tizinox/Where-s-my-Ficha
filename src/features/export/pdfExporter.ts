@@ -490,7 +490,7 @@ export function buildClassicPdfDocumentModel(
       }
       if (Array.isArray(blk.fields)) {
         for (const f of flattenStudioFields(blk.fields)) {
-          if (!f || f.type === 'divider' || f.type === 'spacer') continue;
+          if (!f || f.type === 'divider' || f.type === 'spacer' || (f.type === 'accent_bar' && !cleanText(f.value))) continue;
           const fLabel = cleanText(f.label) || 'Campo';
           if (f.type === 'image') {
             if (includeImages && typeof f.value === 'string' && f.value.trim()) {
@@ -518,25 +518,60 @@ export function buildClassicPdfDocumentModel(
             for (const cIt of cItems) {
               if (!cIt) continue;
               const cTitle = cleanText(cIt.title) || fLabel;
-              const metaParts = [
-                cleanText(cIt.tag),
-                cIt.td ? `TD ${cleanText(cIt.td)}` : '',
-                cIt.cd ? `CD ${cleanText(cIt.cd)}` : '',
-                cIt.cost ? `Coste ${cleanText(cIt.cost)}` : '',
-                f.schema?.showCounter && Number(cIt.counter) > 0 ? `×${cIt.counter}` : '',
-              ].filter(Boolean);
-              const cBody = [metaParts.join(' · '), cleanText(cIt.description)].filter(Boolean).join('\n');
-              if (cTitle && cBody) {
-                addField(fields, cTitle, cBody);
-              } else if (cleanText(cIt.title)) {
-                addField(fields, fLabel, cleanText(cIt.title));
-              }
-              if (includeImages && typeof cIt.image === 'string' && cIt.image.trim()) {
-                images.push({
-                  url: cIt.image.trim(),
-                  caption: cTitle,
-                  fit: 'contain',
-                });
+              if (Array.isArray(cIt.fields) && cIt.fields.length > 0) {
+                const bodyLines: string[] = [];
+                for (const sf of cIt.fields) {
+                  if (!sf || sf.type === 'divider' || sf.type === 'spacer') continue;
+                  const sfLabel = cleanText(sf.label);
+                  if (sf.type === 'image') {
+                    if (includeImages && typeof sf.value === 'string' && sf.value.trim()) {
+                      images.push({
+                        url: sf.value.trim(),
+                        caption: cTitle,
+                        fit: sf.imageFit === 'cover' ? 'cover' : 'contain',
+                      });
+                    }
+                  } else if (sf.type === 'time_cost') {
+                    const tcParts = [
+                      sf.td ? `TD ${cleanText(sf.td)}` : '',
+                      sf.cd ? `CD ${cleanText(sf.cd)}` : '',
+                      sf.cost ? `Coste ${cleanText(sf.cost)}` : '',
+                    ].filter(Boolean);
+                    if (tcParts.length > 0) bodyLines.push(tcParts.join(' · '));
+                  } else {
+                    const sfVal = cleanText(sf.value);
+                    if (sfVal) {
+                      bodyLines.push(sfLabel ? `${sfLabel}: ${sfVal}` : sfVal);
+                    }
+                  }
+                }
+                const joined = bodyLines.join('\n');
+                if (cTitle && joined) {
+                  addField(fields, cTitle, joined);
+                } else if (cleanText(cIt.title)) {
+                  addField(fields, fLabel, cleanText(cIt.title));
+                }
+              } else {
+                const metaParts = [
+                  cleanText(cIt.tag),
+                  cIt.td ? `TD ${cleanText(cIt.td)}` : '',
+                  cIt.cd ? `CD ${cleanText(cIt.cd)}` : '',
+                  cIt.cost ? `Coste ${cleanText(cIt.cost)}` : '',
+                  f.schema?.showCounter && Number(cIt.counter) > 0 ? `×${cIt.counter}` : '',
+                ].filter(Boolean);
+                const cBody = [metaParts.join(' · '), cleanText(cIt.description)].filter(Boolean).join('\n');
+                if (cTitle && cBody) {
+                  addField(fields, cTitle, cBody);
+                } else if (cleanText(cIt.title)) {
+                  addField(fields, fLabel, cleanText(cIt.title));
+                }
+                if (includeImages && typeof cIt.image === 'string' && cIt.image.trim()) {
+                  images.push({
+                    url: cIt.image.trim(),
+                    caption: cTitle,
+                    fit: 'contain',
+                  });
+                }
               }
             }
           } else if (f.type === 'stat') {

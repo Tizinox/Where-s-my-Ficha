@@ -144,14 +144,11 @@ export function renderSidebar(): string {
 
           <!-- ACCIÓN PRINCIPAL: CREAR SECCIÓN PERSONALIZADA -->
           <button type="button"
-            class="add-tab-item is-create w-full flex items-center justify-between gap-1.5 cursor-pointer transition-colors"
+            class="add-tab-item is-create w-full flex items-center gap-1.5 cursor-pointer transition-colors"
             @click.stop="$store.app.openCreateCustomTabModal()"
             title="Crear una sección modular personalizada para esta ficha">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <i data-lucide="folder-plus" class="w-3.5 h-3.5 shrink-0"></i>
-              <span class="font-semibold truncate">Nueva sección</span>
-            </div>
-            <i data-lucide="plus" class="w-3 h-3 shrink-0 opacity-75"></i>
+            <i data-lucide="folder-plus" class="w-3.5 h-3.5 shrink-0"></i>
+            <span class="font-semibold truncate">Nueva sección</span>
           </button>
 
           <!-- VER / COPIAR CATEGORÍAS DEL SISTEMA (SOLO LECTURA) -->
@@ -194,7 +191,7 @@ export function renderSidebar(): string {
                 Restaurar
               </span>
               <template x-for="tab in $store.app.hiddenTabObjects" :key="tab.id">
-                <button type="button" class="add-tab-item w-full flex items-center justify-between gap-1.5 cursor-pointer transition-colors"
+                <button type="button" class="add-tab-item w-full flex items-center gap-1.5 cursor-pointer transition-colors"
                   @click="$store.app.addTab(tab.id)">
                   <div class="flex items-center gap-1.5 min-w-0">
                     <template x-if="tab.customIconUrl">
@@ -209,7 +206,6 @@ export function renderSidebar(): string {
                     </template>
                     <span class="truncate" x-text="tab.label"></span>
                   </div>
-                  <i data-lucide="plus" class="w-3 h-3 opacity-60 shrink-0"></i>
                 </button>
               </template>
             </div>

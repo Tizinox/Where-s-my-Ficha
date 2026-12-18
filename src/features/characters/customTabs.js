@@ -12,6 +12,7 @@ import {
   STUDIO_WIDTH_OPTIONS,
   STUDIO_IMAGE_ASPECTS,
   STUDIO_CARD_ACCENTS,
+  STUDIO_CARD_ICONS,
   filterStudioBlocks,
   createStudioField,
   createStudioColumnPane,
@@ -607,6 +608,87 @@ export function createCustomTabMethods() {
       }
     },
 
+    setStudioTextareaHeight(field, px) {
+      if (!field) return 0;
+      const num = Math.round(Number(px) || 0);
+      const next = num <= 0 ? 0 : Math.max(48, Math.min(1200, num));
+      if ((Number(field.customHeight) || 0) === next) return next;
+      field.customHeight = next;
+      this.scheduleAutoSave();
+      return next;
+    },
+
+    applyStudioTextareaHeight(el, field, isStudio = false) {
+      if (!el || !field) return;
+      const h = Math.round(Number(field.customHeight) || 0);
+      if (h >= 48) {
+        const px = `${h}px`;
+        el.style.height = px;
+        // En el Estudio no fijamos minHeight para que el usuario pueda volver a encoger el cuadro libremente;
+        // en Ficha B sí fijamos minHeight para que el editor enriquecido respete la altura diseñada y pueda crecer si escribe más.
+        el.style.minHeight = isStudio ? '' : px;
+        el.dataset.studioAppliedHeight = String(h);
+        if (el._richEditor) {
+          el._richEditor.style.minHeight = px;
+        }
+      } else if (el.dataset?.studioAppliedHeight) {
+        el.style.minHeight = '';
+        el.style.height = '';
+        delete el.dataset.studioAppliedHeight;
+        if (el._richEditor) {
+          el._richEditor.style.minHeight = '';
+        }
+      }
+    },
+
+    bindStudioTextareaResize(el, field, isStudio = false) {
+      if (!el || !field || typeof window === 'undefined') return;
+      this.applyStudioTextareaHeight(el, field, isStudio);
+      if (!isStudio) {
+        // Si textFormatterEngine actualiza este textarea a editor enriquecido tras el montaje, re-aplicar minHeight
+        setTimeout(() => {
+          if (el.isConnected) this.applyStudioTextareaHeight(el, field, false);
+        }, 80);
+        return;
+      }
+      if (el._studioTextareaRo) {
+        try { el._studioTextareaRo.disconnect(); } catch {}
+        el._studioTextareaRo = null;
+      }
+      let saveTimer = null;
+      const syncFromInline = () => {
+        if (!el.isConnected) {
+          if (el._studioTextareaRo) {
+            try { el._studioTextareaRo.disconnect(); } catch {}
+            el._studioTextareaRo = null;
+          }
+          return;
+        }
+        const rawInline = el.style?.height || '';
+        if (!rawInline.endsWith('px')) return;
+        const inlinePx = Math.round(parseFloat(rawInline));
+        if (!Number.isFinite(inlinePx) || inlinePx < 48) return;
+        const clamped = Math.max(48, Math.min(1200, inlinePx));
+        if (Math.abs(clamped - (Number(field.customHeight) || 0)) < 2) return;
+        field.customHeight = clamped;
+        el.dataset.studioAppliedHeight = String(clamped);
+        if (saveTimer) clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          this.scheduleAutoSave();
+        }, 120);
+      };
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => syncFromInline());
+        ro.observe(el);
+        el._studioTextareaRo = ro;
+      }
+      if (!el._studioTextareaUpBound) {
+        el._studioTextareaUpBound = true;
+        el.addEventListener('pointerup', syncFromInline);
+        el.addEventListener('mouseup', syncFromInline);
+      }
+    },
+
     formatStudioRichText(raw) {
       return formatRichText(raw || '');
     },
@@ -909,8 +991,26 @@ export function createCustomTabMethods() {
       if ((clone.type === 'toggle' || clone.type === 'card') && Array.isArray(clone.fields)) {
         clone.fields = clone.fields.filter(Boolean).map((child) => this._cloneStudioFieldDeep(child, false, clearValues));
       }
+      if (clone.type === 'collection') {
+        if (Array.isArray(clone.templateFields)) {
+          clone.templateFields = clone.templateFields
+            .filter(Boolean)
+            .map((tf) => this._cloneStudioFieldDeep(tf, false, true));
+        }
+        if (Array.isArray(clone.items) && !clearValues) {
+          clone.items = clone.items.map((it) => {
+            if (!it) return it;
+            const clonedIt = { ...it, id: `colit_${crypto.randomUUID().slice(0, 6)}` };
+            if (Array.isArray(it.fields)) {
+              clonedIt.fields = it.fields.filter(Boolean).map((cf) => this._cloneStudioFieldDeep(cf, false, false));
+            }
+            return clonedIt;
+          });
+        }
+      }
 
       if (clearValues) {
+        if (Array.isArray(clone.links)) clone.links = [];
         switch (clone.type) {
           case 'input':
           case 'textarea':
@@ -1302,11 +1402,38 @@ export function createCustomTabMethods() {
       return clonedCount;
     },
 
+    _canContainerAcceptBlock(containerType, blockType) {
+      if (!blockType) return false;
+      if (containerType === 'card') {
+        return blockType !== 'card' && blockType !== 'toggle';
+      }
+      if (containerType === 'collection') {
+        return !isStudioContainerType(blockType) && blockType !== 'collection';
+      }
+      return !isStudioContainerType(blockType);
+    },
+
+    _findContainerRecursive(list, containerId) {
+      if (!Array.isArray(list)) return null;
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        if (!item) continue;
+        if (item.id === containerId && (isStudioContainerType(item.type) || item.type === 'collection')) {
+          return { parentList: list, idx: i, container: item };
+        }
+        if (item.type === 'card' && Array.isArray(item.fields)) {
+          const found = this._findContainerRecursive(item.fields, containerId);
+          if (found) return found;
+        }
+      }
+      return null;
+    },
+
     _resolveStudioContainerList(containerId, colIdx = null) {
-      const fields = this.getStudioFields();
-      const idx = fields.findIndex((f) => f && f.id === containerId && isStudioContainerType(f.type));
-      if (idx === -1) return null;
-      const container = fields[idx];
+      const rootFields = this.getStudioFields();
+      const found = this._findContainerRecursive(rootFields, containerId);
+      if (!found) return null;
+      const { parentList, idx, container } = found;
       if (container.type === 'columns') {
         if (!Array.isArray(container.columns)) {
           container.columns = [createStudioColumnPane(50, []), createStudioColumnPane(50, [])];
@@ -1314,27 +1441,33 @@ export function createCustomTabMethods() {
         const pane = container.columns[colIdx];
         if (!pane) return null;
         if (!Array.isArray(pane.fields)) pane.fields = [];
-        return { fields, idx, container, list: pane.fields, isColumns: true };
+        return { fields: rootFields, parentList, idx, container, list: pane.fields, isColumns: true };
+      }
+      if (container.type === 'collection') {
+        this.ensureCollectionTemplateFields(container);
+        return { fields: rootFields, parentList, idx, container, list: container.templateFields, isColumns: false, isCollectionTemplate: true };
       }
       if (!Array.isArray(container.fields)) container.fields = [];
-      return { fields, idx, container, list: container.fields, isColumns: false };
+      return { fields: rootFields, parentList, idx, container, list: container.fields, isColumns: false };
     },
 
     _findStudioColumnsBlock(colBlockId) {
-      const fields = this.getStudioFields();
-      const idx = fields.findIndex((f) => f && f.id === colBlockId && f.type === 'columns');
-      if (idx === -1) return null;
-      const colBlock = fields[idx];
+      const rootFields = this.getStudioFields();
+      const found = this._findContainerRecursive(rootFields, colBlockId);
+      if (!found || found.container.type !== 'columns') return null;
+      const colBlock = found.container;
       if (!Array.isArray(colBlock.columns)) {
         colBlock.columns = [createStudioColumnPane(50, []), createStudioColumnPane(50, [])];
       }
-      return { fields, idx, colBlock };
+      return { fields: found.parentList, idx: found.idx, colBlock };
     },
 
     _cleanupEmptyColumnAfterDragOut(fields, colBlockId, emptiedColIdx) {
-      const colBlockIdx = fields.findIndex((f) => f && f.id === colBlockId && f.type === 'columns');
-      if (colBlockIdx === -1) return { unwrapped: false };
-      const colBlock = fields[colBlockIdx];
+      const found = this._findContainerRecursive(fields, colBlockId);
+      if (!found || found.container.type !== 'columns') return { unwrapped: false };
+      const parentList = found.parentList;
+      const colBlockIdx = found.idx;
+      const colBlock = found.container;
       if (!Array.isArray(colBlock.columns) || !colBlock.columns[emptiedColIdx]) return { unwrapped: false };
       if (Array.isArray(colBlock.columns[emptiedColIdx].fields) && colBlock.columns[emptiedColIdx].fields.length > 0) {
         return { unwrapped: false };
@@ -1343,7 +1476,7 @@ export function createCustomTabMethods() {
       colBlock.columns.splice(emptiedColIdx, 1);
 
       if (colBlock.columns.length === 0) {
-        fields.splice(colBlockIdx, 1);
+        parentList.splice(colBlockIdx, 1);
         return { unwrapped: true };
       }
 
@@ -1353,7 +1486,7 @@ export function createCustomTabMethods() {
           if (!f.width) f.width = 'full';
           return f;
         });
-        fields.splice(colBlockIdx, 1, ...remaining);
+        parentList.splice(colBlockIdx, 1, ...remaining);
         return { unwrapped: true };
       }
 
@@ -1416,6 +1549,7 @@ export function createCustomTabMethods() {
     },
 
     pushStudioUndoSnapshot(label = 'Editar sección') {
+      if (typeof window !== 'undefined') window._wimsfStudioInputDirty = false;
       if (typeof this.pushUndoSnapshot === 'function') {
         this.pushUndoSnapshot(label);
       }
@@ -1665,11 +1799,12 @@ export function createCustomTabMethods() {
     },
 
     insertStudioColumnField(colBlockId, colIdx, blockId = 'textarea', afterFieldIdx = null) {
-      if (isStudioContainerType(blockId)) return null;
       const tab = this.getStudioTab();
       const resolved = this._resolveStudioContainerList(colBlockId, colIdx);
       if (!tab || !resolved) return null;
+      if (!this._canContainerAcceptBlock(resolved.container.type, blockId)) return null;
 
+      if (typeof window !== 'undefined') window._wimsfStudioInputDirty = false;
       if (typeof this.pushUndoSnapshot === 'function') {
         this.pushUndoSnapshot(resolved.isColumns ? 'Añadir bloque en columna' : 'Añadir bloque en contenedor');
       }
@@ -1692,15 +1827,27 @@ export function createCustomTabMethods() {
       return field.id;
     },
 
+    setStudioContainerChildWidth(colBlockId, colIdx, fieldIdx, width) {
+      const resolved = this._resolveStudioContainerList(colBlockId, colIdx);
+      if (!resolved || !resolved.list[fieldIdx]) return;
+      if (typeof window !== 'undefined') window._wimsfStudioInputDirty = false;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Cambiar proporción del bloque');
+      }
+      resolved.list[fieldIdx].width = width;
+      this.scheduleAutoSave();
+    },
+
     replaceStudioColumnField(colBlockId, colIdx, fieldIdx, blockId = 'textarea') {
-      if (isStudioContainerType(blockId)) return null;
       const tab = this.getStudioTab();
       const resolved = this._resolveStudioContainerList(colBlockId, colIdx);
       if (!tab || !resolved) return null;
+      if (!this._canContainerAcceptBlock(resolved.container.type, blockId)) return null;
       if (fieldIdx < 0 || fieldIdx >= resolved.list.length) {
         return this.insertStudioColumnField(colBlockId, colIdx, blockId, null);
       }
 
+      if (typeof window !== 'undefined') window._wimsfStudioInputDirty = false;
       if (typeof this.pushUndoSnapshot === 'function') {
         this.pushUndoSnapshot('Cambiar tipo de bloque');
       }
@@ -1717,6 +1864,7 @@ export function createCustomTabMethods() {
       const resolved = this._resolveStudioContainerList(colBlockId, colIdx);
       if (!resolved || fieldIdx < 0 || fieldIdx >= resolved.list.length) return;
 
+      if (typeof window !== 'undefined') window._wimsfStudioInputDirty = false;
       if (typeof this.pushUndoSnapshot === 'function') {
         this.pushUndoSnapshot('Duplicar bloque');
       }
@@ -1731,8 +1879,11 @@ export function createCustomTabMethods() {
       const resolved = this._resolveStudioContainerList(colBlockId, colIdx);
       if (!resolved || fieldIdx < 0 || fieldIdx >= resolved.list.length) return;
 
-      if (!silent && typeof this.pushUndoSnapshot === 'function') {
-        this.pushUndoSnapshot('Eliminar bloque');
+      if (!silent) {
+        if (typeof window !== 'undefined') window._wimsfStudioInputDirty = false;
+        if (typeof this.pushUndoSnapshot === 'function') {
+          this.pushUndoSnapshot('Eliminar bloque');
+        }
       }
 
       resolved.list.splice(fieldIdx, 1);
@@ -1752,10 +1903,18 @@ export function createCustomTabMethods() {
       const targetResolved = this._resolveStudioContainerList(targetColBlockId, targetColIdx);
       if (!targetResolved) return null;
 
-      if (source.kind === 'catalog' && isStudioContainerType(source.blockId)) return null;
+      if (source.kind === 'catalog' && !this._canContainerAcceptBlock(targetResolved.container.type, source.blockId)) return null;
       if (source.kind === 'root') {
         if (source.index < 0 || source.index >= targetResolved.fields.length) return null;
-        if (isStudioContainerType(targetResolved.fields[source.index]?.type)) return null;
+        const srcRootField = targetResolved.fields[source.index];
+        if (!srcRootField || srcRootField.id === targetResolved.container.id) return null;
+        if (!this._canContainerAcceptBlock(targetResolved.container.type, srcRootField.type)) return null;
+      }
+      if (source.kind === 'column') {
+        const srcCheck = this._resolveStudioContainerList(source.colBlockId, source.colIdx);
+        const srcChild = srcCheck?.list?.[source.fieldIdx];
+        if (!srcChild || srcChild.id === targetResolved.container.id) return null;
+        if (!this._canContainerAcceptBlock(targetResolved.container.type, srcChild.type)) return null;
       }
 
       const normTargetCol = targetResolved.isColumns ? targetColIdx : null;
@@ -2012,6 +2171,196 @@ export function createCustomTabMethods() {
       this.scheduleAutoSave();
     },
 
+    getStudioCardIcons() {
+      return STUDIO_CARD_ICONS;
+    },
+
+    setStudioCardIcon(field, iconId = 'box') {
+      if (!field || field.type !== 'card') return;
+      this.pushStudioUndoSnapshot('Cambiar ícono de tarjeta');
+      field.cardIcon = String(iconId || 'box');
+      field.cardCustomIconUrl = '';
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 40);
+    },
+
+    async uploadStudioCardIcon(event, field) {
+      const file = event?.target?.files?.[0];
+      if (!file || !field || field.type !== 'card') return;
+      if (!file.type.startsWith('image/')) {
+        window.Alpine?.store('app')?.toast?.('Selecciona una imagen o GIF válido.', 'warning');
+        if (event?.target) event.target.value = '';
+        return;
+      }
+      try {
+        this.pushStudioUndoSnapshot('Cambiar ícono propio de tarjeta');
+        if (file.type === 'image/gif') {
+          const dataUrl = await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(String(r.result || ''));
+            r.onerror = reject;
+            r.readAsDataURL(file);
+          });
+          field.cardCustomIconUrl = dataUrl;
+        } else {
+          const { dataUrl } = await compressImageWithStats(file, 160, 160);
+          field.cardCustomIconUrl = dataUrl;
+        }
+        this.scheduleAutoSave();
+      } catch (e) {
+        console.error('[customTabs] Error cargando ícono de tarjeta:', e);
+        window.Alpine?.store('app')?.toast?.('No se pudo cargar el ícono.', 'error');
+      } finally {
+        if (event?.target) event.target.value = '';
+      }
+    },
+
+    clearStudioCardCustomIcon(field) {
+      if (!field || field.type !== 'card') return;
+      this.pushStudioUndoSnapshot('Quitar ícono propio');
+      field.cardCustomIconUrl = '';
+      if (!field.cardIcon) field.cardIcon = 'box';
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 40);
+    },
+
+    setStudioCardStyle(field, style = 'framed') {
+      if (!field || field.type !== 'card') return;
+      this.pushStudioUndoSnapshot('Cambiar estilo de tarjeta');
+      field.cardStyle = ['framed', 'transparent', 'section'].includes(style) ? style : 'framed';
+      this.scheduleAutoSave();
+    },
+
+    setStudioCardBarSide(field, side = 'left') {
+      if (!field || field.type !== 'card') return;
+      this.pushStudioUndoSnapshot('Cambiar barra de acento de tarjeta');
+      field.cardBarSide = ['left', 'top', 'none'].includes(side) ? side : 'left';
+      this.scheduleAutoSave();
+    },
+
+    // ── BARRAS DE ACENTO Y SEPARADORES DE COLOR ──────────────────────
+    setStudioBarColor(field, color = '') {
+      if (!field) return;
+      const next = String(color || '');
+      if ((field.barColor || '') === next) return;
+      const now = Date.now();
+      const isBurst = this._lastBarColorUndoId === field.id && (now - (this._lastBarColorUndoTs || 0)) < 800;
+      if (!isBurst) {
+        this.pushStudioUndoSnapshot('Cambiar color de barra');
+      }
+      this._lastBarColorUndoId = field.id;
+      this._lastBarColorUndoTs = now;
+      field.barColor = next;
+      this.scheduleAutoSave();
+    },
+
+    setStudioBarThickness(field, px = 2) {
+      if (!field) return;
+      this.pushStudioUndoSnapshot('Cambiar grosor de barra');
+      field.barThickness = Math.max(1, Math.min(8, Number(px) || 2));
+      this.scheduleAutoSave();
+    },
+
+    setStudioBarStyle(field, style = 'solid') {
+      if (!field) return;
+      this.pushStudioUndoSnapshot('Cambiar estilo de barra');
+      field.barStyle = ['solid', 'gradient', 'dashed'].includes(style) ? style : 'solid';
+      this.scheduleAutoSave();
+    },
+
+    toggleStudioBarOrientation(field) {
+      if (!field) return;
+      this.pushStudioUndoSnapshot('Cambiar orientación de barra');
+      field.barOrientation = (field.barOrientation || 'horizontal') === 'horizontal' ? 'vertical' : 'horizontal';
+      this.scheduleAutoSave();
+    },
+
+    // ── VÍNCULOS @FICHA COMPOSABLES SOBRE BLOQUES DE TEXTO ───────────
+    supportsCharLinksAttachment(field) {
+      return Boolean(field && ['input', 'textarea', 'callout'].includes(field.type));
+    },
+
+    enableFieldCharLinks(field, enabled = true) {
+      if (!this.supportsCharLinksAttachment(field)) return false;
+      this.pushStudioUndoSnapshot(enabled ? 'Activar vínculos @ficha' : 'Desactivar vínculos @ficha');
+      field.enableCharLinks = Boolean(enabled);
+      if (!Array.isArray(field.links)) field.links = [];
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 40);
+      return true;
+    },
+
+    attachCharLinkToField(targetField, source = null) {
+      if (!this.supportsCharLinksAttachment(targetField)) return false;
+      this.pushStudioUndoSnapshot('Añadir vínculos @ficha al bloque');
+      targetField.enableCharLinks = true;
+      if (!Array.isArray(targetField.links)) targetField.links = [];
+
+      // Si se arrastró un bloque char_link existente desde el lienzo, fusionar sus vínculos y quitar el bloque origen
+      if (source && source.kind === 'root') {
+        const fields = this.getStudioFields();
+        const src = fields[source.index];
+        if (src && src.type === 'char_link' && src.id !== targetField.id) {
+          if (Array.isArray(src.links)) {
+            for (const l of src.links) {
+              if (l && l.charId && !targetField.links.some((ex) => ex.charId === l.charId)) {
+                targetField.links.push({ ...l });
+              }
+            }
+          }
+          fields.splice(source.index, 1);
+        }
+      } else if (source && source.kind === 'column') {
+        const srcRes = this._resolveStudioContainerList(source.colBlockId, source.colIdx);
+        const src = srcRes?.list?.[source.fieldIdx];
+        if (src && src.type === 'char_link' && src.id !== targetField.id) {
+          if (Array.isArray(src.links)) {
+            for (const l of src.links) {
+              if (l && l.charId && !targetField.links.some((ex) => ex.charId === l.charId)) {
+                targetField.links.push({ ...l });
+              }
+            }
+          }
+          srcRes.list.splice(source.fieldIdx, 1);
+          if (srcRes.isColumns) {
+            this._cleanupEmptyColumnAfterDragOut(srcRes.fields, source.colBlockId, source.colIdx);
+          }
+        }
+      }
+
+      this.scheduleAutoSave();
+      window.Alpine?.store('app')?.toast?.('Vínculos @ficha activados en este bloque.', 'success', 2200);
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 40);
+      return true;
+    },
+
+    insertCharMentionInFieldText(field, charId, replaceTrailingQuery = false) {
+      if (!field || !charId) return false;
+      const target = this.resolveStudioLinkedChar(charId);
+      if (!target) return false;
+      const displayName = target.basics?.fullName || target.name || 'Personaje';
+      if (!Array.isArray(field.links)) field.links = [];
+      if (!field.links.some((l) => l && l.charId === charId)) {
+        field.links.push({
+          id: `clnk_${crypto.randomUUID().slice(0, 6)}`,
+          charId,
+          fallbackName: displayName,
+          note: '',
+        });
+      }
+      if (replaceTrailingQuery) {
+        const cur = String(field.value || '');
+        if (/(^|\s)@[^\s@]*$/.test(cur)) {
+          field.value = cur.replace(/(^|\s)@[^\s@]*$/, `$1@${displayName} `);
+        } else {
+          field.value = cur ? `${cur} @${displayName}` : `@${displayName}`;
+        }
+      }
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 40);
+      return true;
+    },
+
     toggleStudioCardHeader(field) {
       if (!field || field.type !== 'card') return;
       if (typeof this.pushUndoSnapshot === 'function') {
@@ -2035,8 +2384,8 @@ export function createCustomTabMethods() {
       const isVal = (v) => v !== null && v !== undefined && String(v).trim() !== '';
       let total = 0;
       let filled = 0;
-      for (const f of cardField.fields) {
-        if (!f || ['divider', 'spacer', 'heading'].includes(f.type)) continue;
+      for (const f of flattenStudioFields(cardField.fields)) {
+        if (!f || ['divider', 'spacer', 'heading'].includes(f.type) || (f.type === 'accent_bar' && (f.barOrientation || 'horizontal') !== 'vertical')) continue;
         total++;
         if (f.type === 'stat') {
           if (Number(f.current) > 0) filled++;
@@ -2052,12 +2401,56 @@ export function createCustomTabMethods() {
           if ((f.swatches || []).length > 0) filled++;
         } else if (f.type === 'char_link') {
           if ((f.links || []).length > 0) filled++;
-        } else if (isVal(f.value)) {
+        } else if (isVal(f.value) || (Array.isArray(f.links) && f.links.length > 0)) {
           filled++;
         }
       }
       const percent = total > 0 ? Math.round((filled / total) * 100) : 0;
       return { filled, total, percent };
+    },
+
+    // Agrupa los bloques raíz de Ficha B para que cada Tarjeta de grupo (card)
+    // se renderice como una .form-card independiente con separación real de fondo (igual a las secciones del sistema).
+    getSheetRenderGroups(block) {
+      const list = Array.isArray(block?.fields) ? block.fields.filter(Boolean) : [];
+      if (list.length === 0) return [];
+      const groups = [];
+      let looseBuf = [];
+      let cardsBuf = [];
+
+      const flushLoose = () => {
+        if (looseBuf.length > 0) {
+          groups.push({ id: `grp_loose_${looseBuf[0].id || groups.length}`, kind: 'loose', fields: looseBuf });
+          looseBuf = [];
+        }
+      };
+      const flushCards = () => {
+        if (cardsBuf.length > 0) {
+          groups.push({ id: `grp_cards_${cardsBuf[0].id || groups.length}`, kind: 'cards', fields: cardsBuf });
+          cardsBuf = [];
+        }
+      };
+
+      for (const f of list) {
+        if (f.type === 'card') {
+          flushLoose();
+          cardsBuf.push(f);
+        } else if (
+          f.type === 'columns' &&
+          Array.isArray(f.columns) &&
+          f.columns.some(col => Array.isArray(col?.fields) && col.fields.some(cf => cf?.type === 'card'))
+        ) {
+          flushLoose();
+          flushCards();
+          groups.push({ id: `grp_colcards_${f.id || groups.length}`, kind: 'columns_cards', field: f });
+        } else {
+          flushCards();
+          looseBuf.push(f);
+        }
+      }
+      flushLoose();
+      flushCards();
+      return groups;
     },
 
     // ── COLORES SEMÁNTICOS POR OPCIÓN EN ETIQUETAS (badge_select) ────
@@ -2226,12 +2619,243 @@ export function createCustomTabMethods() {
       }
     },
 
-    // ── BLOQUE: COLECCIÓN / TARJETAS REPETIBLES (collection) ─────────
+    // ── BLOQUE: COLECCIÓN / TARJETAS REPETIBLES MODULARES (collection) ──
+    ensureCollectionTemplateFields(field) {
+      if (!field) return [];
+      if (Array.isArray(field.templateFields)) return field.templateFields;
+      // Migración automática limpia desde colecciones antiguas basadas en schema
+      const schema = field.schema || { showImage: true, showTag: true, showSubtitle: true, showDescription: true, showTimeCost: false, showCounter: false };
+      const ph = field.itemPlaceholders || {};
+      const built = [];
+      if (schema.showTag) {
+        const opts = Array.isArray(field.tagPresets) && field.tagPresets.length ? [...field.tagPresets] : ['Activa', 'Pasiva', 'Especial'];
+        built.push({
+          ...createStudioField('badge_select'),
+          label: 'Tipo / Etiqueta',
+          width: schema.showSubtitle ? 'half' : 'full',
+          options: opts,
+          optionsText: opts.join(', '),
+          selectedValues: [],
+          value: '',
+        });
+      }
+      if (schema.showSubtitle) {
+        built.push({
+          ...createStudioField('input'),
+          label: 'Subtítulo / Detalle',
+          width: schema.showTag ? 'half' : 'full',
+          placeholder: ph.subtitle || 'Clasificación o subtipo...',
+        });
+      }
+      if (schema.showImage) {
+        built.push({
+          ...createStudioField('image'),
+          label: 'Imagen / GIF',
+          width: 'third',
+          aspectRatio: '16/9',
+        });
+      }
+      if (schema.showDescription !== false) {
+        built.push({
+          ...createStudioField('textarea'),
+          label: 'Descripción y efectos',
+          width: schema.showImage ? 'two-thirds' : 'full',
+          placeholder: ph.description || 'Descripción, efectos o detalles...',
+        });
+      }
+      if (schema.showTimeCost) {
+        built.push({
+          ...createStudioField('time_cost'),
+          label: 'Tiempos y recurso',
+          width: 'full',
+          tdPlaceholder: ph.td || 'Ej: 1 turno',
+          cdPlaceholder: ph.cd || 'Ej: 3 turnos',
+          costPlaceholder: ph.cost || 'Ej: 15 PM',
+        });
+      }
+      if (schema.showCounter) {
+        built.push({
+          ...createStudioField('number'),
+          label: 'Cantidad',
+          width: 'quarter',
+          placeholder: '1',
+        });
+      }
+      field.templateFields = built;
+      return field.templateFields;
+    },
+
+    addCollectionTemplateField(field, blockId = 'input', afterIdx = null) {
+      if (!field || !this._canContainerAcceptBlock('collection', blockId)) return null;
+      this.ensureCollectionTemplateFields(field);
+      this.pushStudioUndoSnapshot('Añadir campo al molde de tarjeta');
+      const tab = this.getStudioTab();
+      const newChild = createStudioField(blockId, field.cardColor || tab?.accentColor || '');
+      newChild.breakAfter = false;
+      if (afterIdx !== null && afterIdx >= 0 && afterIdx < field.templateFields.length) {
+        field.templateFields.splice(afterIdx + 1, 0, newChild);
+      } else {
+        field.templateFields.push(newChild);
+      }
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+      return newChild.id;
+    },
+
+    duplicateCollectionTemplateField(field, idx) {
+      if (!field || !Array.isArray(field.templateFields) || idx < 0 || idx >= field.templateFields.length) return;
+      this.pushStudioUndoSnapshot('Duplicar campo de tarjeta');
+      const clone = this._cloneStudioFieldDeep(field.templateFields[idx], true, true);
+      field.templateFields.splice(idx + 1, 0, clone);
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+    },
+
+    removeCollectionTemplateField(field, idx) {
+      if (!field || !Array.isArray(field.templateFields) || idx < 0 || idx >= field.templateFields.length) return;
+      this.pushStudioUndoSnapshot('Eliminar campo de tarjeta');
+      field.templateFields.splice(idx, 1);
+      this.scheduleAutoSave();
+    },
+
+    moveCollectionTemplateField(field, idx, delta) {
+      if (!field || !Array.isArray(field.templateFields)) return;
+      const toIdx = idx + delta;
+      if (idx < 0 || toIdx < 0 || toIdx >= field.templateFields.length) return;
+      this.pushStudioUndoSnapshot('Reordenar campo de tarjeta');
+      const [moved] = field.templateFields.splice(idx, 1);
+      field.templateFields.splice(toIdx, 0, moved);
+      this.scheduleAutoSave();
+    },
+
+    setCollectionTemplateFieldWidth(field, idx, width) {
+      if (!field || !Array.isArray(field.templateFields) || !field.templateFields[idx]) return;
+      this.pushStudioUndoSnapshot('Cambiar proporción en tarjeta');
+      field.templateFields[idx].width = width;
+      this.scheduleAutoSave();
+    },
+
+    setCollectionCardColor(field, color = '') {
+      if (!field || field.type !== 'collection') return;
+      const next = String(color || '');
+      if ((field.cardColor || '') === next) return;
+      const now = Date.now();
+      const isBurst = this._lastColColorUndoId === field.id && (now - (this._lastColColorUndoTs || 0)) < 800;
+      if (!isBurst) this.pushStudioUndoSnapshot('Cambiar color de colección');
+      this._lastColColorUndoId = field.id;
+      this._lastColColorUndoTs = now;
+      field.cardColor = next;
+      this.scheduleAutoSave();
+    },
+
+    setCollectionItemColor(item, color = '') {
+      if (!item) return;
+      item.color = String(color || '');
+      this.scheduleAutoSave();
+    },
+
+    getCollectionItemThumb(item) {
+      if (!item) return '';
+      if (Array.isArray(item.fields)) {
+        const imgField = item.fields.find((f) => f && f.type === 'image' && typeof f.value === 'string' && f.value.trim());
+        if (imgField) return imgField.value.trim();
+      }
+      return typeof item.image === 'string' ? item.image.trim() : '';
+    },
+
+    getCollectionItemSummary(item) {
+      if (!item) return '';
+      if (Array.isArray(item.fields)) {
+        const txt = item.fields.find((f) => f && (f.type === 'textarea' || f.type === 'input') && typeof f.value === 'string' && f.value.trim());
+        if (txt) return txt.value.trim();
+      }
+      return String(item.description || item.subtitle || '').trim();
+    },
+
+    getCollectionItemBadges(item) {
+      if (!item) return [];
+      const out = [];
+      const rarityColors = {
+        comun: { label: 'Común', color: '#94a3b8' },
+        poco_comun: { label: 'Poco común', color: '#10b981' },
+        raro: { label: 'Raro', color: '#3b82f6' },
+        epico: { label: 'Épico', color: '#a855f7' },
+        legendario: { label: 'Legendario', color: '#f59e0b' },
+        mitico: { label: 'Mítico', color: '#f43f5e' },
+      };
+      if (Array.isArray(item.fields)) {
+        for (const f of item.fields) {
+          if (!f) continue;
+          if (f.type === 'badge_select') {
+            const tags = this.getFieldSelectedTags(f);
+            for (const t of tags.slice(0, 3)) {
+              out.push({ label: t, color: this.getFieldTagColor(f, t) || '' });
+            }
+          } else if (f.type === 'dropdown' && String(f.value || '').trim()) {
+            out.push({ label: String(f.value).trim(), color: '' });
+          } else if (f.type === 'rarity' && f.value && rarityColors[f.value]) {
+            out.push(rarityColors[f.value]);
+          } else if (f.type === 'time_cost') {
+            if (String(f.cost || '').trim()) out.push({ label: `Coste: ${f.cost}`, color: '#f59e0b' });
+            if (String(f.cd || '').trim()) out.push({ label: `CD: ${f.cd}`, color: '#38bdf8' });
+            if (String(f.td || '').trim()) out.push({ label: `TD: ${f.td}`, color: '#a855f7' });
+          } else if (f.type === 'number' && f.value !== '' && f.value !== null && f.value !== undefined && Number(f.value) > 1) {
+            out.push({ label: f.unit ? `${f.value} ${f.unit}` : `×${f.value}`, color: '' });
+          }
+          if (out.length >= 6) break;
+        }
+      } else if (String(item.tag || '').trim()) {
+        out.push({ label: String(item.tag).trim(), color: item.color || '' });
+      }
+      return out.slice(0, 6);
+    },
+
+    _collectItemFilterTokens(item) {
+      const tokens = [];
+      if (!item) return tokens;
+      if (Array.isArray(item.fields)) {
+        const rarityMap = { comun: 'Común', poco_comun: 'Poco común', raro: 'Raro', epico: 'Épico', legendario: 'Legendario', mitico: 'Mítico' };
+        for (const f of item.fields) {
+          if (!f) continue;
+          if (f.type === 'badge_select') {
+            for (const t of this.getFieldSelectedTags(f)) {
+              if (t && !tokens.includes(t)) tokens.push(t);
+            }
+          } else if (f.type === 'dropdown' && String(f.value || '').trim()) {
+            const v = String(f.value).trim();
+            if (!tokens.includes(v)) tokens.push(v);
+          } else if (f.type === 'rarity' && rarityMap[f.value]) {
+            const v = rarityMap[f.value];
+            if (!tokens.includes(v)) tokens.push(v);
+          }
+        }
+      }
+      const legacyTag = String(item.tag || '').trim();
+      if (legacyTag && !tokens.includes(legacyTag)) tokens.push(legacyTag);
+      return tokens;
+    },
+
     syncCollectionSummary(field) {
       if (!field) return;
       const items = Array.isArray(field.items) ? field.items : [];
       field.value = items
         .map((it) => {
+          if (!it) return '';
+          if (Array.isArray(it.fields)) {
+            const parts = it.fields
+              .map((cf) => {
+                if (!cf || ['divider', 'spacer', 'accent_bar', 'image', 'gallery'].includes(cf.type)) return '';
+                if (cf.type === 'time_cost') {
+                  const tc = [cf.td ? `TD ${cf.td}` : '', cf.cd ? `CD ${cf.cd}` : '', cf.cost ? `Coste ${cf.cost}` : ''].filter(Boolean).join(' / ');
+                  return tc;
+                }
+                const v = String(cf.value ?? '').trim();
+                return v ? (cf.label ? `${cf.label}: ${v}` : v) : '';
+              })
+              .filter(Boolean);
+            const title = String(it.title || '').trim() || 'Entrada';
+            return parts.length ? `${title} — ${parts.join(' · ')}` : title;
+          }
           const head = [it.title || 'Entrada', it.tag ? `[${it.tag}]` : ''].filter(Boolean).join(' ');
           return it.description ? `${head}: ${it.description}` : head;
         })
@@ -2243,9 +2867,10 @@ export function createCustomTabMethods() {
       const items = Array.isArray(field?.items) ? field.items : [];
       const map = new Map();
       for (const it of items) {
-        const tag = String(it?.tag || '').trim();
-        if (!tag) continue;
-        map.set(tag, (map.get(tag) || 0) + 1);
+        const tokens = this._collectItemFilterTokens(it);
+        for (const tag of tokens) {
+          map.set(tag, (map.get(tag) || 0) + 1);
+        }
       }
       return Array.from(map.entries()).map(([tag, count]) => ({ tag, count }));
     },
@@ -2259,9 +2884,15 @@ export function createCustomTabMethods() {
         .replace(/[\u0300-\u036f]/g, '');
       return items.filter((it) => {
         if (!it) return false;
-        if (tagFilter && tagFilter !== 'all' && String(it.tag || '').trim() !== tagFilter) return false;
+        if (tagFilter && tagFilter !== 'all') {
+          const tokens = this._collectItemFilterTokens(it);
+          if (!tokens.includes(tagFilter)) return false;
+        }
         if (!q) return true;
-        const hay = `${it.title || ''} ${it.subtitle || ''} ${it.tag || ''} ${it.description || ''}`
+        const fieldTexts = Array.isArray(it.fields)
+          ? it.fields.map((cf) => `${cf?.label || ''} ${cf?.value || ''} ${cf?.td || ''} ${cf?.cd || ''} ${cf?.cost || ''}`).join(' ')
+          : '';
+        const hay = `${it.title || ''} ${it.subtitle || ''} ${it.tag || ''} ${it.description || ''} ${fieldTexts}`
           .toLowerCase()
           .normalize('NFD')
           .replace(/[\u0300-\u036f]/g, '');
@@ -2272,16 +2903,22 @@ export function createCustomTabMethods() {
     addCollectionItem(field, presetTag = '') {
       if (!field) return null;
       if (!Array.isArray(field.items)) field.items = [];
-      if (typeof this.pushUndoSnapshot === 'function') {
-        this.pushUndoSnapshot(`Añadir ${field.itemNoun || 'entrada'}`);
+      this.ensureCollectionTemplateFields(field);
+      this.pushStudioUndoSnapshot(`Añadir ${field.itemNoun || 'entrada'}`);
+      const clonedFields = (field.templateFields || []).map((tf) => this._cloneStudioFieldDeep(tf, false, true));
+      if (presetTag) {
+        const firstTagField = clonedFields.find((cf) => cf && cf.type === 'badge_select');
+        if (firstTagField) {
+          firstTagField.value = presetTag;
+          firstTagField.selectedValues = [presetTag];
+        }
       }
-      const defaultTag = presetTag || (Array.isArray(field.tagPresets) && field.tagPresets[0]) || '';
       const item = {
         id: `colit_${crypto.randomUUID().slice(0, 6)}`,
         title: '',
         subtitle: '',
-        tag: defaultTag,
-        color: '',
+        tag: presetTag || '',
+        color: field.cardColor || '',
         image: '',
         imageTransform: '',
         imageIsGif: false,
@@ -2291,6 +2928,7 @@ export function createCustomTabMethods() {
         cost: '',
         counter: 1,
         collapsed: false,
+        fields: clonedFields,
       };
       field.items.push(item);
       this.syncCollectionSummary(field);
@@ -2303,13 +2941,15 @@ export function createCustomTabMethods() {
       if (!field || !Array.isArray(field.items)) return null;
       const idx = field.items.findIndex((it) => it && it.id === itemId);
       if (idx === -1) return null;
-      if (typeof this.pushUndoSnapshot === 'function') {
-        this.pushUndoSnapshot('Duplicar entrada');
-      }
-      const clone = JSON.parse(JSON.stringify(field.items[idx]));
+      this.pushStudioUndoSnapshot('Duplicar entrada');
+      const src = field.items[idx];
+      const clone = JSON.parse(JSON.stringify(src));
       clone.id = `colit_${crypto.randomUUID().slice(0, 6)}`;
       clone.title = clone.title ? `${clone.title} (copia)` : 'Copia';
       clone.collapsed = false;
+      if (Array.isArray(src.fields)) {
+        clone.fields = src.fields.filter(Boolean).map((cf) => this._cloneStudioFieldDeep(cf, false, false));
+      }
       field.items.splice(idx + 1, 0, clone);
       this.syncCollectionSummary(field);
       this.scheduleAutoSave();
@@ -3633,23 +4273,37 @@ export function createCustomTabMethods() {
       if (!this.active || !Array.isArray(this.active.customTabs)) return null;
       const tab = this.active.customTabs.find(t => t.id === tabId);
       if (!tab || !Array.isArray(tab.blocks)) return null;
-      for (const block of tab.blocks) {
-        if (!Array.isArray(block.fields)) continue;
-        for (const f of block.fields) {
+      const searchList = (list) => {
+        if (!Array.isArray(list)) return null;
+        for (const f of list) {
           if (!f) continue;
-          if (f.id === fieldId) return { tab, block, field: f };
+          if (f.id === fieldId) return f;
           if (f.type === 'columns' && Array.isArray(f.columns)) {
             for (const pane of f.columns) {
-              if (!pane || !Array.isArray(pane.fields)) continue;
-              const child = pane.fields.find(ch => ch && ch.id === fieldId);
-              if (child) return { tab, block, field: child };
+              const hit = searchList(pane?.fields);
+              if (hit) return hit;
             }
           }
           if ((f.type === 'toggle' || f.type === 'card') && Array.isArray(f.fields)) {
-            const child = f.fields.find(ch => ch && ch.id === fieldId);
-            if (child) return { tab, block, field: child };
+            const hit = searchList(f.fields);
+            if (hit) return hit;
+          }
+          if (f.type === 'collection') {
+            const tplHit = searchList(f.templateFields);
+            if (tplHit) return tplHit;
+            if (Array.isArray(f.items)) {
+              for (const it of f.items) {
+                const itHit = searchList(it?.fields);
+                if (itHit) return itHit;
+              }
+            }
           }
         }
+        return null;
+      };
+      for (const block of tab.blocks) {
+        const hit = searchList(block.fields);
+        if (hit) return { tab, block, field: hit };
       }
       return null;
     },

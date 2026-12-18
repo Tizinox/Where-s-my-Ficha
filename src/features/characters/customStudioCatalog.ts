@@ -29,6 +29,7 @@ export type StudioBlockId =
   | 'heading2'
   | 'heading3'
   | 'divider'
+  | 'accent_bar'
   | 'callout'
   | 'columns'
   | 'toggle'
@@ -311,12 +312,23 @@ export const STUDIO_BLOCK_CATALOG: StudioBlockDef[] = [
     id: 'divider',
     type: 'divider',
     label: 'Separador',
-    desc: 'Línea divisoria horizontal limpia con etiqueta opcional',
+    desc: 'Línea divisoria horizontal con color, grosor, estilo y etiqueta opcional',
     icon: 'minus',
     group: 'layout',
     defaultWidth: 'full',
     supportsWidth: false,
-    keywords: ['separador', 'divider', 'linea', 'divisor', 'corte', 'hr'],
+    keywords: ['separador', 'divider', 'linea', 'divisor', 'corte', 'hr', 'barra', 'horizontal'],
+  },
+  {
+    id: 'accent_bar',
+    type: 'accent_bar',
+    label: 'Barra de acento',
+    desc: 'Barra visual horizontal o vertical de color libre para dar entonación y jerarquía',
+    icon: 'sliders-horizontal',
+    group: 'layout',
+    defaultWidth: 'full',
+    supportsWidth: true,
+    keywords: ['barra', 'acento', 'vertical', 'horizontal', 'color', 'linea', 'borde', 'decoracion', 'bar', 'accent'],
   },
   {
     id: 'callout',
@@ -860,27 +872,57 @@ export const STUDIO_CARD_ACCENTS: StudioCardAccentOption[] = [
   { id: 'amber', label: 'Ámbar', color: '#f59e0b' },
 ];
 
+export const STUDIO_CARD_ICONS: Array<{ id: string; label: string }> = [
+  { id: 'box', label: 'Caja' },
+  { id: 'layers', label: 'Capas' },
+  { id: 'ruler', label: 'Biometría' },
+  { id: 'dna', label: 'Cuerpo' },
+  { id: 'brain', label: 'Mente' },
+  { id: 'heart', label: 'Corazón' },
+  { id: 'heart-pulse', label: 'Vitalidad' },
+  { id: 'users', label: 'Social' },
+  { id: 'book-open', label: 'Creencias' },
+  { id: 'scale', label: 'Equilibrio' },
+  { id: 'target', label: 'Metas' },
+  { id: 'sparkles', label: 'Habilidades' },
+  { id: 'sword', label: 'Arsenal' },
+  { id: 'shield', label: 'Defensa' },
+  { id: 'zap', label: 'Poder' },
+  { id: 'flame', label: 'Fuego' },
+  { id: 'palette', label: 'Estética' },
+  { id: 'eye', label: 'Visión' },
+  { id: 'compass', label: 'Rumbo' },
+  { id: 'crown', label: 'Estatus' },
+  { id: 'gem', label: 'Reliquia' },
+  { id: 'scroll-text', label: 'Crónica' },
+  { id: 'trophy', label: 'Hazañas' },
+  { id: 'star', label: 'Destacado' },
+  { id: 'info', label: 'Info' },
+  { id: 'flag', label: 'Facción' },
+  { id: 'lock', label: 'Secreto' },
+  { id: 'package', label: 'Equipo' },
+];
+
 export function flattenStudioFields(fields: Record<string, any>[] | undefined | null): Record<string, any>[] {
   if (!Array.isArray(fields)) return [];
   const out: Record<string, any>[] = [];
-  for (const f of fields) {
-    if (!f) continue;
-    if (f.type === 'columns' && Array.isArray(f.columns)) {
-      for (const pane of f.columns) {
-        if (pane && Array.isArray(pane.fields)) {
-          for (const child of pane.fields) {
-            if (child) out.push(child);
+  const visit = (list: Record<string, any>[]) => {
+    for (const f of list) {
+      if (!f) continue;
+      if (f.type === 'columns' && Array.isArray(f.columns)) {
+        for (const pane of f.columns) {
+          if (pane && Array.isArray(pane.fields)) {
+            visit(pane.fields);
           }
         }
+      } else if ((f.type === 'toggle' || f.type === 'card') && Array.isArray(f.fields)) {
+        visit(f.fields);
+      } else {
+        out.push(f);
       }
-    } else if ((f.type === 'toggle' || f.type === 'card') && Array.isArray(f.fields)) {
-      for (const child of f.fields) {
-        if (child) out.push(child);
-      }
-    } else {
-      out.push(f);
     }
-  }
+  };
+  visit(fields);
   return out;
 }
 
@@ -916,14 +958,22 @@ export function createStudioField(blockId: StudioBlockId | StudioFieldType, acce
     case 'callout':
       base.label = 'Nota destacada';
       base.placeholder = '';
+      base.customHeight = 0;
+      base.enableCharLinks = false;
+      base.links = [];
       break;
     case 'textarea':
       base.label = 'Notas o descripción';
       base.placeholder = '';
+      base.customHeight = 0;
+      base.enableCharLinks = false;
+      base.links = [];
       break;
     case 'input':
       base.label = 'Dato';
       base.placeholder = '';
+      base.enableCharLinks = false;
+      base.links = [];
       break;
     case 'badge_select':
       base.label = 'Etiquetas';
@@ -1017,10 +1067,36 @@ export function createStudioField(blockId: StudioBlockId | StudioFieldType, acce
       base.links = [];
       base.value = '';
       break;
-    case 'collection':
+    case 'collection': {
       base.label = 'Colección';
       base.itemNoun = 'entrada';
-      base.layoutCols = 2;
+      base.layoutCols = 1;
+      base.cardColor = '';
+      base.allowCardColor = true;
+      base.templateFields = [
+        {
+          ...createStudioField('badge_select', color),
+          label: 'Categoría / Tipo',
+          width: 'half',
+          options: ['Activa', 'Pasiva', 'Especial'],
+          optionsText: 'Activa, Pasiva, Especial',
+          optionColors: { Activa: '#C8AA6E', Pasiva: '#10b981', Especial: '#a855f7' },
+          selectedValues: [],
+          value: '',
+        },
+        {
+          ...createStudioField('input', color),
+          label: 'Subtítulo / Etiqueta',
+          width: 'half',
+          placeholder: 'Detalle breve o clasificación...',
+        },
+        {
+          ...createStudioField('textarea', color),
+          label: 'Descripción y efectos',
+          width: 'full',
+          placeholder: 'Describe detalles, condiciones o lore...',
+        },
+      ];
       base.schema = {
         showImage: true,
         showTag: true,
@@ -1039,26 +1115,10 @@ export function createStudioField(blockId: StudioBlockId | StudioFieldType, acce
         cd: '',
         cost: '',
       };
-      base.items = [
-        {
-          id: `colit_${crypto.randomUUID().slice(0, 6)}`,
-          title: '',
-          subtitle: '',
-          tag: 'Activa',
-          color: '',
-          image: '',
-          imageTransform: '',
-          imageIsGif: false,
-          description: '',
-          td: '',
-          cd: '',
-          cost: '',
-          counter: 1,
-          collapsed: false,
-        },
-      ];
+      base.items = [];
       base.value = '';
       break;
+    }
     case 'gallery':
       base.label = 'Galería visual';
       base.columns = 3;
@@ -1108,6 +1168,10 @@ export function createStudioField(blockId: StudioBlockId | StudioFieldType, acce
       base.width = 'full';
       base.cardSubtitle = '';
       base.cardColor = '';
+      base.cardIcon = 'box';
+      base.cardCustomIconUrl = '';
+      base.cardStyle = 'framed';
+      base.cardBarSide = 'left';
       base.showHeader = true;
       base.showProgress = false;
       base.fields = [];
@@ -1115,6 +1179,20 @@ export function createStudioField(blockId: StudioBlockId | StudioFieldType, acce
     case 'divider':
       base.label = '';
       base.placeholder = 'Etiqueta opcional...';
+      base.barColor = '';
+      base.barThickness = 1;
+      base.barStyle = 'solid';
+      break;
+    case 'accent_bar':
+      base.label = '';
+      base.width = 'full';
+      base.barColor = '';
+      base.barThickness = 3;
+      base.barOrientation = 'horizontal';
+      base.barStyle = 'solid';
+      base.customHeight = 0;
+      base.placeholder = 'Nota o acento opcional...';
+      base.value = '';
       break;
     case 'time_cost':
       base.label = 'Tiempos y recurso';

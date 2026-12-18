@@ -1595,7 +1595,7 @@ export function registerCharactersStore(Alpine) {
               if (!b) return;
               if (Array.isArray(b.fields)) {
                 flattenStudioFields(b.fields).forEach(f => {
-                  if (!f || f.type === 'divider' || f.type === 'spacer' || f.type === 'heading') return;
+                  if (!f || f.type === 'divider' || f.type === 'spacer' || f.type === 'heading' || (f.type === 'accent_bar' && (f.barOrientation || 'horizontal') !== 'vertical')) return;
                   if (f.type === 'stat') {
                     collected.push(Number(f.current) > 0);
                   } else if (f.type === 'number' || f.type === 'scale' || f.type === 'rating') {
@@ -1607,7 +1607,19 @@ export function registerCharactersStore(Alpine) {
                     collected.push(items.some(it => isVal(it?.text)));
                   } else if (f.type === 'collection') {
                     const items = Array.isArray(f.items) ? f.items : [];
-                    collected.push(items.some(it => isVal(it?.title) || isVal(it?.description) || isVal(it?.image)));
+                    collected.push(items.some(it => {
+                      if (isVal(it?.title) || isVal(it?.description) || isVal(it?.image)) return true;
+                      if (Array.isArray(it?.fields)) {
+                        return it.fields.some(sf =>
+                          isVal(sf?.value) ||
+                          isVal(sf?.td) || isVal(sf?.cd) || isVal(sf?.cost) ||
+                          (Array.isArray(sf?.selectedValues) && sf.selectedValues.length > 0) ||
+                          (Array.isArray(sf?.links) && sf.links.length > 0) ||
+                          (sf?.type === 'stat' && Number(sf.current) > 0)
+                        );
+                      }
+                      return false;
+                    }));
                   } else if (f.type === 'gallery') {
                     const items = Array.isArray(f.items) ? f.items : [];
                     collected.push(items.some(it => isVal(it?.dataUrl)));
@@ -1619,7 +1631,7 @@ export function registerCharactersStore(Alpine) {
                     const rows = Array.isArray(f.rows) ? f.rows : [];
                     collected.push(rows.some(r => Array.isArray(r?.cells) && r.cells.some(c => isVal(c))));
                   } else {
-                    collected.push(isVal(f.value));
+                    collected.push(isVal(f.value) || (Array.isArray(f.links) && f.links.length > 0));
                   }
                 });
               } else if (b.type === 'cards' || b.type === 'attributes' || b.type === 'gallery') {

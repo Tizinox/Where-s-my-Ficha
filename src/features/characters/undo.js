@@ -76,6 +76,7 @@ export function createUndoMethods() {
 
     pushUndoSnapshot(actionName = 'Modificación') {
       if (!this.active) return;
+      if (typeof window !== 'undefined') window._wimsfStudioInputDirty = false;
       try {
         this.undoStack.push({
           id: this.active.id,
