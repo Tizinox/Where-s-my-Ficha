@@ -1,227 +1,251 @@
 /**
  * @file src/ui/views/tierlist/modalTierlistIconPicker.ts
+ * Modal editorial y limpio para personalizar el emblema (imagen/GIF o ícono) de una Tier List.
  */
 
 export function renderModalTierlistIconPicker(): string {
   return `<!-- Modal Selector de Ícono / Emblema Personalizado para la Tier List -->
 <div id="tierlist-icon-picker-modal"
-  class="fixed inset-0 z-[100020] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
+  class="fixed inset-0 z-[100020] flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm"
   x-show="$store.tierlist.showIconPickerModal" x-cloak
+  x-transition:enter="transition ease-out duration-150"
+  x-transition:enter-start="opacity-0"
+  x-transition:enter-end="opacity-100"
+  x-transition:leave="transition ease-in duration-100"
+  x-transition:leave-start="opacity-100"
+  x-transition:leave-end="opacity-0"
   @keydown.escape.window="if (!$store.app.showCropper) $store.tierlist.closeIconPicker()"
   @click.self="if (!$store.app.showCropper) $store.tierlist.closeIconPicker()"
-  role="dialog" aria-modal="true">
+  role="dialog" aria-modal="true" aria-labelledby="tierlist-icon-picker-title">
 
   <div
-    data-protect-contrast="true" class="relative w-full max-w-2xl bg-[#0b0e17] border border-amber-500/40 rounded-2xl shadow-[0_0_30px_rgba(251,191,36,0.18)] shadow-2xl overflow-hidden flex flex-col text-parchment-cream max-h-[88vh] z-10"
+    data-protect-contrast="true"
+    class="relative w-full max-w-xl rounded-xl border shadow-2xl overflow-hidden flex flex-col max-h-[88vh] z-10"
+    style="background: var(--bg-panel, #14161d); border-color: var(--border-custom, rgba(255,255,255,0.12)); color: var(--text-primary, #eef0f6);"
     @click.stop>
 
-    <!-- Modal Header -->
-    <div
-      class="px-6 sm:px-7 py-5 sm:py-5.5 border-b border-white/10 bg-gradient-to-r from-amber-950/40 via-black/70 to-black/80 flex items-center justify-between shrink-0">
-      <div class="flex items-center gap-4">
-        <div
-          class="w-12 h-12 sm:w-13 sm:h-13 rounded-2xl bg-amber-500/20 text-amber-300 border-2 border-amber-400/50 flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(251,191,36,0.3)] overflow-hidden relative">
-          <!-- Si tiene imagen personalizada cargada -->
+    <!-- Cabecera limpia -->
+    <div class="px-5 py-4 border-b flex items-center justify-between gap-3 shrink-0"
+      style="background: var(--bg-panel-elevated, #1c1f28); border-color: var(--border-subtle, rgba(255,255,255,0.08));">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 overflow-hidden relative"
+          style="background: var(--bg-input, rgba(0,0,0,0.28)); border-color: var(--border-custom, rgba(255,255,255,0.12)); color: var(--wiki-accent, var(--accent, #C8AA6E));">
+          <!-- Imagen personalizada activa -->
           <div x-show="Boolean($store.tierlist.customIconUrl)" class="w-full h-full overflow-hidden flex items-center justify-center absolute inset-0">
             <img :src="$store.tierlist.customIconUrl || ''" class="w-full h-full"
               :style="$store.tierlist.getCustomIconStyle()" alt="" />
           </div>
-          <!-- Si usa un ícono estándar de Lucide -->
+          <!-- Ícono estándar -->
           <div x-show="!$store.tierlist.customIconUrl" class="flex items-center justify-center w-full h-full">
-            <i :data-lucide="$store.tierlist.icon || 'trophy'" class="w-6 h-6 text-amber-300"></i>
+            <i :data-lucide="$store.tierlist.icon || 'trophy'" class="w-5 h-5"></i>
           </div>
         </div>
-        <div class="space-y-0.5">
-          <h3 class="font-title text-xl sm:text-2xl font-black text-white uppercase tracking-wider leading-snug">Personalizar Emblema de la Tier List</h3>
-          <p class="text-xs sm:text-[12.5px] font-mono text-slate-400">
-            Personalizando para: "<span class="text-amber-300 font-bold" x-text="$store.tierlist.title || 'Tier List'"></span>"
+        <div class="min-w-0">
+          <h3 id="tierlist-icon-picker-title"
+            class="font-title text-lg font-bold uppercase tracking-wider leading-tight truncate"
+            style="color: var(--text-primary, #eef0f6);">
+            Personalizar emblema
+          </h3>
+          <p class="text-xs truncate mt-0.5" style="color: var(--text-secondary, #94a3b8);">
+            Lista: <span class="font-semibold" style="color: var(--wiki-accent, var(--accent, #C8AA6E));"
+              x-text="$store.tierlist.title || 'Tier List'"></span>
           </p>
         </div>
       </div>
+
       <button type="button" @click="$store.tierlist.closeIconPicker()"
-        class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-        title="Cerrar">
-        <i data-lucide="x" class="w-5 h-5"></i>
+        class="wiki-flat-btn !p-1.5 shrink-0"
+        title="Cerrar" aria-label="Cerrar selector de emblema">
+        <i data-lucide="x" class="w-4 h-4"></i>
       </button>
     </div>
 
-    <!-- Segmented Tab Switcher (Subir Imagen vs Iconos Predeterminados) -->
-    <div class="px-6 py-2.5 border-b border-white/10 bg-black/40 shrink-0">
-      <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-black/60 border border-white/15 text-xs font-mono">
-        <button type="button" @click="$store.tierlist.iconPickerTab = 'upload'"
-          class="py-2 px-3 rounded-lg font-bold flex items-center justify-center gap-2 transition-all cursor-pointer"
-          :class="$store.tierlist.iconPickerTab === 'upload' 
-            ? 'bg-amber-500/25 text-amber-300 border border-amber-400/50 shadow-md shadow-amber-950/40' 
-            : 'text-slate-400 hover:text-white hover:bg-white/5'">
-          <i data-lucide="image" class="w-4 h-4"></i>
-          <span>Subir Imagen Propia (GIF / PNG / JPG)</span>
-        </button>
+    <!-- Pestañas editoriales planas -->
+    <div class="px-5 border-b flex items-center gap-5 shrink-0"
+      style="background: var(--bg-panel, #14161d); border-color: var(--border-subtle, rgba(255,255,255,0.08));">
+      <button type="button" @click="$store.tierlist.iconPickerTab = 'upload'"
+        class="relative py-2.5 text-xs font-mono font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+        :style="$store.tierlist.iconPickerTab === 'upload'
+          ? 'color: var(--wiki-accent, var(--accent, #C8AA6E));'
+          : 'color: var(--text-secondary, #94a3b8);'">
+        <i data-lucide="image" class="w-3.5 h-3.5"></i>
+        <span>Imagen propia</span>
+        <span x-show="$store.tierlist.iconPickerTab === 'upload'"
+          class="absolute inset-x-0 bottom-0 h-0.5 rounded-full"
+          style="background: var(--wiki-accent, var(--accent, #C8AA6E));"></span>
+      </button>
 
-        <button type="button" @click="$store.tierlist.iconPickerTab = 'presets'"
-          class="py-2 px-3 rounded-lg font-bold flex items-center justify-center gap-2 transition-all cursor-pointer"
-          :class="$store.tierlist.iconPickerTab === 'presets' 
-            ? 'bg-amber-500/25 text-amber-300 border border-amber-400/50 shadow-md shadow-amber-950/40' 
-            : 'text-slate-400 hover:text-white hover:bg-white/5'">
-          <i data-lucide="layout-grid" class="w-4 h-4"></i>
-          <span>Biblioteca de Íconos</span>
-        </button>
-      </div>
+      <button type="button" @click="$store.tierlist.iconPickerTab = 'presets'"
+        class="relative py-2.5 text-xs font-mono font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+        :style="$store.tierlist.iconPickerTab === 'presets'
+          ? 'color: var(--wiki-accent, var(--accent, #C8AA6E));'
+          : 'color: var(--text-secondary, #94a3b8);'">
+        <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+        <span>Biblioteca de íconos</span>
+        <span x-show="$store.tierlist.iconPickerTab === 'presets'"
+          class="absolute inset-x-0 bottom-0 h-0.5 rounded-full"
+          style="background: var(--wiki-accent, var(--accent, #C8AA6E));"></span>
+      </button>
     </div>
 
-    <!-- Modal Body -->
-    <div class="px-6 pt-3.5 pb-6 space-y-4 overflow-y-auto flex-1">
+    <!-- Cuerpo -->
+    <div class="p-5 space-y-4 overflow-y-auto custom-scrollbar flex-1">
 
-      <!-- ════ PESTAÑA 1: SUBIR IMAGEN PROPIA Y AJUSTAR ════ -->
-      <div x-show="$store.tierlist.iconPickerTab === 'upload'" class="space-y-5">
+      <!-- ════ PESTAÑA 1: IMAGEN PROPIA ════ -->
+      <div x-show="$store.tierlist.iconPickerTab === 'upload'" class="space-y-4">
 
-        <!-- Sección de Carga: Archivo Local -->
-        <label
-          class="flex flex-col items-center justify-center p-5 rounded-xl border border-dashed border-amber-400/30 bg-black/50 hover:bg-amber-950/20 hover:border-amber-400/60 cursor-pointer transition-all text-center group">
-          <div
-            class="w-10 h-10 rounded-full bg-amber-400/10 text-amber-300 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-            <i data-lucide="upload-cloud" class="w-5 h-5"></i>
-          </div>
-          <span class="text-xs font-mono font-bold text-white">Subir Archivo Local</span>
-          <span class="text-[10px] text-slate-400 mt-0.5">PNG, JPG, WebP o GIF Animado</span>
-          <input type="file" accept="image/*,.gif,.webp" class="hidden"
-            @change="$store.tierlist.handleCustomIconUpload($event)" />
-        </label>
-
-        <!-- Si YA hay imagen cargada: Panel de Encuadre Visual Libre (Cropper) -->
+        <!-- Con imagen personalizada cargada: vista previa + encuadre compacto (sin duplicación) -->
         <template x-if="$store.tierlist.customIconUrl">
-          <div class="p-4 rounded-2xl bg-black/60 border border-amber-400/35 space-y-4 shadow-xl">
-            <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
-              <span
-                class="text-xs font-mono font-bold text-amber-300 uppercase tracking-wider flex items-center gap-2">
-                <i data-lucide="crop" class="w-4 h-4 text-amber-400"></i>
-                Encuadre y Geometría Visual del Emblema
-              </span>
-              <button type="button" @click="$store.tierlist.removeCustomIcon()"
-                class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 text-[11px] font-mono cursor-pointer transition-colors flex items-center gap-1.5"
-                title="Quitar esta imagen personalizada y volver a los íconos de catálogo">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                <span>Quitar Imagen</span>
-              </button>
-            </div>
+          <div class="space-y-4">
+            <div class="p-4 rounded-xl border flex flex-col sm:flex-row items-center gap-4"
+              style="background: var(--bg-panel-elevated, rgba(255,255,255,0.03)); border-color: var(--border-subtle, rgba(255,255,255,0.08));">
 
-            <div class="flex flex-col sm:flex-row items-center gap-5">
-              <!-- Preview en vivo del Emblema con su encuadre/transform -->
+              <!-- Preview 1:1 en vivo -->
               <div class="shrink-0 flex flex-col items-center gap-1.5">
-                <div
-                  class="relative w-24 h-24 rounded-2xl border-2 border-amber-400 bg-[#090d16] overflow-hidden flex items-center justify-center shadow-xl shadow-amber-950/50">
+                <div class="relative w-24 h-24 rounded-xl border overflow-hidden flex items-center justify-center"
+                  style="background: var(--bg-input, rgba(0,0,0,0.35)); border-color: color-mix(in srgb, var(--wiki-accent, var(--accent, #C8AA6E)) 55%, transparent);">
                   <img :src="$store.tierlist.customIconUrl" class="w-full h-full pointer-events-none"
-                    :style="$store.tierlist.getCustomIconStyle()" alt="Encuadre" />
+                    :style="$store.tierlist.getCustomIconStyle()" alt="Vista previa del emblema" />
                 </div>
-                <span class="text-[9px] font-mono uppercase tracking-widest text-emerald-400 font-bold flex items-center gap-1">
-                  <i data-lucide="check-circle" class="w-3 h-3"></i> Activo
+                <span class="text-[10px] font-mono uppercase tracking-wider" style="color: var(--text-secondary, #94a3b8);">
+                  Proporción 1:1
                 </span>
               </div>
 
-              <!-- Acciones de Encuadre Libre: Botón principal de Cropper y Carga -->
-              <div class="flex-1 w-full space-y-3">
+              <!-- Controles de encuadre y reemplazo -->
+              <div class="flex-1 min-w-0 text-center sm:text-left space-y-3">
                 <div class="space-y-1">
-                  <h4 class="text-xs font-mono font-bold text-white uppercase tracking-wider">
-                    Control de Encuadre Visual Libre
+                  <h4 class="text-sm font-semibold" style="color: var(--text-primary, #eef0f6);">
+                    Imagen activa
                   </h4>
-                  <p class="text-[11px] font-mono text-slate-300 leading-relaxed">
-                    Ajusta tu imagen o GIF con total libertad: arrastra para mover, rota en 90°, espeja horizontal o verticalmente y ajusta el zoom visual.
+                  <p class="text-xs leading-relaxed" style="color: var(--text-secondary, #94a3b8);">
+                    Ajusta posición, rotación, espejado y zoom con el editor de encuadre o reemplaza el archivo actual.
                   </p>
                 </div>
 
-                <div class="flex items-center gap-2.5 flex-wrap pt-1">
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                   <button type="button" @click="$store.tierlist.openIconCropper()"
-                    class="py-2 px-3.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border border-amber-400/60 text-xs font-mono font-bold flex items-center gap-2 transition-all cursor-pointer shadow-[0_0_15px_rgba(251,191,36,0.25)] hover:scale-[1.02] active:scale-[0.98]">
-                    <i data-lucide="crop" class="w-4 h-4 text-amber-300"></i>
-                    <span>Encuadrar / Editar con Cropper</span>
+                    class="px-3.5 py-2 rounded-lg text-xs font-mono font-semibold flex items-center gap-1.5 transition-all cursor-pointer hover:brightness-110"
+                    style="background: var(--wiki-accent, var(--accent, #C8AA6E)); color: #0c0e14;">
+                    <i data-lucide="crop" class="w-3.5 h-3.5"></i>
+                    <span>Encuadrar / Editar</span>
                   </button>
 
-                  <label
-                    class="py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/20 text-xs font-mono font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-                    title="Subir otro archivo">
-                    <i data-lucide="upload" class="w-3.5 h-3.5 text-cyan-400"></i>
-                    <span>Cambiar Imagen</span>
+                  <label class="wiki-flat-btn !px-2.5 !py-2 text-xs font-mono font-semibold cursor-pointer"
+                    title="Elegir otra imagen o GIF">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                    <span>Cambiar imagen</span>
                     <input type="file" accept="image/*,.gif,.webp" class="hidden"
                       @change="$store.tierlist.handleCustomIconUpload($event)" />
                   </label>
+
+                  <button type="button" @click="$store.tierlist.removeCustomIcon()"
+                    class="wiki-flat-btn !px-2.5 !py-2 text-xs font-mono font-semibold !text-rose-400 hover:!text-rose-200"
+                    title="Quitar imagen y volver a un ícono de la biblioteca">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span>Quitar</span>
+                  </button>
                 </div>
               </div>
             </div>
 
-            <!-- Pistas informativas Cyberpunk HUD -->
-            <div class="pt-2 border-t border-white/10 flex items-center justify-between text-[10px] font-mono text-slate-400">
-              <span class="flex items-center gap-1">
-                <i data-lucide="sparkles" class="w-3 h-3 text-amber-400"></i>
-                <span>Compatible con PNG, JPG, WebP y GIFs animados con fotogramas intactos</span>
-              </span>
-              <span class="text-amber-400/90 font-bold">Proporción 1:1</span>
-            </div>
+            <p class="text-[11px] font-mono text-center" style="color: var(--text-secondary, #94a3b8);">
+              Compatible con PNG, JPG, WebP y GIFs animados sin perder fotogramas.
+            </p>
           </div>
         </template>
 
+        <!-- Sin imagen cargada: zona limpia de carga -->
         <template x-if="!$store.tierlist.customIconUrl">
-          <div
-            class="p-4 rounded-xl bg-white/[0.02] border border-white/10 text-center text-xs font-mono text-slate-400 space-y-1">
-            <p class="font-bold text-slate-300">No tienes una imagen personalizada cargada.</p>
-            <p>Sube un archivo de imagen para usar tu propio logo, escudo o GIF animado en la Tier List.</p>
-          </div>
+          <label
+            class="flex flex-col items-center justify-center px-5 py-8 rounded-xl border border-dashed cursor-pointer transition-colors text-center group hover:bg-white/[0.03]"
+            style="background: var(--bg-input, rgba(0,0,0,0.22)); border-color: var(--border-custom, rgba(255,255,255,0.16));">
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center mb-3 transition-transform group-hover:scale-105"
+              style="background: color-mix(in srgb, var(--wiki-accent, var(--accent, #C8AA6E)) 14%, transparent); color: var(--wiki-accent, var(--accent, #C8AA6E));">
+              <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+            </div>
+            <span class="text-sm font-semibold" style="color: var(--text-primary, #eef0f6);">
+              Subir imagen o GIF animado
+            </span>
+            <span class="text-xs mt-1" style="color: var(--text-secondary, #94a3b8);">
+              PNG, JPG, WebP o GIF · Se encuadra en proporción 1:1
+            </span>
+            <input type="file" accept="image/*,.gif,.webp" class="hidden"
+              @change="$store.tierlist.handleCustomIconUpload($event)" />
+          </label>
         </template>
       </div>
 
       <!-- ════ PESTAÑA 2: BIBLIOTECA DE ÍCONOS ════ -->
-      <div x-show="$store.tierlist.iconPickerTab === 'presets'" class="space-y-4">
-        <!-- Buscador de Íconos -->
+      <div x-show="$store.tierlist.iconPickerTab === 'presets'" class="space-y-3.5">
+        <!-- Buscador -->
         <div class="relative">
           <i data-lucide="search"
-            class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none opacity-60"
+            style="color: var(--text-secondary, #94a3b8);"></i>
           <input type="text" x-model="$store.tierlist.iconSearchQuery"
-            placeholder="Buscar por nombre o categoría (ej: espada, fuerza, cerebro, escudo)..."
-            class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-black/70 border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 transition-colors" />
+            placeholder="Buscar ícono o categoría (ej. espada, trofeo, escudo)..."
+            class="w-full pl-9 pr-3.5 py-2 rounded-lg border text-xs focus:outline-none transition-colors"
+            style="background: var(--bg-input, rgba(0,0,0,0.28)); border-color: var(--border-custom, rgba(255,255,255,0.12)); color: var(--text-primary, #eef0f6);" />
         </div>
 
-        <!-- Rejilla de Íconos Seleccionables (Espaciosa y sin duplicación de checks) -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[46vh] overflow-y-auto pr-1">
+        <!-- Rejilla de Íconos -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[44vh] overflow-y-auto custom-scrollbar pr-1">
           <template x-for="ic in $store.tierlist.filteredIcons" :key="ic.id">
             <button type="button" @click="$store.tierlist.setTierListIcon(ic.id)"
-              class="group/btn p-3 rounded-xl border flex items-center justify-between gap-2.5 transition-all cursor-pointer text-left"
-              :class="(!$store.tierlist.customIconUrl && $store.tierlist.icon === ic.id) 
-                ? 'bg-amber-500/20 border-amber-400 text-amber-200 shadow-[0_0_15px_rgba(251,191,36,0.3)] ring-1 ring-amber-400/50' 
-                : 'bg-black/50 border-white/10 text-slate-300 hover:border-amber-400/40 hover:bg-amber-950/20 hover:text-white'">
+              class="group/btn px-2.5 py-2 rounded-lg border flex items-center justify-between gap-2 transition-colors cursor-pointer text-left"
+              :style="(!$store.tierlist.customIconUrl && $store.tierlist.icon === ic.id)
+                ? 'background: color-mix(in srgb, var(--wiki-accent, var(--accent, #C8AA6E)) 14%, transparent); border-color: color-mix(in srgb, var(--wiki-accent, var(--accent, #C8AA6E)) 60%, transparent); color: var(--text-primary, #eef0f6);'
+                : 'background: var(--bg-panel-elevated, rgba(255,255,255,0.02)); border-color: var(--border-subtle, rgba(255,255,255,0.08)); color: var(--text-secondary, #cbd5e1);'">
 
-              <div class="flex items-center gap-3 min-w-0">
-                <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border"
-                  :class="(!$store.tierlist.customIconUrl && $store.tierlist.icon === ic.id) ? 'border-amber-400/60 bg-amber-400/25 text-amber-300' : 'border-white/10 bg-black/60 text-slate-400 group-hover/btn:text-amber-300 group-hover/btn:border-amber-400/40'">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-7 h-7 rounded-md flex items-center justify-center shrink-0 transition-colors"
+                  :style="(!$store.tierlist.customIconUrl && $store.tierlist.icon === ic.id)
+                    ? 'color: var(--wiki-accent, var(--accent, #C8AA6E));'
+                    : 'color: var(--text-secondary, #94a3b8);'">
                   <i :data-lucide="ic.id" class="w-4 h-4"></i>
-                </div>
+                </span>
                 <div class="min-w-0">
-                  <span
-                    class="text-xs font-mono font-bold block leading-tight text-white group-hover/btn:text-amber-200"
+                  <span class="text-xs font-medium block leading-tight truncate"
+                    style="color: var(--text-primary, #eef0f6);"
                     x-text="ic.label"></span>
-                  <span class="text-[9px] font-mono text-slate-500 block uppercase mt-0.5"
+                  <span class="text-[10px] font-mono block truncate mt-0.5 opacity-70"
+                    style="color: var(--text-secondary, #94a3b8);"
                     x-text="ic.category || 'General'"></span>
                 </div>
               </div>
 
-              <!-- Check Único Inmutable en SVG Puro (100% inmune a duplicaciones de Lucide) -->
+              <!-- Check único inmutable en SVG puro -->
               <span x-show="!$store.tierlist.customIconUrl && $store.tierlist.icon === ic.id"
-                class="w-5 h-5 text-amber-400 shrink-0 flex items-center justify-center">
-                <svg class="w-5 h-5 drop-shadow-[0_0_6px_rgba(251,191,36,0.8)]" viewBox="0 0 24 24" fill="none"
-                  stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                class="w-4 h-4 shrink-0 flex items-center justify-center"
+                style="color: var(--wiki-accent, var(--accent, #C8AA6E));">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="20 6 9 17 4 12"></polyline>
                 </svg>
               </span>
             </button>
           </template>
         </div>
+
+        <p x-show="$store.tierlist.filteredIcons.length === 0" x-cloak
+          class="py-6 text-center text-xs font-mono" style="color: var(--text-secondary, #94a3b8);">
+          No se encontraron íconos que coincidan con tu búsqueda.
+        </p>
       </div>
 
     </div>
 
-    <!-- Modal Footer -->
-    <div class="px-6 py-4 border-t border-white/10 bg-black/60 flex items-center justify-between">
-      <span class="text-[11px] font-mono text-slate-500">Los cambios se aplican y guardan automáticamente</span>
+    <!-- Pie del modal -->
+    <div class="px-5 py-3 border-t flex items-center justify-between gap-3 shrink-0"
+      style="background: var(--bg-panel-elevated, #1c1f28); border-color: var(--border-subtle, rgba(255,255,255,0.08));">
+      <span class="text-[11px] font-mono" style="color: var(--text-secondary, #94a3b8);">
+        Los cambios se guardan automáticamente
+      </span>
       <button type="button" @click="$store.tierlist.closeIconPicker()"
-        class="px-5 py-2 rounded-xl text-xs font-mono font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 transition-colors cursor-pointer">
-        Listo / Cerrar
+        class="px-4 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer hover:brightness-110"
+        style="background: var(--wiki-accent, var(--accent, #C8AA6E)); color: #0c0e14;">
+        Listo
       </button>
     </div>
   </div>
