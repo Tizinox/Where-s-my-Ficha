@@ -201,6 +201,20 @@ export function renderTierlistHeader(): string {
                 :style="$store.tierlist.nameplateStyle === 'hidden' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">Oculto</button>
             </div>
           </div>
+
+          <!-- 4. Contador de operativos clasificados -->
+          <div class="flex items-center justify-between gap-2 pt-2 border-t"
+            style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+            <span class="font-medium text-[11px]" style="color: var(--wiki-text-main);">Contador «clasificados»</span>
+            <button type="button"
+              data-toggle-classified-counter="true"
+              @click="$store.tierlist.toggleShowClassifiedCounter()"
+              class="px-2 py-0.5 rounded text-[10px] font-mono font-bold transition-colors cursor-pointer"
+              :style="$store.tierlist.showClassifiedCounter
+                ? 'background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 18%, transparent); color: var(--wiki-accent, #C8AA6E);'
+                : 'background: rgba(255,255,255,0.06); color: var(--wiki-text-muted);'"
+              x-text="$store.tierlist.showClassifiedCounter ? 'VISIBLE' : 'OCULTO'"></button>
+          </div>
         </div>
 
         <!-- Pie: Acceso al Estudio completo con previsualización + Restablecer -->

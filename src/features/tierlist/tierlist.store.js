@@ -69,6 +69,7 @@ export function registerTierListStore(Alpine) {
       {
         id: 'list_default',
         title: 'Tier List de Operativos',
+        subtitle: '',
         icon: 'trophy',
         customIconUrl: null,
         customIconTransform: '',
@@ -109,11 +110,22 @@ export function registerTierListStore(Alpine) {
     exportVisualScale: 2, // 1 | 2 | 3
     exportVisualBackground: 'current', // 'current' | 'theme' | 'transparent'
     exportVisualIncludeHeader: true,
+    exportVisualIncludeCounter: true,
     exportVisualHideEmpty: false,
     exportVisualBusy: false,
     exportVisualPreviewUrl: '',
     exportVisualMeta: '',
     exportVisualError: '',
+    showClassifiedCounter: (() => {
+      try {
+        const saved = ls.get('superficha_tierlist_show_classified_counter');
+        if (saved === 'false' || saved === false) return false;
+        return true;
+      } catch (e) {
+        return true;
+      }
+    })(),
+    _subtitlePreviewDebounceTimer: null,
     iconPickerTab: 'upload', // 'upload' | 'presets'
     iconSearchQuery: '',
     newListForm: {
@@ -557,6 +569,7 @@ export function registerTierListStore(Alpine) {
     openExportVisualModal() {
       this.openBoardQuickMenuCharId = null;
       this.exportVisualError = '';
+      this.exportVisualIncludeCounter = this.showClassifiedCounter !== false;
       this.showExportVisualModal = true;
       this.refreshIcons();
       setTimeout(() => {
@@ -564,6 +577,18 @@ export function registerTierListStore(Alpine) {
           this.refreshExportVisualPreview();
         }
       }, 40);
+    },
+
+    toggleShowClassifiedCounter(forceVal = null) {
+      const next = forceVal === null ? !this.showClassifiedCounter : Boolean(forceVal);
+      this.showClassifiedCounter = next;
+      this.exportVisualIncludeCounter = next;
+      try {
+        ls.set('superficha_tierlist_show_classified_counter', String(next));
+      } catch (e) { /* noop */ }
+      if (this.showExportVisualModal) {
+        this.refreshExportVisualPreview();
+      }
     },
 
     closeExportVisualModal() {
@@ -588,6 +613,8 @@ export function registerTierListStore(Alpine) {
         this.exportVisualBackground = value;
       } else if (key === 'includeHeader') {
         this.exportVisualIncludeHeader = Boolean(value);
+      } else if (key === 'includeCounter') {
+        this.exportVisualIncludeCounter = Boolean(value);
       } else if (key === 'hideEmptyTiers') {
         this.exportVisualHideEmpty = Boolean(value);
       }
@@ -644,6 +671,7 @@ export function registerTierListStore(Alpine) {
           scale: 1,
           background: previewBg,
           includeHeader: this.exportVisualIncludeHeader,
+          includeCounter: this.exportVisualIncludeCounter,
           hideEmptyTiers: this.exportVisualHideEmpty,
           title: this.title || 'Tier List',
         });
@@ -674,6 +702,7 @@ export function registerTierListStore(Alpine) {
           scale,
           background: this.exportVisualBackground,
           includeHeader: this.exportVisualIncludeHeader,
+          includeCounter: this.exportVisualIncludeCounter,
           hideEmptyTiers: this.exportVisualHideEmpty,
           title: this.title || 'Tier List',
         });
@@ -707,6 +736,7 @@ export function registerTierListStore(Alpine) {
           scale,
           background: this.exportVisualBackground,
           includeHeader: this.exportVisualIncludeHeader,
+          includeCounter: this.exportVisualIncludeCounter,
           hideEmptyTiers: this.exportVisualHideEmpty,
           title: this.title || 'Tier List',
         });
@@ -895,6 +925,7 @@ export function registerTierListStore(Alpine) {
           const importedList = data.list || {
             id: `list_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
             title: data.title || file.name.replace(/\.json$/i, ''),
+            subtitle: typeof data.subtitle === 'string' ? data.subtitle : '',
             icon: data.icon || 'trophy',
             customIconUrl: data.customIconUrl || null,
             customIconTransform: typeof data.customIconTransform === 'string' ? data.customIconTransform : '',
@@ -930,6 +961,9 @@ export function registerTierListStore(Alpine) {
           }
           if (!Array.isArray(importedList.templateCharacters)) {
             importedList.templateCharacters = Array.isArray(data.templateCharacters) ? data.templateCharacters : [];
+          }
+          if (typeof importedList.subtitle !== 'string') {
+            importedList.subtitle = typeof data.subtitle === 'string' ? data.subtitle : '';
           }
 
           // Si ya existe una lista con el mismo ID, generar nuevo ID y título
@@ -1134,6 +1168,34 @@ export function registerTierListStore(Alpine) {
       if (this.currentList) {
         this.currentList.title = typeof val === 'string' ? val : '';
         this.currentList.updatedAt = Date.now();
+      }
+    },
+
+    get subtitle() {
+      return this.currentList && typeof this.currentList.subtitle === 'string'
+        ? this.currentList.subtitle
+        : '';
+    },
+
+    set subtitle(val) {
+      if (this.currentList) {
+        this.currentList.subtitle = typeof val === 'string' ? val.slice(0, 120) : '';
+        this.currentList.updatedAt = Date.now();
+      }
+    },
+
+    setSubtitle(val, refreshPreview = false) {
+      this.subtitle = typeof val === 'string' ? val : '';
+      this.saveState();
+      if (refreshPreview && this.showExportVisualModal) {
+        if (this._subtitlePreviewDebounceTimer) {
+          clearTimeout(this._subtitlePreviewDebounceTimer);
+        }
+        this._subtitlePreviewDebounceTimer = setTimeout(() => {
+          if (this.showExportVisualModal && !this.exportVisualBusy) {
+            this.refreshExportVisualPreview();
+          }
+        }, 280);
       }
     },
 

@@ -11,6 +11,26 @@ const BUNDLED_FONTS = new Map([
   ['chakra petch', 'Chakra Petch'],
 ]);
 
+// Fuentes locales subidas desde la PC del usuario (Easter Egg "Living Fonts")
+const REGISTERED_LOCAL_FONTS = new Map();
+
+export function setRegisteredLocalFonts(fontNames = []) {
+  REGISTERED_LOCAL_FONTS.clear();
+  if (!Array.isArray(fontNames)) return;
+  for (const raw of fontNames) {
+    const cleaned = String(raw || '').trim().replace(/['"]/g, '').replace(/\s+/g, ' ');
+    if (cleaned) {
+      REGISTERED_LOCAL_FONTS.set(cleaned.toLowerCase(), cleaned);
+    }
+  }
+}
+
+export function isRegisteredLocalFont(rawName) {
+  const cleaned = String(rawName || '').trim().replace(/['"]/g, '').replace(/\s+/g, ' ');
+  if (!cleaned) return false;
+  return REGISTERED_LOCAL_FONTS.has(cleaned.toLowerCase());
+}
+
 const SYSTEM_FONT_ALIASES = new Map([
   ['comic sans', 'Comic Sans MS'],
   ['comic sans ms', 'Comic Sans MS'],
@@ -83,6 +103,7 @@ export function normalizeFontFamilyName(rawName) {
   if (!cleaned) return '';
 
   const lower = cleaned.toLowerCase();
+  if (REGISTERED_LOCAL_FONTS.has(lower)) return REGISTERED_LOCAL_FONTS.get(lower);
   if (BUNDLED_FONTS.has(lower)) return BUNDLED_FONTS.get(lower);
   if (SYSTEM_FONT_ALIASES.has(lower)) return SYSTEM_FONT_ALIASES.get(lower);
   if (GOOGLE_FONT_SPECIAL_CASE.has(lower)) return GOOGLE_FONT_SPECIAL_CASE.get(lower);
@@ -100,7 +121,7 @@ export function normalizeFontFamilyName(rawName) {
 
 /**
  * Clasifica el origen esperado de una fuente.
- * @returns {'empty' | 'bundled' | 'system' | 'google'}
+ * @returns {'empty' | 'local' | 'bundled' | 'system' | 'google'}
  */
 export function getFontSourceKind(rawName) {
   const cleaned = String(rawName || '')
@@ -109,6 +130,7 @@ export function getFontSourceKind(rawName) {
     .replace(/\s+/g, ' ');
   if (!cleaned) return 'empty';
   const lower = cleaned.toLowerCase();
+  if (REGISTERED_LOCAL_FONTS.has(lower)) return 'local';
   if (BUNDLED_FONTS.has(lower)) return 'bundled';
   if (SYSTEM_FONT_ALIASES.has(lower)) return 'system';
   return 'google';
@@ -152,7 +174,7 @@ export function loadGoogleFontFamilies(fontNames, onStatusChange = null) {
     if (!normalized || seen.has(normalized.toLowerCase())) continue;
     seen.add(normalized.toLowerCase());
 
-    if (kind === 'bundled' || kind === 'system') {
+    if (kind === 'local' || kind === 'bundled' || kind === 'system') {
       if (typeof onStatusChange === 'function') {
         onStatusChange(normalized, kind);
       }
@@ -214,7 +236,7 @@ export function loadGoogleFontFamilies(fontNames, onStatusChange = null) {
 
 export function getCachedGoogleFontState(rawName) {
   const kind = getFontSourceKind(rawName);
-  if (kind === 'empty' || kind === 'bundled' || kind === 'system') return kind;
+  if (kind === 'empty' || kind === 'local' || kind === 'bundled' || kind === 'system') return kind;
   const normalized = normalizeFontFamilyName(rawName);
   return loadedGoogleFontStates.get(normalized.toLowerCase()) || 'idle';
 }

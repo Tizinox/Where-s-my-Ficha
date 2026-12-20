@@ -15,6 +15,23 @@ export function renderSettingsPresets(): string {
     </div>
 
     <div class="flex items-center gap-1.5 flex-wrap">
+      <template x-if="$store.settings.customFontsEasterEggUnlocked">
+        <div class="inline-flex items-center gap-1.5">
+          <button type="button"
+            data-open-custom-fonts-modal="true"
+            @click="$store.settings.openCustomFontsModal()"
+            class="wiki-flat-btn"
+            title="Abrir gestor de fuentes locales (Living Jukebox)">
+            <i data-lucide="type" class="w-3.5 h-3.5"></i>
+            <span>Fuentes locales</span>
+            <span x-show="($store.settings.customLocalFonts || []).length > 0"
+              class="text-[10px] font-mono px-1.5 py-0.5 rounded-full"
+              style="background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 18%, transparent); color: var(--wiki-accent, #C8AA6E);"
+              x-text="($store.settings.customLocalFonts || []).length"></span>
+          </button>
+          <span class="wiki-flat-divider"></span>
+        </div>
+      </template>
       <button type="button" @click="$store.settings.openImportKitModal()" class="wiki-flat-btn" title="Importar kit desde código o JSON">
         <i data-lucide="download" class="w-3.5 h-3.5"></i>
         <span>Importar</span>

@@ -2,6 +2,8 @@
  * @file src/ui/modals/modalThemeDesigner.ts
  */
 
+import { FONT_FILE_ACCEPT } from '@features/settings/customFontsEngine';
+
 export function renderModalThemeDesigner(): string {
   return `<!-- ==============================================================
      1. THEME DESIGNER MODAL — Creador / Editor de Kit de Tema
@@ -362,8 +364,17 @@ export function renderModalThemeDesigner(): string {
                 <i data-lucide="type" class="w-3.5 h-3.5 text-accent-cyan"></i>
                 Jerarquía Tipográfica (4 Niveles)
               </span>
-              <div class="flex items-center gap-2.5">
-                <span class="text-[10px] text-ink-slate font-mono">Google Fonts + Sistema</span>
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <span class="text-[10px] text-ink-slate font-mono"
+                  x-text="$store.settings.customFontsEasterEggUnlocked ? 'Google Fonts + Sistema + Locales' : 'Google Fonts + Sistema'"></span>
+                <label x-show="$store.settings.customFontsEasterEggUnlocked" x-cloak
+                  class="text-[10px] font-mono text-accent-cyan hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  title="Subir archivo de fuente local (.woff2, .woff, .ttf, .otf, .svg, .eot)">
+                  <i data-lucide="upload" class="w-3 h-3"></i>
+                  <span>Subir fuente</span>
+                  <input type="file" multiple accept="${FONT_FILE_ACCEPT}" class="hidden"
+                    @change="$store.settings.uploadCustomFontFiles($event)" />
+                </label>
                 <button type="button" @click="$store.settings.resetDesignerTypography()"
                   class="text-[10px] font-mono text-ink-slate hover:text-white inline-flex items-center gap-1 cursor-pointer"
                   title="Restablecer las 4 tipografías a los valores iniciales">
@@ -396,6 +407,12 @@ export function renderModalThemeDesigner(): string {
                     <span x-text="f"></span>
                   </button>
                 </template>
+                <template x-for="cf in ($store.settings.customFontsEasterEggUnlocked ? ($store.settings.customLocalFonts || []) : [])" :key="'des-disp-cf-' + cf.id">
+                  <button type="button" @click="$store.settings.designerForm.fontDisplay = cf.name"
+                    class="text-[9px] px-2 py-0.5 rounded bg-accent-cyan/15 hover:bg-accent-cyan/25 text-accent-cyan transition-all cursor-pointer font-semibold"
+                    :style="'font-family: \\'' + cf.name + '\\', sans-serif;'"
+                    x-text="'★ ' + cf.name"></button>
+                </template>
               </div>
             </div>
 
@@ -421,6 +438,12 @@ export function renderModalThemeDesigner(): string {
                     class="text-[9px] px-2 py-0.5 rounded bg-white/5 hover:bg-purple-500/20 hover:text-purple-300 border border-white/10 text-ink-slate transition-all cursor-pointer">
                     <span x-text="f"></span>
                   </button>
+                </template>
+                <template x-for="cf in ($store.settings.customFontsEasterEggUnlocked ? ($store.settings.customLocalFonts || []) : [])" :key="'des-hud-cf-' + cf.id">
+                  <button type="button" @click="$store.settings.designerForm.fontHud = cf.name"
+                    class="text-[9px] px-2 py-0.5 rounded bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 transition-all cursor-pointer font-semibold"
+                    :style="'font-family: \\'' + cf.name + '\\', sans-serif;'"
+                    x-text="'★ ' + cf.name"></button>
                 </template>
               </div>
             </div>
@@ -448,6 +471,12 @@ export function renderModalThemeDesigner(): string {
                     <span x-text="f"></span>
                   </button>
                 </template>
+                <template x-for="cf in ($store.settings.customFontsEasterEggUnlocked ? ($store.settings.customLocalFonts || []) : [])" :key="'des-inp-cf-' + cf.id">
+                  <button type="button" @click="$store.settings.designerForm.fontInput = cf.name"
+                    class="text-[9px] px-2 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 transition-all cursor-pointer font-semibold"
+                    :style="'font-family: \\'' + cf.name + '\\', sans-serif;'"
+                    x-text="'★ ' + cf.name"></button>
+                </template>
               </div>
             </div>
 
@@ -473,6 +502,12 @@ export function renderModalThemeDesigner(): string {
                     class="text-[9px] px-2 py-0.5 rounded bg-white/5 hover:bg-rose-500/20 hover:text-rose-400 border border-white/10 text-ink-slate transition-all cursor-pointer">
                     <span x-text="f"></span>
                   </button>
+                </template>
+                <template x-for="cf in ($store.settings.customFontsEasterEggUnlocked ? ($store.settings.customLocalFonts || []) : [])" :key="'des-tier-cf-' + cf.id">
+                  <button type="button" @click="$store.settings.designerForm.fontTierlist = cf.name"
+                    class="text-[9px] px-2 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 transition-all cursor-pointer font-semibold"
+                    :style="'font-family: \\'' + cf.name + '\\', sans-serif;'"
+                    x-text="'★ ' + cf.name"></button>
                 </template>
               </div>
             </div>

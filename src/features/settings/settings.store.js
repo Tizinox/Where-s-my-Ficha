@@ -31,7 +31,19 @@ import {
   getFontSourceKind,
   loadGoogleFontFamilies,
   getCachedGoogleFontState,
+  setRegisteredLocalFonts,
 } from './fontLoader.js';
+import {
+  MAX_FONT_FILE_BYTES,
+  parseCustomFontFileMetadata,
+  sanitizeCustomFontFamilyName,
+  formatFontFileSize,
+  readFontFileAsDataUrl,
+  syncCustomFontsStyleTag,
+  readCachedCustomFontNamesFromLs,
+  loadCustomFontsFromDb,
+  saveCustomFontsToDb,
+} from './customFontsEngine.ts';
 
 // Re-exportar constantes para retrocompatibilidad total con cualquier importador externo
 export {
@@ -377,6 +389,36 @@ export function registerSettingsStore(Alpine) {
 
     // ── EASTER EGGS / SECRETOS DE CONSOLA ──────────────────────────
     steamEasterEggUnlocked: false,
+    customFontsEasterEggUnlocked: false,
+    showCustomFontsModal: false,
+    customFontsSearchQuery: '',
+    customLocalFonts: [],
+    customFontsUploading: false,
+    customFontsDragActive: false,
+    customFontsError: '',
+
+    get filteredCustomLocalFonts() {
+      const list = Array.isArray(this.customLocalFonts) ? this.customLocalFonts : [];
+      const q = String(this.customFontsSearchQuery || '').trim().toLowerCase();
+      if (!q) return list;
+      return list.filter((f) =>
+        String(f?.name || '').toLowerCase().includes(q)
+        || String(f?.fileName || '').toLowerCase().includes(q)
+        || String(f?.ext || '').toLowerCase().includes(q),
+      );
+    },
+
+    openCustomFontsModal() {
+      this.customFontsError = '';
+      this.customFontsSearchQuery = '';
+      this.showCustomFontsModal = true;
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 40);
+    },
+
+    closeCustomFontsModal() {
+      this.showCustomFontsModal = false;
+      this.customFontsDragActive = false;
+    },
 
     unlockSteamEasterEgg() {
       this.steamEasterEggUnlocked = true;
@@ -388,7 +430,211 @@ export function registerSettingsStore(Alpine) {
       }
     },
 
+    unlockCustomFontsEasterEgg() {
+      this.customFontsEasterEggUnlocked = true;
+      ls.set('sys_easteregg_fonts', 'true');
+      const appStore = window.Alpine?.store('app');
+      if (appStore) {
+        appStore.toast?.('¡Fuentes locales desbloqueadas en Temas y Kits!', 'success', 5000);
+      }
+      this.loadCustomLocalFonts();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 60);
+    },
+
+    async loadCustomLocalFonts() {
+      try {
+        const loaded = await loadCustomFontsFromDb();
+        this.customLocalFonts = loaded;
+        setRegisteredLocalFonts(loaded.map((f) => f.name));
+        syncCustomFontsStyleTag(loaded);
+        this.fontLoadVersion = (this.fontLoadVersion || 0) + 1;
+        this._lastLoadedFontsKey = '';
+        this.applySettings();
+      } catch (e) {
+        console.warn('[settings] No se pudieron cargar las fuentes locales:', e);
+      }
+    },
+
+    formatCustomFontSize(bytes) {
+      return formatFontFileSize(bytes);
+    },
+
+    async uploadCustomFontFiles(inputOrEvent) {
+      const filesRaw = inputOrEvent?.dataTransfer?.files
+        || inputOrEvent?.target?.files
+        || inputOrEvent;
+      const files = Array.from(filesRaw || []).filter(Boolean);
+      if (inputOrEvent?.target && typeof inputOrEvent.target.value === 'string') {
+        inputOrEvent.target.value = '';
+      }
+      if (files.length === 0) return [];
+
+      this.customFontsUploading = true;
+      this.customFontsError = '';
+      const added = [];
+      const errors = [];
+
+      try {
+        const current = Array.isArray(this.customLocalFonts) ? [...this.customLocalFonts] : [];
+        const existingNames = current.map((f) => f.name);
+
+        for (const file of files) {
+          const { spec, suggestedName } = parseCustomFontFileMetadata(file.name);
+          if (!spec) {
+            errors.push(`«${file.name}»: formato no compatible (usa .woff2, .woff, .ttf, .otf, .svg o .eot).`);
+            continue;
+          }
+          if (file.size > MAX_FONT_FILE_BYTES) {
+            errors.push(`«${file.name}»: supera el límite de ${formatFontFileSize(MAX_FONT_FILE_BYTES)}.`);
+            continue;
+          }
+
+          try {
+            const dataUrl = await readFontFileAsDataUrl(file, spec.mimeType);
+            const uniqueName = sanitizeCustomFontFamilyName(suggestedName, existingNames);
+            existingNames.push(uniqueName);
+
+            const fontRec = {
+              id: `cfont_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+              name: uniqueName,
+              fileName: file.name,
+              ext: spec.ext,
+              cssFormat: spec.cssFormat,
+              mimeType: spec.mimeType,
+              dataUrl,
+              sizeBytes: file.size || 0,
+              createdAt: Date.now(),
+            };
+            current.unshift(fontRec);
+            added.push(fontRec);
+          } catch (readErr) {
+            errors.push(`«${file.name}»: ${readErr?.message || 'no se pudo leer.'}`);
+          }
+        }
+
+        if (added.length > 0) {
+          this.customLocalFonts = current;
+          setRegisteredLocalFonts(current.map((f) => f.name));
+          syncCustomFontsStyleTag(current);
+          await saveCustomFontsToDb(current);
+          this.fontLoadVersion = (this.fontLoadVersion || 0) + 1;
+          this._lastLoadedFontsKey = '';
+          this.applySettings();
+
+          const msg = added.length === 1
+            ? `Fuente «${added[0].name}» subida y lista para usar.`
+            : `${added.length} fuentes locales subidas y listas para usar.`;
+          window.Alpine?.store('app')?.toast?.(msg, 'success');
+        }
+
+        if (errors.length > 0) {
+          this.customFontsError = errors[0];
+          if (added.length === 0) {
+            window.Alpine?.store('app')?.toast?.(errors[0], 'warning');
+          }
+        }
+
+        setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+        return added;
+      } finally {
+        this.customFontsUploading = false;
+        this.customFontsDragActive = false;
+      }
+    },
+
+    async renameCustomLocalFont(fontId, nextRawName) {
+      const idx = (this.customLocalFonts || []).findIndex((f) => f.id === fontId);
+      if (idx === -1) return false;
+      const oldFont = this.customLocalFonts[idx];
+      const otherNames = this.customLocalFonts.filter((f) => f.id !== fontId).map((f) => f.name);
+      const nextName = sanitizeCustomFontFamilyName(nextRawName, otherNames);
+      if (!nextName || nextName === oldFont.name) return false;
+
+      const oldName = oldFont.name;
+      const updated = this.customLocalFonts.map((f) => (f.id === fontId ? { ...f, name: nextName } : f));
+      this.customLocalFonts = updated;
+
+      // Actualizar referencias activas si la fuente renombrada estaba en uso
+      const matchOld = (val) => String(val || '').trim().toLowerCase() === oldName.toLowerCase();
+      if (matchOld(this.fontDisplay)) this.fontDisplay = nextName;
+      if (matchOld(this.fontHud)) this.fontHud = nextName;
+      if (matchOld(this.fontInput)) this.fontInput = nextName;
+      if (matchOld(this.fontTierlist)) this.fontTierlist = nextName;
+      if (this.designerForm) {
+        if (matchOld(this.designerForm.fontDisplay)) this.designerForm.fontDisplay = nextName;
+        if (matchOld(this.designerForm.fontHud)) this.designerForm.fontHud = nextName;
+        if (matchOld(this.designerForm.fontInput)) this.designerForm.fontInput = nextName;
+        if (matchOld(this.designerForm.fontTierlist)) this.designerForm.fontTierlist = nextName;
+      }
+
+      setRegisteredLocalFonts(updated.map((f) => f.name));
+      syncCustomFontsStyleTag(updated);
+      await saveCustomFontsToDb(updated);
+      this.fontLoadVersion = (this.fontLoadVersion || 0) + 1;
+      this._lastLoadedFontsKey = '';
+      this.applySettings();
+      this.saveGlobalSettingsDebounced();
+      return true;
+    },
+
+    async deleteCustomLocalFont(fontId) {
+      const target = (this.customLocalFonts || []).find((f) => f.id === fontId);
+      if (!target) return false;
+      const nextList = this.customLocalFonts.filter((f) => f.id !== fontId);
+      this.customLocalFonts = nextList;
+
+      const matchDel = (val) => String(val || '').trim().toLowerCase() === target.name.toLowerCase();
+      if (matchDel(this.fontDisplay)) this.fontDisplay = DEFAULT_SETTINGS.fontDisplay;
+      if (matchDel(this.fontHud)) this.fontHud = DEFAULT_SETTINGS.fontHud;
+      if (matchDel(this.fontInput)) this.fontInput = DEFAULT_SETTINGS.fontInput;
+      if (matchDel(this.fontTierlist)) this.fontTierlist = DEFAULT_SETTINGS.fontTierlist;
+
+      setRegisteredLocalFonts(nextList.map((f) => f.name));
+      syncCustomFontsStyleTag(nextList);
+      await saveCustomFontsToDb(nextList);
+      this.fontLoadVersion = (this.fontLoadVersion || 0) + 1;
+      this._lastLoadedFontsKey = '';
+      this.applySettings();
+      this.saveGlobalSettingsDebounced();
+      window.Alpine?.store('app')?.toast?.(`Fuente «${target.name}» eliminada.`, 'info');
+      return true;
+    },
+
+    applyCustomLocalFont(fontName, target = 'all') {
+      const clean = normalizeFontFamilyName(fontName);
+      if (!clean) return;
+      if (target === 'display') {
+        this.fontDisplay = clean;
+      } else if (target === 'hud') {
+        this.fontHud = clean;
+      } else if (target === 'input') {
+        this.fontInput = clean;
+      } else if (target === 'tierlist') {
+        this.fontTierlist = clean;
+      } else {
+        this.fontDisplay = clean;
+        this.fontHud = clean;
+        this.fontInput = clean;
+        this.fontTierlist = clean;
+      }
+      this._lastLoadedFontsKey = '';
+      this.applySettings();
+      this.saveGlobalSettingsDebounced();
+      const targetLabels = {
+        display: 'Títulos',
+        hud: 'HUD / Botones',
+        input: 'Campos',
+        tierlist: 'Tier List',
+        all: 'toda la interfaz',
+      };
+      window.Alpine?.store('app')?.toast?.(
+        `Fuente «${clean}» aplicada a ${targetLabels[target] || 'toda la interfaz'}.`,
+        'success',
+      );
+    },
+
     init() {
+      setRegisteredLocalFonts(readCachedCustomFontNamesFromLs());
       this.loadGlobalSettings();
       this.loadCustomThemeKits();
       this.loadDashboardBgSettings();
@@ -396,6 +642,8 @@ export function registerSettingsStore(Alpine) {
       this.loadRecentCustomFonts();
       this.initFaviconEngine();
       this.steamEasterEggUnlocked = ls.get('sys_easteregg_steam') === 'true';
+      this.customFontsEasterEggUnlocked = ls.get('sys_easteregg_fonts') === 'true';
+      this.loadCustomLocalFonts();
       this.refreshStorageTelemetry();
 
       const savedPlaceholders = ls.getJSON('superficha_show_placeholders');
@@ -1473,6 +1721,9 @@ export function registerSettingsStore(Alpine) {
         return { kind: 'empty', resolved: '', label: 'Por defecto', tone: 'muted' };
       }
       const state = getCachedGoogleFontState(resolved);
+      if (state === 'local') {
+        return { kind: 'local', resolved, label: 'Fuente local ✓', tone: 'ok' };
+      }
       if (state === 'bundled') {
         return { kind: 'bundled', resolved, label: 'Incluida ✓', tone: 'ok' };
       }

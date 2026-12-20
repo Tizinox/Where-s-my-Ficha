@@ -228,15 +228,42 @@ export function renderModalTierlistExportVisual(): string {
         </div>
 
         <!-- 4. Ajustes de composición -->
-        <div class="space-y-2 pt-1 border-t" style="border-color: var(--border-subtle, rgba(255,255,255,0.08));">
-          <label class="flex items-center justify-between gap-2 py-1.5 cursor-pointer select-none">
+        <div class="space-y-2.5 pt-1 border-t" style="border-color: var(--border-subtle, rgba(255,255,255,0.08));">
+          <div class="space-y-1 pt-1" x-show="$store.tierlist.exportVisualIncludeHeader">
+            <label for="tierlist-export-subtitle-input"
+              class="block text-[10.5px] font-mono font-bold uppercase tracking-wider"
+              style="color: var(--text-secondary, #94a3b8);">
+              Descripción tras «WHERE'S MY FICHA //»
+            </label>
+            <input id="tierlist-export-subtitle-input"
+              type="text"
+              data-visual-subtitle-input="true"
+              maxlength="120"
+              :value="$store.tierlist.subtitle"
+              @input="$store.tierlist.setSubtitle($event.target.value, true)"
+              placeholder="RANKING MATRIX (o escribe tu descripción...)"
+              class="w-full px-2.5 py-1.5 rounded-lg border text-xs font-mono focus:outline-none transition-colors"
+              style="background: var(--bg-panel-elevated, rgba(0,0,0,0.35)); border-color: var(--border-subtle, rgba(255,255,255,0.12)); color: var(--text-primary, #eef0f6);" />
+          </div>
+
+          <label class="flex items-center justify-between gap-2 py-1 cursor-pointer select-none">
             <span class="text-xs" style="color: var(--text-primary, #eef0f6);">Incluir cabecera (emblema y título)</span>
             <input type="checkbox" class="accent-[var(--wiki-accent,#C8AA6E)] w-4 h-4 cursor-pointer"
               :checked="$store.tierlist.exportVisualIncludeHeader"
               @change="$store.tierlist.setExportVisualOption('includeHeader', $event.target.checked)" />
           </label>
 
-          <label class="flex items-center justify-between gap-2 py-1.5 cursor-pointer select-none">
+          <label class="flex items-center justify-between gap-2 py-1 cursor-pointer select-none transition-opacity"
+            :class="$store.tierlist.exportVisualIncludeHeader ? '' : 'opacity-45 pointer-events-none'">
+            <span class="text-xs" style="color: var(--text-primary, #eef0f6);">Mostrar «X operativos clasificados»</span>
+            <input type="checkbox" data-visual-include-counter="true"
+              class="accent-[var(--wiki-accent,#C8AA6E)] w-4 h-4 cursor-pointer"
+              :disabled="!$store.tierlist.exportVisualIncludeHeader"
+              :checked="$store.tierlist.exportVisualIncludeCounter"
+              @change="$store.tierlist.setExportVisualOption('includeCounter', $event.target.checked)" />
+          </label>
+
+          <label class="flex items-center justify-between gap-2 py-1 cursor-pointer select-none">
             <span class="text-xs" style="color: var(--text-primary, #eef0f6);">Ocultar tiers vacías</span>
             <input type="checkbox" class="accent-[var(--wiki-accent,#C8AA6E)] w-4 h-4 cursor-pointer"
               :checked="$store.tierlist.exportVisualHideEmpty"

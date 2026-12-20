@@ -18,6 +18,7 @@ export interface TierlistVisualExportOptions {
   scale?: TierlistVisualScale;
   background?: TierlistVisualBackground;
   includeHeader?: boolean;
+  includeCounter?: boolean;
   hideEmptyTiers?: boolean;
   padding?: number;
   title?: string;
@@ -79,12 +80,14 @@ export function resolveSafeExportScale(
  */
 export function createBoardExcludePredicate(options: {
   includeHeader: boolean;
+  includeCounter?: boolean;
   hideEmptyTiers: boolean;
 }): (el: Element) => boolean {
-  const { includeHeader, hideEmptyTiers } = options;
+  const { includeHeader, includeCounter = true, hideEmptyTiers } = options;
   return (el: Element): boolean => {
     if (el.getAttribute('data-export-ignore') === 'true') return true;
     if (!includeHeader && el.getAttribute('data-tierlist-export-header') === 'true') return true;
+    if (!includeCounter && el.getAttribute('data-tierlist-classified-counter') === 'true') return true;
     if (hideEmptyTiers && el.classList.contains('tierlist-row-lane') && el.getAttribute('data-tier-empty') === 'true') {
       return true;
     }
@@ -446,6 +449,7 @@ export async function renderTierlistVisual(
       ? 'theme'
       : (options.background || 'current');
   const includeHeader = options.includeHeader !== false;
+  const includeCounter = options.includeCounter !== false;
   const hideEmptyTiers = Boolean(options.hideEmptyTiers);
   const padding = options.padding ?? (background === 'transparent' ? 0 : 24);
 
@@ -461,7 +465,7 @@ export async function renderTierlistVisual(
   );
 
   const { snapdom } = await import('@zumer/snapdom');
-  const excludeFn = createBoardExcludePredicate({ includeHeader, hideEmptyTiers });
+  const excludeFn = createBoardExcludePredicate({ includeHeader, includeCounter, hideEmptyTiers });
 
   const capture = await snapdom(boardEl, {
     scale: effectiveScale,

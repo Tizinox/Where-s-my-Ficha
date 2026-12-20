@@ -32,15 +32,38 @@ export function renderTierlistBoard(): string {
           <i :data-lucide="$store.tierlist.icon || 'trophy'" class="w-4 h-4 text-amber-300 stroke-amber-300"></i>
         </div>
       </div>
-      <div>
+      <div class="min-w-0" x-data="{ editingSubtitle: false, draftSubtitle: '' }">
         <h2 class="font-title text-base sm:text-lg font-black uppercase tracking-wider text-white leading-tight"
           x-text="$store.tierlist.title"></h2>
-        <p class="text-[9px] font-mono uppercase tracking-widest text-slate-400">WHERE'S MY FICHA // RANKING MATRIX
-        </p>
+        <div class="flex items-center gap-1.5 text-[9.5px] font-mono tracking-widest text-slate-400 mt-0.5 flex-wrap">
+          <span class="uppercase shrink-0">WHERE'S MY FICHA //</span>
+          <button type="button"
+            x-show="!editingSubtitle"
+            data-tierlist-subtitle-trigger="true"
+            @click="editingSubtitle = true; draftSubtitle = $store.tierlist.subtitle || ''; $nextTick(() => { $refs.subtitleInput?.focus(); $refs.subtitleInput?.select(); })"
+            class="group/sub inline-flex items-center gap-1.5 text-left transition-colors hover:text-white cursor-text rounded px-1 -mx-1 py-0.5 hover:bg-white/[0.06]"
+            title="Haz clic para escribir una descripción personalizada de tu Tier List">
+            <span data-tierlist-subtitle-text="true"
+              :class="($store.tierlist.subtitle || '').trim() ? 'normal-case tracking-wide text-slate-300' : 'uppercase'"
+              x-text="($store.tierlist.subtitle || '').trim() || 'RANKING MATRIX'"></span>
+            <i data-export-ignore="true" data-lucide="pencil" class="w-2.5 h-2.5 opacity-0 group-hover/sub:opacity-75 transition-opacity shrink-0"></i>
+          </button>
+          <input type="text"
+            x-ref="subtitleInput"
+            x-show="editingSubtitle" x-cloak
+            data-tierlist-subtitle-input="true"
+            maxlength="120"
+            x-model="draftSubtitle"
+            @keydown.enter.prevent="editingSubtitle = false; $store.tierlist.setSubtitle(draftSubtitle)"
+            @keydown.escape.prevent="editingSubtitle = false"
+            @blur="if (editingSubtitle) { editingSubtitle = false; $store.tierlist.setSubtitle(draftSubtitle); }"
+            placeholder="RANKING MATRIX (escribe tu descripción...)"
+            class="bg-black/60 border border-white/20 focus:border-[var(--wiki-accent,#C8AA6E)] rounded px-1.5 py-0.5 text-[10px] font-mono text-white tracking-wide focus:outline-none min-w-[180px] sm:min-w-[240px]" />
+        </div>
       </div>
     </div>
 
-    <div class="header-counter-badge flex items-center gap-2 text-[10px] font-mono text-slate-400">
+    <div class="header-counter-badge flex items-center gap-2 text-[10px] font-mono text-slate-400 shrink-0">
       <button type="button" data-export-ignore="true" @click="$store.tierlist.toggleCollapseAllTiers()"
         class="px-2.5 py-1 rounded-md bg-white/5 hover:bg-white/10 border text-slate-300 hover:text-white font-mono text-[9.5px] sm:text-[10px] font-bold flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
         :style="\`border-width: var(--border-width, 1px); border-color: \${$store.tierlist.areAllTiersCollapsed ? 'var(--accent-primary)' : 'var(--border-subtle)'};\`"
@@ -50,7 +73,9 @@ export function renderTierlistBoard(): string {
         <span x-text="$store.tierlist.areAllTiersCollapsed ? 'EXPANDIR TODOS' : 'COLAPSAR TODOS'"></span>
       </button>
 
-      <span class="px-2.5 py-1 rounded-md bg-white/5 border border-white/15 text-slate-300 font-bold"
+      <span data-tierlist-classified-counter="true"
+        x-show="$store.tierlist.showExportVisualModal ? $store.tierlist.exportVisualIncludeCounter : $store.tierlist.showClassifiedCounter"
+        class="px-2.5 py-1 rounded-md bg-white/5 border border-white/15 text-slate-300 font-bold"
         x-text="\`\${$store.tierlist.assignedCount} OPERATIVOS CLASIFICADOS\`"></span>
     </div>
   </div>

@@ -803,6 +803,19 @@ _Pega este bloque en tu reporte de soporte técnico para recibir asistencia._`;
         return;
       }
 
+      // ── EASTER EGG DE FUENTES LOCALES ("Living Fonts") ──
+      if (cmdStr.trim().toLowerCase() === 'living fonts') {
+        this.addLog('EASTER_EGG', '> "No, este es Living Jukebox >:("');
+        const settingsStore = Alpine.store('settings');
+        if (settingsStore && typeof settingsStore.unlockCustomFontsEasterEgg === 'function') {
+          settingsStore.unlockCustomFontsEasterEgg();
+        } else {
+          ls.set('sys_easteregg_fonts', 'true');
+        }
+        this.commandInput = '';
+        return;
+      }
+
       // ── COMANDOS DISPONIBLES ──
       switch (cleanMain) {
         // ── 1. FICHA y ROSTER ──
