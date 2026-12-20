@@ -39,6 +39,7 @@ export function createExportMethods() {
     exportTargetCharId: null,
     exportImagePreset: 'complete', // 'complete' | 'compact'
     exportImageTheme: 'theme', // 'theme' | 'dark' | 'light'
+    exportImageBackground: 'sheet', // 'sheet' | 'solid' | 'transparent'
     exportImageFormat: 'png', // 'png' | 'webp'
     exportImageScale: 2, // 1 | 2 | 3
     exportImagePreviewUrl: '',
@@ -49,6 +50,7 @@ export function createExportMethods() {
 
     // ── Estado de Exportación PDF Editorial (SnapDOM + pdf-lib en Ficha A) ──
     exportPdfTheme: 'theme', // 'theme' | 'light' | 'dark'
+    exportPdfBackground: 'sheet', // 'sheet' | 'solid'
     exportPdfIncludeImages: true,
     exportPdfPreviews: [],
     exportPdfPageCount: 0,
@@ -108,6 +110,9 @@ export function createExportMethods() {
         if (savedImgPrefs.theme === 'theme' || savedImgPrefs.theme === 'dark' || savedImgPrefs.theme === 'light') {
           this.exportImageTheme = savedImgPrefs.theme;
         }
+        if (savedImgPrefs.background === 'sheet' || savedImgPrefs.background === 'solid' || savedImgPrefs.background === 'transparent') {
+          this.exportImageBackground = savedImgPrefs.background;
+        }
         if (savedImgPrefs.format === 'png' || savedImgPrefs.format === 'webp') {
           this.exportImageFormat = savedImgPrefs.format;
         }
@@ -120,6 +125,9 @@ export function createExportMethods() {
       if (savedPdfPrefs && typeof savedPdfPrefs === 'object') {
         if (savedPdfPrefs.theme === 'theme' || savedPdfPrefs.theme === 'light' || savedPdfPrefs.theme === 'dark') {
           this.exportPdfTheme = savedPdfPrefs.theme;
+        }
+        if (savedPdfPrefs.background === 'sheet' || savedPdfPrefs.background === 'solid') {
+          this.exportPdfBackground = savedPdfPrefs.background;
         }
         if (typeof savedPdfPrefs.includeImages === 'boolean') {
           this.exportPdfIncludeImages = savedPdfPrefs.includeImages;
@@ -169,9 +177,13 @@ export function createExportMethods() {
 
     getExportImageOptions() {
       const theme = ['theme', 'dark', 'light'].includes(this.exportImageTheme) ? this.exportImageTheme : 'theme';
+      const background = ['sheet', 'solid', 'transparent'].includes(this.exportImageBackground)
+        ? this.exportImageBackground
+        : 'sheet';
       return {
         preset: this.exportImagePreset === 'compact' ? 'compact' : 'complete',
         theme,
+        background,
         format: this.exportImageFormat === 'webp' ? 'webp' : 'png',
         scale: [1, 2, 3].includes(Number(this.exportImageScale)) ? Number(this.exportImageScale) : 2,
         hideTierBadge: false,
@@ -182,6 +194,7 @@ export function createExportMethods() {
       ls?.setJSON?.('superficha_image_export_prefs', {
         preset: this.exportImagePreset,
         theme: this.exportImageTheme,
+        background: this.exportImageBackground,
         format: this.exportImageFormat,
         scale: this.exportImageScale,
       });
@@ -189,17 +202,23 @@ export function createExportMethods() {
 
     getExportPdfOptions() {
       const theme = ['theme', 'light', 'dark'].includes(this.exportPdfTheme) ? this.exportPdfTheme : 'theme';
+      const background = this.exportPdfBackground === 'solid' ? 'solid' : 'sheet';
       return {
         theme,
+        background,
         includeImages: Boolean(this.exportPdfIncludeImages),
       };
     },
 
     saveExportPdfPreferences() {
-      ls?.setJSON?.('superficha_pdf_export_prefs', {
+      const prefs = {
         theme: this.exportPdfTheme,
         includeImages: this.exportPdfIncludeImages,
-      });
+      };
+      if (this.exportPdfBackground === 'solid') {
+        prefs.background = 'solid';
+      }
+      ls?.setJSON?.('superficha_pdf_export_prefs', prefs);
     },
 
     setExportModalTab(tab) {
@@ -220,6 +239,16 @@ export function createExportMethods() {
       const next = ['theme', 'light', 'dark'].includes(theme) ? theme : 'theme';
       if (this.exportPdfTheme === next && this.exportPdfPreviews.length > 0) return;
       this.exportPdfTheme = next;
+      this.saveExportPdfPreferences();
+      if (this.showExportModal && this.exportModalTab === 'pdf') {
+        void this.refreshExportPdfPreview();
+      }
+    },
+
+    setExportPdfBackground(bg) {
+      const next = bg === 'solid' ? 'solid' : 'sheet';
+      if (this.exportPdfBackground === next && this.exportPdfPreviews.length > 0) return;
+      this.exportPdfBackground = next;
       this.saveExportPdfPreferences();
       if (this.showExportModal && this.exportModalTab === 'pdf') {
         void this.refreshExportPdfPreview();
@@ -254,6 +283,7 @@ export function createExportMethods() {
           const result = await renderUnifiedSheetVisual(char, {
             preset: 'complete',
             theme: opts.theme,
+            background: opts.background,
             format: 'png',
             scale: 1,
             includeImages: opts.includeImages,
@@ -302,6 +332,7 @@ export function createExportMethods() {
           const result = await renderUnifiedSheetVisual(char, {
             preset: 'complete',
             theme: opts.theme,
+            background: opts.background,
             format: 'pdf',
             scale: 2,
             includeImages: opts.includeImages,
@@ -336,6 +367,16 @@ export function createExportMethods() {
       const next = ['theme', 'dark', 'light'].includes(theme) ? theme : 'theme';
       if (this.exportImageTheme === next && this.exportImagePreviewUrl) return;
       this.exportImageTheme = next;
+      this.saveExportImagePreferences();
+      if (this.showExportModal && this.exportModalTab === 'image') {
+        void this.refreshExportImagePreview();
+      }
+    },
+
+    setExportImageBackground(background) {
+      const next = ['sheet', 'solid', 'transparent'].includes(background) ? background : 'sheet';
+      if (this.exportImageBackground === next && this.exportImagePreviewUrl) return;
+      this.exportImageBackground = next;
       this.saveExportImagePreferences();
       if (this.showExportModal && this.exportModalTab === 'image') {
         void this.refreshExportImagePreview();
@@ -380,6 +421,7 @@ export function createExportMethods() {
           const result = await renderUnifiedSheetVisual(char, {
             preset: opts.preset,
             theme: opts.theme,
+            background: opts.background,
             format: 'png',
             scale: 1,
             hideTierBadge: opts.hideTierBadge,
@@ -439,6 +481,7 @@ export function createExportMethods() {
           const result = await renderUnifiedSheetVisual(char, {
             preset: opts.preset,
             theme: opts.theme,
+            background: opts.background,
             format: opts.format,
             scale: opts.scale,
             hideTierBadge: opts.hideTierBadge,
@@ -472,6 +515,7 @@ export function createExportMethods() {
           const result = await renderUnifiedSheetVisual(char, {
             preset: opts.preset,
             theme: opts.theme,
+            background: opts.background,
             format: 'png',
             scale: opts.scale,
             hideTierBadge: opts.hideTierBadge,

@@ -977,5 +977,15 @@ body:not(.is-tier-dragging) .tier-drop-indicator-h-line {
 /* Virtualización nativa del banco de reserva para 500+ operativos a 60 FPS */
 .tierlist-pool-item-virtual {
   content-visibility: auto;
-  contain-intrinsic-size: 78px 96px;
+  contain-intrinsic-size: 84px 104px;
+  padding: 5px;
+  margin: -5px;
+}
+
+/* Al seleccionar o hacer hover, desactivar el recorte de paint para que el marco de selección y el check nunca se corten */
+.tierlist-pool-item-virtual.is-pool-selected,
+.tierlist-pool-item-virtual:hover {
+  content-visibility: visible;
+  contain: none;
+  z-index: 25;
 }

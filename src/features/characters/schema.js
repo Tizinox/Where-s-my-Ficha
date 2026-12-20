@@ -6,6 +6,7 @@
 import { ALL_TABS } from '@app/app.store.js';
 import { ls } from '@core/db/storage.ts';
 import { sanitizeCharacterData } from '@core/rich-text/textFormatterEngine.js';
+import { normalizeUnifiedLayout } from './unifiedLayout.ts';
 
 // ── Lista predeterminada de 15 ejes de personalidad categorizados ──────────
 export function getDefaultPersonalityAxes() {
@@ -310,6 +311,7 @@ export function createEmptyCharacter(overrides = {}) {
       gallery: [],
       inventory: [],
     },
+    unifiedLayout: overrides.unifiedLayout ? normalizeUnifiedLayout(overrides.unifiedLayout) : null,
     ...overrides,
     sheetType: overrides.sheetType === 'classic' ? 'classic' : 'unified',
   };
@@ -522,6 +524,9 @@ export function ensureCharacterDefaults(char) {
   const finalChar = {
     ...char,
     sheetType: char.sheetType === 'classic' ? 'classic' : 'unified',
+    unifiedLayout: char.unifiedLayout && typeof char.unifiedLayout === 'object'
+      ? normalizeUnifiedLayout(char.unifiedLayout)
+      : null,
     folderId: char.folderId || null,
     isFavorite: Boolean(char.isFavorite || char.favorite),
     isLocked: Boolean(char.isLocked || char.locked),

@@ -22,7 +22,7 @@ const SETTINGS_NAV_GROUPS: SettingsNavGroup[] = [
     sectionLabel: 'Personalización',
     items: [
       { subTab: 'presets', icon: 'sparkles', label: 'Temas y Kits' },
-      { subTab: 'identity', icon: 'sliders-horizontal', label: 'Interfaz' },
+      { subTab: 'identity', icon: 'layout-template', label: 'Interfaz' },
       { subTab: 'environment', icon: 'image', label: 'Fondos' },
     ],
   },

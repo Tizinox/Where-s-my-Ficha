@@ -20,18 +20,34 @@ import {
   copyPngBlobToClipboard,
   type TierlistVisualScale,
 } from '@features/tierlist/tierlistVisualExporter.ts';
+import {
+  getEffectiveUnifiedLayout,
+  type UnifiedBoxItem,
+} from '@features/characters/unifiedLayout.ts';
 
 export type UnifiedExportPreset = 'complete' | 'compact';
 export type UnifiedExportTheme = 'theme' | 'dark' | 'light';
+export type UnifiedExportBackground = 'sheet' | 'solid' | 'transparent';
 export type UnifiedExportFormat = 'png' | 'webp' | 'pdf';
 
 export interface UnifiedVisualExportOptions {
   preset?: UnifiedExportPreset;
   theme?: UnifiedExportTheme;
+  background?: UnifiedExportBackground;
   format?: UnifiedExportFormat;
   scale?: TierlistVisualScale;
   includeImages?: boolean;
   hideTierBadge?: boolean;
+}
+
+export interface ResolvedCharacterBackground {
+  kind: 'image' | 'pattern';
+  imageUrl: string;
+  scrim: number;
+  blur: number;
+  zoom: number;
+  posX: number;
+  posY: number;
 }
 
 export interface UnifiedVisualExportResult {
@@ -275,6 +291,68 @@ function resolveAvatarBorderRadius(char: any): string {
   return '14px';
 }
 
+/**
+ * Resuelve el fondo real configurado para la ficha (imagen/GIF propio, sincronizado con el Panel o cuadrícula).
+ */
+export function resolveCharacterSheetBackground(rawChar: any): ResolvedCharacterBackground {
+  const char = unwrapRaw(rawChar) || {};
+  const bg = char?.presentation?.background || {};
+  const mode = bg.mode || 'pattern';
+
+  const clamp = (n: unknown, min: number, max: number, fb: number) => {
+    const v = Number(n);
+    return Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : fb;
+  };
+
+  if (mode === 'custom' && bg.image) {
+    const resolved = resolveOptimizedAssetUrl(bg.image);
+    if (resolved) {
+      return {
+        kind: 'image',
+        imageUrl: resolved,
+        scrim: clamp(bg.scrim, 0, 95, 22),
+        blur: clamp(bg.blur, 0, 32, 0),
+        zoom: clamp(bg.zoom, 50, 250, 100),
+        posX: clamp(bg.posX, 0, 100, 50),
+        posY: clamp(bg.posY, 0, 100, 50),
+      };
+    }
+  }
+
+  if (mode === 'sync') {
+    const settings = typeof window !== 'undefined' ? (window as any)?.Alpine?.store?.('settings') : null;
+    const dashMode = settings?.dashboardBgMode || 'pattern';
+    let syncRaw = '';
+    if (dashMode === 'custom' && settings?.dashboardBgUrl) {
+      syncRaw = settings.dashboardBgUrl;
+    } else if (dashMode === 'dynamic') {
+      syncRaw = bg.image || char?.basics?.bannerDataUrl || '';
+    }
+    const resolved = resolveOptimizedAssetUrl(syncRaw);
+    if (resolved) {
+      return {
+        kind: 'image',
+        imageUrl: resolved,
+        scrim: clamp(settings?.dashboardBgOpacity, 0, 95, 55),
+        blur: clamp(settings?.dashboardBgBlur, 0, 32, 0),
+        zoom: clamp(settings?.dashboardBgZoom, 50, 250, 100),
+        posX: clamp(settings?.dashboardBgPosX, 0, 100, 50),
+        posY: clamp(settings?.dashboardBgPosY, 0, 100, 50),
+      };
+    }
+  }
+
+  return {
+    kind: 'pattern',
+    imageUrl: '',
+    scrim: 0,
+    blur: 0,
+    zoom: 100,
+    posX: 50,
+    posY: 50,
+  };
+}
+
 function buildSectionBox(
   title: string,
   bodyHtml: string,
@@ -303,10 +381,18 @@ export function buildUnifiedSheetExportHtml(
   const char = unwrapRaw(rawChar) || {};
   const preset: UnifiedExportPreset = options.preset === 'compact' ? 'compact' : 'complete';
   const theme: UnifiedExportTheme = options.theme || 'theme';
+  const format: UnifiedExportFormat = options.format || 'png';
+  const requestedBg: UnifiedExportBackground = options.background || 'sheet';
+  const background: UnifiedExportBackground =
+    format === 'pdf' && requestedBg === 'transparent' ? 'solid' : requestedBg;
   const includeImages = options.includeImages !== false;
   const hideTierBadge = Boolean(options.hideTierBadge);
 
   const pal = resolveUnifiedExportPalette(theme);
+  const layout = getEffectiveUnifiedLayout(char);
+  const sheetBg = background === 'sheet' ? resolveCharacterSheetBackground(char) : null;
+  const hasWallpaperBg = Boolean(sheetBg && sheetBg.kind === 'image' && sheetBg.imageUrl);
+  const hasPatternBg = Boolean(sheetBg && sheetBg.kind === 'pattern');
   const b = char.basics || {};
   const bo = char.body || {};
   const m = char.mind || {};
@@ -353,12 +439,21 @@ export function buildUnifiedSheetExportHtml(
     `
     : '';
 
-  // ── 2. Cabecera editorial (idéntica a la barra de 5 bloques de Ficha A) ──
+  // ── 2. Cabecera editorial (respeta etiquetas personalizadas y campos ocultos de unifiedLayout) ──
+  const headerValueById: Record<string, { html: string; italic?: boolean }> = {
+    role: { html: roleHtml },
+    race: { html: raceHtml },
+    alignment: { html: alignmentHtml },
+    nickname: { html: aliasHtml ? `«${aliasHtml}»` : '', italic: true },
+  };
   const headerFields: Array<{ label: string; html: string; italic?: boolean }> = [];
-  if (roleHtml) headerFields.push({ label: 'Clase / Rol', html: roleHtml });
-  if (raceHtml) headerFields.push({ label: 'Especie / Raza', html: raceHtml });
-  if (alignmentHtml) headerFields.push({ label: 'Alineamiento', html: alignmentHtml });
-  if (aliasHtml) headerFields.push({ label: 'Título / Alias', html: `«${aliasHtml}»`, italic: true });
+  for (const hf of layout.headerFields) {
+    if (hf.hidden) continue;
+    const entry = headerValueById[hf.id];
+    if (entry && entry.html) {
+      headerFields.push({ label: hf.label, html: entry.html, italic: entry.italic });
+    }
+  }
 
   const headerHtml = `
     <div class="wimsf-exp-header-grid" style="grid-template-columns: ${
@@ -376,7 +471,7 @@ export function buildUnifiedSheetExportHtml(
               : ''
           }
           <div class="wimsf-exp-title-text">
-            <span class="wimsf-exp-hlabel">Nombre del Personaje</span>
+            <span class="wimsf-exp-hlabel">${escapeHtml(layout.headerNameLabel || 'Nombre del Personaje')}</span>
             <div class="wimsf-exp-hval is-name wimsf-rich">${nameHtml}</div>
           </div>
         </div>
@@ -394,231 +489,364 @@ export function buildUnifiedSheetExportHtml(
     </div>
   `;
 
-  // ── 3. Atributos y Escala de Poder ──
-  const powerStats: Array<{ label: string; html: string; highlight?: boolean }> = [];
-  const tierVal = ps.tier || ps.overallTier;
-  if (!hideTierBadge && hasVisibleContent(tierVal)) {
-    powerStats.push({ label: 'Tier General', html: formatUnifiedExportRichText(tierVal), highlight: true });
-  }
-  const apVal = ps.strikingStrength || ps.dc;
-  if (hasVisibleContent(apVal)) powerStats.push({ label: 'Potencia (AP)', html: formatUnifiedExportRichText(apVal) });
-  if (hasVisibleContent(ps.speed)) powerStats.push({ label: 'Velocidad', html: formatUnifiedExportRichText(ps.speed) });
-  if (hasVisibleContent(ps.durability)) powerStats.push({ label: 'Durabilidad', html: formatUnifiedExportRichText(ps.durability) });
-  if (hasVisibleContent(ps.range)) powerStats.push({ label: 'Rango', html: formatUnifiedExportRichText(ps.range) });
-  if (hasVisibleContent(ps.stamina)) powerStats.push({ label: 'Estamina', html: formatUnifiedExportRichText(ps.stamina) });
+  // ── Renderizador unificado por caja (respeta títulos, slots editados y cajas personalizadas) ──
+  const renderBox = (box: UnifiedBoxItem): string => {
+    if (!box || box.hidden) return '';
+    const title = box.title || 'Sección';
 
-  const statsBoxHtml =
-    powerStats.length > 0
-      ? buildSectionBox(
-          'Atributos & Escala de Poder',
-          `<div class="wimsf-exp-stat-grid">${powerStats
-            .map(
-              (st) => `
-            <div class="wimsf-exp-stat-bubble${st.highlight ? ' is-accent' : ''}">
-              <span class="wimsf-exp-stat-label">${escapeHtml(st.label)}</span>
-              <div class="wimsf-exp-stat-val wimsf-rich">${st.html}</div>
-            </div>
-          `,
-            )
-            .join('')}</div>`,
-        )
-      : '';
-
-  // ── 4. Habilidades & Poderes ──
-  const visibleSkills = skills
-    .map((sk) => ({
-      title: formatUnifiedExportRichText(sk.title || sk.name),
-      summary: formatUnifiedExportRichText(sk.summary || sk.description),
-    }))
-    .filter((sk) => sk.title || sk.summary);
-
-  const skillsToShow = preset === 'compact' ? visibleSkills.slice(0, 4) : visibleSkills;
-  const skillsBoxHtml =
-    skillsToShow.length > 0
-      ? buildSectionBox(
-          'Habilidades & Poderes',
-          `<div class="wimsf-exp-item-list">${skillsToShow
-            .map(
-              (sk) => `
-            <div class="wimsf-exp-item">
-              ${sk.title ? `<div class="wimsf-exp-item-title wimsf-rich">${sk.title}</div>` : ''}
-              ${sk.summary ? `<div class="wimsf-exp-item-desc wimsf-rich">${sk.summary}</div>` : ''}
-            </div>
-          `,
-            )
-            .join('')}${
-            preset === 'compact' && visibleSkills.length > skillsToShow.length
-              ? `<div class="wimsf-exp-more">+ ${visibleSkills.length - skillsToShow.length} habilidad(es) más</div>`
-              : ''
-          }</div>`,
-          `${visibleSkills.length} ${visibleSkills.length === 1 ? 'registrada' : 'registradas'}`,
-        )
-      : '';
-
-  // ── 5. Armas & Ataques ──
-  const visibleWeapons = weapons
-    .map((w) => ({
-      name: formatUnifiedExportRichText(w.name),
-      type: formatUnifiedExportRichText(w.weaponType || w.type),
-      desc: formatUnifiedExportRichText(w.description),
-    }))
-    .filter((w) => w.name || w.type || w.desc);
-
-  const weaponsToShow = preset === 'compact' ? visibleWeapons.slice(0, 3) : visibleWeapons;
-  const weaponsBoxHtml =
-    weaponsToShow.length > 0
-      ? buildSectionBox(
-          'Armas & Ataques',
-          `<div class="wimsf-exp-item-list">${weaponsToShow
-            .map(
-              (w) => `
-            <div class="wimsf-exp-item">
-              <div class="wimsf-exp-item-head">
-                ${w.name ? `<div class="wimsf-exp-item-title wimsf-rich">${w.name}</div>` : ''}
-                ${w.type ? `<span class="wimsf-exp-pill wimsf-rich">${w.type}</span>` : ''}
-              </div>
-              ${w.desc ? `<div class="wimsf-exp-item-desc wimsf-rich">${w.desc}</div>` : ''}
-            </div>
-          `,
-            )
-            .join('')}</div>`,
-          `${visibleWeapons.length} ${visibleWeapons.length === 1 ? 'arma' : 'armas'}`,
-        )
-      : '';
-
-  // ── 6. Inventario & Objetos ──
-  const inventoryHtml = formatUnifiedExportRichText(ex.sentimentalItems);
-  const inventoryBoxHtml =
-    preset === 'complete' && inventoryHtml
-      ? buildSectionBox(
-          'Inventario & Objetos',
-          `<div class="wimsf-exp-prose wimsf-rich">${inventoryHtml}</div>`,
-        )
-      : '';
-
-  // ── 7. Identidad Visual (Retrato / Ícono) ──
-  const portraitBoxHtml = avatarUrl
-    ? buildSectionBox(
-        'Identidad Visual',
-        `
-        <div class="wimsf-exp-portrait-frame">
-          <div class="wimsf-exp-portrait-stage ${isSquarePortrait ? 'is-square' : 'is-vertical'}">
-            <div class="wimsf-exp-portrait-mask" style="border-radius: ${avatarRadiusCss};">
-              <img src="${escapeHtml(avatarUrl)}" alt="Retrato"${imgCrossOrigin(avatarUrl)}
-                style="${escapeHtml(avatarTransform)}" />
-            </div>
-            ${
-              steamFrameUrl
-                ? `<img src="${escapeHtml(steamFrameUrl)}" alt=""${imgCrossOrigin(steamFrameUrl)} class="wimsf-exp-steam-frame" />`
-                : ''
+    if (box.kind === 'builtin') {
+      switch (box.id) {
+        case 'power_stats': {
+          const powerStats: Array<{ label: string; html: string; highlight?: boolean }> = [];
+          for (const slot of layout.statSlots) {
+            if (slot.hidden) continue;
+            if (slot.builtinKey === 'tier') {
+              const tierVal = ps.tier || ps.overallTier;
+              if (!hideTierBadge && hasVisibleContent(tierVal)) {
+                powerStats.push({ label: slot.label, html: formatUnifiedExportRichText(tierVal), highlight: true });
+              }
+            } else if (slot.builtinKey === 'ap') {
+              const apVal = ps.strikingStrength || ps.dc;
+              if (hasVisibleContent(apVal)) powerStats.push({ label: slot.label, html: formatUnifiedExportRichText(apVal) });
+            } else if (slot.builtinKey === 'speed') {
+              if (hasVisibleContent(ps.speed)) powerStats.push({ label: slot.label, html: formatUnifiedExportRichText(ps.speed) });
+            } else if (slot.builtinKey === 'durability') {
+              if (hasVisibleContent(ps.durability)) powerStats.push({ label: slot.label, html: formatUnifiedExportRichText(ps.durability) });
+            } else if (slot.builtinKey === 'range') {
+              if (hasVisibleContent(ps.range)) powerStats.push({ label: slot.label, html: formatUnifiedExportRichText(ps.range) });
+            } else if (slot.builtinKey === 'stamina') {
+              if (hasVisibleContent(ps.stamina)) powerStats.push({ label: slot.label, html: formatUnifiedExportRichText(ps.stamina) });
+            } else if (hasVisibleContent(slot.value)) {
+              powerStats.push({ label: slot.label, html: formatUnifiedExportRichText(slot.value) });
             }
+          }
+          if (powerStats.length === 0) return '';
+          return buildSectionBox(
+            title,
+            `<div class="wimsf-exp-stat-grid">${powerStats
+              .map(
+                (st) => `
+              <div class="wimsf-exp-stat-bubble${st.highlight ? ' is-accent' : ''}">
+                <span class="wimsf-exp-stat-label">${escapeHtml(st.label)}</span>
+                <div class="wimsf-exp-stat-val wimsf-rich">${st.html}</div>
+              </div>
+            `,
+              )
+              .join('')}</div>`,
+          );
+        }
+
+        case 'skills': {
+          const visibleSkills = skills
+            .map((sk) => ({
+              title: formatUnifiedExportRichText(sk.title || sk.name),
+              summary: formatUnifiedExportRichText(sk.summary || sk.description),
+            }))
+            .filter((sk) => sk.title || sk.summary);
+          const skillsToShow = preset === 'compact' ? visibleSkills.slice(0, 4) : visibleSkills;
+          if (skillsToShow.length === 0) return '';
+          return buildSectionBox(
+            title,
+            `<div class="wimsf-exp-item-list">${skillsToShow
+              .map(
+                (sk) => `
+              <div class="wimsf-exp-item">
+                ${sk.title ? `<div class="wimsf-exp-item-title wimsf-rich">${sk.title}</div>` : ''}
+                ${sk.summary ? `<div class="wimsf-exp-item-desc wimsf-rich">${sk.summary}</div>` : ''}
+              </div>
+            `,
+              )
+              .join('')}${
+              preset === 'compact' && visibleSkills.length > skillsToShow.length
+                ? `<div class="wimsf-exp-more">+ ${visibleSkills.length - skillsToShow.length} habilidad(es) más</div>`
+                : ''
+            }</div>`,
+            `${visibleSkills.length} ${visibleSkills.length === 1 ? 'registrada' : 'registradas'}`,
+          );
+        }
+
+        case 'weapons': {
+          const visibleWeapons = weapons
+            .map((w) => ({
+              name: formatUnifiedExportRichText(w.name),
+              type: formatUnifiedExportRichText(w.weaponType || w.type),
+              desc: formatUnifiedExportRichText(w.description),
+            }))
+            .filter((w) => w.name || w.type || w.desc);
+          const weaponsToShow = preset === 'compact' ? visibleWeapons.slice(0, 3) : visibleWeapons;
+          if (weaponsToShow.length === 0) return '';
+          return buildSectionBox(
+            title,
+            `<div class="wimsf-exp-item-list">${weaponsToShow
+              .map(
+                (w) => `
+              <div class="wimsf-exp-item">
+                <div class="wimsf-exp-item-head">
+                  ${w.name ? `<div class="wimsf-exp-item-title wimsf-rich">${w.name}</div>` : ''}
+                  ${w.type ? `<span class="wimsf-exp-pill wimsf-rich">${w.type}</span>` : ''}
+                </div>
+                ${w.desc ? `<div class="wimsf-exp-item-desc wimsf-rich">${w.desc}</div>` : ''}
+              </div>
+            `,
+              )
+              .join('')}</div>`,
+            `${visibleWeapons.length} ${visibleWeapons.length === 1 ? 'arma' : 'armas'}`,
+          );
+        }
+
+        case 'inventory': {
+          const inventoryHtml = formatUnifiedExportRichText(ex.sentimentalItems);
+          if (preset !== 'complete' || !inventoryHtml) return '';
+          return buildSectionBox(title, `<div class="wimsf-exp-prose wimsf-rich">${inventoryHtml}</div>`);
+        }
+
+        case 'visual_identity': {
+          if (!avatarUrl) return '';
+          return buildSectionBox(
+            title,
+            `
+            <div class="wimsf-exp-portrait-frame">
+              <div class="wimsf-exp-portrait-stage ${isSquarePortrait ? 'is-square' : 'is-vertical'}">
+                <div class="wimsf-exp-portrait-mask" style="border-radius: ${avatarRadiusCss};">
+                  <img src="${escapeHtml(avatarUrl)}" alt="Retrato"${imgCrossOrigin(avatarUrl)}
+                    style="${escapeHtml(avatarTransform)}" />
+                </div>
+                ${
+                  steamFrameUrl
+                    ? `<img src="${escapeHtml(steamFrameUrl)}" alt=""${imgCrossOrigin(steamFrameUrl)} class="wimsf-exp-steam-frame" />`
+                    : ''
+                }
+              </div>
+            </div>
+            `,
+            isSquarePortrait ? 'Ícono 1:1' : 'Retrato',
+          );
+        }
+
+        case 'physical_traits': {
+          const physicalTraits: Array<{ label: string; html: string }> = [];
+          for (const trait of layout.traitSlots) {
+            if (trait.hidden) continue;
+            if (trait.builtinKey === 'height') {
+              if (hasVisibleContent(bo.height)) physicalTraits.push({ label: trait.label, html: formatUnifiedExportRichText(bo.height) });
+            } else if (trait.builtinKey === 'weight') {
+              const weightBuildRaw = [bo.weight, bo.build].filter((v) => hasVisibleContent(v)).join(' · ');
+              if (weightBuildRaw) physicalTraits.push({ label: trait.label, html: formatUnifiedExportRichText(weightBuildRaw) });
+            } else if (trait.builtinKey === 'eyeColor') {
+              if (hasVisibleContent(bo.eyeColor)) physicalTraits.push({ label: trait.label, html: formatUnifiedExportRichText(bo.eyeColor) });
+            } else if (trait.builtinKey === 'hairColor') {
+              if (hasVisibleContent(bo.hairColor)) physicalTraits.push({ label: trait.label, html: formatUnifiedExportRichText(bo.hairColor) });
+            } else if (hasVisibleContent(trait.value)) {
+              physicalTraits.push({ label: trait.label, html: formatUnifiedExportRichText(trait.value) });
+            }
+          }
+          if (physicalTraits.length === 0) return '';
+          return buildSectionBox(
+            title,
+            `<div class="wimsf-exp-trait-grid">${physicalTraits
+              .map(
+                (tr) => `
+              <div class="wimsf-exp-trait-tile">
+                <span class="wimsf-exp-trait-label">${escapeHtml(tr.label)}</span>
+                <div class="wimsf-exp-trait-val wimsf-rich">${tr.html}</div>
+              </div>
+            `,
+              )
+              .join('')}</div>`,
+          );
+        }
+
+        case 'personality': {
+          const personalityHtml = formatUnifiedExportRichText(m.personalitySummary);
+          const virtuesHtml = formatUnifiedExportRichText(m.virtues);
+          const flawsHtml = formatUnifiedExportRichText(m.flaws);
+          const personalityParts: string[] = [];
+          if (personalityHtml) {
+            personalityParts.push(`
+              <div>
+                <span class="wimsf-exp-sublabel">Resumen de Personalidad</span>
+                <div class="wimsf-exp-prose wimsf-rich">${personalityHtml}</div>
+              </div>
+            `);
+          }
+          if (virtuesHtml) {
+            personalityParts.push(`
+              <div class="wimsf-exp-divider-top">
+                <span class="wimsf-exp-sublabel is-emerald">Virtudes / Ideales</span>
+                <div class="wimsf-exp-prose wimsf-rich">${virtuesHtml}</div>
+              </div>
+            `);
+          }
+          if (flawsHtml) {
+            personalityParts.push(`
+              <div class="wimsf-exp-divider-top">
+                <span class="wimsf-exp-sublabel is-rose">Defectos / Flaws</span>
+                <div class="wimsf-exp-prose wimsf-rich">${flawsHtml}</div>
+              </div>
+            `);
+          }
+          if (personalityParts.length === 0) return '';
+          return buildSectionBox(title, `<div class="wimsf-exp-stack">${personalityParts.join('')}</div>`);
+        }
+
+        case 'lore': {
+          const loreHtml = formatUnifiedExportRichText(be.originEvent);
+          if (preset !== 'complete' || !loreHtml) return '';
+          return buildSectionBox(
+            title,
+            `<div class="wimsf-exp-prose wimsf-exp-lore wimsf-rich">${loreHtml}</div>`,
+            'Crónica Completa',
+          );
+        }
+
+        case 'quotes': {
+          const quotesToShow = preset === 'compact' ? quotes.slice(0, 2) : quotes;
+          if (quotesToShow.length === 0) return '';
+          return buildSectionBox(
+            title,
+            `<div class="wimsf-exp-quote-list">${quotesToShow
+              .map((q) => `<blockquote class="wimsf-exp-quote wimsf-rich">${formatUnifiedExportRichText(q)}</blockquote>`)
+              .join('')}</div>`,
+          );
+        }
+
+        case 'curiosities': {
+          const curiositiesHtml = formatUnifiedExportRichText(ex.curiosities);
+          if (preset !== 'complete' || !curiositiesHtml) return '';
+          return buildSectionBox(title, `<div class="wimsf-exp-prose wimsf-rich">${curiositiesHtml}</div>`);
+        }
+
+        default:
+          return '';
+      }
+    }
+
+    // ── Cajas personalizadas ligeras de Ficha A ──
+    if (box.kind === 'text') {
+      const contentHtml = formatUnifiedExportRichText(box.content);
+      if (!contentHtml) return '';
+      return buildSectionBox(title, `<div class="wimsf-exp-prose wimsf-rich">${contentHtml}</div>`);
+    }
+
+    if (box.kind === 'fields') {
+      const rows = (box.entries || [])
+        .map((e) => ({
+          label: formatUnifiedExportRichText(e.label),
+          value: formatUnifiedExportRichText(e.value),
+        }))
+        .filter((e) => e.label || e.value);
+      if (rows.length === 0) return '';
+      return buildSectionBox(
+        title,
+        `<div class="wimsf-exp-trait-grid">${rows
+          .map(
+            (r) => `
+          <div class="wimsf-exp-trait-tile">
+            ${r.label ? `<span class="wimsf-exp-trait-label wimsf-rich">${r.label}</span>` : ''}
+            ${r.value ? `<div class="wimsf-exp-trait-val wimsf-rich">${r.value}</div>` : ''}
           </div>
+        `,
+          )
+          .join('')}</div>`,
+      );
+    }
+
+    if (box.kind === 'tags') {
+      const tags = (box.tags || []).map((t) => formatUnifiedExportRichText(t)).filter(Boolean);
+      if (tags.length === 0) return '';
+      return buildSectionBox(
+        title,
+        `<div class="wimsf-exp-tag-row">${tags.map((t) => `<span class="wimsf-exp-tag-chip wimsf-rich">${t}</span>`).join('')}</div>`,
+      );
+    }
+
+    if (box.kind === 'stats') {
+      const bars = (box.bars || []).filter((br) => hasVisibleContent(br.label));
+      if (bars.length === 0) return '';
+      return buildSectionBox(
+        title,
+        `<div class="wimsf-exp-bar-list">${bars
+          .map((br) => {
+            const max = Math.max(1, Number(br.max) || 10);
+            const val = Math.max(0, Math.min(max, Number(br.value) || 0));
+            const pct = Math.round((val / max) * 100);
+            return `
+              <div class="wimsf-exp-bar-row">
+                <div class="wimsf-exp-bar-head">
+                  <span class="wimsf-rich">${formatUnifiedExportRichText(br.label)}</span>
+                  <span class="wimsf-exp-bar-num">${val} / ${max}</span>
+                </div>
+                <div class="wimsf-exp-bar-track"><div class="wimsf-exp-bar-fill" style="width:${pct}%;"></div></div>
+              </div>
+            `;
+          })
+          .join('')}</div>`,
+      );
+    }
+
+    if (box.kind === 'checklist') {
+      const checks = (box.checks || []).filter((c) => hasVisibleContent(c.text));
+      if (checks.length === 0) return '';
+      return buildSectionBox(
+        title,
+        `<div class="wimsf-exp-check-list">${checks
+          .map(
+            (c) => `
+          <div class="wimsf-exp-check-row${c.done ? ' is-done' : ''}">
+            <span class="wimsf-exp-check-mark">${c.done ? '✓' : '○'}</span>
+            <span class="wimsf-rich">${formatUnifiedExportRichText(c.text)}</span>
+          </div>
+        `,
+          )
+          .join('')}</div>`,
+      );
+    }
+
+    if (box.kind === 'image') {
+      if (!includeImages || !box.imageUrl) return '';
+      const resolvedUrl = resolveOptimizedAssetUrl(box.imageUrl);
+      if (!resolvedUrl) return '';
+      const captionHtml = formatUnifiedExportRichText(box.imageCaption);
+      return buildSectionBox(
+        title,
+        `
+        <div class="wimsf-exp-ref-wrap">
+          <img src="${escapeHtml(resolvedUrl)}" alt="${escapeHtml(title)}"${imgCrossOrigin(resolvedUrl)} class="wimsf-exp-ref-img" />
+          ${captionHtml ? `<p class="wimsf-exp-ref-cap wimsf-rich">${captionHtml}</p>` : ''}
         </div>
         `,
-        isSquarePortrait ? 'Ícono 1:1' : 'Retrato',
-      )
-    : '';
+      );
+    }
 
-  // ── 8. Rasgos Físicos ──
-  const physicalTraits: Array<{ label: string; html: string }> = [];
-  if (hasVisibleContent(bo.height)) physicalTraits.push({ label: 'Estatura', html: formatUnifiedExportRichText(bo.height) });
-  const weightBuildRaw = [bo.weight, bo.build].filter((v) => hasVisibleContent(v)).join(' · ');
-  if (weightBuildRaw) physicalTraits.push({ label: 'Peso / Complexión', html: formatUnifiedExportRichText(weightBuildRaw) });
-  if (hasVisibleContent(bo.eyeColor)) physicalTraits.push({ label: 'Ojos', html: formatUnifiedExportRichText(bo.eyeColor) });
-  if (hasVisibleContent(bo.hairColor)) physicalTraits.push({ label: 'Cabello', html: formatUnifiedExportRichText(bo.hairColor) });
+    return '';
+  };
 
-  const physicalBoxHtml =
-    physicalTraits.length > 0
-      ? buildSectionBox(
-          'Condición & Rasgos Físicos',
-          `<div class="wimsf-exp-trait-grid">${physicalTraits
-            .map(
-              (tr) => `
-            <div class="wimsf-exp-trait-tile">
-              <span class="wimsf-exp-trait-label">${escapeHtml(tr.label)}</span>
-              <div class="wimsf-exp-trait-val wimsf-rich">${tr.html}</div>
-            </div>
-          `,
-            )
-            .join('')}</div>`,
-        )
-      : '';
-
-  // ── 9. Personalidad & Conducta ──
-  const personalityHtml = formatUnifiedExportRichText(m.personalitySummary);
-  const virtuesHtml = formatUnifiedExportRichText(m.virtues);
-  const flawsHtml = formatUnifiedExportRichText(m.flaws);
-  const personalityParts: string[] = [];
-  if (personalityHtml) {
-    personalityParts.push(`
-      <div>
-        <span class="wimsf-exp-sublabel">Resumen de Personalidad</span>
-        <div class="wimsf-exp-prose wimsf-rich">${personalityHtml}</div>
-      </div>
-    `);
-  }
-  if (virtuesHtml) {
-    personalityParts.push(`
-      <div class="wimsf-exp-divider-top">
-        <span class="wimsf-exp-sublabel is-emerald">Virtudes / Ideales</span>
-        <div class="wimsf-exp-prose wimsf-rich">${virtuesHtml}</div>
-      </div>
-    `);
-  }
-  if (flawsHtml) {
-    personalityParts.push(`
-      <div class="wimsf-exp-divider-top">
-        <span class="wimsf-exp-sublabel is-rose">Defectos / Flaws</span>
-        <div class="wimsf-exp-prose wimsf-rich">${flawsHtml}</div>
-      </div>
-    `);
-  }
-  const personalityBoxHtml =
-    personalityParts.length > 0
-      ? buildSectionBox('Personalidad & Rasgos', `<div class="wimsf-exp-stack">${personalityParts.join('')}</div>`)
-      : '';
-
-  // ── 10. Historia, Lore & Trasfondo ──
-  const loreHtml = formatUnifiedExportRichText(be.originEvent);
-  const loreBoxHtml =
-    preset === 'complete' && loreHtml
-      ? buildSectionBox(
-          'Historia, Lore & Trasfondo',
-          `<div class="wimsf-exp-prose wimsf-exp-lore wimsf-rich">${loreHtml}</div>`,
-          'Crónica Completa',
-        )
-      : '';
-
-  // ── 11. Citas Célebres & Lemas ──
-  const quotesToShow = preset === 'compact' ? quotes.slice(0, 2) : quotes;
-  const quotesBoxHtml =
-    quotesToShow.length > 0
-      ? buildSectionBox(
-          'Citas Célebres & Lemas',
-          `<div class="wimsf-exp-quote-list">${quotesToShow
-            .map((q) => `<blockquote class="wimsf-exp-quote wimsf-rich">${formatUnifiedExportRichText(q)}</blockquote>`)
-            .join('')}</div>`,
-        )
-      : '';
-
-  // ── 12. Notas & Curiosidades ──
-  const curiositiesHtml = formatUnifiedExportRichText(ex.curiosities);
-  const curiositiesBoxHtml =
-    preset === 'complete' && curiositiesHtml
-      ? buildSectionBox(
-          'Notas & Curiosidades',
-          `<div class="wimsf-exp-prose wimsf-rich">${curiositiesHtml}</div>`,
-        )
-      : '';
-
-  // ── Ensamblaje de columnas (equilibrado y sin columnas vacías) ──
+  // ── Ensamblaje de columnas respetando el orden y columnas personalizadas ──
   let columnsHtml = '';
   let logicalWidth = 1240;
 
   if (preset === 'compact') {
     logicalWidth = 960;
-    const leftCompact = [portraitBoxHtml, statsBoxHtml, physicalBoxHtml].filter(Boolean).join('');
-    const rightCompact = [personalityBoxHtml, skillsBoxHtml, weaponsBoxHtml, quotesBoxHtml].filter(Boolean).join('');
+    const findBox = (id: string) => layout.boxes.find((bx) => bx.id === id);
+    const leftIds = ['visual_identity', 'power_stats', 'physical_traits'];
+    const rightIds = ['personality', 'skills', 'weapons', 'quotes'];
+    const leftCompact = leftIds.map((id) => {
+      const bx = findBox(id);
+      return bx ? renderBox(bx) : '';
+    }).filter(Boolean).join('');
+    const customCompact = layout.boxes
+      .filter((bx) => bx.kind !== 'builtin' && !bx.hidden)
+      .slice(0, 2)
+      .map(renderBox)
+      .filter(Boolean);
+    const rightCompact = [
+      ...rightIds.map((id) => {
+        const bx = findBox(id);
+        return bx ? renderBox(bx) : '';
+      }),
+      ...customCompact,
+    ].filter(Boolean).join('');
+
     const cols = [
       leftCompact ? `<div class="wimsf-exp-col">${leftCompact}</div>` : '',
       rightCompact ? `<div class="wimsf-exp-col">${rightCompact}</div>` : '',
@@ -629,21 +857,24 @@ export function buildUnifiedSheetExportHtml(
         ? `<div class="wimsf-exp-grid" style="grid-template-columns: ${cols.length === 2 ? 'minmax(0, 0.92fr) minmax(0, 1.35fr)' : '1fr'};">${cols.join('')}</div>`
         : '';
   } else {
-    const col1 = [statsBoxHtml, skillsBoxHtml, weaponsBoxHtml, inventoryBoxHtml].filter(Boolean).join('');
-    const col2 = [portraitBoxHtml, physicalBoxHtml].filter(Boolean).join('');
-    const col3 = [personalityBoxHtml, loreBoxHtml, quotesBoxHtml, curiositiesBoxHtml].filter(Boolean).join('');
-
-    const activeCols: Array<{ weight: string; html: string }> = [];
-    if (col1) activeCols.push({ weight: 'minmax(0, 1.02fr)', html: col1 });
-    if (col2) activeCols.push({ weight: 'minmax(0, 1.05fr)', html: col2 });
-    if (col3) activeCols.push({ weight: 'minmax(0, 1.25fr)', html: col3 });
+    const colHtmls = ([0, 1, 2] as const).map((colIdx) =>
+      layout.boxes
+        .filter((bx) => bx.col === colIdx && !bx.hidden)
+        .map(renderBox)
+        .filter(Boolean)
+        .join(''),
+    );
+    const colWeights = ['minmax(0, 1.02fr)', 'minmax(0, 1.05fr)', 'minmax(0, 1.25fr)'];
+    const activeCols = colHtmls
+      .map((htmlChunk, i) => (htmlChunk ? { weight: colWeights[i], html: htmlChunk, colIdx: i } : null))
+      .filter(Boolean) as Array<{ weight: string; html: string; colIdx: number }>;
 
     if (activeCols.length === 0) {
       columnsHtml = '';
     } else {
       const templateCols = activeCols.map((c) => c.weight).join(' ');
       columnsHtml = `<div class="wimsf-exp-grid" style="grid-template-columns: ${templateCols};">${activeCols
-        .map((c) => `<div class="wimsf-exp-col">${c.html}</div>`)
+        .map((c) => `<div class="wimsf-exp-col" data-unified-export-col="${c.colIdx}">${c.html}</div>`)
         .join('')}</div>`;
     }
   }
@@ -651,23 +882,62 @@ export function buildUnifiedSheetExportHtml(
   const stampDate = new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'short', day: 'numeric' });
   const modeLabel = preset === 'compact' ? 'TARJETA DE PERSONAJE' : 'FICHA UNIFICADA · DOSSIER';
 
+  const rootPadding = background === 'transparent' ? '12px' : (hasWallpaperBg ? '38px' : '26px');
+  const rootBgCss =
+    background === 'transparent'
+      ? 'transparent'
+      : hasPatternBg
+        ? `${pal.bgOuter}; background-image: linear-gradient(to right, ${pal.isLight ? 'rgba(0,0,0,0.045)' : 'rgba(255,255,255,0.045)'} 1px, transparent 1px), linear-gradient(to bottom, ${pal.isLight ? 'rgba(0,0,0,0.045)' : 'rgba(255,255,255,0.045)'} 1px, transparent 1px); background-size: 24px 24px`
+        : pal.bgOuter;
+  const shellBgCss = hasWallpaperBg
+    ? `color-mix(in srgb, ${pal.bgCanvas} ${pal.isLight ? '91%' : '87%'}, transparent)`
+    : pal.bgCanvas;
+  const boxBgCss = hasWallpaperBg
+    ? `color-mix(in srgb, ${pal.bgCanvas} ${pal.isLight ? '90%' : '84%'}, transparent)`
+    : pal.bgCanvas;
+  const bgLayerHtml = hasWallpaperBg && sheetBg
+    ? `
+      <div class="wimsf-exp-bg-layer" data-unified-export-bg="image">
+        <img src="${escapeHtml(sheetBg.imageUrl)}" alt=""${imgCrossOrigin(sheetBg.imageUrl)}
+          style="width:100%;height:100%;object-fit:cover;object-position:${sheetBg.posX}% ${sheetBg.posY}%;transform:scale(${(sheetBg.zoom / 100).toFixed(3)});filter:${sheetBg.blur > 0 ? `blur(${sheetBg.blur}px)` : 'none'};display:block;" />
+        <div class="wimsf-exp-bg-scrim" style="background:${pal.isLight ? 'rgba(250, 247, 240, ' + (sheetBg.scrim / 100).toFixed(2) + ')' : 'rgba(8, 10, 13, ' + (sheetBg.scrim / 100).toFixed(2) + ')'};"></div>
+      </div>
+    `
+    : '';
+
   const html = `
-    <div class="wimsf-exp-root" data-unified-export-root="true" style="width: ${logicalWidth}px;">
+    <div class="wimsf-exp-root" data-unified-export-root="true" data-unified-export-bg-mode="${background}" style="width: ${logicalWidth}px;">
       <style>
         .wimsf-exp-root {
           box-sizing: border-box;
-          background: ${pal.bgOuter};
+          position: relative;
+          overflow: hidden;
+          background: ${rootBgCss};
           color: ${pal.textMain};
           font-family: ${pal.fontBody};
-          padding: 26px;
+          padding: ${rootPadding};
           -webkit-font-smoothing: antialiased;
           text-rendering: geometricPrecision;
         }
         .wimsf-exp-root *, .wimsf-exp-root *::before, .wimsf-exp-root *::after {
           box-sizing: border-box;
         }
+        .wimsf-exp-bg-layer {
+          position: absolute;
+          inset: 0;
+          z-index: 0;
+          overflow: hidden;
+          pointer-events: none;
+        }
+        .wimsf-exp-bg-scrim {
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+        }
         .wimsf-exp-shell {
-          background: ${pal.bgCanvas};
+          position: relative;
+          z-index: 1;
+          background: ${shellBgCss};
           border: 2px solid ${pal.borderStrong};
           outline: 1px solid ${pal.border};
           outline-offset: -6px;
@@ -759,7 +1029,7 @@ export function buildUnifiedSheetExportHtml(
           min-width: 0;
         }
         .wimsf-exp-box {
-          background: ${pal.bgCanvas};
+          background: ${boxBgCss};
           border: ${pal.borderWidth} solid ${pal.borderStrong};
           border-radius: ${pal.radiusLg};
           overflow: hidden;
@@ -1018,6 +1288,98 @@ export function buildUnifiedSheetExportHtml(
           object-fit: contain;
           margin: 0 1px;
         }
+        .wimsf-exp-tag-row {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+        .wimsf-exp-tag-chip {
+          display: inline-flex;
+          align-items: center;
+          padding: 3px 10px;
+          border-radius: 999px;
+          font-family: ${pal.fontHud};
+          font-size: 11.5px;
+          font-weight: 600;
+          background: ${pal.accentDim};
+          color: ${pal.textMain};
+          border: 1px solid ${pal.border};
+        }
+        .wimsf-exp-bar-list {
+          display: flex;
+          flex-direction: column;
+          gap: 9px;
+        }
+        .wimsf-exp-bar-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          font-size: 12px;
+          font-weight: 600;
+          color: ${pal.textMain};
+          margin-bottom: 4px;
+        }
+        .wimsf-exp-bar-num {
+          font-family: ${pal.fontHud};
+          font-size: 11px;
+          color: ${pal.accent};
+        }
+        .wimsf-exp-bar-track {
+          width: 100%;
+          height: 7px;
+          border-radius: 999px;
+          overflow: hidden;
+          background: ${pal.bgElevated};
+          border: 1px solid ${pal.border};
+        }
+        .wimsf-exp-bar-fill {
+          height: 100%;
+          border-radius: 999px;
+          background: ${pal.accent};
+        }
+        .wimsf-exp-check-list {
+          display: flex;
+          flex-direction: column;
+          gap: 7px;
+        }
+        .wimsf-exp-check-row {
+          display: flex;
+          align-items: flex-start;
+          gap: 8px;
+          font-family: ${pal.fontInput};
+          font-size: 12.5px;
+          line-height: 1.45;
+          color: ${pal.textMain};
+        }
+        .wimsf-exp-check-row.is-done {
+          opacity: 0.65;
+          text-decoration: line-through;
+        }
+        .wimsf-exp-check-mark {
+          color: ${pal.accent};
+          font-weight: 700;
+          flex-shrink: 0;
+        }
+        .wimsf-exp-ref-wrap {
+          text-align: center;
+        }
+        .wimsf-exp-ref-img {
+          max-width: 100%;
+          max-height: 300px;
+          object-fit: contain;
+          display: block;
+          margin: 0 auto;
+          border-radius: ${pal.radiusMd};
+          border: 1px solid ${pal.border};
+        }
+        .wimsf-exp-ref-cap {
+          margin: 8px 0 0;
+          font-family: ${pal.fontInput};
+          font-size: 11.5px;
+          color: ${pal.textMuted};
+          font-style: italic;
+        }
         .wimsf-exp-footer {
           margin-top: 18px;
           padding-top: 11px;
@@ -1034,6 +1396,7 @@ export function buildUnifiedSheetExportHtml(
         }
       </style>
 
+      ${bgLayerHtml}
       <div class="wimsf-exp-shell">
         ${bannerHtml}
         ${headerHtml}

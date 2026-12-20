@@ -1,15 +1,9 @@
 /**
  * @file src/ui/views/sheetUnified.ts
- * Ficha de personaje unificada estilo hoja editorial física (D&D / Mörk Borg).
+ * Ficha de personaje unificada (Ficha A) estilo hoja editorial física en 3 columnas,
+ * con Modo de Edición ligero (reordenar entre columnas por Drag & Drop o controles 1/2/3,
+ * renombrar etiquetas, ocultar cajas y añadir hasta 6 bloques simples).
  */
-
-import {
-  type PhysicalTraitConfig,
-  type RpgStatConfig,
-  renderPhysicalTraitTile,
-  renderRpgHeaderField,
-  renderRpgStatBubble,
-} from '@ui/components/uiPrimitives';
 
 const ALIGNMENT_OPTIONS = [
   'Legal Bueno',
@@ -23,74 +17,6 @@ const ALIGNMENT_OPTIONS = [
   'Caótico Malvado',
 ] as const;
 
-const UNIFIED_POWER_STATS: RpgStatConfig[] = [
-  {
-    label: 'Tier General',
-    readExpr: "$store.characters.active?.powerScaling?.tier || $store.characters.active?.powerScaling?.overallTier || '—'",
-    modelExpr: '$store.characters.active.powerScaling.tier',
-    placeholder: 'Ej. 8-C, 1-A',
-    valClass: '',
-    inputClass: 'souls-input font-mono text-center font-bold text-xs !p-1 mt-1',
-  },
-  {
-    label: 'Potencia (AP)',
-    readExpr: "$store.characters.active?.powerScaling?.strikingStrength || $store.characters.active?.powerScaling?.dc || '—'",
-    modelExpr: '$store.characters.active.powerScaling.strikingStrength',
-    placeholder: 'Potencia destructiva',
-  },
-  {
-    label: 'Velocidad',
-    readExpr: "$store.characters.active?.powerScaling?.speed || '—'",
-    modelExpr: '$store.characters.active.powerScaling.speed',
-    placeholder: 'Velocidad de combate',
-  },
-  {
-    label: 'Durabilidad',
-    readExpr: "$store.characters.active?.powerScaling?.durability || '—'",
-    modelExpr: '$store.characters.active.powerScaling.durability',
-    placeholder: 'Resistencia defensiva',
-  },
-  {
-    label: 'Rango',
-    readExpr: "$store.characters.active?.powerScaling?.range || '—'",
-    modelExpr: '$store.characters.active.powerScaling.range',
-    placeholder: 'Cuerpo a cuerpo, metros, km...',
-  },
-  {
-    label: 'Estamina',
-    readExpr: "$store.characters.active?.powerScaling?.stamina || '—'",
-    modelExpr: '$store.characters.active.powerScaling.stamina',
-    placeholder: 'Límite de fatiga / aguante',
-  },
-];
-
-const PHYSICAL_TRAIT_FIELDS: PhysicalTraitConfig[] = [
-  {
-    label: 'Estatura',
-    readExpr: "$store.characters.active?.body?.height || '—'",
-    modelExpr: '$store.characters.active.body.height',
-    placeholder: 'Ej. 1,78 m',
-  },
-  {
-    label: 'Peso / Complexión',
-    readExpr: "($store.characters.active?.body?.weight || '') + ($store.characters.active?.body?.build ? ' · ' + $store.characters.active?.body?.build : '') || '—'",
-    modelExpr: '$store.characters.active.body.weight',
-    placeholder: 'Ej. 72 kg / Atlético',
-  },
-  {
-    label: 'Ojos',
-    readExpr: "$store.characters.active?.body?.eyeColor || '—'",
-    modelExpr: '$store.characters.active.body.eyeColor',
-    placeholder: 'Ej. Marrones, grises...',
-  },
-  {
-    label: 'Cabello',
-    readExpr: "$store.characters.active?.body?.hairColor || '—'",
-    modelExpr: '$store.characters.active.body.hairColor',
-    placeholder: 'Ej. Negro, castaño...',
-  },
-];
-
 const VISUAL_ASSET_TABS = [
   { key: 'avatar', label: 'Imagen', dataProp: 'avatarDataUrl', title: 'Imagen / Retrato del personaje' },
   { key: 'banner', label: 'Báner', dataProp: 'bannerDataUrl', title: 'Báner panorámico del personaje' },
@@ -100,26 +26,66 @@ const VISUAL_ASSET_TABS = [
 function renderTopActionBar(): string {
   return `
   <div class="flex items-center justify-between pb-4 mb-4 border-b border-[var(--wiki-border-strong)] flex-wrap gap-3">
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 flex-wrap">
       <button type="button" class="souls-btn text-xs py-1 px-3 cursor-pointer"
-        @click="$store.app.openDashboardView()" title="Volver al Archivo Central">
+        @click="$store.characters.toggleUnifiedEditMode(false); $store.app.openDashboardView()" title="Volver al Archivo Central">
         ← Volver al Archivo
       </button>
-      <div class="flex items-center gap-1.5">
-        <span class="text-xs uppercase font-mono text-[var(--wiki-accent)] font-semibold">Carpeta:</span>
-        <select class="souls-select text-xs !py-0.5 !px-2"
-          x-effect="$el.value = $store.characters.active?.folderId || ''"
-          @change="$store.characters.moveCharacterToFolder($store.characters.active.id, $event.target.value || 'unassigned')"
-          title="Asignar ficha a una carpeta">
-          <option value="">Sin Carpeta</option>
+      <div class="relative flex items-center gap-1.5" x-data="{ folderMenuOpen: false }" @click.outside="folderMenuOpen = false">
+        <span class="text-[11px] uppercase font-mono opacity-75 tracking-wider" style="color: var(--wiki-text-muted);">Carpeta</span>
+        <button type="button"
+          @click="folderMenuOpen = !folderMenuOpen; $nextTick(() => window.lucide?.createIcons?.())"
+          class="wiki-flat-btn !py-1 !px-2 text-xs inline-flex items-center gap-1.5"
+          title="Cambiar carpeta de esta ficha">
+          <span class="w-2 h-2 rounded-full shrink-0"
+            :style="{ backgroundColor: ($store.characters.folders.find(f => f.id === $store.characters.active?.folderId)?.color) || 'var(--wiki-text-muted)' }"></span>
+          <span class="max-w-[140px] truncate font-semibold"
+            x-text="$store.characters.folders.find(f => f.id === $store.characters.active?.folderId)?.name || 'Sin carpeta'"></span>
+          <i data-lucide="chevron-down" class="w-3 h-3 opacity-70 transition-transform" :class="folderMenuOpen ? 'rotate-180' : ''"></i>
+        </button>
+
+        <div x-show="folderMenuOpen" x-cloak
+          x-transition:enter="transition ease-out duration-120"
+          x-transition:enter-start="opacity-0 -translate-y-1"
+          x-transition:enter-end="opacity-100 translate-y-0"
+          class="absolute left-0 top-full mt-1 w-52 rounded-xl border shadow-2xl p-1.5 z-50 space-y-0.5 text-xs"
+          style="background: var(--wiki-bg-elevated, #1c1f28); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16));">
+          <button type="button"
+            @click="$store.characters.moveCharacterToFolder($store.characters.active.id, 'unassigned'); folderMenuOpen = false"
+            class="w-full px-2.5 py-1.5 rounded-lg text-left flex items-center justify-between gap-2 hover:bg-white/[0.07] cursor-pointer transition-colors"
+            style="color: var(--wiki-text-muted);">
+            <span class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-white/25 shrink-0"></span>
+              <span class="truncate">Sin carpeta</span>
+            </span>
+            <span x-show="!$store.characters.active?.folderId" class="text-[11px] font-bold" style="color: var(--wiki-accent);">✓</span>
+          </button>
           <template x-for="f in $store.characters.folders" :key="f.id">
-            <option :value="f.id" x-text="f.name"></option>
+            <button type="button"
+              @click="$store.characters.moveCharacterToFolder($store.characters.active.id, f.id); folderMenuOpen = false"
+              class="w-full px-2.5 py-1.5 rounded-lg text-left flex items-center justify-between gap-2 hover:bg-white/[0.07] cursor-pointer transition-colors"
+              style="color: var(--wiki-text-main);">
+              <span class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: f.color || 'var(--wiki-accent)' }"></span>
+                <span class="truncate" x-text="f.name"></span>
+              </span>
+              <span x-show="$store.characters.active?.folderId === f.id" class="text-[11px] font-bold" style="color: var(--wiki-accent);">✓</span>
+            </button>
           </template>
-        </select>
+        </div>
       </div>
     </div>
 
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button id="btn-unified-edit-layout" type="button"
+        x-show="!$store.characters.unifiedEditMode"
+        data-unified-edit-toggle="true"
+        class="souls-btn text-xs py-1 px-2.5 cursor-pointer inline-flex items-center gap-1.5"
+        @click="$store.characters.toggleUnifiedEditMode(true)"
+        title="Reordenar cajas entre columnas, renombrar etiquetas, ocultar secciones o añadir bloques ligeros">
+        <i data-lucide="layout-panel-left" class="w-3.5 h-3.5"></i>
+        <span>Editar diseño</span>
+      </button>
       <button id="btn-unified-bg-settings" type="button" class="souls-btn text-xs py-1 px-2.5 cursor-pointer inline-flex items-center gap-1.5"
         @click="$store.settings.openModal('environment', 'character')"
         title="Cambiar fondo de pantalla de esta ficha">
@@ -127,10 +93,110 @@ function renderTopActionBar(): string {
         <span>Fondo de ficha</span>
       </button>
       <button id="btn-unified-convert-sheet" type="button" class="souls-btn"
-        @click="$store.characters.openSheetConverterModal($store.characters.active?.id, 'classic')"
+        @click="$store.characters.toggleUnifiedEditMode(false); $store.characters.openSheetConverterModal($store.characters.active?.id, 'classic')"
         title="Convertir de Ficha A (Simple) a Ficha B (Compleja) sin perder detalles">
         <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
         <span>Pasar a Ficha B (Compleja)</span>
+      </button>
+    </div>
+  </div>`;
+}
+
+function renderEditModeBar(): string {
+  return `
+  <!-- BARRA LIGERA DE MODO EDICIÓN DE DISEÑO (FICHA A) -->
+  <div x-show="$store.characters.unifiedEditMode" x-cloak
+    data-unified-edit-banner="true"
+    class="mb-4 rounded-xl border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs"
+    style="background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 9%, rgba(0,0,0,0.28)); border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 35%, transparent);">
+    <div class="flex items-center gap-2 min-w-0">
+      <i data-lucide="move" class="w-4 h-4 shrink-0" style="color: var(--wiki-accent, #C8AA6E);"></i>
+      <div class="min-w-0">
+        <span class="font-bold" style="color: var(--wiki-text-main);">Modo edición de Ficha A</span>
+        <span class="hidden sm:inline opacity-80 ml-1.5" style="color: var(--wiki-text-muted);">
+          Arrastra cajas por su tirador o usa 1 / 2 / 3 para moverlas entre columnas, renombra títulos o añade bloques.
+        </span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+      <!-- Botón + Añadir caja con menú compacto de 6 bloques ligeros -->
+      <div class="relative" @click.outside="addBoxMenuOpen = false">
+        <button type="button"
+          data-unified-add-box-trigger="true"
+          @click="addBoxMenuOpen = !addBoxMenuOpen; $nextTick(() => window.lucide?.createIcons?.())"
+          class="wiki-flat-btn is-primary !py-1 !px-2 text-xs">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Añadir caja</span>
+        </button>
+
+        <div x-show="addBoxMenuOpen" x-cloak
+          data-unified-add-box-menu="true"
+          class="absolute right-0 top-full mt-1.5 w-72 rounded-xl border shadow-2xl p-2 z-50 space-y-1.5"
+          style="background: var(--wiki-bg-elevated, #1c1f28); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16));">
+          <div class="flex items-center justify-between gap-2 px-1.5 pb-1.5 border-b"
+            style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+            <span class="text-[10px] font-mono uppercase tracking-wider opacity-75" style="color: var(--wiki-text-muted);">Insertar en:</span>
+            <div class="inline-flex items-center gap-1 font-mono text-[10px]">
+              <button type="button" @click="addBoxTargetCol = 0"
+                class="px-1.5 py-0.5 rounded cursor-pointer"
+                :style="addBoxTargetCol === 0 ? { background: 'var(--wiki-accent, #C8AA6E)', color: '#111', fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }">Col 1</button>
+              <button type="button" @click="addBoxTargetCol = 1"
+                class="px-1.5 py-0.5 rounded cursor-pointer"
+                :style="addBoxTargetCol === 1 ? { background: 'var(--wiki-accent, #C8AA6E)', color: '#111', fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }">Col 2</button>
+              <button type="button" @click="addBoxTargetCol = 2"
+                class="px-1.5 py-0.5 rounded cursor-pointer"
+                :style="addBoxTargetCol === 2 ? { background: 'var(--wiki-accent, #C8AA6E)', color: '#111', fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }">Col 3</button>
+            </div>
+          </div>
+
+          <template x-for="item in $store.characters.getUnifiedCustomBoxCatalog()" :key="item.kind">
+            <button type="button"
+              :data-unified-add-kind="item.kind"
+              @click="$store.characters.addCustomUnifiedBox(item.kind, addBoxTargetCol); addBoxMenuOpen = false;"
+              class="w-full px-2 py-1.5 rounded-lg text-left flex items-start gap-2.5 transition-colors hover:bg-white/[0.07] cursor-pointer">
+              <span class="w-4 h-4 mt-0.5 shrink-0 flex items-center justify-center" style="color: var(--wiki-accent, #C8AA6E);">
+                <svg x-show="item.kind === 'text'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="3" y2="6"/><line x1="15" y1="12" x2="3" y2="12"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
+                <svg x-show="item.kind === 'fields'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                <svg x-show="item.kind === 'tags'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H2v7l6.29 6.29c.94.94 2.48.94 3.42 0l3.58-3.58c.94-.94.94-2.48 0-3.42L9 5Z"/><path d="M6 9.01V9"/><path d="m15 5 6.3 6.3a2.4 2.4 0 0 1 0 3.4L17 19"/></svg>
+                <svg x-show="item.kind === 'stats'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+                <svg x-show="item.kind === 'checklist'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/></svg>
+                <svg x-show="item.kind === 'image'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+              </span>
+              <span class="min-w-0">
+                <span class="block text-xs font-semibold leading-tight" style="color: var(--wiki-text-main);" x-text="item.label"></span>
+                <span class="block text-[10.5px] opacity-75 leading-tight mt-0.5" style="color: var(--wiki-text-muted);" x-text="item.desc"></span>
+              </span>
+            </button>
+          </template>
+        </div>
+      </div>
+
+      <!-- Mostrar elementos ocultos si existe alguno -->
+      <button type="button"
+        x-show="$store.characters.getUnifiedHiddenBoxes().length > 0 || $store.characters.getUnifiedHiddenHeaderFields().length > 0"
+        data-unified-restore-hidden="true"
+        @click="$store.characters.restoreAllUnifiedHiddenItems()"
+        class="wiki-flat-btn !py-1 !px-2 text-[11px]"
+        title="Volver a mostrar todas las cajas y campos ocultos">
+        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+        <span x-text="'Mostrar ocultos (' + ($store.characters.getUnifiedHiddenBoxes().length + $store.characters.getUnifiedHiddenHeaderFields().length) + ')'"></span>
+      </button>
+
+      <button type="button"
+        data-unified-reset-layout="true"
+        @click="$store.characters.resetUnifiedLayoutPositions()"
+        class="wiki-flat-btn !py-1 !px-2 text-[11px]"
+        title="Restablecer orden original de las 3 columnas sin borrar tu contenido">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        <span>Restablecer</span>
+      </button>
+
+      <button type="button"
+        @click="$store.characters.toggleUnifiedEditMode(false)"
+        class="wiki-flat-btn is-primary !py-1 !px-2.5 text-xs">
+        <i data-lucide="check" class="w-3.5 h-3.5"></i>
+        <span>Listo</span>
       </button>
     </div>
   </div>`;
@@ -161,11 +227,79 @@ function renderBannerHero(): string {
   </template>`;
 }
 
-function renderEditorialHeader(): string {
-  const alignmentOptionsHtml = ALIGNMENT_OPTIONS.map(
-    (a) => `<option value="${a}">${a}</option>`,
-  ).join('\n        ');
+function renderEditableHeaderField(cfg: {
+  id: 'role' | 'race' | 'alignment' | 'nickname';
+  modelExpr: string;
+  placeholder: string;
+  isAlignment?: boolean;
+}): string {
+  const alignmentOptionsHtml = cfg.isAlignment
+    ? ALIGNMENT_OPTIONS.map((a) => `<option value="${a}">${a}</option>`).join('\n')
+    : '';
 
+  return `
+    <div class="rpg-header-field transition-opacity"
+      x-data="{ get hf() { return $store.characters.getUnifiedHeaderField('${cfg.id}'); } }"
+      x-show="!hf?.hidden || $store.characters.unifiedEditMode"
+      :class="hf?.hidden ? 'opacity-45 border-dashed' : ''">
+      <div class="flex items-center justify-between gap-1 mb-1">
+        <span x-show="!$store.characters.unifiedEditMode" class="rpg-header-label !mb-0 truncate" x-text="hf?.label"></span>
+        <input x-show="$store.characters.unifiedEditMode" x-cloak
+          type="text"
+          x-model="hf.label"
+          @input="$store.characters.scheduleAutoSave()"
+          class="bg-transparent border-b border-white/20 focus:border-[var(--wiki-accent)] text-[10px] font-mono uppercase tracking-wider font-bold focus:outline-none flex-1 min-w-0"
+          style="color: var(--wiki-accent);" />
+        <div x-show="$store.characters.unifiedEditMode" x-cloak class="flex items-center gap-0.5 shrink-0">
+          ${
+            cfg.isAlignment
+              ? `<button type="button" @click="$store.characters.toggleUnifiedAlignmentFreeText()"
+                  class="px-1 py-0.5 rounded text-[9px] font-mono hover:bg-white/10 cursor-pointer"
+                  style="color: var(--wiki-text-muted);"
+                  :title="hf?.freeText ? 'Cambiar a lista de alineamientos' : 'Cambiar a texto libre'"
+                  x-text="hf?.freeText ? 'Lista' : 'Libre'"></button>`
+              : ''
+          }
+          <button type="button"
+            @click="$store.characters.toggleUnifiedHeaderFieldHidden('${cfg.id}')"
+            class="p-0.5 rounded hover:bg-white/10 cursor-pointer inline-flex items-center"
+            style="color: var(--wiki-text-muted);"
+            :title="hf?.hidden ? 'Mostrar este campo' : 'Ocultar este campo'">
+            <span x-show="!hf?.hidden" class="inline-flex items-center"><i data-lucide="eye" class="w-3 h-3"></i></span>
+            <span x-show="hf?.hidden" class="inline-flex items-center"><i data-lucide="eye-off" class="w-3 h-3 text-amber-400"></i></span>
+          </button>
+        </div>
+      </div>
+
+      ${
+        cfg.isAlignment
+          ? `
+            <select x-show="!hf?.freeText"
+              class="souls-select text-xs !p-1.5"
+              x-model="${cfg.modelExpr}"
+              @change="$store.characters.scheduleAutoSave()">
+              <option value="">Seleccionar...</option>
+              ${alignmentOptionsHtml}
+            </select>
+            <input x-show="hf?.freeText" x-cloak
+              type="text"
+              class="souls-input text-xs !p-1.5"
+              x-model="${cfg.modelExpr}"
+              @input="$store.characters.scheduleAutoSave()"
+              placeholder="Ej. Caótico Leal, Neutral..." />
+          `
+          : `
+            <input type="text"
+              class="souls-input text-xs !p-1.5"
+              x-model="${cfg.modelExpr}"
+              @input="$store.characters.scheduleAutoSave()"
+              placeholder="${cfg.placeholder}" />
+          `
+      }
+    </div>`;
+}
+
+function renderEditorialHeader(): string {
   return `
   <div class="rpg-sheet-header-grid">
 
@@ -181,7 +315,15 @@ function renderEditorialHeader(): string {
           </div>
         </template>
         <div class="min-w-0 flex-1">
-          <span class="rpg-header-label">Nombre del Personaje</span>
+          <span x-show="!$store.characters.unifiedEditMode"
+            class="rpg-header-label"
+            x-text="$store.characters.getUnifiedLayout().headerNameLabel || 'Nombre del Personaje'"></span>
+          <input x-show="$store.characters.unifiedEditMode" x-cloak
+            type="text"
+            x-model="$store.characters.getUnifiedLayout().headerNameLabel"
+            @input="$store.characters.scheduleAutoSave()"
+            class="bg-transparent border-b border-white/20 focus:border-[var(--wiki-accent)] text-[10px] font-mono uppercase tracking-wider font-bold focus:outline-none w-full mb-1"
+            style="color: var(--wiki-accent);" />
           <input type="text"
             class="souls-input font-wiki-serif text-lg font-bold !p-1.5 w-full"
             x-model="$store.characters.active.basics.fullName"
@@ -190,175 +332,33 @@ function renderEditorialHeader(): string {
         </div>
       </div>
     </div>
-    ${renderRpgHeaderField({
-      label: 'Clase / Rol',
-      readExpr: "$store.characters.active?.basics?.role || '—'",
+
+    ${renderEditableHeaderField({
+      id: 'role',
       modelExpr: '$store.characters.active.basics.role',
       placeholder: 'Ej. Investigador, Médico, Guerrero...',
     })}
-    ${renderRpgHeaderField({
-      label: 'Especie / Raza',
-      readExpr: "$store.characters.active?.basics?.race || '—'",
+    ${renderEditableHeaderField({
+      id: 'race',
       modelExpr: '$store.characters.active.basics.race',
       placeholder: 'Ej. Humano, Mestizo...',
     })}
-
-    <!-- Alineamiento Moral -->
-    <div class="rpg-header-field">
-      <span class="rpg-header-label">Alineamiento</span>
-      <select
-        class="souls-select text-xs !p-1.5"
-        x-model="$store.characters.active.basics.alignment"
-        @change="$store.characters.scheduleAutoSave()">
-        <option value="">Seleccionar...</option>
-        ${alignmentOptionsHtml}
-      </select>
-    </div>
-    ${renderRpgHeaderField({
-      label: 'Título / Alias',
-      readExpr: "$store.characters.active?.basics?.nickname ? '«' + $store.characters.active.basics.nickname + '»' : '—'",
+    ${renderEditableHeaderField({
+      id: 'alignment',
+      modelExpr: '$store.characters.active.basics.alignment',
+      placeholder: '',
+      isAlignment: true,
+    })}
+    ${renderEditableHeaderField({
+      id: 'nickname',
       modelExpr: '$store.characters.active.basics.nickname',
       placeholder: 'Apodo o título conocido...',
-      readClass: 'italic',
     })}
 
   </div>`;
 }
 
-function renderLeftColumn(): string {
-  return `
-    <div>
-      <!-- I. ATRIBUTOS Y ESCALA DE PODER -->
-      <div class="rpg-box">
-        <div class="rpg-box-header">
-          <span>Atributos &amp; Escala de Poder</span>
-          <i data-lucide="shield" class="w-3.5 h-3.5 text-[var(--wiki-accent)]"></i>
-        </div>
-        <div class="rpg-box-body">
-          <div class="rpg-stat-grid">${UNIFIED_POWER_STATS.map(renderRpgStatBubble).join('')}
-          </div>
-        </div>
-      </div>
-
-      <!-- II. HABILIDADES Y TÉCNICAS -->
-      <div class="rpg-box">
-        <div class="rpg-box-header">
-          <span>Habilidades &amp; Poderes</span>
-          <span class="text-[10px] font-mono opacity-60"
-            x-text="($store.characters.active?.skills || []).length + ' registradas'"></span>
-        </div>
-        <div class="rpg-box-body space-y-2">
-          <div class="flex items-center gap-1.5 pb-2 border-b border-[var(--wiki-border)]">
-            <input type="text" class="souls-input text-xs flex-1 !p-1.5"
-              x-model="newSkillName"
-              @keydown.enter.prevent="addQuickSkill()"
-              placeholder="Nueva habilidad o técnica..." />
-            <button type="button" data-quick-add="skill"
-              class="souls-btn souls-btn-primary text-sm font-bold leading-none py-1.5 px-2.5 cursor-pointer shrink-0"
-              @click="addQuickSkill()"
-              title="Añadir habilidad" aria-label="Añadir habilidad">
-              +
-            </button>
-          </div>
-
-          <div class="space-y-1.5">
-            <template x-for="(skill, sIdx) in ($store.characters.active?.skills || [])" :key="skill.id || sIdx">
-              <div class="p-2 border border-[var(--wiki-border)] bg-[var(--wiki-bg-elevated)] text-xs">
-                <div class="flex items-center justify-between gap-1.5">
-                  <input type="text"
-                    class="souls-input font-wiki-serif font-bold text-xs text-parchment-cream !p-1 flex-1 min-w-0"
-                    x-model="skill.title"
-                    @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Nombre de la habilidad..." />
-                  <button type="button" @click="removeSkill(sIdx)"
-                    class="text-slate-400 hover:text-rose-400 cursor-pointer p-0.5 shrink-0" title="Eliminar habilidad">
-                    <i data-lucide="trash-2" class="w-3 h-3"></i>
-                  </button>
-                </div>
-                <input type="text"
-                  class="souls-input text-[11px] !p-1 mt-1"
-                  x-model="skill.summary"
-                  @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Descripción breve del efecto o técnica..." />
-              </div>
-            </template>
-
-            <div x-show="!($store.characters.active?.skills || []).length" class="text-xs italic text-slate-500 py-1">
-              Sin habilidades registradas aún.
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- III. ARMAS & EQUIPAMIENTO DE ATAQUE -->
-      <div class="rpg-box">
-        <div class="rpg-box-header">
-          <span>Armas &amp; Ataques</span>
-          <span class="text-[10px] font-mono opacity-60"
-            x-text="($store.characters.active?.weapons || []).length + ' armas'"></span>
-        </div>
-        <div class="rpg-box-body space-y-2">
-          <div class="flex items-center gap-1.5 pb-2 border-b border-[var(--wiki-border)]">
-            <input type="text" class="souls-input text-xs flex-1 !p-1.5"
-              x-model="newWeaponName"
-              @keydown.enter.prevent="addQuickWeapon()"
-              placeholder="Nombre del arma o ataque..." />
-            <button type="button" data-quick-add="weapon"
-              class="souls-btn souls-btn-primary text-sm font-bold leading-none py-1.5 px-2.5 cursor-pointer shrink-0"
-              @click="addQuickWeapon()"
-              title="Añadir arma" aria-label="Añadir arma">
-              +
-            </button>
-          </div>
-
-          <div class="space-y-1.5">
-            <template x-for="(weapon, wIdx) in ($store.characters.active?.weapons || [])" :key="weapon.id || wIdx">
-              <div class="p-2 border border-[var(--wiki-border)] bg-[var(--wiki-bg-elevated)] text-xs space-y-1">
-                <div class="flex items-center justify-between gap-1.5">
-                  <input type="text"
-                    class="souls-input font-wiki-serif font-bold text-xs text-parchment-cream !p-1 flex-1 min-w-0"
-                    x-model="weapon.name"
-                    @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Nombre del arma..." />
-                  <button type="button" @click="removeWeapon(wIdx)"
-                    class="text-slate-400 hover:text-rose-400 cursor-pointer p-0.5 shrink-0" title="Eliminar arma">
-                    <i data-lucide="trash-2" class="w-3 h-3"></i>
-                  </button>
-                </div>
-                <input type="text"
-                  class="souls-input text-[10.5px] font-mono text-slate-300 !p-1 w-full"
-                  x-model="weapon.weaponType"
-                  @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Tipo de arma..." />
-              </div>
-            </template>
-
-            <div x-show="!($store.characters.active?.weapons || []).length" class="text-xs italic text-slate-500 py-1">
-              Sin armas registradas.
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- IV. INVENTARIO & EQUIPAMIENTO -->
-      <div class="rpg-box">
-        <div class="rpg-box-header">
-          <span>Inventario &amp; Objetos</span>
-          <i data-lucide="backpack" class="w-3.5 h-3.5 text-[var(--wiki-accent)]"></i>
-        </div>
-        <div class="rpg-box-body space-y-2">
-          <label class="text-[10px] font-display uppercase tracking-wider text-slate-400 block">Objetos Clave y Equipamiento</label>
-          <textarea
-            class="souls-input text-xs w-full min-h-[90px]"
-            x-model="$store.characters.active.extras.sentimentalItems"
-            @input="$store.characters.scheduleAutoSave()"
-            placeholder="Objetos personales, equipo habitual o pertenencias importantes..."></textarea>
-        </div>
-      </div>
-    </div>`;
-}
-
-function renderCenterColumn(): string {
+function renderUnifiedBoxBodyTemplates(): string {
   const assetButtons = VISUAL_ASSET_TABS.map(
     (tab) => `
             <button type="button"
@@ -373,283 +373,850 @@ function renderCenterColumn(): string {
   ).join('');
 
   return `
-    <div>
-      <!-- I. IDENTIDAD VISUAL -->
-      <div class="rpg-box text-center">
-        <div class="rpg-box-header">
-          <span>Identidad Visual</span>
-          <span class="text-[10px] font-mono opacity-75" x-text="activeData.shortLabel"></span>
-        </div>
-        <div class="rpg-box-body flex flex-col items-center space-y-3">
-          <div class="grid grid-cols-3 gap-1 w-full">${assetButtons}
-          </div>
-
-          <div class="rpg-portrait-frame w-full flex justify-center"
-            :class="{ 'is-dragover': isDragging }"
-            @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging = false"
-            @drop.prevent="handleDrop($event)">
-            <div class="relative mx-auto transition-all"
-              :class="{
-                'w-56 h-72': visualTab === 'avatar',
-                'w-full aspect-[16/5]': visualTab === 'banner',
-                'w-44 h-44': visualTab === 'icon'
-              }">
-              <div class="w-full h-full relative overflow-hidden bg-transparent"
-                data-protect-radius="true"
-                :style="(visualTab === 'avatar' || visualTab === 'icon') ? \`border-radius: \${$store.characters.getAvatarRadiusCss($store.characters.active)};\` : ''">
-                <template x-if="activeData.dataUrl">
-                  <img :src="$store.app.getOptimizedImageUrl(activeData.dataUrl)" :alt="activeData.title"
-                    class="w-full h-full object-cover block"
-                    :style="activeData.transform || 'width:100%;height:100%;object-fit:cover;display:block;'" />
-                </template>
-                <template x-if="!activeData.dataUrl">
-                  <div class="w-full h-full flex flex-col items-center justify-center p-3 text-center text-slate-500">
-                    <i data-lucide="image" class="w-9 h-9 mb-1.5 opacity-50"></i>
-                    <span class="text-xs uppercase font-mono font-bold tracking-wider" x-text="activeData.emptyLabel"></span>
-                    <span class="text-[10px] text-slate-600 mt-0.5">Arrastra una imagen aquí</span>
-                  </div>
-                </template>
+    <!-- ═══ 1. ATRIBUTOS & ESCALA DE PODER ═══ -->
+    <template x-if="box.kind === 'builtin' && box.id === 'power_stats'">
+      <div class="rpg-box-body space-y-2">
+        <div class="rpg-stat-grid">
+          <template x-for="slot in ($store.characters.getUnifiedLayout().statSlots || [])" :key="slot.id">
+            <div class="rpg-stat-bubble transition-opacity"
+              x-show="!slot.hidden || $store.characters.unifiedEditMode"
+              :class="slot.hidden ? 'opacity-40 border-dashed' : ''">
+              <div class="flex items-center justify-center gap-1">
+                <span x-show="!$store.characters.unifiedEditMode" class="rpg-stat-label truncate" x-text="slot.label"></span>
+                <input x-show="$store.characters.unifiedEditMode" x-cloak
+                  type="text"
+                  x-model="slot.label"
+                  @input="$store.characters.scheduleAutoSave()"
+                  class="bg-transparent border-b border-white/20 focus:border-[var(--wiki-accent)] text-[10px] font-mono uppercase text-center focus:outline-none w-full min-w-0"
+                  style="color: var(--wiki-text-muted);" />
+                <button x-show="$store.characters.unifiedEditMode" x-cloak type="button"
+                  @click="$store.characters.removeOrToggleUnifiedStatSlot(slot.id)"
+                  class="p-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-amber-300 cursor-pointer shrink-0 inline-flex items-center"
+                  :title="slot.builtinKey ? (slot.hidden ? 'Mostrar atributo' : 'Ocultar atributo') : 'Eliminar atributo personalizado'">
+                  <span x-show="slot.builtinKey && !slot.hidden" class="inline-flex items-center"><i data-lucide="eye" class="w-3 h-3"></i></span>
+                  <span x-show="slot.builtinKey && slot.hidden" class="inline-flex items-center"><i data-lucide="eye-off" class="w-3 h-3 text-amber-400"></i></span>
+                  <span x-show="!slot.builtinKey" class="inline-flex items-center"><i data-lucide="trash-2" class="w-3 h-3 text-rose-400"></i></span>
+                </button>
               </div>
 
-              <template x-if="visualTab === 'icon' && $store.characters.canRenderSteamAvatarFrame($store.characters.active)">
-                <img :src="$store.characters.active.basics.avatarFrame.url"
-                  class="steam-avatar-frame-overlay pointer-events-none" alt="" />
+              <template x-if="slot.builtinKey === 'tier'">
+                <input type="text" class="souls-input font-mono text-center font-bold text-xs !p-1 mt-1"
+                  x-model="$store.characters.active.powerScaling.tier"
+                  @input="$store.characters.scheduleAutoSave()"
+                  :placeholder="slot.placeholder || 'Ej. 8-C, 1-A'" />
+              </template>
+              <template x-if="slot.builtinKey === 'ap'">
+                <input type="text" class="souls-input text-xs text-center !p-1 mt-1"
+                  x-model="$store.characters.active.powerScaling.strikingStrength"
+                  @input="$store.characters.scheduleAutoSave()"
+                  :placeholder="slot.placeholder || 'Potencia destructiva'" />
+              </template>
+              <template x-if="slot.builtinKey === 'speed'">
+                <input type="text" class="souls-input text-xs text-center !p-1 mt-1"
+                  x-model="$store.characters.active.powerScaling.speed"
+                  @input="$store.characters.scheduleAutoSave()"
+                  :placeholder="slot.placeholder || 'Velocidad de combate'" />
+              </template>
+              <template x-if="slot.builtinKey === 'durability'">
+                <input type="text" class="souls-input text-xs text-center !p-1 mt-1"
+                  x-model="$store.characters.active.powerScaling.durability"
+                  @input="$store.characters.scheduleAutoSave()"
+                  :placeholder="slot.placeholder || 'Resistencia defensiva'" />
+              </template>
+              <template x-if="slot.builtinKey === 'range'">
+                <input type="text" class="souls-input text-xs text-center !p-1 mt-1"
+                  x-model="$store.characters.active.powerScaling.range"
+                  @input="$store.characters.scheduleAutoSave()"
+                  :placeholder="slot.placeholder || 'Cuerpo a cuerpo, km...'" />
+              </template>
+              <template x-if="slot.builtinKey === 'stamina'">
+                <input type="text" class="souls-input text-xs text-center !p-1 mt-1"
+                  x-model="$store.characters.active.powerScaling.stamina"
+                  @input="$store.characters.scheduleAutoSave()"
+                  :placeholder="slot.placeholder || 'Aguante / fatiga'" />
+              </template>
+              <template x-if="!slot.builtinKey">
+                <input type="text" class="souls-input text-xs text-center !p-1 mt-1"
+                  x-model="slot.value"
+                  @input="$store.characters.scheduleAutoSave()"
+                  :placeholder="slot.placeholder || 'Valor...'" />
               </template>
             </div>
-          </div>
-
-          <div class="w-full space-y-2 pt-2 border-t border-[var(--wiki-border)]">
-            <label class="souls-btn souls-btn-primary text-xs py-1.5 px-2 w-full cursor-pointer select-none text-center block">
-              <span x-text="(activeData.dataUrl ? 'Cambiar ' : 'Subir ') + activeData.shortLabel"></span>
-              <input type="file" accept="image/*" class="hidden" @change="
-                if (visualTab === 'avatar') $store.characters.uploadAvatar($event);
-                else if (visualTab === 'banner') $store.characters.uploadBanner($event, $store.characters.active?.id);
-                else if (visualTab === 'icon') $store.characters.uploadIcon($event, $store.characters.active?.id);
-              " />
-            </label>
-
-            <div x-show="activeData.dataUrl" class="flex items-center justify-center gap-1 pt-1 flex-wrap">
-              <button type="button" class="souls-btn text-[10px] py-1 px-2"
-                @click="$store.characters.reCropAsset(visualTab)" title="Recortar y re-encuadrar">
-                Recortar
-              </button>
-              <button type="button" class="souls-btn text-[10px] py-1 px-2"
-                @click="$store.characters.rotateAsset(visualTab)" title="Rotar 90 grados">
-                Rotar
-              </button>
-              <button type="button" class="souls-btn text-[10px] py-1 px-2"
-                @click="$store.characters.flipAsset(visualTab)" title="Efecto espejo">
-                Espejo
-              </button>
-              <button type="button" class="souls-btn text-[10px] py-1 px-2 !text-rose-400"
-                @click="$store.characters.removeAsset(visualTab)" title="Eliminar recurso">
-                Quitar
-              </button>
-            </div>
-
-            <p class="text-[10px] font-mono text-slate-400 pt-0.5" x-text="activeData.recommended"></p>
-
-            <!-- Selector de Foto en el Panel de Personajes (Retrato 3:4 vs Ícono 1:1) -->
-            <div class="pt-2.5 mt-1 border-t border-[var(--wiki-border)] space-y-1.5 text-left">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Foto en panel</span>
-                <span class="text-[10px] font-mono font-semibold" style="color: var(--wiki-accent);"
-                  x-text="$store.characters.active?.basics?.useIconForPfp ? 'Ícono (1:1)' : 'Retrato (3:4)'"></span>
-              </div>
-              <div class="grid grid-cols-2 gap-1.5">
-                <button type="button"
-                  @click="$store.characters.setPfpSource(false)"
-                  class="souls-btn text-[11px] py-1.5 px-2 justify-center cursor-pointer"
-                  :class="{ 'souls-btn-primary': !$store.characters.active?.basics?.useIconForPfp }"
-                  title="Mostrar la imagen principal como retrato vertical (3:4) en el panel de personajes">
-                  Retrato (3:4)
-                </button>
-                <button type="button"
-                  @click="$store.characters.setPfpSource(true)"
-                  class="souls-btn text-[11px] py-1.5 px-2 justify-center cursor-pointer"
-                  :class="{ 'souls-btn-primary': Boolean($store.characters.active?.basics?.useIconForPfp) }"
-                  title="Mostrar el ícono cuadrado (1:1) en el panel de personajes">
-                  Ícono (1:1)
-                </button>
-              </div>
-            </div>
-
-            <!-- Selector de Estilo de Marco (Recto / Suave / Círculo) -->
-            <div class="pt-2.5 mt-1 border-t border-[var(--wiki-border)] space-y-1.5 text-left">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Estilo de marco</span>
-                <span class="text-[10px] font-mono font-semibold" style="color: var(--wiki-accent);"
-                  x-text="$store.characters.getAvatarRadius($store.characters.active) === 0 ? 'Recto' : ($store.characters.getAvatarRadius($store.characters.active) >= 50 ? 'Círculo' : 'Suave')"></span>
-              </div>
-              <div class="grid grid-cols-3 gap-1.5">
-                <button type="button"
-                  @click="$store.characters.setAvatarShape('square')"
-                  class="souls-btn text-[11px] py-1.5 px-2 justify-center items-center gap-1.5 cursor-pointer"
-                  :class="{ 'souls-btn-primary': $store.characters.getAvatarRadius($store.characters.active) === 0 }"
-                  title="Marco recto con esquinas cuadradas (0%)">
-                  <span class="w-3 h-3 border-[1.5px] border-current inline-block shrink-0" data-protect-radius="true" style="border-radius: 0px;"></span>
-                  <span>Recto</span>
-                </button>
-                <button type="button"
-                  @click="$store.characters.setAvatarShape('rounded')"
-                  class="souls-btn text-[11px] py-1.5 px-2 justify-center items-center gap-1.5 cursor-pointer"
-                  :class="{ 'souls-btn-primary': $store.characters.getAvatarRadius($store.characters.active) > 0 && $store.characters.getAvatarRadius($store.characters.active) < 50 }"
-                  title="Marco suave con esquinas redondeadas (25%)">
-                  <span class="w-3 h-3 border-[1.5px] border-current inline-block shrink-0" data-protect-radius="true" style="border-radius: 3px;"></span>
-                  <span>Suave</span>
-                </button>
-                <button type="button"
-                  @click="$store.characters.setAvatarShape('circle')"
-                  class="souls-btn text-[11px] py-1.5 px-2 justify-center items-center gap-1.5 cursor-pointer"
-                  :class="{ 'souls-btn-primary': $store.characters.getAvatarRadius($store.characters.active) >= 50 }"
-                  title="Marco circular completo (50%)">
-                  <span class="w-3 h-3 border-[1.5px] border-current inline-block shrink-0" data-protect-circle="true" data-protect-radius="true" style="border-radius: 9999px;"></span>
-                  <span>Círculo</span>
-                </button>
-              </div>
-            </div>
-          </div>
+          </template>
         </div>
+
+        <button x-show="$store.characters.unifiedEditMode" x-cloak type="button"
+          data-unified-add-stat="true"
+          @click="$store.characters.addUnifiedStatSlot(); $nextTick(() => window.lucide?.createIcons?.())"
+          class="wiki-flat-btn !py-1 !px-2 text-[11px] w-full justify-center">
+          <i data-lucide="plus" class="w-3 h-3"></i>
+          <span>Añadir atributo</span>
+        </button>
       </div>
+    </template>
 
-      <!-- II. RASGOS BIOMÉTRICOS & CONDICIÓN FÍSICA -->
-      <div class="rpg-box">
-        <div class="rpg-box-header">
-          <span>Condición &amp; Rasgos Físicos</span>
-          <i data-lucide="user-check" class="w-3.5 h-3.5 text-[var(--wiki-accent)]"></i>
+    <!-- ═══ 2. HABILIDADES & PODERES ═══ -->
+    <template x-if="box.kind === 'builtin' && box.id === 'skills'">
+      <div class="rpg-box-body space-y-2">
+        <div class="flex items-center gap-1.5 pb-2 border-b border-[var(--wiki-border)]">
+          <input type="text" class="souls-input text-xs flex-1 !p-1.5"
+            x-model="newSkillName"
+            @keydown.enter.prevent="addQuickSkill()"
+            placeholder="Nueva habilidad o técnica..." />
+          <button type="button" data-quick-add="skill"
+            class="souls-btn souls-btn-primary text-sm font-bold leading-none py-1.5 px-2.5 cursor-pointer shrink-0"
+            @click="addQuickSkill()"
+            title="Añadir habilidad" aria-label="Añadir habilidad">
+            +
+          </button>
         </div>
-        <div class="rpg-box-body">
-          <div class="grid grid-cols-2 gap-2 text-xs">${PHYSICAL_TRAIT_FIELDS.map(renderPhysicalTraitTile).join('')}
-          </div>
-        </div>
-      </div>
-    </div>`;
-}
 
-function renderRightColumn(): string {
-  return `
-    <div>
-      <!-- I. PERSONALIDAD & CONDUCTA -->
-      <div class="rpg-box">
-        <div class="rpg-box-header">
-          <span>Personalidad &amp; Rasgos</span>
-          <i data-lucide="brain" class="w-3.5 h-3.5 text-[var(--wiki-accent)]"></i>
-        </div>
-        <div class="rpg-box-body space-y-3 text-xs">
-          <div>
-            <span class="block text-[10px] font-display uppercase tracking-wider text-slate-400 mb-1">Resumen de Personalidad</span>
-            <textarea
-              class="souls-input text-xs w-full min-h-[70px]"
-              x-model="$store.characters.active.mind.personalitySummary"
-              @input="$store.characters.scheduleAutoSave()"
-              placeholder="¿Cómo se comporta, qué lo define emocionalmente?"></textarea>
-          </div>
-
-          <div class="pt-2 border-t border-[var(--wiki-border)]">
-            <span class="block text-[10px] font-display uppercase tracking-wider text-emerald-400 mb-1">Virtudes / Ideales</span>
-            <input type="text" class="souls-input text-xs w-full !p-1.5"
-              x-model="$store.characters.active.mind.virtues" @input="$store.characters.scheduleAutoSave()"
-              placeholder="Principios, valores o fortalezas de carácter..." />
-          </div>
-
-          <div class="pt-2 border-t border-[var(--wiki-border)]">
-            <span class="block text-[10px] font-display uppercase tracking-wider text-rose-400 mb-1">Defectos / Flaws</span>
-            <input type="text" class="souls-input text-xs w-full !p-1.5"
-              x-model="$store.characters.active.mind.flaws" @input="$store.characters.scheduleAutoSave()"
-              placeholder="Debilidades, compulsiones o puntos ciegos..." />
-          </div>
-        </div>
-      </div>
-
-      <!-- II. HISTORIA, LORE & TRASFONDO -->
-      <div class="rpg-box">
-        <div class="rpg-box-header">
-          <span>Historia, Lore &amp; Trasfondo</span>
-          <span class="text-[10px] font-mono opacity-60">Crónica Completa</span>
-        </div>
-        <div class="rpg-box-body p-0">
-          <textarea
-            class="rpg-lined-area w-full p-4 border-0 focus:outline-none resize-vertical"
-            style="min-height: 216px;"
-            x-model="$store.characters.active.beliefs.originEvent"
-            @input="$store.characters.scheduleAutoSave()"
-            placeholder="Historia personal, origen y eventos importantes del personaje..."></textarea>
-        </div>
-      </div>
-
-      <!-- III. CITAS CÉLEBRES & LEMAS -->
-      <div class="rpg-box">
-        <div class="rpg-box-header">
-          <span>Citas Célebres &amp; Lemas</span>
-          <i data-lucide="quote" class="w-3.5 h-3.5 text-[var(--wiki-accent)]"></i>
-        </div>
-        <div class="rpg-box-body space-y-2">
-          <div class="flex items-center gap-1.5 pb-2 border-b border-[var(--wiki-border)]">
-            <input type="text" class="souls-input text-xs flex-1 !p-1.5"
-              x-model="newQuoteText"
-              @keydown.enter.prevent="addQuickQuote()"
-              placeholder="Escribe un lema o cita célebre..." />
-            <button type="button" data-quick-add="quote"
-              class="souls-btn souls-btn-primary text-sm font-bold leading-none py-1.5 px-2.5 cursor-pointer shrink-0"
-              @click="addQuickQuote()"
-              title="Añadir cita" aria-label="Añadir cita">
-              +
-            </button>
-          </div>
-
-          <div class="space-y-1.5">
-            <template x-for="(quote, qIdx) in ($store.characters.active?.basics?.quotes || [])" :key="qIdx">
-              <div class="p-2 border-l-2 border-[var(--wiki-accent)] bg-[var(--wiki-bg-elevated)] text-xs italic font-serif text-parchment-cream flex items-center justify-between gap-1.5">
+        <div class="space-y-1.5">
+          <template x-for="(skill, sIdx) in ($store.characters.active?.skills || [])" :key="skill.id || sIdx">
+            <div class="p-2 border border-[var(--wiki-border)] bg-[var(--wiki-bg-elevated)] text-xs">
+              <div class="flex items-center justify-between gap-1.5">
                 <input type="text"
-                  class="souls-input italic font-serif text-xs text-parchment-cream !p-1 flex-1 min-w-0"
-                  :value="quote"
-                  @input="$store.characters.updateQuote(qIdx, $event.target.value)"
-                  placeholder="Cita o lema..." />
-                <button type="button" @click="$store.characters.removeQuote(qIdx)"
-                  class="text-slate-400 hover:text-rose-400 cursor-pointer p-0.5 shrink-0">
+                  class="souls-input font-wiki-serif font-bold text-xs text-parchment-cream !p-1 flex-1 min-w-0"
+                  x-model="skill.title"
+                  @input="$store.characters.scheduleAutoSave()"
+                  placeholder="Nombre de la habilidad..." />
+                <button type="button" @click="removeSkill(sIdx)"
+                  class="text-slate-400 hover:text-rose-400 cursor-pointer p-0.5 shrink-0" title="Eliminar habilidad">
                   <i data-lucide="trash-2" class="w-3 h-3"></i>
                 </button>
               </div>
-            </template>
+              <input type="text"
+                class="souls-input text-[11px] !p-1 mt-1"
+                x-model="skill.summary"
+                @input="$store.characters.scheduleAutoSave()"
+                placeholder="Descripción breve del efecto o técnica..." />
+            </div>
+          </template>
 
-            <div x-show="!($store.characters.active?.basics?.quotes || []).length" class="text-xs italic text-slate-500 py-1">
-              Sin citas célebres.
+          <div x-show="!($store.characters.active?.skills || []).length" class="text-xs italic text-slate-500 py-1">
+            Sin habilidades registradas aún.
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <!-- ═══ 3. ARMAS & ATAQUES ═══ -->
+    <template x-if="box.kind === 'builtin' && box.id === 'weapons'">
+      <div class="rpg-box-body space-y-2">
+        <div class="flex items-center gap-1.5 pb-2 border-b border-[var(--wiki-border)]">
+          <input type="text" class="souls-input text-xs flex-1 !p-1.5"
+            x-model="newWeaponName"
+            @keydown.enter.prevent="addQuickWeapon()"
+            placeholder="Nombre del arma o ataque..." />
+          <button type="button" data-quick-add="weapon"
+            class="souls-btn souls-btn-primary text-sm font-bold leading-none py-1.5 px-2.5 cursor-pointer shrink-0"
+            @click="addQuickWeapon()"
+            title="Añadir arma" aria-label="Añadir arma">
+            +
+          </button>
+        </div>
+
+        <div class="space-y-1.5">
+          <template x-for="(weapon, wIdx) in ($store.characters.active?.weapons || [])" :key="weapon.id || wIdx">
+            <div class="p-2 border border-[var(--wiki-border)] bg-[var(--wiki-bg-elevated)] text-xs space-y-1">
+              <div class="flex items-center justify-between gap-1.5">
+                <input type="text"
+                  class="souls-input font-wiki-serif font-bold text-xs text-parchment-cream !p-1 flex-1 min-w-0"
+                  x-model="weapon.name"
+                  @input="$store.characters.scheduleAutoSave()"
+                  placeholder="Nombre del arma..." />
+                <button type="button" @click="removeWeapon(wIdx)"
+                  class="text-slate-400 hover:text-rose-400 cursor-pointer p-0.5 shrink-0" title="Eliminar arma">
+                  <i data-lucide="trash-2" class="w-3 h-3"></i>
+                </button>
+              </div>
+              <input type="text"
+                class="souls-input text-[10.5px] font-mono text-slate-300 !p-1 w-full"
+                x-model="weapon.weaponType"
+                @input="$store.characters.scheduleAutoSave()"
+                placeholder="Tipo de arma..." />
+            </div>
+          </template>
+
+          <div x-show="!($store.characters.active?.weapons || []).length" class="text-xs italic text-slate-500 py-1">
+            Sin armas registradas.
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <!-- ═══ 4. INVENTARIO & OBJETOS ═══ -->
+    <template x-if="box.kind === 'builtin' && box.id === 'inventory'">
+      <div class="rpg-box-body space-y-2">
+        <label class="text-[10px] font-display uppercase tracking-wider text-slate-400 block">Objetos Clave y Equipamiento</label>
+        <textarea
+          class="souls-input text-xs w-full min-h-[90px]"
+          x-model="$store.characters.active.extras.sentimentalItems"
+          @input="$store.characters.scheduleAutoSave()"
+          placeholder="Objetos personales, equipo habitual o pertenencias importantes..."></textarea>
+      </div>
+    </template>
+
+    <!-- ═══ 5. IDENTIDAD VISUAL ═══ -->
+    <template x-if="box.kind === 'builtin' && box.id === 'visual_identity'">
+      <div class="rpg-box-body flex flex-col items-center space-y-3 text-center">
+        <div class="grid grid-cols-3 gap-1 w-full">${assetButtons}
+        </div>
+
+        <div class="rpg-portrait-frame w-full flex justify-center"
+          :class="{ 'is-dragover': isDragging }"
+          @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging = false"
+          @drop.prevent="handleDrop($event)">
+          <div class="relative mx-auto transition-all"
+            :class="{
+              'w-56 h-72': visualTab === 'avatar',
+              'w-full aspect-[16/5]': visualTab === 'banner',
+              'w-44 h-44': visualTab === 'icon'
+            }">
+            <div class="w-full h-full relative overflow-hidden bg-transparent"
+              data-protect-radius="true"
+              :style="(visualTab === 'avatar' || visualTab === 'icon') ? \`border-radius: \${$store.characters.getAvatarRadiusCss($store.characters.active)};\` : ''">
+              <template x-if="activeData.dataUrl">
+                <img :src="$store.app.getOptimizedImageUrl(activeData.dataUrl)" :alt="activeData.title"
+                  class="w-full h-full object-cover block"
+                  :style="activeData.transform || 'width:100%;height:100%;object-fit:cover;display:block;'" />
+              </template>
+              <template x-if="!activeData.dataUrl">
+                <div class="w-full h-full flex flex-col items-center justify-center p-3 text-center text-slate-500">
+                  <i data-lucide="image" class="w-9 h-9 mb-1.5 opacity-50"></i>
+                  <span class="text-xs uppercase font-mono font-bold tracking-wider" x-text="activeData.emptyLabel"></span>
+                  <span class="text-[10px] text-slate-600 mt-0.5">Arrastra una imagen aquí</span>
+                </div>
+              </template>
+            </div>
+
+            <template x-if="visualTab === 'icon' && $store.characters.canRenderSteamAvatarFrame($store.characters.active)">
+              <img :src="$store.characters.active.basics.avatarFrame.url"
+                class="steam-avatar-frame-overlay pointer-events-none" alt="" />
+            </template>
+          </div>
+        </div>
+
+        <div class="w-full space-y-2 pt-2 border-t border-[var(--wiki-border)]">
+          <label class="souls-btn souls-btn-primary text-xs py-1.5 px-2 w-full cursor-pointer select-none text-center block">
+            <span x-text="(activeData.dataUrl ? 'Cambiar ' : 'Subir ') + activeData.shortLabel"></span>
+            <input type="file" accept="image/*" class="hidden" @change="
+              if (visualTab === 'avatar') $store.characters.uploadAvatar($event);
+              else if (visualTab === 'banner') $store.characters.uploadBanner($event, $store.characters.active?.id);
+              else if (visualTab === 'icon') $store.characters.uploadIcon($event, $store.characters.active?.id);
+            " />
+          </label>
+
+          <div x-show="activeData.dataUrl" class="flex items-center justify-center gap-1 pt-1 flex-wrap">
+            <button type="button" class="souls-btn text-[10px] py-1 px-2"
+              @click="$store.characters.reCropAsset(visualTab)" title="Recortar y re-encuadrar">
+              Recortar
+            </button>
+            <button type="button" class="souls-btn text-[10px] py-1 px-2"
+              @click="$store.characters.rotateAsset(visualTab)" title="Rotar 90 grados">
+              Rotar
+            </button>
+            <button type="button" class="souls-btn text-[10px] py-1 px-2"
+              @click="$store.characters.flipAsset(visualTab)" title="Efecto espejo">
+              Espejo
+            </button>
+            <button type="button" class="souls-btn text-[10px] py-1 px-2 !text-rose-400"
+              @click="$store.characters.removeAsset(visualTab)" title="Eliminar recurso">
+              Quitar
+            </button>
+          </div>
+
+          <p class="text-[10px] font-mono text-slate-400 pt-0.5" x-text="activeData.recommended"></p>
+
+          <div class="pt-2.5 mt-1 border-t border-[var(--wiki-border)] space-y-1.5 text-left">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Foto en panel</span>
+              <span class="text-[10px] font-mono font-semibold" style="color: var(--wiki-accent);"
+                x-text="$store.characters.active?.basics?.useIconForPfp ? 'Ícono (1:1)' : 'Retrato (3:4)'"></span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button"
+                @click="$store.characters.setPfpSource(false)"
+                class="souls-btn text-[11px] py-1.5 px-2 justify-center cursor-pointer"
+                :class="{ 'souls-btn-primary': !$store.characters.active?.basics?.useIconForPfp }">
+                Retrato (3:4)
+              </button>
+              <button type="button"
+                @click="$store.characters.setPfpSource(true)"
+                class="souls-btn text-[11px] py-1.5 px-2 justify-center cursor-pointer"
+                :class="{ 'souls-btn-primary': Boolean($store.characters.active?.basics?.useIconForPfp) }">
+                Ícono (1:1)
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-2.5 mt-1 border-t border-[var(--wiki-border)] space-y-1.5 text-left">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Estilo de marco</span>
+              <span class="text-[10px] font-mono font-semibold" style="color: var(--wiki-accent);"
+                x-text="$store.characters.getAvatarRadius($store.characters.active) === 0 ? 'Recto' : ($store.characters.getAvatarRadius($store.characters.active) >= 50 ? 'Círculo' : 'Suave')"></span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button"
+                @click="$store.characters.setAvatarShape('square')"
+                class="souls-btn text-[11px] py-1.5 px-2 justify-center items-center gap-1.5 cursor-pointer"
+                :class="{ 'souls-btn-primary': $store.characters.getAvatarRadius($store.characters.active) === 0 }">
+                <span class="w-3 h-3 border-[1.5px] border-current inline-block shrink-0" data-protect-radius="true" style="border-radius: 0px;"></span>
+                <span>Recto</span>
+              </button>
+              <button type="button"
+                @click="$store.characters.setAvatarShape('rounded')"
+                class="souls-btn text-[11px] py-1.5 px-2 justify-center items-center gap-1.5 cursor-pointer"
+                :class="{ 'souls-btn-primary': $store.characters.getAvatarRadius($store.characters.active) > 0 && $store.characters.getAvatarRadius($store.characters.active) < 50 }">
+                <span class="w-3 h-3 border-[1.5px] border-current inline-block shrink-0" data-protect-radius="true" style="border-radius: 3px;"></span>
+                <span>Suave</span>
+              </button>
+              <button type="button"
+                @click="$store.characters.setAvatarShape('circle')"
+                class="souls-btn text-[11px] py-1.5 px-2 justify-center items-center gap-1.5 cursor-pointer"
+                :class="{ 'souls-btn-primary': $store.characters.getAvatarRadius($store.characters.active) >= 50 }">
+                <span class="w-3 h-3 border-[1.5px] border-current inline-block shrink-0" data-protect-circle="true" data-protect-radius="true" style="border-radius: 9999px;"></span>
+                <span>Círculo</span>
+              </button>
             </div>
           </div>
         </div>
       </div>
+    </template>
 
-      <!-- IV. CURIOSIDADES & NOTAS DE CAMPAÑA -->
-      <div class="rpg-box">
-        <div class="rpg-box-header">
-          <span>Notas &amp; Curiosidades</span>
-          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[var(--wiki-accent)]"></i>
+    <!-- ═══ 6. CONDICIÓN & RASGOS FÍSICOS ═══ -->
+    <template x-if="box.kind === 'builtin' && box.id === 'physical_traits'">
+      <div class="rpg-box-body space-y-2">
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <template x-for="trait in ($store.characters.getUnifiedLayout().traitSlots || [])" :key="trait.id">
+            <div class="p-2 border border-[var(--wiki-border)] bg-[var(--wiki-bg-elevated)] transition-opacity"
+              x-show="!trait.hidden || $store.characters.unifiedEditMode"
+              :class="trait.hidden ? 'opacity-40 border-dashed' : ''">
+              <div class="flex items-center justify-between gap-1">
+                <span x-show="!$store.characters.unifiedEditMode"
+                  class="block text-[9.5px] font-display uppercase text-slate-400 truncate"
+                  x-text="trait.label"></span>
+                <input x-show="$store.characters.unifiedEditMode" x-cloak
+                  type="text"
+                  x-model="trait.label"
+                  @input="$store.characters.scheduleAutoSave()"
+                  class="bg-transparent border-b border-white/20 focus:border-[var(--wiki-accent)] text-[9.5px] font-mono uppercase focus:outline-none w-full min-w-0 text-slate-300" />
+                <button x-show="$store.characters.unifiedEditMode" x-cloak type="button"
+                  @click="$store.characters.removeOrToggleUnifiedTraitSlot(trait.id)"
+                  class="p-0.5 rounded hover:bg-white/10 text-slate-400 cursor-pointer shrink-0 inline-flex items-center"
+                  :title="trait.builtinKey ? (trait.hidden ? 'Mostrar rasgo' : 'Ocultar rasgo') : 'Eliminar rasgo'">
+                  <span x-show="trait.builtinKey && !trait.hidden" class="inline-flex items-center"><i data-lucide="eye" class="w-3 h-3"></i></span>
+                  <span x-show="trait.builtinKey && trait.hidden" class="inline-flex items-center"><i data-lucide="eye-off" class="w-3 h-3 text-amber-400"></i></span>
+                  <span x-show="!trait.builtinKey" class="inline-flex items-center"><i data-lucide="trash-2" class="w-3 h-3 text-rose-400"></i></span>
+                </button>
+              </div>
+
+              <template x-if="trait.builtinKey === 'height'">
+                <input type="text" class="souls-input text-xs !p-1 mt-0.5 w-full"
+                  x-model="$store.characters.active.body.height"
+                  @input="$store.characters.scheduleAutoSave()"
+                  :placeholder="trait.placeholder || 'Ej. 1,78 m'" />
+              </template>
+              <template x-if="trait.builtinKey === 'weight'">
+                <input type="text" class="souls-input text-xs !p-1 mt-0.5 w-full"
+                  x-model="$store.characters.active.body.weight"
+                  @input="$store.characters.scheduleAutoSave()"
+                  :placeholder="trait.placeholder || 'Ej. 72 kg / Atlético'" />
+              </template>
+              <template x-if="trait.builtinKey === 'eyeColor'">
+                <input type="text" class="souls-input text-xs !p-1 mt-0.5 w-full"
+                  x-model="$store.characters.active.body.eyeColor"
+                  @input="$store.characters.scheduleAutoSave()"
+                  :placeholder="trait.placeholder || 'Ej. Marrones, grises...'" />
+              </template>
+              <template x-if="trait.builtinKey === 'hairColor'">
+                <input type="text" class="souls-input text-xs !p-1 mt-0.5 w-full"
+                  x-model="$store.characters.active.body.hairColor"
+                  @input="$store.characters.scheduleAutoSave()"
+                  :placeholder="trait.placeholder || 'Ej. Negro, castaño...'" />
+              </template>
+              <template x-if="!trait.builtinKey">
+                <input type="text" class="souls-input text-xs !p-1 mt-0.5 w-full"
+                  x-model="trait.value"
+                  @input="$store.characters.scheduleAutoSave()"
+                  :placeholder="trait.placeholder || 'Detalle...'" />
+              </template>
+            </div>
+          </template>
         </div>
-        <div class="rpg-box-body space-y-2 text-xs">
+
+        <button x-show="$store.characters.unifiedEditMode" x-cloak type="button"
+          data-unified-add-trait="true"
+          @click="$store.characters.addUnifiedTraitSlot(); $nextTick(() => window.lucide?.createIcons?.())"
+          class="wiki-flat-btn !py-1 !px-2 text-[11px] w-full justify-center">
+          <i data-lucide="plus" class="w-3 h-3"></i>
+          <span>Añadir rasgo físico</span>
+        </button>
+      </div>
+    </template>
+
+    <!-- ═══ 7. PERSONALIDAD & RASGOS ═══ -->
+    <template x-if="box.kind === 'builtin' && box.id === 'personality'">
+      <div class="rpg-box-body space-y-3 text-xs">
+        <div>
+          <span class="block text-[10px] font-display uppercase tracking-wider text-slate-400 mb-1">Resumen de Personalidad</span>
           <textarea
-            class="souls-input text-xs w-full min-h-[80px]"
-            x-model="$store.characters.active.extras.curiosities"
+            class="souls-input text-xs w-full min-h-[70px]"
+            x-model="$store.characters.active.mind.personalitySummary"
             @input="$store.characters.scheduleAutoSave()"
-            placeholder="Curiosidades, referencias, temas musicales o notas adicionales..."></textarea>
+            placeholder="¿Cómo se comporta, qué lo define emocionalmente?"></textarea>
+        </div>
+
+        <div class="pt-2 border-t border-[var(--wiki-border)]">
+          <span class="block text-[10px] font-display uppercase tracking-wider text-emerald-400 mb-1">Virtudes / Ideales</span>
+          <input type="text" class="souls-input text-xs w-full !p-1.5"
+            x-model="$store.characters.active.mind.virtues" @input="$store.characters.scheduleAutoSave()"
+            placeholder="Principios, valores o fortalezas de carácter..." />
+        </div>
+
+        <div class="pt-2 border-t border-[var(--wiki-border)]">
+          <span class="block text-[10px] font-display uppercase tracking-wider text-rose-400 mb-1">Defectos / Flaws</span>
+          <input type="text" class="souls-input text-xs w-full !p-1.5"
+            x-model="$store.characters.active.mind.flaws" @input="$store.characters.scheduleAutoSave()"
+            placeholder="Debilidades, compulsiones o puntos ciegos..." />
         </div>
       </div>
-    </div>`;
+    </template>
+
+    <!-- ═══ 8. HISTORIA, LORE & TRASFONDO ═══ -->
+    <template x-if="box.kind === 'builtin' && box.id === 'lore'">
+      <div class="rpg-box-body p-0">
+        <textarea
+          class="rpg-lined-area w-full p-4 border-0 focus:outline-none resize-vertical"
+          style="min-height: 216px;"
+          x-model="$store.characters.active.beliefs.originEvent"
+          @input="$store.characters.scheduleAutoSave()"
+          placeholder="Historia personal, origen y eventos importantes del personaje..."></textarea>
+      </div>
+    </template>
+
+    <!-- ═══ 9. CITAS CÉLEBRES & LEMAS ═══ -->
+    <template x-if="box.kind === 'builtin' && box.id === 'quotes'">
+      <div class="rpg-box-body space-y-2">
+        <div class="flex items-center gap-1.5 pb-2 border-b border-[var(--wiki-border)]">
+          <input type="text" class="souls-input text-xs flex-1 !p-1.5"
+            x-model="newQuoteText"
+            @keydown.enter.prevent="addQuickQuote()"
+            placeholder="Escribe un lema o cita célebre..." />
+          <button type="button" data-quick-add="quote"
+            class="souls-btn souls-btn-primary text-sm font-bold leading-none py-1.5 px-2.5 cursor-pointer shrink-0"
+            @click="addQuickQuote()"
+            title="Añadir cita" aria-label="Añadir cita">
+            +
+          </button>
+        </div>
+
+        <div class="space-y-1.5">
+          <template x-for="(quote, qIdx) in ($store.characters.active?.basics?.quotes || [])" :key="qIdx">
+            <div class="p-2 border-l-2 border-[var(--wiki-accent)] bg-[var(--wiki-bg-elevated)] text-xs italic font-serif text-parchment-cream flex items-center justify-between gap-1.5">
+              <input type="text"
+                class="souls-input italic font-serif text-xs text-parchment-cream !p-1 flex-1 min-w-0"
+                :value="quote"
+                @input="$store.characters.updateQuote(qIdx, $event.target.value)"
+                placeholder="Cita o lema..." />
+              <button type="button" @click="$store.characters.removeQuote(qIdx)"
+                class="text-slate-400 hover:text-rose-400 cursor-pointer p-0.5 shrink-0">
+                <i data-lucide="trash-2" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </template>
+
+          <div x-show="!($store.characters.active?.basics?.quotes || []).length" class="text-xs italic text-slate-500 py-1">
+            Sin citas célebres.
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <!-- ═══ 10. NOTAS & CURIOSIDADES ═══ -->
+    <template x-if="box.kind === 'builtin' && box.id === 'curiosities'">
+      <div class="rpg-box-body space-y-2 text-xs">
+        <textarea
+          class="souls-input text-xs w-full min-h-[80px]"
+          x-model="$store.characters.active.extras.curiosities"
+          @input="$store.characters.scheduleAutoSave()"
+          placeholder="Curiosidades, referencias, temas musicales o notas adicionales..."></textarea>
+      </div>
+    </template>
+
+    <!-- ═══ BLOQUE PERSONALIZADO A: TEXTO LIBRE (CON FORMATO ENRIQUECIDO Y EMOJIS) ═══ -->
+    <template x-if="box.kind === 'text'">
+      <div class="rpg-box-body space-y-2 text-xs">
+        <textarea
+          class="souls-input text-xs w-full min-h-[92px]"
+          x-model="box.content"
+          @input="$store.characters.scheduleAutoSave()"
+          placeholder="Escribe aquí... (admite colores, negritas, cursivas y emojis)"></textarea>
+      </div>
+    </template>
+
+    <!-- ═══ BLOQUE PERSONALIZADO B: CAMPOS CORTOS (ETIQUETA + VALOR) ═══ -->
+    <template x-if="box.kind === 'fields'">
+      <div class="rpg-box-body space-y-2 text-xs">
+        <div class="space-y-1.5">
+          <template x-for="(entry, eIdx) in (box.entries || [])" :key="entry.id || eIdx">
+            <div class="flex items-center gap-1.5">
+              <input type="text"
+                class="souls-input text-[11px] font-mono uppercase !p-1.5 w-[42%] shrink-0"
+                x-model="entry.label"
+                @input="$store.characters.scheduleAutoSave()"
+                placeholder="Etiqueta..." />
+              <input type="text"
+                class="souls-input text-xs !p-1.5 flex-1 min-w-0"
+                x-model="entry.value"
+                @input="$store.characters.scheduleAutoSave()"
+                placeholder="Valor..." />
+              <button type="button"
+                @click="$store.characters.removeUnifiedCustomFieldEntry(box.id, eIdx)"
+                class="p-1 text-slate-400 hover:text-rose-400 cursor-pointer shrink-0"
+                title="Quitar campo">
+                <i data-lucide="x" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </template>
+        </div>
+        <button type="button"
+          @click="$store.characters.addUnifiedCustomFieldEntry(box.id); $nextTick(() => window.lucide?.createIcons?.())"
+          class="wiki-flat-btn !py-1 !px-2 text-[11px]">
+          <i data-lucide="plus" class="w-3 h-3"></i>
+          <span>Añadir campo</span>
+        </button>
+      </div>
+    </template>
+
+    <!-- ═══ BLOQUE PERSONALIZADO C: ETIQUETAS / RASGOS ═══ -->
+    <template x-if="box.kind === 'tags'">
+      <div class="rpg-box-body space-y-2.5 text-xs" x-data="{ draftTag: '' }">
+        <div class="flex items-center gap-1.5">
+          <input type="text"
+            class="souls-input text-xs flex-1 !p-1.5"
+            x-model="draftTag"
+            @keydown.enter.prevent="if ($store.characters.addUnifiedCustomTag(box.id, draftTag)) draftTag = ''"
+            placeholder="Nueva etiqueta y Enter..." />
+          <button type="button"
+            @click="if ($store.characters.addUnifiedCustomTag(box.id, draftTag)) draftTag = ''"
+            class="souls-btn souls-btn-primary text-sm font-bold leading-none py-1.5 px-2.5 cursor-pointer shrink-0"
+            title="Añadir etiqueta">+</button>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <template x-for="(tag, tIdx) in (box.tags || [])" :key="tag + '-' + tIdx">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium"
+              style="background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 16%, transparent); color: var(--wiki-text-main); border: 1px solid color-mix(in srgb, var(--wiki-accent, #C8AA6E) 35%, transparent);">
+              <span x-text="tag"></span>
+              <button type="button"
+                @click="$store.characters.removeUnifiedCustomTag(box.id, tIdx)"
+                class="opacity-65 hover:opacity-100 hover:text-rose-400 cursor-pointer leading-none">&times;</button>
+            </span>
+          </template>
+          <span x-show="!(box.tags || []).length" class="text-[11px] italic opacity-60" style="color: var(--wiki-text-muted);">
+            Sin etiquetas aún.
+          </span>
+        </div>
+      </div>
+    </template>
+
+    <!-- ═══ BLOQUE PERSONALIZADO D: BARRAS NUMÉRICAS ═══ -->
+    <template x-if="box.kind === 'stats'">
+      <div class="rpg-box-body space-y-2.5 text-xs">
+        <div class="space-y-2">
+          <template x-for="(bar, bIdx) in (box.bars || [])" :key="bar.id || bIdx">
+            <div class="space-y-1">
+              <div class="flex items-center gap-1.5">
+                <input type="text"
+                  class="souls-input text-xs font-semibold !p-1 flex-1 min-w-0"
+                  x-model="bar.label"
+                  @input="$store.characters.scheduleAutoSave()"
+                  placeholder="Atributo..." />
+                <input type="number" min="0" :max="bar.max || 10"
+                  class="souls-input text-xs font-mono text-center !p-1 w-12"
+                  x-model.number="bar.value"
+                  @input="$store.characters.scheduleAutoSave()" />
+                <span class="text-[10px] font-mono opacity-60">/</span>
+                <input type="number" min="1" max="999"
+                  class="souls-input text-xs font-mono text-center !p-1 w-12"
+                  x-model.number="bar.max"
+                  @input="$store.characters.scheduleAutoSave()" />
+                <button type="button"
+                  @click="$store.characters.removeUnifiedCustomBar(box.id, bIdx)"
+                  class="p-0.5 text-slate-400 hover:text-rose-400 cursor-pointer shrink-0"
+                  title="Quitar barra">
+                  <i data-lucide="x" class="w-3 h-3"></i>
+                </button>
+              </div>
+              <div class="w-full h-1.5 rounded-full overflow-hidden bg-white/10">
+                <div class="h-full rounded-full transition-all"
+                  :style="{ width: Math.max(0, Math.min(100, ((Number(bar.value) || 0) / Math.max(1, Number(bar.max) || 10)) * 100)) + '%', background: 'var(--wiki-accent, #C8AA6E)' }"></div>
+              </div>
+            </div>
+          </template>
+        </div>
+        <button type="button"
+          @click="$store.characters.addUnifiedCustomBar(box.id); $nextTick(() => window.lucide?.createIcons?.())"
+          class="wiki-flat-btn !py-1 !px-2 text-[11px]">
+          <i data-lucide="plus" class="w-3 h-3"></i>
+          <span>Añadir barra</span>
+        </button>
+      </div>
+    </template>
+
+    <!-- ═══ BLOQUE PERSONALIZADO E: CHECKLIST ═══ -->
+    <template x-if="box.kind === 'checklist'">
+      <div class="rpg-box-body space-y-2 text-xs">
+        <div class="space-y-1.5">
+          <template x-for="(chk, cIdx) in (box.checks || [])" :key="chk.id || cIdx">
+            <div class="flex items-center gap-2">
+              <input type="checkbox"
+                class="accent-[var(--wiki-accent,#C8AA6E)] w-3.5 h-3.5 cursor-pointer shrink-0"
+                x-model="chk.done"
+                @change="$store.characters.scheduleAutoSave()" />
+              <input type="text"
+                class="souls-input text-xs !p-1 flex-1 min-w-0"
+                :class="chk.done ? 'line-through opacity-60' : ''"
+                x-model="chk.text"
+                @input="$store.characters.scheduleAutoSave()"
+                placeholder="Objetivo o punto..." />
+              <button type="button"
+                @click="$store.characters.removeUnifiedCustomCheck(box.id, cIdx)"
+                class="p-0.5 text-slate-400 hover:text-rose-400 cursor-pointer shrink-0"
+                title="Quitar ítem">
+                <i data-lucide="x" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </template>
+        </div>
+        <button type="button"
+          @click="$store.characters.addUnifiedCustomCheck(box.id); $nextTick(() => window.lucide?.createIcons?.())"
+          class="wiki-flat-btn !py-1 !px-2 text-[11px]">
+          <i data-lucide="plus" class="w-3 h-3"></i>
+          <span>Añadir ítem</span>
+        </button>
+      </div>
+    </template>
+
+    <!-- ═══ BLOQUE PERSONALIZADO F: IMAGEN DE REFERENCIA ═══ -->
+    <template x-if="box.kind === 'image'">
+      <div class="rpg-box-body space-y-2.5 text-xs">
+        <template x-if="box.imageUrl">
+          <div class="space-y-2">
+            <div class="rounded-lg overflow-hidden border border-[var(--wiki-border)] bg-black/25">
+              <img :src="$store.app.getOptimizedImageUrl(box.imageUrl)" alt="Referencia"
+                class="w-full max-h-64 object-contain block mx-auto" />
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input type="text"
+                class="souls-input text-[11px] !p-1.5 flex-1 min-w-0"
+                x-model="box.imageCaption"
+                @input="$store.characters.scheduleAutoSave()"
+                placeholder="Pie de foto opcional..." />
+              <label class="wiki-flat-btn !py-1 !px-2 text-[11px] cursor-pointer shrink-0">
+                <span>Cambiar</span>
+                <input type="file" accept="image/*" class="hidden"
+                  @change="$store.characters.uploadUnifiedCustomBoxImage(box.id, $event)" />
+              </label>
+              <button type="button"
+                @click="$store.characters.clearUnifiedCustomBoxImage(box.id)"
+                class="wiki-flat-btn is-danger !p-1 shrink-0" title="Quitar imagen">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        </template>
+
+        <template x-if="!box.imageUrl">
+          <label class="block rounded-lg border border-dashed py-6 px-4 text-center space-y-1 cursor-pointer transition-colors hover:bg-white/[0.04]"
+            style="border-color: var(--wiki-border-strong, rgba(255,255,255,0.16));">
+            <div class="text-xs font-semibold" style="color: var(--wiki-text-main);">Subir imagen o GIF de referencia</div>
+            <div class="text-[10.5px] opacity-70" style="color: var(--wiki-text-muted);">PNG, JPG, WebP o GIF</div>
+            <input type="file" accept="image/*" class="hidden"
+              @change="$store.characters.uploadUnifiedCustomBoxImage(box.id, $event)" />
+          </label>
+        </template>
+      </div>
+    </template>
+  `;
+}
+
+function renderDynamicThreeColumns(): string {
+  const boxBodiesHtml = renderUnifiedBoxBodyTemplates();
+
+  return `
+  <div class="rpg-sheet-3col"
+    @dragend.window="resetUnifiedDrag()">
+    <template x-for="colIdx in [0, 1, 2]" :key="'ucol-' + colIdx">
+      <div class="min-w-0 flex flex-col transition-colors"
+        :data-unified-col="colIdx"
+        :class="$store.characters.unifiedEditMode ? 'rounded-xl p-1.5 -m-1.5 border border-dashed' : ''"
+        :style="$store.characters.unifiedEditMode
+          ? (dropTargetCol === colIdx && !dropTargetBoxId
+            ? { borderColor: 'var(--wiki-accent, #C8AA6E)', background: 'color-mix(in srgb, var(--wiki-accent, #C8AA6E) 7%, transparent)' }
+            : { borderColor: 'color-mix(in srgb, var(--wiki-border-strong, rgba(255,255,255,0.2)) 55%, transparent)', background: 'transparent' })
+          : {}"
+        @dragover.prevent="handleUnifiedColDragOver(colIdx)"
+        @drop.prevent.stop="handleUnifiedDrop(colIdx)">
+
+        <!-- Cabecera compacta de columna (solo en Modo Edición) -->
+        <div x-show="$store.characters.unifiedEditMode" x-cloak
+          class="flex items-center justify-between gap-2 px-1.5 pb-2 mb-1 text-[10px] font-mono uppercase tracking-wider"
+          style="color: var(--wiki-text-muted);">
+          <span x-text="colIdx === 0 ? 'Columna 1 · Izquierda' : (colIdx === 1 ? 'Columna 2 · Centro' : 'Columna 3 · Derecha')"></span>
+          <button type="button"
+            @click="addBoxTargetCol = colIdx; addBoxMenuOpen = true; $nextTick(() => window.lucide?.createIcons?.())"
+            class="wiki-flat-btn !py-0.5 !px-1.5 text-[10px]"
+            title="Añadir nueva caja en esta columna">
+            <i data-lucide="plus" class="w-3 h-3"></i>
+            <span>Caja</span>
+          </button>
+        </div>
+
+        <!-- Cajas ordenadas de la columna -->
+        <template x-for="(box, bIdx) in $store.characters.getUnifiedColumnBoxes(colIdx, $store.characters.unifiedEditMode)" :key="box.id">
+          <div class="relative"
+            :data-unified-box-id="box.id"
+            :draggable="$store.characters.unifiedEditMode ? 'true' : 'false'"
+            @dragstart.stop="startUnifiedBoxDrag(box.id, $event)"
+            @dragover.prevent.stop="handleUnifiedBoxDragOver(colIdx, box.id, $el, $event)"
+            @drop.prevent.stop="handleUnifiedDrop(colIdx)"
+            @dragend.stop="resetUnifiedDrag()"
+            :class="draggedBoxId === box.id ? 'opacity-40 scale-[0.99] transition-all' : ''">
+
+            <!-- Línea guía exacta: soltar ARRIBA -->
+            <div x-show="draggedBoxId && dropTargetCol === colIdx && dropTargetBoxId === box.id && dropTargetPos === 'before'" x-cloak
+              data-unified-drop-line="before"
+              class="pointer-events-none absolute -top-2.5 inset-x-0 z-30 flex items-center">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 -ml-1" style="background: var(--wiki-accent, #C8AA6E); box-shadow: 0 0 8px var(--wiki-accent, #C8AA6E);"></span>
+              <div class="h-[2.5px] flex-1 rounded-full" style="background: var(--wiki-accent, #C8AA6E); box-shadow: 0 0 8px var(--wiki-accent, #C8AA6E);"></div>
+            </div>
+
+            <!-- Tarjeta .rpg-box -->
+            <div class="rpg-box transition-all"
+              :class="[
+                box.hidden ? 'opacity-45' : '',
+                $store.characters.unifiedEditMode ? 'ring-1 ring-white/10' : ''
+              ]">
+              <div class="rpg-box-header gap-2">
+                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                  <!-- Tirador de arrastre (solo en Modo Edición) -->
+                  <span x-show="$store.characters.unifiedEditMode" x-cloak
+                    data-unified-drag-handle="true"
+                    @mousedown="dragArmedBoxId = box.id"
+                    @mouseup="dragArmedBoxId = null"
+                    class="cursor-grab active:cursor-grabbing p-0.5 -ml-1 rounded hover:bg-white/10 text-slate-400 hover:text-white shrink-0 select-none"
+                    title="Arrastra para mover a cualquier posición o columna">
+                    <i data-lucide="grip-vertical" class="w-3.5 h-3.5"></i>
+                  </span>
+
+                  <span x-show="!$store.characters.unifiedEditMode" class="truncate" x-text="box.title"></span>
+                  <input x-show="$store.characters.unifiedEditMode" x-cloak
+                    type="text"
+                    x-model="box.title"
+                    @input="$store.characters.scheduleAutoSave()"
+                    class="bg-transparent border-b border-white/20 focus:border-[var(--wiki-accent)] text-xs font-bold uppercase tracking-wider focus:outline-none flex-1 min-w-0"
+                    style="color: var(--wiki-accent);" />
+                </div>
+
+                <!-- Metadatos normales (fuera de Modo Edición) -->
+                <div x-show="!$store.characters.unifiedEditMode" class="shrink-0 flex items-center">
+                  <span x-show="box.id === 'skills'" class="text-[10px] font-mono opacity-60"
+                    x-text="($store.characters.active?.skills || []).length + ' registradas'"></span>
+                  <span x-show="box.id === 'weapons'" class="text-[10px] font-mono opacity-60"
+                    x-text="($store.characters.active?.weapons || []).length + ' armas'"></span>
+                  <span x-show="box.id === 'visual_identity'" class="text-[10px] font-mono opacity-75"
+                    x-text="activeData.shortLabel"></span>
+                  <span x-show="box.id === 'lore'" class="text-[10px] font-mono opacity-60">Crónica Completa</span>
+                </div>
+
+                <!-- Controles precisos de posicionamiento (solo en Modo Edición) -->
+                <div x-show="$store.characters.unifiedEditMode" x-cloak
+                  data-unified-box-controls="true"
+                  class="flex items-center gap-0.5 shrink-0 font-mono text-[10px]">
+                  <button type="button"
+                    @click="$store.characters.nudgeUnifiedBox(box.id, -1)"
+                    class="p-0.5 rounded hover:bg-white/10 text-slate-300 hover:text-white cursor-pointer"
+                    title="Subir caja">
+                    <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button"
+                    @click="$store.characters.nudgeUnifiedBox(box.id, 1)"
+                    class="p-0.5 rounded hover:bg-white/10 text-slate-300 hover:text-white cursor-pointer"
+                    title="Bajar caja">
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                  </button>
+
+                  <span class="inline-flex items-center gap-0.5 mx-0.5 pl-1 border-l border-white/15">
+                    <button type="button"
+                      @click="$store.characters.moveUnifiedBoxTo(box.id, 0)"
+                      class="w-4 h-4 rounded flex items-center justify-center cursor-pointer transition-colors"
+                      :style="colIdx === 0 ? { background: 'var(--wiki-accent, #C8AA6E)', color: '#111', fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
+                      title="Mover a Columna 1">1</button>
+                    <button type="button"
+                      @click="$store.characters.moveUnifiedBoxTo(box.id, 1)"
+                      class="w-4 h-4 rounded flex items-center justify-center cursor-pointer transition-colors"
+                      :style="colIdx === 1 ? { background: 'var(--wiki-accent, #C8AA6E)', color: '#111', fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
+                      title="Mover a Columna 2">2</button>
+                    <button type="button"
+                      @click="$store.characters.moveUnifiedBoxTo(box.id, 2)"
+                      class="w-4 h-4 rounded flex items-center justify-center cursor-pointer transition-colors"
+                      :style="colIdx === 2 ? { background: 'var(--wiki-accent, #C8AA6E)', color: '#111', fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
+                      title="Mover a Columna 3">3</button>
+                  </span>
+
+                  <button type="button"
+                    @click="$store.characters.toggleUnifiedBoxHidden(box.id)"
+                    class="p-0.5 rounded hover:bg-white/10 text-slate-300 hover:text-amber-300 cursor-pointer inline-flex items-center"
+                    :title="box.hidden ? 'Mostrar caja' : 'Ocultar caja (sin borrar tus datos)'">
+                    <span x-show="!box.hidden" class="inline-flex items-center"><i data-lucide="eye" class="w-3.5 h-3.5"></i></span>
+                    <span x-show="box.hidden" class="inline-flex items-center"><i data-lucide="eye-off" class="w-3.5 h-3.5 text-amber-400"></i></span>
+                  </button>
+
+                  <button type="button"
+                    x-show="box.kind !== 'builtin'"
+                    @click="$store.characters.removeCustomUnifiedBox(box.id)"
+                    class="p-0.5 rounded hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 cursor-pointer"
+                    title="Eliminar esta caja personalizada">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+
+              ${boxBodiesHtml}
+            </div>
+
+            <!-- Línea guía exacta: soltar ABAJO -->
+            <div x-show="draggedBoxId && dropTargetCol === colIdx && dropTargetBoxId === box.id && dropTargetPos === 'after'" x-cloak
+              data-unified-drop-line="after"
+              class="pointer-events-none absolute -bottom-2.5 inset-x-0 z-30 flex items-center">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 -ml-1" style="background: var(--wiki-accent, #C8AA6E); box-shadow: 0 0 8px var(--wiki-accent, #C8AA6E);"></span>
+              <div class="h-[2.5px] flex-1 rounded-full" style="background: var(--wiki-accent, #C8AA6E); box-shadow: 0 0 8px var(--wiki-accent, #C8AA6E);"></div>
+            </div>
+          </div>
+        </template>
+
+        <!-- Zona de caída para columna vacía (solo visible en Modo Edición) -->
+        <div x-show="$store.characters.unifiedEditMode && $store.characters.getUnifiedColumnBoxes(colIdx, true).length === 0" x-cloak
+          class="flex-1 min-h-[120px] rounded-xl border border-dashed flex flex-col items-center justify-center gap-1.5 p-4 text-center text-xs opacity-70"
+          style="border-color: var(--wiki-border-strong, rgba(255,255,255,0.16)); color: var(--wiki-text-muted);">
+          <span>Arrastra cualquier caja aquí</span>
+        </div>
+      </div>
+    </template>
+  </div>`;
 }
 
 export function renderUnifiedSheet(): string {
   return `<!-- ==============================================================
-     FICHA DE PERSONAJE UNIFICADA (ESTILO HOJA FÍSICA RPG / D&D & MÖRK BORG)
+     FICHA DE PERSONAJE UNIFICADA (FICHA A · 3 COLUMNAS EDITABLES)
      ============================================================== -->
 <div class="rpg-sheet-shell" id="unified-character-sheet" x-data="sheetVisualMedia('unified')">
   ${renderTopActionBar()}
+  ${renderEditModeBar()}
   ${renderBannerHero()}
   ${renderEditorialHeader()}
-
-  <div class="rpg-sheet-3col">
-    ${renderLeftColumn()}
-    ${renderCenterColumn()}
-    ${renderRightColumn()}
-  </div>
+  ${renderDynamicThreeColumns()}
 </div>`;
 }
-

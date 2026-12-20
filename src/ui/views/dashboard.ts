@@ -565,68 +565,75 @@ function renderBannerCharacterCards(): string {
 
                 <div
                   x-show="isMenuOpen"
+                  x-data="{ folderOpen: false }"
+                  x-effect="if (!isMenuOpen) folderOpen = false"
                   @click.outside="isMenuOpen = false"
                   x-cloak
-                  class="absolute right-0 top-full mt-1 w-48 p-1 border shadow-xl z-50 space-y-0.5 text-xs"
+                  class="absolute right-0 top-full mt-1 w-52 p-1.5 rounded-xl border shadow-2xl z-50 space-y-0.5 text-xs"
                   style="background-color: var(--wiki-bg-elevated); border-color: var(--wiki-border-strong);"
                 >
-                  <button
-                    type="button"
-                    @click.stop="$store.characters.toggleFavorite(char.id); isMenuOpen = false"
-                    class="w-full text-left px-2.5 py-1.5 flex items-center gap-2 hover:bg-white/10 cursor-pointer"
-                    style="color: var(--wiki-text-main);"
-                  >
-                    <svg class="w-3.5 h-3.5 shrink-0" style="color: var(--wiki-accent);" viewBox="0 0 24 24" :fill="char.isFavorite ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2">
-                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                    </svg>
-                    <span x-text="char.isFavorite ? 'Quitar de Favoritas' : 'Marcar como Favorita'"></span>
-                  </button>
+                  <!-- Fila compacta: Favorita + Proteger -->
+                  <div class="grid grid-cols-2 gap-1 pb-1 mb-0.5 border-b" style="border-color: var(--wiki-border);">
+                    <button
+                      type="button"
+                      @click.stop="$store.characters.toggleFavorite(char.id); isMenuOpen = false"
+                      class="px-2 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:bg-white/10 cursor-pointer text-[11px] font-medium transition-colors"
+                      :style="char.isFavorite ? { color: 'var(--wiki-accent)', background: 'color-mix(in srgb, var(--wiki-accent) 12%, transparent)' } : { color: 'var(--wiki-text-main)' }"
+                      :title="char.isFavorite ? 'Quitar de Favoritas' : 'Marcar como Favorita'"
+                    >
+                      <svg class="w-3.5 h-3.5 shrink-0" style="color: var(--wiki-accent);" viewBox="0 0 24 24" :fill="char.isFavorite ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                      </svg>
+                      <span x-text="char.isFavorite ? 'Favorita' : 'Favorita'"></span>
+                    </button>
 
-                  <button
-                    type="button"
-                    @click.stop="$store.characters.toggleLocked(char.id); isMenuOpen = false"
-                    class="w-full text-left px-2.5 py-1.5 flex items-center gap-2 hover:bg-white/10 cursor-pointer"
-                    style="color: var(--wiki-text-main);"
-                  >
-                    <svg class="w-3.5 h-3.5 shrink-0" style="color: var(--wiki-accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                    </svg>
-                    <span x-text="char.isLocked ? 'Desbloquear Ficha' : 'Proteger contra Edición'"></span>
-                  </button>
+                    <button
+                      type="button"
+                      @click.stop="$store.characters.toggleLocked(char.id); isMenuOpen = false"
+                      class="px-2 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:bg-white/10 cursor-pointer text-[11px] font-medium transition-colors"
+                      :style="char.isLocked ? { color: 'var(--wiki-accent)', background: 'color-mix(in srgb, var(--wiki-accent) 12%, transparent)' } : { color: 'var(--wiki-text-main)' }"
+                      :title="char.isLocked ? 'Desbloquear Ficha' : 'Proteger contra Edición'"
+                    >
+                      <svg class="w-3.5 h-3.5 shrink-0" style="color: var(--wiki-accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                      </svg>
+                      <span x-text="char.isLocked ? 'Protegida' : 'Proteger'"></span>
+                    </button>
+                  </div>
 
                   <button
                     type="button"
                     @click.stop="$store.characters.duplicate(char.id); isMenuOpen = false"
-                    class="w-full text-left px-2.5 py-1.5 flex items-center gap-2 hover:bg-white/10 cursor-pointer"
+                    class="w-full text-left px-2.5 py-1.5 rounded-lg flex items-center gap-2 hover:bg-white/10 cursor-pointer"
                     style="color: var(--wiki-text-main);"
                   >
-                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg class="w-3.5 h-3.5 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
                       <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
                     </svg>
-                    <span>Copiar Ficha</span>
+                    <span>Duplicar Ficha</span>
                   </button>
 
                   <button
                     type="button"
                     @click.stop="$store.characters.openSheetConverterModal(char.id); isMenuOpen = false"
-                    class="w-full text-left px-2.5 py-1.5 flex items-center gap-2 hover:bg-white/10 cursor-pointer"
+                    class="w-full text-left px-2.5 py-1.5 rounded-lg flex items-center gap-2 hover:bg-white/10 cursor-pointer"
                     style="color: var(--wiki-text-main);"
                   >
-                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg class="w-3.5 h-3.5 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <path d="m16 3 4 4-4 4" />
                       <path d="M20 7H4" />
                       <path d="m8 21-4-4 4-4" />
                       <path d="M4 17h16" />
                     </svg>
-                    <span x-text="char.sheetType === 'classic' ? 'Convertir a Ficha A (Simple)' : 'Convertir a Ficha B (Compleja)'"></span>
+                    <span x-text="char.sheetType === 'classic' ? 'Pasar a Ficha A' : 'Pasar a Ficha B'"></span>
                   </button>
 
                   <button
                     type="button"
                     @click.stop="$store.app.openExportModal(char.id); isMenuOpen = false"
-                    class="w-full text-left px-2.5 py-1.5 flex items-center gap-2 hover:bg-white/10 cursor-pointer"
+                    class="w-full text-left px-2.5 py-1.5 rounded-lg flex items-center gap-2 hover:bg-white/10 cursor-pointer"
                     style="color: var(--wiki-accent);"
                   >
                     <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -637,32 +644,30 @@ function renderBannerCharacterCards(): string {
                     <span x-text="char.sheetType === 'classic' ? 'Exportar .JSON' : 'Exportar Imagen'"></span>
                   </button>
 
+                  <!-- Submenú desplegable: Mover a Carpeta (evita scroll innecesario) -->
                   <button
                     type="button"
-                    @click.stop="$store.characters.exportJSONForChar(char.id); isMenuOpen = false"
-                    class="w-full text-left px-2.5 py-1.5 flex items-center gap-2 hover:bg-white/10 cursor-pointer"
+                    @click.stop="folderOpen = !folderOpen"
+                    class="w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 hover:bg-white/10 cursor-pointer"
                     style="color: var(--wiki-text-main);"
                   >
-                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                      <polyline points="7 10 12 15 17 10" />
-                      <line x1="12" x2="12" y1="15" y2="3" />
+                    <span class="flex items-center gap-2 min-w-0">
+                      <svg class="w-3.5 h-3.5 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+                      </svg>
+                      <span class="truncate">Guardar en carpeta</span>
+                    </span>
+                    <svg class="w-3 h-3 shrink-0 opacity-70 transition-transform" :class="folderOpen ? 'rotate-90' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="9 18 15 12 9 6" />
                     </svg>
-                    <span>Backup JSON</span>
                   </button>
 
-                  <div class="my-1 border-t" style="border-color: var(--wiki-border);"></div>
-
-                  <!-- Guardar en Carpeta (paridad con vista Cuadrícula) -->
-                  <div class="space-y-0.5 max-h-40 overflow-y-auto">
-                    <div class="px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                      Guardar en carpeta
-                    </div>
+                  <div x-show="folderOpen" x-cloak class="pl-2 pr-0.5 py-1 space-y-0.5 max-h-36 overflow-y-auto border-l ml-2" style="border-color: var(--wiki-border);">
                     <template x-for="f in $store.characters.folders" :key="\`bm-\${f.id}\`">
                       <button
                         type="button"
                         @click.stop="$store.characters.moveCharacterToFolder(char.id, f.id); isMenuOpen = false"
-                        class="w-full text-left px-2.5 py-1.5 flex items-center justify-between gap-2 hover:bg-white/10 cursor-pointer"
+                        class="w-full text-left px-2 py-1 rounded-md flex items-center justify-between gap-2 hover:bg-white/10 cursor-pointer"
                         style="color: var(--wiki-text-main);"
                       >
                         <span class="flex items-center gap-2 min-w-0">
@@ -678,23 +683,16 @@ function renderBannerCharacterCards(): string {
                       x-show="char.folderId"
                       type="button"
                       @click.stop="$store.characters.moveCharacterToFolder(char.id, 'unassigned'); isMenuOpen = false"
-                      class="w-full text-left px-2.5 py-1.5 flex items-center gap-2 hover:bg-white/10 text-slate-300 cursor-pointer"
+                      class="w-full text-left px-2 py-1 rounded-md flex items-center gap-2 hover:bg-white/10 text-slate-300 cursor-pointer"
                     >
-                      <svg class="w-3.5 h-3.5 shrink-0 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
-                      </svg>
                       <span>Quitar de carpeta</span>
                     </button>
                     <button
                       type="button"
                       @click.stop="isMenuOpen = false; $store.characters.openCreateFolderForChars([char.id])"
-                      class="w-full text-left px-2.5 py-1.5 flex items-center gap-2 hover:bg-white/10 cursor-pointer"
+                      class="w-full text-left px-2 py-1 rounded-md flex items-center gap-2 hover:bg-white/10 cursor-pointer"
                       style="color: var(--wiki-accent);"
                     >
-                      <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 10v6" /><path d="M9 13h6" />
-                        <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
-                      </svg>
                       <span>+ Nueva Carpeta</span>
                     </button>
                   </div>
@@ -704,7 +702,7 @@ function renderBannerCharacterCards(): string {
                   <button
                     type="button"
                     @click.stop="$store.characters.confirmDelete(char.id); isMenuOpen = false"
-                    class="w-full text-left px-2.5 py-1.5 flex items-center gap-2 text-rose-400 hover:bg-rose-500/15 cursor-pointer"
+                    class="w-full text-left px-2.5 py-1.5 rounded-lg flex items-center gap-2 text-rose-400 hover:bg-rose-500/15 cursor-pointer"
                   >
                     <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M3 6h18" />
@@ -982,20 +980,23 @@ function renderCharacterCard(): string {
                   <i data-lucide="more-horizontal" class="w-3.5 h-3.5"></i>
                 </button>
 
-                <div x-show="isMenuOpen" @click.outside="isMenuOpen = false"
-                  class="absolute right-0 top-full mt-1 w-52 p-1 bg-[var(--wiki-bg-elevated)] border border-[var(--wiki-border-strong)] z-30 shadow-lg text-xs space-y-0.5 max-h-80 overflow-y-auto" x-cloak>
+                <div x-show="isMenuOpen"
+                  x-data="{ folderOpen: false }"
+                  x-effect="if (!isMenuOpen) folderOpen = false"
+                  @click.outside="isMenuOpen = false"
+                  class="absolute right-0 top-full mt-1 w-52 p-1.5 rounded-xl bg-[var(--wiki-bg-elevated)] border border-[var(--wiki-border-strong)] z-30 shadow-2xl text-xs space-y-0.5" x-cloak>
                   <button type="button" @click.stop="$store.characters.duplicate(char.id); isMenuOpen = false"
-                    class="w-full text-left px-2.5 py-1.5 hover:bg-white/10 flex items-center gap-2 text-slate-200 cursor-pointer">
-                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 text-slate-200 cursor-pointer">
+                    <i data-lucide="copy" class="w-3.5 h-3.5 opacity-80"></i>
                     <span>Duplicar Ficha</span>
                   </button>
                   <button type="button" @click.stop="$store.characters.openSheetConverterModal(char.id); isMenuOpen = false"
-                    class="w-full text-left px-2.5 py-1.5 hover:bg-white/10 flex items-center gap-2 text-slate-200 cursor-pointer">
-                    <i data-lucide="arrow-right-left" class="w-3.5 h-3.5"></i>
-                    <span x-text="char.sheetType === 'classic' ? 'Convertir a Ficha A (Simple)' : 'Convertir a Ficha B (Compleja)'"></span>
+                    class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 text-slate-200 cursor-pointer">
+                    <i data-lucide="arrow-right-left" class="w-3.5 h-3.5 opacity-80"></i>
+                    <span x-text="char.sheetType === 'classic' ? 'Pasar a Ficha A' : 'Pasar a Ficha B'"></span>
                   </button>
                   <button type="button" @click.stop="$store.app.openExportModal(char.id); isMenuOpen = false"
-                    class="w-full text-left px-2.5 py-1.5 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
+                    class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 cursor-pointer"
                     style="color: var(--wiki-accent);">
                     <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
@@ -1004,21 +1005,22 @@ function renderCharacterCard(): string {
                     </svg>
                     <span x-text="char.sheetType === 'classic' ? 'Exportar .JSON' : 'Exportar Imagen'"></span>
                   </button>
-                  <button type="button" @click.stop="$store.characters.exportJSONForChar(char.id); isMenuOpen = false"
-                    class="w-full text-left px-2.5 py-1.5 hover:bg-white/10 flex items-center gap-2 text-slate-200 cursor-pointer">
-                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                    <span>Backup JSON</span>
+
+                  <!-- Mover a Carpeta (desplegable compacto) -->
+                  <button type="button" @click.stop="folderOpen = !folderOpen"
+                    class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center justify-between gap-2 text-slate-200 cursor-pointer">
+                    <span class="flex items-center gap-2 min-w-0">
+                      <i data-lucide="folder" class="w-3.5 h-3.5 opacity-80 shrink-0"></i>
+                      <span class="truncate">Guardar en carpeta</span>
+                    </span>
+                    <i data-lucide="chevron-right" class="w-3 h-3 opacity-70 transition-transform shrink-0" :class="folderOpen ? 'rotate-90' : ''"></i>
                   </button>
 
-                  <!-- Mover a Carpeta -->
-                  <div class="border-t border-white/10 pt-1 mt-1 space-y-0.5">
-                    <div class="px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                      Guardar en carpeta
-                    </div>
+                  <div x-show="folderOpen" x-cloak class="pl-2 pr-0.5 py-1 space-y-0.5 max-h-36 overflow-y-auto border-l border-white/10 ml-2">
                     <template x-for="f in $store.characters.folders" :key="f.id">
                       <button type="button"
                         @click.stop="$store.characters.moveCharacterToFolder(char.id, f.id); isMenuOpen = false"
-                        class="w-full text-left px-2.5 py-1.5 hover:bg-white/10 flex items-center justify-between gap-2 text-slate-200 cursor-pointer">
+                        class="w-full text-left px-2 py-1 rounded-md hover:bg-white/10 flex items-center justify-between gap-2 text-slate-200 cursor-pointer">
                         <span class="flex items-center gap-2 min-w-0">
                           <span class="w-2 h-2 rounded-full shrink-0" :style="\`background-color: \${f.color || 'var(--wiki-accent)'};\`"></span>
                           <span class="truncate" x-text="f.name"></span>
@@ -1028,20 +1030,18 @@ function renderCharacterCard(): string {
                     </template>
                     <button x-show="char.folderId" type="button"
                       @click.stop="$store.characters.moveCharacterToFolder(char.id, 'unassigned'); isMenuOpen = false"
-                      class="w-full text-left px-2.5 py-1.5 hover:bg-white/10 flex items-center gap-2 text-slate-300 cursor-pointer">
-                      <i data-lucide="folder" class="w-3.5 h-3.5 opacity-60"></i>
+                      class="w-full text-left px-2 py-1 rounded-md hover:bg-white/10 text-slate-300 cursor-pointer">
                       <span>Quitar de carpeta</span>
                     </button>
                     <button type="button"
                       @click.stop="isMenuOpen = false; $store.characters.openCreateFolderForChars([char.id])"
-                      class="w-full text-left px-2.5 py-1.5 hover:bg-white/10 flex items-center gap-2 text-[var(--wiki-accent)] cursor-pointer">
-                      <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+                      class="w-full text-left px-2 py-1 rounded-md hover:bg-white/10 text-[var(--wiki-accent)] cursor-pointer">
                       <span>+ Nueva Carpeta</span>
                     </button>
                   </div>
 
                   <button type="button" @click.stop="$store.characters.confirmDelete(char.id); isMenuOpen = false"
-                    class="w-full text-left px-2.5 py-1.5 hover:bg-rose-500/20 text-rose-400 flex items-center gap-2 cursor-pointer border-t border-white/10">
+                    class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-rose-500/20 text-rose-400 flex items-center gap-2 cursor-pointer border-t border-white/10 mt-1 pt-1.5">
                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                     <span>Eliminar</span>
                   </button>

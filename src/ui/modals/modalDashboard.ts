@@ -56,24 +56,69 @@ export function renderModalDashboard(): string {
         + '»? Esta acción no se puede deshacer.'
       "></p>
 
-      <!-- Buttons with Vertical Spacing y 5s Delay Protection -->
-      <div class="flex items-center justify-center gap-3 pt-4 border-t border-parchment-brown/20">
+      <!-- Buttons with Hold-to-Delete (3s) Protection -->
+      <div class="flex items-center justify-center gap-4 pt-4 border-t border-parchment-brown/20">
         <button type="button"
-          class="header-btn-ghost px-4 py-2 text-xs font-mono uppercase tracking-wider cursor-pointer"
+          class="wiki-flat-btn px-3.5 py-2 text-xs font-mono uppercase tracking-wider cursor-pointer"
           @click="$store.characters.cancelDelete()">
           Cancelar
         </button>
 
         <button id="btn-delete-confirm" type="button"
-          class="header-btn px-4 py-2 text-xs font-title font-bold uppercase tracking-wider flex items-center justify-center gap-2 rounded-xl transition-all shadow-md select-none"
-          :class="$store.characters.deleteCountdown > 0 
-            ? 'opacity-40 cursor-not-allowed bg-accent-ruby/10 text-accent-ruby/60 border border-accent-ruby/20' 
-            : 'cursor-pointer bg-accent-ruby/20 text-accent-ruby border border-accent-ruby/50 hover:bg-accent-ruby hover:text-white hover:shadow-[0_0_15px_rgba(255,0,60,0.5)]'"
-          :disabled="$store.characters.deleteCountdown > 0"
-          @click="$store.characters.deleteChar($store.characters.deleteTarget)">
-          <i data-lucide="trash-2" class="w-4 h-4"></i>
-          <span
-            x-text="$store.characters.deleteCountdown > 0 ? \`Eliminar (\${$store.characters.deleteCountdown}s)\` : 'Eliminar'"></span>
+          x-data="{
+            holding: false,
+            progress: 0,
+            rafId: null,
+            startTs: 0,
+            durationMs: 3000,
+            startHold(e) {
+              if (this.holding) return;
+              if (e && typeof e.button === 'number' && e.button !== 0) return;
+              this.holding = true;
+              this.progress = 0;
+              this.startTs = performance.now();
+              const tick = (now) => {
+                if (!this.holding) return;
+                const elapsed = now - this.startTs;
+                this.progress = Math.min(100, (elapsed / this.durationMs) * 100);
+                if (elapsed >= this.durationMs) {
+                  const target = $store.characters.deleteTarget;
+                  this.cancelHold();
+                  if (target !== null) $store.characters.deleteChar(target);
+                  return;
+                }
+                this.rafId = requestAnimationFrame(tick);
+              };
+              this.rafId = requestAnimationFrame(tick);
+            },
+            cancelHold() {
+              this.holding = false;
+              this.progress = 0;
+              if (this.rafId) {
+                cancelAnimationFrame(this.rafId);
+                this.rafId = null;
+              }
+            }
+          }"
+          x-effect="if ($store.characters.deleteTarget === null) cancelHold()"
+          @pointerdown.prevent="startHold($event)"
+          @pointerup="cancelHold()"
+          @pointerleave="cancelHold()"
+          @pointercancel="cancelHold()"
+          @keydown.space.prevent="startHold()"
+          @keydown.enter.prevent="startHold()"
+          @keyup.space="cancelHold()"
+          @keyup.enter="cancelHold()"
+          @blur="cancelHold()"
+          class="relative overflow-hidden px-4 py-2 text-xs font-title font-bold uppercase tracking-wider flex items-center justify-center gap-2 rounded-lg transition-all select-none cursor-pointer bg-transparent border-0 text-accent-ruby hover:bg-accent-ruby/10"
+          :class="holding ? '!text-white scale-[0.98]' : ''"
+          title="Mantén presionado durante 3 segundos para confirmar la eliminación">
+          <span aria-hidden="true"
+            class="absolute inset-y-0 left-0 bg-accent-ruby pointer-events-none"
+            :style="'width: ' + progress + '%;'"></span>
+          <i data-lucide="trash-2" class="w-4 h-4 relative z-10"></i>
+          <span class="relative z-10"
+            x-text="holding ? ('Mantén... ' + Math.max(0.1, ((100 - progress) / 100) * 3).toFixed(1) + 's') : 'Mantén 3s para eliminar'"></span>
         </button>
       </div>
     </div>
@@ -121,24 +166,68 @@ export function renderModalDashboard(): string {
         </template>
       </div>
 
-      <!-- Buttons with Countdown Protection -->
-      <div class="flex items-center justify-center gap-3 pt-4 border-t border-parchment-brown/20">
+      <!-- Buttons with Hold-to-Delete (3s) Protection -->
+      <div class="flex items-center justify-center gap-4 pt-4 border-t border-parchment-brown/20">
         <button type="button"
-          class="header-btn-ghost px-4 py-2 text-xs font-mono uppercase tracking-wider cursor-pointer"
+          class="wiki-flat-btn px-3.5 py-2 text-xs font-mono uppercase tracking-wider cursor-pointer"
           @click="$store.characters.cancelDeleteBatch()">
           Cancelar
         </button>
 
         <button id="btn-delete-batch-confirm" type="button"
-          class="header-btn px-4 py-2 text-xs font-title font-bold uppercase tracking-wider flex items-center justify-center gap-2 rounded-xl transition-all shadow-md select-none"
-          :class="$store.characters.deleteBatchCountdown > 0 
-            ? 'opacity-40 cursor-not-allowed bg-accent-ruby/10 text-accent-ruby/60 border border-accent-ruby/20' 
-            : 'cursor-pointer bg-accent-ruby/20 text-accent-ruby border border-accent-ruby/50 hover:bg-accent-ruby hover:text-white hover:shadow-[0_0_15px_rgba(255,0,60,0.5)]'"
-          :disabled="$store.characters.deleteBatchCountdown > 0"
-          @click="$store.characters.executeDeleteSelected()">
-          <i data-lucide="trash-2" class="w-4 h-4"></i>
-          <span
-            x-text="$store.characters.deleteBatchCountdown > 0 ? \`Eliminar (\${$store.characters.deleteBatchCountdown}s)\` : 'Eliminar Fichas'"></span>
+          x-data="{
+            holding: false,
+            progress: 0,
+            rafId: null,
+            startTs: 0,
+            durationMs: 3000,
+            startHold(e) {
+              if (this.holding) return;
+              if (e && typeof e.button === 'number' && e.button !== 0) return;
+              this.holding = true;
+              this.progress = 0;
+              this.startTs = performance.now();
+              const tick = (now) => {
+                if (!this.holding) return;
+                const elapsed = now - this.startTs;
+                this.progress = Math.min(100, (elapsed / this.durationMs) * 100);
+                if (elapsed >= this.durationMs) {
+                  this.cancelHold();
+                  $store.characters.executeDeleteSelected();
+                  return;
+                }
+                this.rafId = requestAnimationFrame(tick);
+              };
+              this.rafId = requestAnimationFrame(tick);
+            },
+            cancelHold() {
+              this.holding = false;
+              this.progress = 0;
+              if (this.rafId) {
+                cancelAnimationFrame(this.rafId);
+                this.rafId = null;
+              }
+            }
+          }"
+          x-effect="if (!$store.characters.deleteBatchModalOpen) cancelHold()"
+          @pointerdown.prevent="startHold($event)"
+          @pointerup="cancelHold()"
+          @pointerleave="cancelHold()"
+          @pointercancel="cancelHold()"
+          @keydown.space.prevent="startHold()"
+          @keydown.enter.prevent="startHold()"
+          @keyup.space="cancelHold()"
+          @keyup.enter="cancelHold()"
+          @blur="cancelHold()"
+          class="relative overflow-hidden px-4 py-2 text-xs font-title font-bold uppercase tracking-wider flex items-center justify-center gap-2 rounded-lg transition-all select-none cursor-pointer bg-transparent border-0 text-accent-ruby hover:bg-accent-ruby/10"
+          :class="holding ? '!text-white scale-[0.98]' : ''"
+          title="Mantén presionado durante 3 segundos para confirmar la eliminación">
+          <span aria-hidden="true"
+            class="absolute inset-y-0 left-0 bg-accent-ruby pointer-events-none"
+            :style="'width: ' + progress + '%;'"></span>
+          <i data-lucide="trash-2" class="w-4 h-4 relative z-10"></i>
+          <span class="relative z-10"
+            x-text="holding ? ('Mantén... ' + Math.max(0.1, ((100 - progress) / 100) * 3).toFixed(1) + 's') : 'Mantén 3s para eliminar'"></span>
         </button>
       </div>
     </div>

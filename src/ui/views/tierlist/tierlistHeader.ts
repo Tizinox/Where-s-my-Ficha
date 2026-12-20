@@ -108,7 +108,7 @@ export function renderTierlistHeader(): string {
           class="wiki-flat-btn"
           :class="openAppearance ? 'is-primary' : ''"
           title="Ajustes rápidos de apariencia y acceso al Estudio visual">
-          <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i>
+          <i data-lucide="palette" class="w-4 h-4 shrink-0"></i>
           <span class="hidden md:inline">Apariencia</span>
         </button>
 
@@ -226,7 +226,7 @@ export function renderTierlistHeader(): string {
             class="flex-1 py-1.5 px-2.5 rounded-lg border text-[11px] font-semibold flex items-center justify-between gap-1.5 transition-colors cursor-pointer hover:brightness-115"
             style="background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 14%, transparent); border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 42%, transparent); color: var(--wiki-accent, #C8AA6E);">
             <span class="flex items-center gap-1.5 truncate">
-              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 shrink-0"></i>
+              <i data-lucide="paintbrush" class="w-3.5 h-3.5 shrink-0"></i>
               <span class="truncate">Estudio de apariencia...</span>
             </span>
             <i data-lucide="chevron-right" class="w-3.5 h-3.5 shrink-0"></i>

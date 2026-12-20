@@ -242,10 +242,8 @@ export function renderTierlistPool(): string {
 
           <!-- Opción Unificada: Añadir Invitado(s) (Individual o Lote Automático) -->
           <button type="button" @click="$store.tierlist.openAddGuestModal(); openAddMenu = false"
-            class="w-full text-left px-2.5 py-2 rounded-lg bg-violet-600/15 hover:bg-violet-600/30 border border-violet-500/30 text-violet-200 hover:text-white flex items-center gap-2.5 transition-all cursor-pointer">
-            <div class="w-6 h-6 rounded-md bg-violet-500/20 flex items-center justify-center shrink-0">
-              <i data-lucide="user-plus" class="w-3.5 h-3.5 text-violet-300"></i>
-            </div>
+            class="w-full text-left px-2.5 py-2 rounded-lg bg-transparent hover:bg-violet-500/15 border-0 text-violet-200 hover:text-white flex items-center gap-2.5 transition-colors cursor-pointer">
+            <i data-lucide="user-plus" class="w-4 h-4 text-violet-300 shrink-0"></i>
             <div class="min-w-0">
               <p class="font-bold leading-tight">Añadir Invitado(s)</p>
               <p class="text-[9.5px] text-slate-400 font-normal truncate">1 imagen o varias en lote</p>
@@ -254,10 +252,8 @@ export function renderTierlistPool(): string {
 
           <!-- Opción: Importar desde TierMaker / TierBuddy -->
           <button type="button" @click="$store.tierlist.openTierMakerModal(); openAddMenu = false"
-            class="w-full text-left px-2.5 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-500/30 text-amber-200 hover:text-white flex items-center gap-2.5 transition-all cursor-pointer">
-            <div class="w-6 h-6 rounded-md bg-amber-500/20 flex items-center justify-center shrink-0">
-              <i data-lucide="globe" class="w-3.5 h-3.5 text-amber-300"></i>
-            </div>
+            class="w-full text-left px-2.5 py-2 rounded-lg bg-transparent hover:bg-amber-500/15 border-0 text-amber-200 hover:text-white flex items-center gap-2.5 transition-colors cursor-pointer">
+            <i data-lucide="globe" class="w-4 h-4 text-amber-300 shrink-0"></i>
             <div class="min-w-0">
               <p class="font-bold leading-tight">TierMaker / TierBuddy</p>
               <p class="text-[9.5px] text-slate-400 font-normal truncate">Importar plantilla desde URL</p>
@@ -268,10 +264,8 @@ export function renderTierlistPool(): string {
 
           <!-- Opción: Exportar Pack de Invitados -->
           <button type="button" @click="$store.tierlist.exportGuestsPack(); openAddMenu = false"
-            class="w-full text-left px-2.5 py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-500/30 text-emerald-200 hover:text-white flex items-center gap-2.5 transition-all cursor-pointer">
-            <div class="w-6 h-6 rounded-md bg-emerald-500/20 flex items-center justify-center shrink-0">
-              <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-300"></i>
-            </div>
+            class="w-full text-left px-2.5 py-2 rounded-lg bg-transparent hover:bg-emerald-500/15 border-0 text-emerald-200 hover:text-white flex items-center gap-2.5 transition-colors cursor-pointer">
+            <i data-lucide="download" class="w-4 h-4 text-emerald-300 shrink-0"></i>
             <div class="min-w-0">
               <p class="font-bold leading-tight">Exportar Pack Invitados</p>
               <p class="text-[9.5px] text-slate-400 font-normal truncate">Guardar paquete en JSON</p>
@@ -280,10 +274,8 @@ export function renderTierlistPool(): string {
 
           <!-- Opción: Importar Pack de Invitados -->
           <button type="button" @click="$store.tierlist.triggerGuestPackImport(); openAddMenu = false"
-            class="w-full text-left px-2.5 py-2 rounded-lg bg-fuchsia-500/15 hover:bg-fuchsia-500/30 border border-fuchsia-500/30 text-fuchsia-200 hover:text-white flex items-center gap-2.5 transition-all cursor-pointer">
-            <div class="w-6 h-6 rounded-md bg-fuchsia-500/20 flex items-center justify-center shrink-0">
-              <i data-lucide="upload" class="w-3.5 h-3.5 text-fuchsia-300"></i>
-            </div>
+            class="w-full text-left px-2.5 py-2 rounded-lg bg-transparent hover:bg-fuchsia-500/15 border-0 text-fuchsia-200 hover:text-white flex items-center gap-2.5 transition-colors cursor-pointer">
+            <i data-lucide="upload" class="w-4 h-4 text-fuchsia-300 shrink-0"></i>
             <div class="min-w-0">
               <p class="font-bold leading-tight">Importar Pack Invitados</p>
               <p class="text-[9.5px] text-slate-400 font-normal truncate">Cargar archivo .guestpack.json</p>
@@ -444,7 +436,7 @@ export function renderTierlistPool(): string {
         :id="'tier-pool-item-' + char.id"
         :data-pool-char-id="char.id"
         :data-pool-idx="charIdx"
-        :class="showQuickMenu ? 'z-50' : ''"
+        :class="[showQuickMenu ? 'z-50' : '', $store.tierlist.isCharacterSelected(char.id) ? 'is-pool-selected' : '']"
         x-data="{
           showQuickMenu: false,
           quickMenuPos: '',
@@ -478,7 +470,7 @@ export function renderTierlistPool(): string {
           :style="\`--indicator-accent: \${$store.settings.accentColor || '#00f0ff'}; --indicator-glow: \${$store.settings.disableGlowEffects ? 'transparent' : ($store.settings.glowColor || $store.settings.accentColor || '#00f0ff')};\`"
           x-cloak></div>
 
-        <div class="tier-operative-token relative select-none flex flex-col items-center cursor-pointer" draggable="false"
+        <div class="tier-operative-token relative p-1 select-none flex flex-col items-center cursor-pointer" draggable="false"
           @mouseenter="$store.tierlist.hoveredCharId = char.id"
           @mouseleave="if ($store.tierlist.hoveredCharId === char.id) $store.tierlist.hoveredCharId = null"
           @pointerdown="$store.tierlist.beginPointerDrag($event, char.id, { type: 'pool' })"

@@ -6,6 +6,7 @@
  */
 
 import { ensureCharacterDefaults } from './schema.js';
+import { getUnifiedLayoutSummary } from './unifiedLayout.ts';
 
 export type SheetType = 'unified' | 'classic';
 
@@ -247,9 +248,31 @@ export function getSheetConversionSummary(
     });
   }
 
+  const unifiedSummary = getUnifiedLayoutSummary(safeChar);
+  if (unifiedSummary.isCustomized) {
+    const parts: string[] = [];
+    if (unifiedSummary.customBoxCount > 0) {
+      parts.push(`${unifiedSummary.customBoxCount} caja${unifiedSummary.customBoxCount === 1 ? '' : 's'} propia${unifiedSummary.customBoxCount === 1 ? '' : 's'}`);
+    }
+    if (unifiedSummary.customSlotCount > 0) {
+      parts.push(`${unifiedSummary.customSlotCount} campo${unifiedSummary.customSlotCount === 1 ? '' : 's'} extra`);
+    }
+    if (unifiedSummary.hiddenBoxCount > 0) {
+      parts.push(`${unifiedSummary.hiddenBoxCount} oculta${unifiedSummary.hiddenBoxCount === 1 ? '' : 's'}`);
+    }
+    preservedSections.push({
+      key: 'unifiedLayout',
+      label: 'Diseño personalizado de Ficha A',
+      detail: parts.length > 0 ? parts.join(' · ') : 'Orden y etiquetas personalizadas',
+    });
+  }
+
   const syncNotes: string[] = [];
   if (targetType === 'classic') {
     syncNotes.push('Se desbloquean las 12 pestañas modulares conservando todos los datos cargados en la Ficha A.');
+    if (unifiedSummary.isCustomized) {
+      syncNotes.push('Tu diseño y cajas extra de Ficha A quedan guardados en la ficha: si vuelves a Ficha A los recuperarás tal como los dejaste.');
+    }
     if (skills.some((s: any) => !['active', 'passive'].includes(String(s?.type || '').toLowerCase()))) {
       syncNotes.push('Las habilidades rápidas se normalizan a Activa/Pasiva para los filtros de Ficha B.');
     }
@@ -258,6 +281,9 @@ export function getSheetConversionSummary(
     }
   } else {
     syncNotes.push('Se adapta la vista a Ficha A (3 columnas) para edición y lectura rápida.');
+    if (unifiedSummary.isCustomized) {
+      syncNotes.push('Se restaurará automáticamente tu diseño personalizado de Ficha A (orden, etiquetas y cajas extra).');
+    }
     syncNotes.push('Ningún campo de Cuerpo, Mente, Social, Creencias, Prioridades o Power-Scaling se borra: quedan guardados si decides volver a Ficha B.');
   }
 

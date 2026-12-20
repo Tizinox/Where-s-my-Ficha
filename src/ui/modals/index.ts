@@ -24,6 +24,8 @@ import { renderModalReuseCustomTab } from './modalReuseCustomTab';
 import { renderModalCustomBlock } from './modalCustomBlock';
 import { renderModalTierlistAppearance } from './modalTierlistAppearance';
 import { renderModalCustomFonts } from './modalCustomFonts';
+import { renderModalTierlistExportJson } from '@ui/views/tierlist/modalTierlistExportJson';
+import { renderModalTierlistExportVisual } from '@ui/views/tierlist/modalTierlistExportVisual';
 
 const GLOBAL_MODAL_RENDERERS = [
   renderModalCreateSheet,
@@ -47,6 +49,8 @@ const GLOBAL_MODAL_RENDERERS = [
   renderModalCustomBlock,
   renderModalTierlistAppearance,
   renderModalCustomFonts,
+  renderModalTierlistExportJson,
+  renderModalTierlistExportVisual,
 ] as const;
 
 export function renderGlobalModals(): string {

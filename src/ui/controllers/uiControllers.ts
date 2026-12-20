@@ -21,6 +21,80 @@ export function registerUiControllers(Alpine: AlpineRegistry): void {
     newWeaponName: '',
     newQuoteText: '',
 
+    // ── Estado de Modo Edición & Drag-and-Drop en 3 columnas (Ficha A) ──
+    addBoxMenuOpen: false,
+    addBoxTargetCol: 2 as 0 | 1 | 2,
+    hiddenDrawerOpen: false,
+    dragArmedBoxId: null as string | null,
+    draggedBoxId: null as string | null,
+    dropTargetCol: null as number | null,
+    dropTargetBoxId: null as string | null,
+    dropTargetPos: null as 'before' | 'after' | null,
+
+    startUnifiedBoxDrag(boxId: string, event: DragEvent) {
+      if (this.dragArmedBoxId !== boxId) {
+        event.preventDefault();
+        return;
+      }
+      this.draggedBoxId = boxId;
+      this.dropTargetCol = null;
+      this.dropTargetBoxId = null;
+      this.dropTargetPos = null;
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', boxId);
+      }
+    },
+
+    handleUnifiedBoxDragOver(colIdx: number, boxId: string, el: HTMLElement, event: DragEvent) {
+      if (!this.draggedBoxId) return;
+      if (this.draggedBoxId === boxId) {
+        this.dropTargetCol = null;
+        this.dropTargetBoxId = null;
+        this.dropTargetPos = null;
+        return;
+      }
+      const rect = el.getBoundingClientRect();
+      const relY = (event.clientY - rect.top) / Math.max(1, rect.height);
+      this.dropTargetCol = colIdx;
+      this.dropTargetBoxId = boxId;
+      this.dropTargetPos = relY < 0.5 ? 'before' : 'after';
+    },
+
+    handleUnifiedColDragOver(colIdx: number) {
+      if (!this.draggedBoxId) return;
+      this.dropTargetCol = colIdx;
+      this.dropTargetBoxId = null;
+      this.dropTargetPos = 'after';
+    },
+
+    handleUnifiedDrop(colIdx: 0 | 1 | 2) {
+      const boxId = this.draggedBoxId;
+      if (!boxId) {
+        this.resetUnifiedDrag();
+        return;
+      }
+      const charStore = Alpine.store('characters');
+      const colBoxes = charStore?.getUnifiedColumnBoxes?.(colIdx, true) || [];
+      let insertIdx: number | null = null;
+      if (this.dropTargetBoxId && this.dropTargetCol === colIdx) {
+        const targetIdx = colBoxes.findIndex((b: any) => b.id === this.dropTargetBoxId);
+        if (targetIdx !== -1) {
+          insertIdx = this.dropTargetPos === 'before' ? targetIdx : targetIdx + 1;
+        }
+      }
+      charStore?.moveUnifiedBoxTo?.(boxId, colIdx, insertIdx);
+      this.resetUnifiedDrag();
+    },
+
+    resetUnifiedDrag() {
+      this.dragArmedBoxId = null;
+      this.draggedBoxId = null;
+      this.dropTargetCol = null;
+      this.dropTargetBoxId = null;
+      this.dropTargetPos = null;
+    },
+
     get activeData() {
       const charStore = Alpine.store('characters');
       const b = charStore.active?.basics || {};

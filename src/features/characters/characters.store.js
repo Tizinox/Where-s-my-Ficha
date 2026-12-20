@@ -30,6 +30,7 @@ import { createMediaMethods } from './media.js';
 import { createSteamMethods } from './steam.js';
 import { createSubmodelMethods } from './submodels.js';
 import { createCustomTabMethods } from './customTabs.js';
+import { createUnifiedLayoutMethods } from './unifiedLayout.ts';
 import { flattenStudioFields } from './customStudioCatalog.ts';
 import {
   SHEET_TYPE_META,
@@ -206,6 +207,7 @@ export function registerCharactersStore(Alpine) {
     ...createSteamMethods(),
     ...createSubmodelMethods(),
     ...createCustomTabMethods(),
+    ...createUnifiedLayoutMethods(),
 
     // ── Paginación y Filtros de Lista de Personajes ──────────────────
     itemsPerPage: 9,
@@ -750,17 +752,12 @@ export function registerCharactersStore(Alpine) {
 
     confirmDeleteSelected() {
       if (!this.selectedCount) return;
-      this.deleteBatchCountdown = 3;
+      this.deleteBatchCountdown = 0;
       this.deleteBatchModalOpen = true;
-      if (this._deleteBatchTimer) clearInterval(this._deleteBatchTimer);
-      this._deleteBatchTimer = setInterval(() => {
-        if (this.deleteBatchCountdown > 0) {
-          this.deleteBatchCountdown--;
-        } else {
-          clearInterval(this._deleteBatchTimer);
-          this._deleteBatchTimer = null;
-        }
-      }, 1000);
+      if (this._deleteBatchTimer) {
+        clearInterval(this._deleteBatchTimer);
+        this._deleteBatchTimer = null;
+      }
     },
 
     cancelDeleteBatch() {
@@ -773,7 +770,6 @@ export function registerCharactersStore(Alpine) {
     },
 
     async executeDeleteSelected() {
-      if (this.deleteBatchCountdown > 0) return;
       if (this._deleteBatchTimer) {
         clearInterval(this._deleteBatchTimer);
         this._deleteBatchTimer = null;
@@ -1316,19 +1312,11 @@ export function registerCharactersStore(Alpine) {
 
     async confirmDelete(id) {
       this.deleteTarget = id;
-      this.deleteCountdown = 5;
+      this.deleteCountdown = 0;
       if (this._deleteTimer) {
         clearInterval(this._deleteTimer);
         this._deleteTimer = null;
       }
-      this._deleteTimer = setInterval(() => {
-        if (this.deleteCountdown > 0) {
-          this.deleteCountdown--;
-        } else {
-          clearInterval(this._deleteTimer);
-          this._deleteTimer = null;
-        }
-      }, 1000);
     },
 
     cancelDelete() {
@@ -1341,7 +1329,6 @@ export function registerCharactersStore(Alpine) {
     },
 
     async deleteChar(id) {
-      if (this.deleteCountdown > 0) return;
       if (this._deleteTimer) {
         clearInterval(this._deleteTimer);
         this._deleteTimer = null;
@@ -1432,6 +1419,7 @@ export function registerCharactersStore(Alpine) {
     },
 
     openCharacterSheet(id) {
+      this.unifiedEditMode = false;
       if (Alpine.store('app')) {
         Alpine.store('app').isSheetLoading = true;
       }

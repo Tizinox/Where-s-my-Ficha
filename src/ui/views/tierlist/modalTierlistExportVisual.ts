@@ -9,7 +9,7 @@ import { renderSatelliteRing } from '@ui/components/satelliteRing';
 export function renderModalTierlistExportVisual(): string {
   return `<!-- Modal de Exportación Visual de Tier List (PNG / WebP / PDF) -->
 <div id="tierlist-export-visual-modal"
-  class="fixed inset-0 z-[100025] flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm"
+  class="fixed inset-0 z-[100050] flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm"
   x-show="$store.tierlist.showExportVisualModal" x-cloak
   x-transition:enter="transition ease-out duration-150"
   x-transition:enter-start="opacity-0"
@@ -29,11 +29,8 @@ export function renderModalTierlistExportVisual(): string {
     <!-- Cabecera -->
     <div class="px-5 py-3.5 border-b flex items-center justify-between gap-3 shrink-0"
       style="background: var(--bg-panel-elevated, #1c1f28); border-color: var(--border-subtle, rgba(255,255,255,0.08));">
-      <div class="flex items-center gap-3 min-w-0">
-        <span class="w-9 h-9 rounded-lg border flex items-center justify-center shrink-0"
-          style="background: color-mix(in srgb, var(--wiki-accent, var(--accent, #C8AA6E)) 12%, transparent); border-color: color-mix(in srgb, var(--wiki-accent, var(--accent, #C8AA6E)) 35%, transparent); color: var(--wiki-accent, var(--accent, #C8AA6E));">
-          <i data-lucide="camera" class="w-4 h-4"></i>
-        </span>
+      <div class="flex items-center gap-2.5 min-w-0">
+        <i data-lucide="camera" class="w-5 h-5 shrink-0" style="color: var(--wiki-accent, var(--accent, #C8AA6E));"></i>
         <div class="min-w-0">
           <h3 id="tierlist-export-visual-title"
             class="font-title text-lg font-bold uppercase tracking-wider leading-tight truncate"
