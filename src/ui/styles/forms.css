@@ -930,3 +930,45 @@ html[data-show-placeholders="false"] [data-placeholder]::before {
   --slider-accent: #10b981;
   --slider-glow: rgba(16, 185, 129, 0.6);
 }
+
+/* ── Protección Moderna contra Edición (Por bloque y Ficha completa) ── */
+.studio-field-locked input,
+.studio-field-locked textarea,
+.studio-field-locked select,
+.studio-field-locked .rich-text-editor,
+.studio-field-locked label,
+.studio-field-locked button:not([data-allow-when-locked="true"]),
+.is-sheet-locked input,
+.is-sheet-locked textarea,
+.is-sheet-locked select,
+.is-sheet-locked .rich-text-editor,
+.is-sheet-locked label,
+.is-sheet-locked button:not([data-allow-when-locked="true"]) {
+  pointer-events: none;
+  cursor: default;
+}
+
+.studio-field-locked [data-allow-when-locked="true"],
+.studio-field-locked [data-allow-when-locked="true"] *,
+.studio-field-locked a,
+.studio-field-locked iframe,
+.studio-field-locked audio,
+.studio-field-locked video,
+.is-sheet-locked [data-allow-when-locked="true"],
+.is-sheet-locked [data-allow-when-locked="true"] *,
+.is-sheet-locked a,
+.is-sheet-locked iframe,
+.is-sheet-locked audio,
+.is-sheet-locked video {
+  pointer-events: auto !important;
+}
+
+.studio-field-locked input,
+.studio-field-locked textarea,
+.studio-field-locked select,
+.is-sheet-locked input,
+.is-sheet-locked textarea,
+.is-sheet-locked select {
+  opacity: 0.92;
+  user-select: text;
+}

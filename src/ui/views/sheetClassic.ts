@@ -86,6 +86,30 @@ export function renderClassicSheet(): string {
             </div>
           </div>
 
+          <!-- Franja moderna de Ficha Protegida (cuando el candado superior está activo) -->
+          <div id="sheet-locked-banner"
+            x-show="$store.characters.active?.isLocked" x-cloak
+            data-sheet-locked-banner="true"
+            class="mb-4 px-4 py-2.5 rounded-xl border flex items-center justify-between gap-3 flex-wrap text-xs"
+            style="background: rgba(245, 158, 11, 0.08); border-color: rgba(245, 158, 11, 0.32);">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <i data-lucide="shield-check" class="w-4 h-4 text-amber-300 shrink-0"></i>
+              <span class="font-semibold text-amber-200">Ficha protegida contra edición</span>
+              <span class="opacity-75 hidden sm:inline" style="color: var(--wiki-text-muted, #94a3b8);">
+                Modo lectura activo: textos, imágenes y diseño están a salvo de cambios accidentales.
+              </span>
+            </div>
+            <button type="button"
+              data-allow-when-locked="true"
+              data-sheet-unlock-char-btn="true"
+              @click="$store.characters.toggleLocked($store.characters.activeId)"
+              class="wiki-flat-btn !py-1 !px-2.5 text-[11px] !text-amber-300 hover:!text-amber-200 shrink-0">
+              <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
+              <span>Desbloquear ficha</span>
+            </button>
+          </div>
+
+          <div :class="$store.characters.active?.isLocked ? 'is-sheet-locked' : ''">
           <!-- Pestañas Modulares del Personaje -->
           ${renderTabBasics()}
 
@@ -93,6 +117,7 @@ export function renderClassicSheet(): string {
 
           <!-- Pestaña para Secciones Personalizadas Dinámicas -->
           ${renderTabCustom()}
+          </div>
         </div>`;
 }
 

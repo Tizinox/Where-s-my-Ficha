@@ -942,3 +942,40 @@ body:not(.is-tier-dragging) .tier-drop-indicator-h-line {
   --tw-gradient-to: rgba(var(--tier-accent-rgb), 0) var(--tw-gradient-to-position) !important;
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
 }
+
+/* ========================================================
+   SATELLITE RING LOADER (@loading-ui/satellite-ring) & 500+ PHOTO VIRTUALIZATION
+   ======================================================== */
+.satellite-ring-loader {
+  display: inline-block;
+  flex-shrink: 0;
+  color: var(--wiki-accent, var(--tier-accent, #C8AA6E));
+  --duration: 1.15s;
+}
+
+.satellite-ring-loader .satellite-ring-orbit {
+  transform-origin: 12px 12px;
+  animation: satellite-ring-spin var(--duration, 1.15s) linear infinite;
+  will-change: transform;
+}
+
+@keyframes satellite-ring-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .satellite-ring-loader .satellite-ring-orbit {
+    animation-duration: 2.4s;
+  }
+}
+
+/* Virtualización nativa del banco de reserva para 500+ operativos a 60 FPS */
+.tierlist-pool-item-virtual {
+  content-visibility: auto;
+  contain-intrinsic-size: 78px 96px;
+}

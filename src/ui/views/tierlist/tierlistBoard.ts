@@ -2,6 +2,8 @@
  * @file src/ui/views/tierlist/tierlistBoard.ts
  */
 
+import { renderSatelliteRing } from '@ui/components/satelliteRing';
+
 export function renderTierlistBoard(): string {
   return `<div class="flex flex-col gap-6 w-full">
 
@@ -11,7 +13,7 @@ export function renderTierlistBoard(): string {
   :style="\`background-color: rgba(6, 8, 11, \${($store.tierlist.rowOpacity ?? 40) / 100}); \${$store.tierlist.toolboxPosition === 'top' ? 'order: 2;' : 'order: 1;'}\`">
 
   <!-- Barra de Encabezado Integrada para el Tablero -->
-  <div
+  <div data-tierlist-export-header="true"
     class="px-5 py-3.5 bg-gradient-to-r from-black/90 via-black/70 to-black/90 border-b border-white/10 flex items-center justify-between select-none rounded-t-2xl">
     <div class="flex items-center gap-3">
       <div id="tierlist-board-header-icon"
@@ -39,7 +41,7 @@ export function renderTierlistBoard(): string {
     </div>
 
     <div class="header-counter-badge flex items-center gap-2 text-[10px] font-mono text-slate-400">
-      <button type="button" @click="$store.tierlist.toggleCollapseAllTiers()"
+      <button type="button" data-export-ignore="true" @click="$store.tierlist.toggleCollapseAllTiers()"
         class="px-2.5 py-1 rounded-md bg-white/5 hover:bg-white/10 border text-slate-300 hover:text-white font-mono text-[9.5px] sm:text-[10px] font-bold flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
         :style="\`border-width: var(--border-width, 1px); border-color: \${$store.tierlist.areAllTiersCollapsed ? 'var(--accent-primary)' : 'var(--border-subtle)'};\`"
         :title="$store.tierlist.areAllTiersCollapsed ? 'Expandir todos los rangos (Ctrl + Alt + C)' : 'Colapsar todos los rangos (Ctrl + Alt + C)'">
@@ -57,6 +59,7 @@ export function renderTierlistBoard(): string {
   <template x-for="(tier, tierIndex) in $store.tierlist.tiers" :key="tier.id">
     <div x-show="!$store.tierlist.hideEmptyTiers || $store.tierlist.getTierRowItems(tier.id).length > 0"
       :data-tier-id="tier.id"
+      :data-tier-empty="$store.tierlist.getTierRowItems(tier.id).length === 0 ? 'true' : 'false'"
       class="tierlist-row-lane flex items-stretch group relative"
       :style="(!$store.tierlist.isTierCollapsed(tier.id) && $store.app.tierRowMinHeight) ? \`min-height: \${$store.app.tierRowMinHeight}px;\` : ''"
       :class="{
@@ -74,7 +77,7 @@ export function renderTierlistBoard(): string {
       @dragover.prevent @dragenter.prevent @drop.prevent.stop="$store.tierlist.handleDropOnTier($event, tier.id)">
 
       <!-- Mini Pestaña Superior Derecha: Colapsar / Expandir Rango (Cyber Tab - Acorde a Identidad Visual) -->
-      <button type="button" @click.stop="$store.tierlist.toggleTierCollapse(tier.id)"
+      <button type="button" data-export-ignore="true" @click.stop="$store.tierlist.toggleTierCollapse(tier.id)"
         class="tier-collapse-pill absolute z-30 flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[8.5px] sm:text-[9px] font-mono font-bold cursor-pointer transition-all backdrop-blur-md active:scale-95"
         :class="$store.tierlist.isTierCollapsed(tier.id) 
           ? 'pill-collapsed top-2 right-2.5 sm:right-3 opacity-100 hover:scale-105' 
@@ -97,7 +100,7 @@ export function renderTierlistBoard(): string {
         ]">
 
         <!-- Botón Fijar como Destino Activo (esquina superior izquierda) -->
-        <button x-show="!$store.tierlist.isTierCollapsed(tier.id)" type="button" @click.stop="$store.tierlist.setActiveTargetTier(tier.id)"
+        <button data-export-ignore="true" x-show="!$store.tierlist.isTierCollapsed(tier.id)" type="button" @click.stop="$store.tierlist.setActiveTargetTier(tier.id)"
           class="absolute top-1.5 left-1.5 transition-all text-[8.5px] sm:text-[9px] font-mono tracking-wider font-black uppercase rounded-md cursor-pointer z-20 flex items-center justify-center gap-1 shadow-sm"
           :class="[
             ($store.app.tierLabelWidth && $store.app.tierLabelWidth < 118) || ($store.app.tierRowMinHeight && $store.app.tierRowMinHeight < 76) ? 'w-6 h-6 p-0' : 'px-2 py-0.5',
@@ -110,7 +113,7 @@ export function renderTierlistBoard(): string {
         </button>
 
         <!-- Botón compacto de Edición de Rango (siempre en la esquina superior derecha, sin estorbar el tirador inferior) -->
-        <button x-show="!$store.tierlist.isTierCollapsed(tier.id)"
+        <button data-export-ignore="true" x-show="!$store.tierlist.isTierCollapsed(tier.id)"
           type="button" @click.stop="$store.tierlist.openTierEditor(tier.id)"
           class="tier-monument-edit-btn tier-monument-edit-hint absolute top-1.5 right-2.5 w-6 h-6 p-0 opacity-75 sm:opacity-0 sm:group-hover:opacity-100 transition-all rounded-md cursor-pointer z-20 flex items-center justify-center hover:scale-105 active:scale-95"
           :style="$store.tierlist.getTierEditBtnStyle(tier)"
@@ -132,7 +135,7 @@ export function renderTierlistBoard(): string {
         </span>
 
         <!-- Tirador lateral derecho: ajustar ancho uniforme de todos los rangos -->
-        <div class="tier-monument-resizer hidden sm:flex absolute top-0 right-0 bottom-3 w-2.5 cursor-col-resize z-30 items-center justify-center group/resize"
+        <div data-export-ignore="true" class="tier-monument-resizer hidden sm:flex absolute top-0 right-0 bottom-3 w-2.5 cursor-col-resize z-30 items-center justify-center group/resize"
           @click.stop
           @dblclick.stop="$store.app.resetTierLabelWidth()"
           @pointerdown="$store.app.startTierLabelResize($event)"
@@ -143,7 +146,7 @@ export function renderTierlistBoard(): string {
         </div>
 
         <!-- Tirador inferior libre: franja completa de abajo para ajustar el alto suavemente (doble clic: Auto) -->
-        <div x-show="!$store.tierlist.isTierCollapsed(tier.id)"
+        <div data-export-ignore="true" x-show="!$store.tierlist.isTierCollapsed(tier.id)"
           class="tier-monument-height-resizer hidden sm:flex absolute left-0 right-2.5 bottom-0 h-4 cursor-row-resize z-30 items-end justify-center pb-1 group/hresize"
           @click.stop
           @dblclick.stop="$store.app.resetTierRowMinHeight()"
@@ -234,7 +237,7 @@ export function renderTierlistBoard(): string {
 
                   <!-- Checkmark badge de Selección Múltiple -->
                   <template x-if="$store.tierlist.isCharacterSelected(item.char.id)">
-                    <div class="absolute -top-1.5 -right-1.5 z-40 w-5 h-5 rounded-full flex items-center justify-center font-black border-2 border-black animate-scale-in"
+                    <div data-export-ignore="true" class="absolute -top-1.5 -right-1.5 z-40 w-5 h-5 rounded-full flex items-center justify-center font-black border-2 border-black animate-scale-in"
                       :style="$store.tierlist.getMultiselectBadgeStyle()">
                       <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
                     </div>
@@ -248,13 +251,22 @@ export function renderTierlistBoard(): string {
 
                     <template
                       x-if="item.char.basics?.useIconForPfp ? Boolean(item.char.basics?.iconDataUrl || item.char.basics?.avatarDataUrl) : Boolean(item.char.basics?.avatarDataUrl || item.char.basics?.iconDataUrl)">
-                      <img
-                        :src="item.char.basics?.useIconForPfp ? (item.char.basics?.iconDataUrl || item.char.basics?.avatarDataUrl) : (item.char.basics?.avatarDataUrl || item.char.basics?.iconDataUrl)"
-                        :class="$store.tierlist.getTokenImageClass(item.char)"
-                        @load="$store.tierlist.captureImageRatio(item.char, $el)"
-                        draggable="false"
-                        :style="$store.tierlist.getTokenImageStyle(item.char)"
-                        crossorigin="anonymous" loading="lazy" decoding="async" alt="" />
+                      <div class="relative w-full h-full flex items-center justify-center"
+                        x-data="{ imgLoaded: false }"
+                        x-init="$nextTick(() => { if ($refs.boardImg?.complete && $refs.boardImg?.naturalWidth > 0) imgLoaded = true; })">
+                        <div x-show="!imgLoaded" data-export-ignore="true"
+                          class="absolute inset-0 flex items-center justify-center bg-[#090c12]/80 pointer-events-none z-10">
+                          ${renderSatelliteRing('w-5 h-5')}
+                        </div>
+                        <img x-ref="boardImg"
+                          :src="item.char.basics?.useIconForPfp ? (item.char.basics?.iconDataUrl || item.char.basics?.avatarDataUrl) : (item.char.basics?.avatarDataUrl || item.char.basics?.iconDataUrl)"
+                          :class="[$store.tierlist.getTokenImageClass(item.char), 'transition-opacity duration-150', imgLoaded ? 'opacity-100' : 'opacity-0']"
+                          @load="imgLoaded = true; $store.tierlist.captureImageRatio(item.char, $el)"
+                          @error="imgLoaded = true"
+                          draggable="false"
+                          :style="$store.tierlist.getTokenImageStyle(item.char)"
+                          crossorigin="anonymous" loading="lazy" decoding="async" alt="" />
+                      </div>
                     </template>
 
                     <template
@@ -380,7 +392,7 @@ export function renderTierlistBoard(): string {
                 </template>
 
                 <!-- Botón de Quitar Rápido (✕) en Hover con Aura Carmesí -->
-                <button type="button" @click.stop="$store.tierlist.unassignCharacter(item.char.id)"
+                <button type="button" data-export-ignore="true" @click.stop="$store.tierlist.unassignCharacter(item.char.id)"
                   x-show="!$store.tierlist.isCharacterSelected(item.char.id)"
                   class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center opacity-0 group-hover/char:opacity-100 transition-all shadow-[0_0_10px_rgba(244,63,94,0.6)] hover:scale-110 cursor-pointer z-30 border border-white/30"
                   title="Devolver al banco de personajes">
@@ -443,7 +455,7 @@ export function renderTierlistBoard(): string {
                     </div>
 
                     <!-- Botón de Quitar Delimitador (✕) -->
-                    <button type="button" @click.stop="$store.tierlist.removeRowItem(tier.id, item.index)"
+                    <button type="button" data-export-ignore="true" @click.stop="$store.tierlist.removeRowItem(tier.id, item.index)"
                       x-show="!$store.tierlist.isCharacterSelected(item.rawId)"
                       class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center opacity-0 group-hover/op:opacity-100 transition-all shadow-[0_0_8px_rgba(244,63,94,0.6)] hover:scale-110 cursor-pointer z-30 border border-white/30"
                       :title="\`Eliminar \${item.tool?.symbol} de la fila\`">
@@ -498,7 +510,7 @@ export function renderTierlistBoard(): string {
                     </template>
 
                     <!-- Botón de Quitar Operador (✕) -->
-                    <button type="button" @click.stop="$store.tierlist.removeRowItem(tier.id, item.index)"
+                    <button type="button" data-export-ignore="true" @click.stop="$store.tierlist.removeRowItem(tier.id, item.index)"
                       x-show="!$store.tierlist.isCharacterSelected(item.rawId)"
                       class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center opacity-0 group-hover/op:opacity-100 transition-all shadow-[0_0_8px_rgba(244,63,94,0.6)] hover:scale-110 cursor-pointer z-30 border border-white/30"
                       title="Eliminar este operador de la fila">
@@ -537,7 +549,7 @@ export function renderTierlistBoard(): string {
                           :style="\`background: linear-gradient(90deg, transparent 0%, \${item.tool?.color || '#00f0ff'}88 15%, \${item.tool?.color || '#00f0ff'} 50%, \${item.tool?.color || '#00f0ff'}88 85%, transparent 100%); box-shadow: 0 0 10px \${item.tool?.color || '#00f0ff'}88;\`"></div>
 
                         <!-- Botón flotante al pasar el cursor para poder ponerle nombre -->
-                        <button type="button" @click.stop="$store.tierlist.promptRenameDivider(item.rawId)"
+                        <button type="button" data-export-ignore="true" @click.stop="$store.tierlist.promptRenameDivider(item.rawId)"
                           class="absolute opacity-0 group-hover/hr:opacity-100 px-3 py-0.5 rounded-full bg-black/85 hover:bg-black border border-cyan-400/50 text-[10px] font-mono text-cyan-300 font-bold tracking-wider transition-all shadow-[0_0_12px_rgba(0,240,255,0.4)] hover:scale-105 flex items-center gap-1.5 cursor-pointer z-10 backdrop-blur-md"
                           title="Hacer clic para ponerle nombre a este separador">
                           <i data-lucide="pencil" class="w-2.5 h-2.5 text-cyan-400"></i>
@@ -560,7 +572,7 @@ export function renderTierlistBoard(): string {
                           title="Clic para editar nombre (o dejarlo en blanco para volver a línea recta)">
                           <span class="font-mono font-black text-xs tracking-wider uppercase" :style="\`color: \${item.tool?.color || '#00f0ff'};\`"
                             x-text="$store.tierlist.getDividerLabel(item.rawId)"></span>
-                          <i data-lucide="pencil" class="w-2.5 h-2.5 opacity-40 group-hover/badge:opacity-100 transition-opacity" :style="\`color: \${item.tool?.color || '#00f0ff'};\`"></i>
+                          <i data-export-ignore="true" data-lucide="pencil" class="w-2.5 h-2.5 opacity-40 group-hover/badge:opacity-100 transition-opacity" :style="\`color: \${item.tool?.color || '#00f0ff'};\`"></i>
                         </div>
 
                         <!-- Línea Láser Derecha -->
@@ -570,7 +582,7 @@ export function renderTierlistBoard(): string {
                     </template>
 
                     <!-- Botón Quitar Línea (✕) -->
-                    <button type="button" @click.stop="$store.tierlist.removeRowItem(tier.id, item.index)"
+                    <button type="button" data-export-ignore="true" @click.stop="$store.tierlist.removeRowItem(tier.id, item.index)"
                       x-show="!$store.tierlist.isCharacterSelected(item.rawId)"
                       class="ml-2 w-5 h-5 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center opacity-0 group-hover/hr:opacity-100 transition-all shadow-[0_0_8px_rgba(244,63,94,0.7)] hover:scale-110 cursor-pointer z-30 border border-white/30 shrink-0"
                       title="Eliminar esta línea divisoria">
@@ -585,7 +597,7 @@ export function renderTierlistBoard(): string {
         </template>
 
         <!-- Guía visual si la fila está vacía -->
-        <div x-show="!$store.settings.hideTierlistRowGuides && ($store.tierlist.getTierRowItems(tier.id)).length === 0"
+        <div data-export-ignore="true" x-show="!$store.settings.hideTierlistRowGuides && ($store.tierlist.getTierRowItems(tier.id)).length === 0"
           class="tier-empty-guide rounded-xl flex items-center gap-2 text-slate-400 font-mono select-none"
           :class="($store.app.tierRowMinHeight && $store.app.tierRowMinHeight < 76) ? 'px-2.5 py-1 text-[11px]' : 'px-4 py-3 text-xs'">
           <i data-lucide="plus-circle" class="w-4 h-4 text-cyan-400/60 shrink-0"></i>
@@ -650,7 +662,7 @@ export function renderTierlistBoard(): string {
       </div>
 
       <!-- Lado Derecho: Dock de Controles de Fila (grilla fija compacta 4x2 cuando hay alto personalizado para arrastre 100% libre sin saltos) -->
-      <div x-show="!$store.tierlist.isTierCollapsed(tier.id)"
+      <div data-export-ignore="true" x-show="!$store.tierlist.isTierCollapsed(tier.id)"
         class="tier-controls-dock shrink-0 select-none"
         :class="$store.app.tierRowMinHeight
           ? 'tier-dock-4col'
@@ -718,7 +730,7 @@ export function renderTierlistBoard(): string {
   </template>
 
   <!-- Botón para Añadir Rango al pie del Tablero -->
-  <div class="p-2.5 bg-black/50 border-t border-white/10 flex items-center justify-center rounded-b-2xl">
+  <div data-export-ignore="true" class="p-2.5 bg-black/50 border-t border-white/10 flex items-center justify-center rounded-b-2xl">
     <button type="button" @click="$store.tierlist.addTier(); $nextTick(() => $store.tierlist.refreshIcons())"
       class="w-full py-2.5 px-4 rounded-xl border border-dashed border-cyan-400/40 hover:border-cyan-400 bg-cyan-500/5 hover:bg-cyan-500/15 text-cyan-300 hover:text-white text-xs font-mono font-bold flex items-center justify-center gap-2 transition-all cursor-pointer group shadow-sm">
       <i data-lucide="plus-circle" class="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform"></i>

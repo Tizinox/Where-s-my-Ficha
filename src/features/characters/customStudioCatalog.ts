@@ -34,6 +34,7 @@ export type StudioBlockId =
   | 'columns'
   | 'toggle'
   | 'card'
+  | 'tabs'
   | 'collection'
   | 'image'
   | 'gallery'
@@ -260,6 +261,17 @@ export const STUDIO_BLOCK_CATALOG: StudioBlockDef[] = [
     defaultWidth: 'full',
     supportsWidth: true,
     keywords: ['tarjeta', 'card', 'grupo', 'caja', 'contenedor', 'panel', 'agrupar', 'seccion', 'bloque'],
+  },
+  {
+    id: 'tabs',
+    type: 'tabs',
+    label: 'Pestañas / Fases',
+    desc: 'Organiza variantes, formas, fases o builds en pestañas internas',
+    icon: 'folder-kanban',
+    group: 'layout',
+    defaultWidth: 'full',
+    supportsWidth: false,
+    keywords: ['pestanas', 'tabs', 'fases', 'formas', 'variantes', 'transformaciones', 'builds', 'estados', 'contenedor', 'subpestanas', 'timeskip'],
   },
   {
     id: 'text_block',
@@ -573,7 +585,7 @@ export interface StudioLinkMeta {
 }
 
 export interface StudioLinkPreview {
-  kind: 'none' | 'spotify' | 'youtube' | 'soundcloud' | 'vimeo' | 'audio' | 'image' | 'bookmark';
+  kind: 'none' | 'spotify' | 'youtube' | 'soundcloud' | 'vimeo' | 'vocaroo' | 'audio' | 'image' | 'bookmark';
   url: string;
   host: string;
   provider: string;
@@ -591,6 +603,7 @@ const KNOWN_LINK_PLATFORMS: Array<{ match: (host: string) => boolean; provider: 
   { match: (h) => h === 'music.youtube.com', provider: 'YouTube Music', accent: '#FF0033' },
   { match: (h) => h.includes('youtube.com') || h === 'youtu.be', provider: 'YouTube', accent: '#FF0033' },
   { match: (h) => h.includes('soundcloud.com'), provider: 'SoundCloud', accent: '#FF5500' },
+  { match: (h) => h.includes('vocaroo.com') || h === 'voca.ro', provider: 'Vocaroo', accent: '#84CC16' },
   { match: (h) => h.includes('vimeo.com'), provider: 'Vimeo', accent: '#1AB7EA' },
   { match: (h) => h.includes('pinterest.'), provider: 'Pinterest', accent: '#E60023' },
   { match: (h) => h.includes('toyhou.se'), provider: 'Toyhouse', accent: '#60A5FA' },
@@ -712,7 +725,28 @@ export function parseLinkPreview(raw: string, meta?: StudioLinkMeta | null): Stu
       }
     }
 
-    // 4. Vimeo
+    // 4. Vocaroo (clips de voz)
+    if (host === 'vocaroo.com' || host === 'voca.ro') {
+      const parts = u.pathname.split('/').filter(Boolean);
+      const id = parts[0] === 'embed' ? parts[1] : parts[0];
+      if (id && /^[a-zA-Z0-9_-]{4,}$/.test(id)) {
+        return {
+          kind: 'vocaroo',
+          url,
+          host,
+          provider: 'Vocaroo',
+          accent: '#84CC16',
+          embedSrc: `https://vocaroo.com/embed/${encodeURIComponent(id)}?autoplay=0`,
+          thumbnail: cachedThumb,
+          favicon,
+          title: cachedTitle || 'Muestra de voz (Vocaroo)',
+          author: cachedAuthor,
+          compactSpotify: false,
+        };
+      }
+    }
+
+    // 5. Vimeo
     if (host === 'vimeo.com') {
       const id = u.pathname.split('/').filter(Boolean)[0];
       if (id && /^\d+$/.test(id)) {
@@ -850,10 +884,24 @@ export function createStudioColumnPane(width = 50, fields: Record<string, any>[]
   };
 }
 
-export const STUDIO_CONTAINER_TYPES: ReadonlyArray<StudioFieldType> = ['columns', 'toggle', 'card'];
+export interface StudioTabPane {
+  id: string;
+  label: string;
+  fields: Record<string, any>[];
+}
+
+export function createStudioTabPane(label = 'Fase', fields: Record<string, any>[] = []): StudioTabPane {
+  return {
+    id: `tpane_${crypto.randomUUID().slice(0, 6)}`,
+    label,
+    fields,
+  };
+}
+
+export const STUDIO_CONTAINER_TYPES: ReadonlyArray<StudioFieldType> = ['columns', 'toggle', 'card', 'tabs'];
 
 export function isStudioContainerType(type?: string | null): boolean {
-  return type === 'columns' || type === 'toggle' || type === 'card';
+  return type === 'columns' || type === 'toggle' || type === 'card' || type === 'tabs';
 }
 
 export interface StudioCardAccentOption {
@@ -873,6 +921,7 @@ export const STUDIO_CARD_ACCENTS: StudioCardAccentOption[] = [
 ];
 
 export const STUDIO_CARD_ICONS: Array<{ id: string; label: string }> = [
+  { id: 'folder-kanban', label: 'Fases' },
   { id: 'box', label: 'Caja' },
   { id: 'layers', label: 'Capas' },
   { id: 'ruler', label: 'Biometría' },
@@ -911,6 +960,12 @@ export function flattenStudioFields(fields: Record<string, any>[] | undefined | 
       if (!f) continue;
       if (f.type === 'columns' && Array.isArray(f.columns)) {
         for (const pane of f.columns) {
+          if (pane && Array.isArray(pane.fields)) {
+            visit(pane.fields);
+          }
+        }
+      } else if (f.type === 'tabs' && Array.isArray(f.tabs)) {
+        for (const pane of f.tabs) {
           if (pane && Array.isArray(pane.fields)) {
             visit(pane.fields);
           }
@@ -1176,6 +1231,19 @@ export function createStudioField(blockId: StudioBlockId | StudioFieldType, acce
       base.showProgress = false;
       base.fields = [];
       break;
+    case 'tabs': {
+      const firstPane = createStudioTabPane('Base', []);
+      const secondPane = createStudioTabPane('Fase 2', []);
+      base.label = '';
+      base.width = 'full';
+      base.tabsStyle = 'underline';
+      base.tabsColor = '';
+      base.tabsIcon = 'folder-kanban';
+      base.tabsCustomIconUrl = '';
+      base.activeTabId = firstPane.id;
+      base.tabs = [firstPane, secondPane];
+      break;
+    }
     case 'divider':
       base.label = '';
       base.placeholder = 'Etiqueta opcional...';

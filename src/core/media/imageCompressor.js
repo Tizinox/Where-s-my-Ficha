@@ -8,25 +8,31 @@ const MAX_SIZE = 1080;
 const WEBP_QUALITY = 0.88;
 
 /**
- * Comprime una imagen a WebP con maximo MAX_SIZE px en cualquier dimension.
+ * Comprime una imagen a WebP con maximo maxSize px en cualquier dimension.
  * Para GIFs animados, captura el primer frame como imagen estatica WebP.
  * @param {File} file
+ * @param {{ maxSize?: number, quality?: number }} [options]
  * @returns {Promise<string>} DataURL en formato WebP
  */
-export async function compressImage(file) {
+export async function compressImage(file, options = {}) {
+  const maxSize = Number(options?.maxSize) > 0 ? Number(options.maxSize) : MAX_SIZE;
+  const quality = Number(options?.quality) > 0 && Number(options?.quality) <= 1
+    ? Number(options.quality)
+    : WEBP_QUALITY;
+
   return new Promise((resolve, reject) => {
     const img = new Image();
     const objectUrl = URL.createObjectURL(file);
 
     img.onload = () => {
       let { width, height } = img;
-      if (width > MAX_SIZE || height > MAX_SIZE) {
+      if (width > maxSize || height > maxSize) {
         if (width >= height) {
-          height = Math.round((height / width) * MAX_SIZE);
-          width = MAX_SIZE;
+          height = Math.round((height / width) * maxSize);
+          width = maxSize;
         } else {
-          width = Math.round((width / height) * MAX_SIZE);
-          height = MAX_SIZE;
+          width = Math.round((width / height) * maxSize);
+          height = maxSize;
         }
       }
       const canvas = document.createElement('canvas');
@@ -37,7 +43,7 @@ export async function compressImage(file) {
       ctx.drawImage(img, 0, 0, width, height);
 
       // WebP preserva el canal alfa (transparencia); si el navegador no soporta WebP, caer a PNG (jamás JPEG)
-      let dataUrl = canvas.toDataURL('image/webp', WEBP_QUALITY);
+      let dataUrl = canvas.toDataURL('image/webp', quality);
       if (!dataUrl || !dataUrl.startsWith('data:image/webp')) {
         dataUrl = canvas.toDataURL('image/png');
       }

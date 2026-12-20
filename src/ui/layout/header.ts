@@ -122,14 +122,19 @@ export function renderHeader(): string {
         </button>
       </div>
 
-      <!-- Exportar Ficha (Auto PDF en Ficha B / Imagen PNG en Ficha A) -->
+      <!-- Exportar Ficha (.JSON en Ficha B / Imagen PNG, PDF o JSON en Ficha A) -->
       <button id="btn-export-sheet" type="button"
         x-show="$store.app.activeView === 'editor' && $store.characters.active"
         @click="$store.app.openExportModal(null)"
         class="wiki-header-action inline-flex"
-        :title="$store.characters.active?.sheetType === 'classic' ? 'Exportar Ficha B como PDF organizado con imágenes' : 'Exportar ficha como imagen legible, PDF o JSON'">
-        <i data-lucide="file-image" class="w-3.5 h-3.5 shrink-0"></i>
-        <span class="hidden lg:inline" x-text="$store.characters.active?.sheetType === 'classic' ? 'Exportar PDF' : 'Exportar'"></span>
+        :title="$store.characters.active?.sheetType === 'classic' ? 'Exportar respaldo portable de Ficha B (.json)' : 'Exportar ficha como imagen legible, PDF o JSON'">
+        <span x-show="$store.characters.active?.sheetType === 'classic'" class="inline-flex items-center shrink-0">
+          <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
+        </span>
+        <span x-show="$store.characters.active?.sheetType !== 'classic'" class="inline-flex items-center shrink-0">
+          <i data-lucide="file-image" class="w-3.5 h-3.5 shrink-0"></i>
+        </span>
+        <span class="hidden lg:inline" x-text="$store.characters.active?.sheetType === 'classic' ? 'Exportar .JSON' : 'Exportar'"></span>
       </button>
 
       <!-- Estado de Auto-Guardado (formato limpio y uniforme en todos los estados) -->

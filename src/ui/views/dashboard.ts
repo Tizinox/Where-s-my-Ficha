@@ -538,10 +538,10 @@ function renderBannerCharacterCards(): string {
               <button
                 type="button"
                 @click.stop="$store.characters.toggleFavorite(char.id)"
-                class="fandom-card-action-btn w-7 h-7 flex items-center justify-center border transition-all cursor-pointer"
+                class="fandom-card-action-btn w-7 h-7 rounded-lg flex items-center justify-center border-0 transition-all cursor-pointer backdrop-blur-sm"
                 :style="char.isFavorite
-                  ? 'border-color: var(--wiki-accent); color: var(--wiki-accent);'
-                  : ''"
+                  ? { color: 'var(--wiki-accent)' }
+                  : {}"
                 :title="char.isFavorite ? 'Quitar de favoritas' : 'Marcar como favorita'"
               >
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" :fill="char.isFavorite ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -553,7 +553,7 @@ function renderBannerCharacterCards(): string {
                 <button
                   type="button"
                   @click.stop="isMenuOpen = !isMenuOpen"
-                  class="fandom-card-action-btn w-7 h-7 flex items-center justify-center border cursor-pointer transition-all"
+                  class="fandom-card-action-btn w-7 h-7 rounded-lg flex items-center justify-center border-0 cursor-pointer transition-all backdrop-blur-sm"
                   title="Opciones de ficha"
                 >
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -968,16 +968,16 @@ function renderCharacterCard(): string {
               <!-- Botón Favorito -->
               <button type="button"
                 @click.stop="$store.characters.toggleFavorite(char.id)"
-                class="absolute top-2 left-2 z-20 p-1 bg-[var(--wiki-bg-header)]/90 border border-white/20 hover:border-amber-400 text-xs cursor-pointer transition-colors"
+                class="absolute top-2 left-2 z-20 p-1.5 rounded-lg bg-black/55 hover:bg-black/75 backdrop-blur-sm text-xs cursor-pointer transition-colors"
                 :title="char.isFavorite ? 'Ficha Favorita ★' : 'Marcar como Favorita'">
                 <i data-lucide="star" class="w-3.5 h-3.5"
-                  :class="char.isFavorite ? 'fill-amber-400 text-amber-400' : 'text-slate-400 hover:text-amber-300'"></i>
+                  :class="char.isFavorite ? 'fill-amber-400 text-amber-400' : 'text-slate-300 hover:text-amber-300'"></i>
               </button>
 
               <!-- Menú de Opciones -->
               <div class="absolute top-2 right-2 z-20" @click.stop>
                 <button type="button" @click.stop="isMenuOpen = !isMenuOpen"
-                  class="p-1 bg-[var(--wiki-bg-header)]/90 border border-white/20 hover:border-white/50 text-slate-300 hover:text-white cursor-pointer transition-colors"
+                  class="p-1.5 rounded-lg bg-black/55 hover:bg-black/75 backdrop-blur-sm text-slate-300 hover:text-white cursor-pointer transition-colors"
                   title="Opciones de Ficha">
                   <i data-lucide="more-horizontal" class="w-3.5 h-3.5"></i>
                 </button>

@@ -219,10 +219,10 @@ export function renderModalCreateCustomTab(): string {
             </label>
             <button type="button"
               @click="$store.characters.customTabForm.accentColor = ''; close();"
-              class="text-[11px] font-medium px-2 py-0.5 rounded-md border transition-colors cursor-pointer"
+              class="text-[11px] font-medium px-2.5 py-1 rounded-lg transition-colors cursor-pointer hover:bg-white/[0.07]"
               :style="!$store.characters.customTabForm.accentColor
-                ? 'background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 18%, transparent); border-color: var(--wiki-accent, #C8AA6E); color: var(--wiki-accent, #C8AA6E);'
-                : 'background: transparent; border-color: var(--wiki-border, rgba(255,255,255,0.12)); color: var(--wiki-text-muted, #94a3b8);'">
+                ? { background: 'color-mix(in srgb, var(--wiki-accent, #C8AA6E) 16%, transparent)', color: 'var(--wiki-accent, #C8AA6E)', fontWeight: '600' }
+                : { color: 'var(--wiki-text-muted, #94a3b8)' }">
               Usar tema global
             </button>
           </div>
@@ -404,10 +404,66 @@ export function renderModalCreateCustomTab(): string {
 
         <!-- Estructura Inicial (Solo al crear) -->
         <template x-if="!$store.characters.customTabEditingId">
-          <div class="space-y-2">
-            <label class="block text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);">
-              Estructura inicial
-            </label>
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <label class="block text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);">
+                Estructura inicial
+              </label>
+              <label data-create-import-json-btn="true"
+                class="wiki-flat-btn !py-1 !px-2 text-[11px] cursor-pointer"
+                title="Importar una sección o plantilla .json recibida desde otra PC (con íconos, GIFs y candados incluidos)">
+                <i data-lucide="upload" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
+                <span>Importar .JSON</span>
+                <input type="file" accept=".json,application/json" class="hidden"
+                  @change="$store.characters.loadPortableSectionFile($event)" />
+              </label>
+            </div>
+
+            <!-- Vista previa rápida si el usuario eligió un archivo .JSON portable -->
+            <template x-if="$store.characters.sectionImportPreview?.ok">
+              <div data-create-import-preview="true"
+                x-data="{ get sm() { return $store.characters.sectionImportPreview.summary; } }"
+                class="p-3 rounded-xl border space-y-2.5"
+                style="background: rgba(0,0,0,0.3); border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 50%, transparent);">
+                <div class="flex items-start justify-between gap-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 flex items-center justify-center shrink-0 overflow-hidden"
+                      :style="{ color: sm.accentColor || 'var(--wiki-accent, #C8AA6E)' }">
+                      <template x-if="sm.customIconUrl">
+                        <img :src="sm.customIconUrl" alt="" class="w-full h-full object-contain" />
+                      </template>
+                      <template x-if="!sm.customIconUrl">
+                        <span class="w-5 h-5 flex items-center justify-center"
+                          x-effect="(() => { $el.innerHTML = '<i data-lucide=&quot;' + (sm.icon || 'layers') + '&quot; class=&quot;w-5 h-5&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
+                      </template>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold truncate" style="color: var(--wiki-text-main);" x-text="sm.name"></div>
+                      <div class="text-[10.5px] truncate opacity-75" style="color: var(--wiki-text-muted);"
+                        x-text="sm.blockCount + (sm.blockCount === 1 ? ' bloque' : ' bloques') + (sm.lockedBlockCount ? ' · ' + sm.lockedBlockCount + ' protegidos' : '') + (sm.embeddedAssetCount ? ' · ' + sm.embeddedAssetCount + ' assets' : '') + ' · ' + sm.sizeLabel"></div>
+                    </div>
+                  </div>
+                  <button type="button" @click="$store.characters.clearPortableSectionImport()"
+                    class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="Descartar archivo">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <button type="button"
+                    @click="$store.characters.confirmImportPortableSection('sheet')"
+                    class="souls-btn souls-btn-primary !py-1.5 !px-3 text-[11px] flex-1 justify-center">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>Importar a esta ficha</span>
+                  </button>
+                  <button type="button"
+                    @click="$store.characters.confirmImportPortableSection('template')"
+                    class="souls-btn !py-1.5 !px-2.5 text-[11px]">
+                    <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>
+                    <span>Guardar en plantillas</span>
+                  </button>
+                </div>
+              </div>
+            </template>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <button type="button" @click="$store.characters.customTabForm.template = 'blank'"
                 class="p-3 rounded-xl border text-left transition-all cursor-pointer space-y-1"
@@ -476,17 +532,25 @@ export function renderModalCreateCustomTab(): string {
                             x-effect="(() => { $el.innerHTML = '<i data-lucide=&quot;' + (tpl.icon || 'layers') + '&quot; class=&quot;w-4 h-4&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
                         </template>
                       </span>
-                      <div class="min-w-0 flex-1 pr-5">
+                      <div class="min-w-0 flex-1 pr-11">
                         <div class="text-xs font-semibold truncate" style="color: var(--wiki-text-main, #f1f5f9);" x-text="tpl.name"></div>
                         <div class="text-[10.5px] truncate opacity-75" style="color: var(--wiki-text-muted, #94a3b8);"
                           x-text="(tpl.blockCount || 0) + ((tpl.blockCount || 0) === 1 ? ' bloque' : ' bloques') + (tpl.includeValues ? ' · con datos' : ' · solo estructura')"></div>
                       </div>
-                      <button type="button"
-                        @click.stop="$store.characters.deleteCustomSectionTemplate(tpl.id)"
-                        class="absolute top-2 right-2 p-1 rounded-md opacity-40 group-hover/tpl:opacity-100 hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer transition-opacity"
-                        title="Eliminar plantilla guardada">
-                        <i data-lucide="trash-2" class="w-3 h-3"></i>
-                      </button>
+                      <div class="absolute top-2 right-2 flex items-center gap-0.5 opacity-45 group-hover/tpl:opacity-100 transition-opacity">
+                        <button type="button"
+                          @click.stop="$store.characters.exportPersonalTemplateAsJson(tpl.id)"
+                          class="p-1 rounded-md hover:bg-white/10 text-slate-300 hover:text-white cursor-pointer"
+                          title="Exportar plantilla como archivo .JSON">
+                          <i data-lucide="download" class="w-3 h-3"></i>
+                        </button>
+                        <button type="button"
+                          @click.stop="$store.characters.deleteCustomSectionTemplate(tpl.id)"
+                          class="p-1 rounded-md hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer"
+                          title="Eliminar plantilla guardada">
+                          <i data-lucide="trash-2" class="w-3 h-3"></i>
+                        </button>
+                      </div>
                     </div>
                   </template>
                 </div>

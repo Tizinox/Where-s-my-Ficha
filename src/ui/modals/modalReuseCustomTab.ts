@@ -54,12 +54,12 @@ export function renderModalReuseCustomTab(): string {
           </div>
           <div class="min-w-0">
             <h3 id="reuse-custom-tab-title" class="text-base font-bold truncate m-0" style="color: var(--wiki-text-main, #f1f5f9);">
-              Reutilizar «<span x-text="sourceTab.label || 'Sección'"></span>»
+              Compartir y Reutilizar «<span x-text="sourceTab.label || 'Sección'"></span>»
             </h3>
             <p class="text-[11.5px] m-0 mt-0.5 truncate" style="color: var(--wiki-text-muted, #94a3b8);">
               <span x-text="$store.characters.getSectionReuseBlockCount(sourceTab)"></span>
               <span x-text="$store.characters.getSectionReuseBlockCount(sourceTab) === 1 ? ' bloque' : ' bloques'"></span>
-              <span> · Columnas, acordeones y tarjetas incluidos</span>
+              <span> · Columnas, pestañas, íconos y candados incluidos</span>
             </p>
           </div>
         </div>
@@ -71,65 +71,80 @@ export function renderModalReuseCustomTab(): string {
         </button>
       </div>
 
-      <!-- Pestañas de modo: Clonar a fichas vs Guardar como plantilla -->
-      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl border"
-        style="background: rgba(0,0,0,0.28); border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+      <!-- Pestañas de modo: Clonar a fichas vs Guardar plantilla vs Archivo portable .JSON (línea limpia sin cajas) -->
+      <div class="grid grid-cols-3 gap-1 border-b"
+        style="border-color: var(--wiki-border, rgba(255,255,255,0.1));">
         <button type="button"
           data-reuse-mode="clone"
           @click="$store.characters.sectionReuseMode = 'clone'; $nextTick(() => window.lucide?.createIcons?.({ root: $el.closest('[role=dialog]') }))"
-          class="py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+          class="py-2.5 px-2 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 -mb-[1px] transition-colors cursor-pointer hover:text-white"
           :style="$store.characters.sectionReuseMode === 'clone'
-            ? 'background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 18%, transparent); color: var(--wiki-accent, #C8AA6E); border: 1px solid color-mix(in srgb, var(--wiki-accent, #C8AA6E) 45%, transparent);'
-            : 'color: var(--wiki-text-muted, #94a3b8); border: 1px solid transparent;'">
+            ? { borderColor: 'var(--wiki-accent, #C8AA6E)', color: 'var(--wiki-accent, #C8AA6E)' }
+            : { borderColor: 'transparent', color: 'var(--wiki-text-muted, #94a3b8)' }">
           <i data-lucide="copy-plus" class="w-3.5 h-3.5 shrink-0"></i>
-          <span>Clonar a fichas</span>
+          <span class="truncate">Clonar</span>
         </button>
         <button type="button"
           data-reuse-mode="template"
           @click="$store.characters.sectionReuseMode = 'template'; $nextTick(() => window.lucide?.createIcons?.({ root: $el.closest('[role=dialog]') }))"
-          class="py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+          class="py-2.5 px-2 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 -mb-[1px] transition-colors cursor-pointer hover:text-white"
           :style="$store.characters.sectionReuseMode === 'template'
-            ? 'background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 18%, transparent); color: var(--wiki-accent, #C8AA6E); border: 1px solid color-mix(in srgb, var(--wiki-accent, #C8AA6E) 45%, transparent);'
-            : 'color: var(--wiki-text-muted, #94a3b8); border: 1px solid transparent;'">
+            ? { borderColor: 'var(--wiki-accent, #C8AA6E)', color: 'var(--wiki-accent, #C8AA6E)' }
+            : { borderColor: 'transparent', color: 'var(--wiki-text-muted, #94a3b8)' }">
           <i data-lucide="bookmark-plus" class="w-3.5 h-3.5 shrink-0"></i>
-          <span>Guardar plantilla</span>
+          <span class="truncate">Plantilla</span>
+        </button>
+        <button type="button"
+          data-reuse-mode="portable"
+          @click="$store.characters.sectionReuseMode = 'portable'; $nextTick(() => window.lucide?.createIcons?.({ root: $el.closest('[role=dialog]') }))"
+          class="py-2.5 px-2 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 -mb-[1px] transition-colors cursor-pointer hover:text-white"
+          :style="$store.characters.sectionReuseMode === 'portable'
+            ? { borderColor: 'var(--wiki-accent, #C8AA6E)', color: 'var(--wiki-accent, #C8AA6E)' }
+            : { borderColor: 'transparent', color: 'var(--wiki-text-muted, #94a3b8)' }">
+          <i data-lucide="package" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="truncate">Archivo .JSON</span>
         </button>
       </div>
 
-      <!-- Selector compartido: Solo estructura vs Con contenido actual -->
-      <div class="grid grid-cols-2 gap-2">
+      <!-- Selector compartido: Solo estructura vs Con contenido actual (sin cajas rígidas) -->
+      <div class="grid grid-cols-2 gap-3">
         <button type="button"
           data-reuse-values="structure"
           @click="$store.characters.sectionReuseIncludeValues = false"
-          class="p-2.5 rounded-xl border text-left transition-all cursor-pointer space-y-0.5"
+          class="px-3 py-2 rounded-lg text-left transition-all cursor-pointer space-y-0.5 hover:bg-white/[0.05] border-l-2"
           :style="!$store.characters.sectionReuseIncludeValues
-            ? 'background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 12%, transparent); border-color: var(--wiki-accent, #C8AA6E);'
-            : 'background: rgba(255,255,255,0.025); border-color: var(--wiki-border, rgba(255,255,255,0.1));'">
-          <div class="text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);">Solo estructura</div>
-          <div class="text-[10.5px] leading-snug" style="color: var(--wiki-text-muted, #94a3b8);">Conserva diseño, títulos y opciones; campos vacíos.</div>
+            ? { borderLeftColor: 'var(--wiki-accent, #C8AA6E)', background: 'color-mix(in srgb, var(--wiki-accent, #C8AA6E) 9%, transparent)' }
+            : { borderLeftColor: 'transparent', background: 'transparent' }">
+          <div class="text-xs font-semibold flex items-center gap-1.5"
+            :style="!$store.characters.sectionReuseIncludeValues ? { color: 'var(--wiki-accent, #C8AA6E)' } : { color: 'var(--wiki-text-main, #f1f5f9)' }">
+            <span>Solo estructura</span>
+          </div>
+          <div class="text-[10.5px] leading-snug" style="color: var(--wiki-text-muted, #94a3b8);">Campos libres vacíos; conserva íconos y bloques con candado intactos.</div>
         </button>
 
         <button type="button"
           data-reuse-values="full"
           @click="$store.characters.sectionReuseIncludeValues = true"
-          class="p-2.5 rounded-xl border text-left transition-all cursor-pointer space-y-0.5"
+          class="px-3 py-2 rounded-lg text-left transition-all cursor-pointer space-y-0.5 hover:bg-white/[0.05] border-l-2"
           :style="$store.characters.sectionReuseIncludeValues
-            ? 'background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 12%, transparent); border-color: var(--wiki-accent, #C8AA6E);'
-            : 'background: rgba(255,255,255,0.025); border-color: var(--wiki-border, rgba(255,255,255,0.1));'">
-          <div class="text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);">Con datos actuales</div>
-          <div class="text-[10.5px] leading-snug" style="color: var(--wiki-text-muted, #94a3b8);">Incluye textos, valores e imágenes tal como están.</div>
+            ? { borderLeftColor: 'var(--wiki-accent, #C8AA6E)', background: 'color-mix(in srgb, var(--wiki-accent, #C8AA6E) 9%, transparent)' }
+            : { borderLeftColor: 'transparent', background: 'transparent' }">
+          <div class="text-xs font-semibold flex items-center gap-1.5"
+            :style="$store.characters.sectionReuseIncludeValues ? { color: 'var(--wiki-accent, #C8AA6E)' } : { color: 'var(--wiki-text-main, #f1f5f9)' }">
+            <span>Con datos actuales</span>
+          </div>
+          <div class="text-[10.5px] leading-snug" style="color: var(--wiki-text-muted, #94a3b8);">Incluye todos los textos, valores, imágenes y GIFs tal como están.</div>
         </button>
       </div>
 
       <!-- MODO A: CLONAR A OTRAS FICHAS / DUPLICAR EN ESTA MISMA FICHA -->
       <div x-show="$store.characters.sectionReuseMode === 'clone'" class="space-y-3.5">
 
-        <!-- Acción rápida: duplicar en el personaje activo -->
+        <!-- Acción rápida: duplicar en el personaje activo (plana sin marco) -->
         <button type="button"
           data-reuse-duplicate-current="true"
           @click="$store.characters.duplicateSectionInActiveCharacter()"
-          class="w-full px-3 py-2.5 rounded-xl border flex items-center justify-between gap-2 text-left transition-colors hover:bg-white/[0.05] cursor-pointer"
-          style="background: rgba(255,255,255,0.02); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+          class="w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 text-left transition-colors hover:bg-white/[0.06] cursor-pointer">
           <div class="flex items-center gap-2.5 min-w-0">
             <i data-lucide="copy" class="w-4 h-4 shrink-0" style="color: var(--wiki-accent, #C8AA6E);"></i>
             <div class="min-w-0">
@@ -281,16 +296,179 @@ export function renderModalReuseCustomTab(): string {
                   <div class="text-[10.5px] truncate opacity-75" style="color: var(--wiki-text-muted, #94a3b8);"
                     x-text="(tpl.blockCount || 0) + ((tpl.blockCount || 0) === 1 ? ' bloque' : ' bloques') + (tpl.includeValues ? ' · con datos' : ' · solo estructura')"></div>
                 </div>
-                <button type="button"
-                  @click="$store.characters.deleteCustomSectionTemplate(tpl.id)"
-                  class="p-1 rounded-md hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer shrink-0"
-                  title="Eliminar plantilla">
-                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                </button>
+                <div class="flex items-center gap-0.5 shrink-0">
+                  <button type="button"
+                    data-export-template-json-btn="true"
+                    @click="$store.characters.exportPersonalTemplateAsJson(tpl.id)"
+                    class="p-1 rounded-md hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+                    title="Exportar esta plantilla como archivo portable .JSON">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button"
+                    @click="$store.characters.deleteCustomSectionTemplate(tpl.id)"
+                    class="p-1 rounded-md hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer"
+                    title="Eliminar plantilla">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
               </div>
             </template>
           </div>
         </div>
+      </div>
+
+      <!-- MODO C: PORTABILIDAD ENTRE PCs (EXPORTAR / IMPORTAR ARCHIVO .SECTION.JSON) -->
+      <div x-show="$store.characters.sectionReuseMode === 'portable'" class="space-y-4" data-reuse-portable-panel="true">
+
+        <!-- Exportar sección actual como paquete autocontenido -->
+        <div class="p-3.5 rounded-xl border space-y-3"
+          style="background: rgba(255,255,255,0.025); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold flex items-center gap-1.5" style="color: var(--wiki-text-main, #f1f5f9);">
+                <i data-lucide="download" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
+                <span>Exportar sección portable (.json)</span>
+              </div>
+              <p class="text-[11px] m-0 mt-0.5 leading-snug" style="color: var(--wiki-text-muted, #94a3b8);">
+                Envía este archivo a otra PC: incluye el ícono propio, todos los bloques y cualquier imagen/GIF o dato protegido con candado.
+              </p>
+            </div>
+          </div>
+
+          <!-- Toggle: Proteger diseño al compartir -->
+          <label class="flex items-center justify-between gap-3 p-2.5 rounded-lg border cursor-pointer transition-colors hover:bg-white/[0.03]"
+            style="background: rgba(0,0,0,0.22); border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+            <div class="flex items-center gap-2 min-w-0">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0"
+                :class="$store.characters.sectionReuseLockLayout ? 'text-amber-300' : 'opacity-50'"></i>
+              <div class="min-w-0">
+                <div class="text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);">Proteger diseño al compartir</div>
+                <div class="text-[10.5px] leading-snug" style="color: var(--wiki-text-muted, #94a3b8);">Quien la importe podrá llenar los campos libres sin alterar la estructura ni los elementos con candado.</div>
+              </div>
+            </div>
+            <input type="checkbox"
+              data-portable-lock-layout-toggle="true"
+              x-model="$store.characters.sectionReuseLockLayout"
+              class="w-4 h-4 accent-amber-400 cursor-pointer shrink-0" />
+          </label>
+
+          <!-- Resumen en vivo del paquete portable -->
+          <template x-if="$store.characters.getPortableExportPreviewStats(sourceTab.id)">
+            <div x-data="{ get st() { return $store.characters.getPortableExportPreviewStats(sourceTab.id); } }"
+              class="flex flex-wrap items-center gap-1.5 text-[10.5px] font-mono">
+              <span class="px-2 py-0.5 rounded-md bg-white/[0.05]" style="color: var(--wiki-text-main);"
+                x-text="st.blockCount + (st.blockCount === 1 ? ' bloque' : ' bloques')"></span>
+              <span x-show="st.lockedBlockCount > 0"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-amber-300"
+                style="background: rgba(245, 158, 11, 0.14);">
+                <i data-lucide="lock" class="w-3 h-3"></i>
+                <span x-text="st.lockedBlockCount + (st.lockedBlockCount === 1 ? ' protegido' : ' protegidos')"></span>
+              </span>
+              <span x-show="st.embeddedAssetCount > 0"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-sky-300"
+                style="background: rgba(56, 189, 248, 0.14);">
+                <i data-lucide="image" class="w-3 h-3"></i>
+                <span x-text="st.embeddedAssetCount + (st.embeddedAssetCount === 1 ? ' asset embebido' : ' assets embebidos')"></span>
+              </span>
+              <span x-show="st.hasGifAssets"
+                class="px-2 py-0.5 rounded-md text-fuchsia-300"
+                style="background: rgba(217, 70, 239, 0.14);">GIF incluido</span>
+              <span class="ml-auto opacity-70" style="color: var(--wiki-text-muted);" x-text="st.sizeLabel"></span>
+            </div>
+          </template>
+
+          <button type="button"
+            data-portable-export-btn="true"
+            @click="$store.characters.exportSectionAsPortableJson()"
+            class="souls-btn souls-btn-primary w-full justify-center text-xs">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Descargar archivo portable (.section.json)</span>
+          </button>
+        </div>
+
+        <!-- Importar sección desde otra PC -->
+        <div class="p-3.5 rounded-xl border space-y-3"
+          style="background: rgba(255,255,255,0.02); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-bold flex items-center gap-1.5" style="color: var(--wiki-text-main, #f1f5f9);">
+              <i data-lucide="upload" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
+              <span>Importar archivo .JSON recibido</span>
+            </div>
+            <label class="wiki-flat-btn is-primary !py-1 !px-2.5 text-[11px] cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>Elegir archivo</span>
+              <input type="file" accept=".json,application/json" class="hidden"
+                data-portable-import-input="true"
+                @change="$store.characters.loadPortableSectionFile($event)" />
+            </label>
+          </div>
+
+          <div x-show="$store.characters.sectionImportError" x-cloak
+            class="px-3 py-2 rounded-lg text-xs text-rose-300 border border-rose-500/35"
+            style="background: rgba(244, 63, 94, 0.1);"
+            x-text="$store.characters.sectionImportError"></div>
+
+          <!-- Tarjeta de vista previa del archivo importado -->
+          <template x-if="$store.characters.sectionImportPreview?.ok">
+            <div data-portable-import-preview="true"
+              x-data="{ get sm() { return $store.characters.sectionImportPreview.summary; } }"
+              class="p-3 rounded-xl border space-y-2.5"
+              style="background: rgba(0,0,0,0.28); border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 45%, transparent);">
+              <div class="flex items-start justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-8 h-8 flex items-center justify-center shrink-0 overflow-hidden"
+                    :style="{ color: sm.accentColor || 'var(--wiki-accent, #C8AA6E)' }">
+                    <template x-if="sm.customIconUrl">
+                      <img :src="sm.customIconUrl" alt="" class="w-full h-full object-contain" />
+                    </template>
+                    <template x-if="!sm.customIconUrl">
+                      <span class="w-5 h-5 flex items-center justify-center"
+                        x-effect="(() => { $el.innerHTML = '<i data-lucide=&quot;' + (sm.icon || 'layers') + '&quot; class=&quot;w-5 h-5&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
+                    </template>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold truncate" style="color: var(--wiki-text-main);" x-text="sm.name"></div>
+                    <div class="text-[10.5px] truncate opacity-75" style="color: var(--wiki-text-muted);"
+                      x-text="sm.description || 'Sección portable lista para importar'"></div>
+                  </div>
+                </div>
+                <button type="button" @click="$store.characters.clearPortableSectionImport()"
+                  class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="Descartar">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                <span class="px-1.5 py-0.5 rounded bg-white/[0.06]" x-text="sm.blockCount + (sm.blockCount === 1 ? ' bloque' : ' bloques')"></span>
+                <span x-show="sm.lockLayout" class="px-1.5 py-0.5 rounded text-amber-300" style="background: rgba(245, 158, 11, 0.14);">Diseño protegido</span>
+                <span x-show="sm.lockedBlockCount > 0" class="px-1.5 py-0.5 rounded text-amber-300" style="background: rgba(245, 158, 11, 0.14);"
+                  x-text="sm.lockedBlockCount + ' candados'"></span>
+                <span x-show="sm.embeddedAssetCount > 0" class="px-1.5 py-0.5 rounded text-sky-300" style="background: rgba(56, 189, 248, 0.14);"
+                  x-text="sm.embeddedAssetCount + ' assets'"></span>
+                <span x-show="sm.hasGifAssets" class="px-1.5 py-0.5 rounded text-fuchsia-300" style="background: rgba(217, 70, 239, 0.14);">GIF</span>
+                <span class="ml-auto opacity-65" x-text="sm.sizeLabel"></span>
+              </div>
+
+              <div class="flex items-center gap-1.5 flex-wrap pt-1">
+                <button type="button"
+                  data-portable-confirm-sheet="true"
+                  @click="$store.characters.confirmImportPortableSection('sheet')"
+                  class="souls-btn souls-btn-primary !py-1.5 !px-3 text-[11px] flex-1 justify-center">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>Añadir a esta ficha</span>
+                </button>
+                <button type="button"
+                  data-portable-confirm-template="true"
+                  @click="$store.characters.confirmImportPortableSection('template')"
+                  class="souls-btn !py-1.5 !px-2.5 text-[11px]">
+                  <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>
+                  <span>Solo plantilla</span>
+                </button>
+              </div>
+            </div>
+          </template>
+        </div>
+
       </div>
 
     </div>

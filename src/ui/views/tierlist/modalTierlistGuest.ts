@@ -6,6 +6,8 @@
  * - Estética limpia adaptable al tema activo del programa
  */
 
+import { renderSatelliteRing } from '@ui/components/satelliteRing';
+
 export function renderModalTierlistGuest(): string {
   return `<!-- Modal Unificado de Personajes sin Ficha (Individual y Lote Automático) -->
 <div id="tierlist-guest-modal"
@@ -331,8 +333,10 @@ export function renderModalTierlistGuest(): string {
         style="background: rgba(0,0,0,0.28); border-color: var(--border-subtle, rgba(255,255,255,0.12));">
         <div class="flex items-center justify-between text-xs">
           <span class="font-medium flex items-center gap-2" style="color: var(--text-primary, #f1f5f9);">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 animate-spin" style="color: var(--wiki-accent, #C8AA6E);"></i>
-            <span>Procesando operativos...</span>
+            ${renderSatelliteRing('w-4 h-4')}
+            <span x-text="$store.tierlist.batchProcessingTotal > 0
+              ? ('Procesando ' + $store.tierlist.batchProcessingProcessed + ' / ' + $store.tierlist.batchProcessingTotal + ' operativos...')
+              : 'Procesando operativos...'"></span>
           </span>
           <span class="font-mono font-semibold" x-text="\`\${$store.tierlist.batchProcessingProgress}%\`"></span>
         </div>
@@ -348,9 +352,21 @@ export function renderModalTierlistGuest(): string {
           <div class="p-2.5 rounded-xl border flex items-center gap-3 transition-colors"
             style="background: rgba(0,0,0,0.22); border-color: var(--border-subtle, rgba(255,255,255,0.09));">
             <div class="w-12 h-11 rounded-lg border bg-black/30 overflow-hidden relative shrink-0 flex items-center justify-center"
-              style="border-color: var(--border-subtle, rgba(255,255,255,0.12));">
+              style="border-color: var(--border-subtle, rgba(255,255,255,0.12));"
+              x-data="{ loaded: false }"
+              x-init="$nextTick(() => { if ($refs.qImg?.complete && $refs.qImg?.naturalWidth > 0) loaded = true; })">
               <template x-if="item.previewUrl">
-                <img :src="item.previewUrl" class="w-full h-full object-contain" :style="item.avatarTransform || ''" alt="" />
+                <div class="relative w-full h-full flex items-center justify-center">
+                  <div x-show="!loaded" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    ${renderSatelliteRing('w-4 h-4')}
+                  </div>
+                  <img x-ref="qImg" :src="item.previewUrl"
+                    class="w-full h-full object-contain transition-opacity duration-150"
+                    :class="loaded ? 'opacity-100' : 'opacity-0'"
+                    @load="loaded = true" @error="loaded = true"
+                    loading="lazy" decoding="async"
+                    :style="item.avatarTransform || ''" alt="" />
+                </div>
               </template>
               <template x-if="!item.previewUrl">
                 <span class="font-title text-base font-bold opacity-80"

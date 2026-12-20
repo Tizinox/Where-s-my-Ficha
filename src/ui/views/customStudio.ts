@@ -7,6 +7,41 @@
  */
 
 import { renderStudioBlockTemplates } from './customStudioBlocks';
+import { renderCustomSectionGroupsHtml } from '@ui/tabs/tabCustom';
+
+let _cachedStudioPreviewHtml: string | null = null;
+function getStudioLivePreviewGroupsHtml(): string {
+  if (_cachedStudioPreviewHtml === null) {
+    _cachedStudioPreviewHtml = renderCustomSectionGroupsHtml('studioTab', 'isDraggingStudioImg');
+  }
+  return _cachedStudioPreviewHtml;
+}
+
+function mountStudioLivePreview(el: HTMLElement | null): void {
+  if (!el || el.dataset.previewMounted === '1') return;
+  el.dataset.previewMounted = '1';
+  el.innerHTML = getStudioLivePreviewGroupsHtml();
+  const alpine = (window as any).Alpine;
+  if (alpine && typeof alpine.initTree === 'function') {
+    (el as any)._x_ignoreSelf = true;
+    try {
+      Array.from(el.children).forEach((child) => alpine.initTree(child));
+    } finally {
+      delete (el as any)._x_ignoreSelf;
+    }
+  }
+  (window as any).lucide?.createIcons?.({ root: el });
+  setTimeout(() => {
+    if (el.isConnected) {
+      (window as any).lucide?.createIcons?.({ root: el });
+    }
+  }, 30);
+}
+
+if (typeof window !== 'undefined') {
+  (window as any)._wimsfGetStudioLivePreviewHtml = getStudioLivePreviewGroupsHtml;
+  (window as any)._wimsfMountStudioLivePreview = mountStudioLivePreview;
+}
 
 function renderSidebarBlockRow(): string {
   return `
@@ -172,7 +207,16 @@ function renderNestedContainerChildren(listExpr: string, emptyHint: string, allo
                   class="no-multiline flex-1 min-w-[60px] bg-transparent border-none text-xs font-semibold tracking-wide focus:outline-none placeholder-white/25"
                   style="color: var(--wiki-text-main, #f1f5f9);" />
                 <div class="flex items-center gap-0.5 ml-auto opacity-0 group-hover/cblock:opacity-100 group-focus-within/cblock:opacity-100 transition-opacity shrink-0"
-                  :class="childWidthOpen ? '!opacity-100' : ''">
+                  :class="(childWidthOpen || $store.characters.isStudioFieldLocked(field)) ? '!opacity-100' : ''">
+                  <button type="button"
+                    data-toggle-block-lock="true"
+                    @click.stop="$store.characters.toggleStudioFieldLocked(field)"
+                    class="p-1 rounded hover:bg-white/10 cursor-pointer transition-colors"
+                    :class="$store.characters.isStudioFieldLocked(field) ? 'text-amber-300' : 'text-slate-400 hover:text-white'"
+                    :title="$store.characters.isStudioFieldLocked(field) ? 'Protegido: fijo y solo lectura en la ficha (clic para desbloquear)' : 'Proteger este bloque contra edición al compartir o usar en ficha'">
+                    <span class="inline-flex items-center"
+                      x-effect="(() => { const lk = $store.characters.isStudioFieldLocked(field); $el.innerHTML = '<i data-lucide=&quot;' + (lk ? 'lock' : 'unlock') + '&quot; class=&quot;w-3 h-3&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
+                  </button>
                   <button type="button"
                     x-show="$store.characters.supportsCharLinksAttachment(field)"
                     @click.stop="$store.characters.enableFieldCharLinks(field, !field.enableCharLinks)"
@@ -362,6 +406,10 @@ export function renderCustomSectionStudio(): string {
       const found = $store.characters._findContainerRecursive(this.studioFields, colBlockId);
       const target = found?.container;
       if (colIdx === 'template') return target?.label ? 'Tarjeta «' + target.label + '»' : 'Molde de tarjeta';
+      if (target?.type === 'tabs') {
+        const pane = target.tabs?.[colIdx] || $store.characters.getStudioTabsActivePane(target);
+        return pane?.label ? 'Pestaña «' + pane.label + '»' : 'Pestaña';
+      }
       if (colIdx !== null && colIdx !== undefined) return 'Columna ' + (colIdx + 1);
       if (target?.type === 'toggle') return target.label ? 'Acordeón «' + target.label + '»' : 'Acordeón';
       if (target?.type === 'card') return target.label ? 'Tarjeta «' + target.label + '»' : 'Tarjeta';
@@ -496,10 +544,8 @@ export function renderCustomSectionStudio(): string {
         return $store.characters.getStudioFieldCols(this.studioFields[this.draggedIdx]) >= 12;
       }
       if (this.draggedColRef) {
-        const cb = this.studioFields.find((f) => f && f.id === this.draggedColRef.colBlockId);
-        const child = this.draggedColRef.colIdx !== null && this.draggedColRef.colIdx !== undefined
-          ? cb?.columns?.[this.draggedColRef.colIdx]?.fields?.[this.draggedColRef.fieldIdx]
-          : cb?.fields?.[this.draggedColRef.fieldIdx];
+        const res = $store.characters._resolveStudioContainerList(this.draggedColRef.colBlockId, this.draggedColRef.colIdx);
+        const child = res?.list?.[this.draggedColRef.fieldIdx];
         return $store.characters.getStudioFieldCols(child) >= 12;
       }
       return false;
@@ -509,7 +555,7 @@ export function renderCustomSectionStudio(): string {
       if (this.isDraggingContainer) return false;
       const target = this.studioFields[fIndex];
       if (!target) return false;
-      if (target.type === 'toggle' || target.type === 'card') return false;
+      if (target.type === 'toggle' || target.type === 'card' || target.type === 'tabs') return false;
       if (this.draggedIdx !== null && this.draggedIdx === fIndex) return false;
       if (target.type === 'columns') {
         const cols = Array.isArray(target.columns) ? target.columns : [];
@@ -1075,7 +1121,7 @@ export function renderCustomSectionStudio(): string {
           <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 pl-2 border-l"
             style="border-color: var(--wiki-header-divider, rgba(255,255,255,0.12));">
             <button type="button"
-              x-show="!$store.characters.studioReadOnly"
+              x-show="!$store.characters.studioReadOnly && !$store.characters.studioPreviewMode"
               @click="sidebarOpen = !sidebarOpen; if (sidebarOpen) { $nextTick(() => window.lucide?.createIcons?.({ root: $el.closest('[role=dialog]') })); }"
               :aria-expanded="sidebarOpen"
               aria-controls="studio-block-sidebar"
@@ -1185,13 +1231,25 @@ export function renderCustomSectionStudio(): string {
 
           <div class="flex items-center gap-1 pl-1.5 border-l"
             style="border-color: var(--wiki-header-divider, rgba(255,255,255,0.12));">
+            <!-- Toggle Vista Previa en vivo (así lo verá quien reciba la sección, con candados activos) -->
+            <button type="button"
+              data-studio-preview-toggle="true"
+              @click="commitFreeText(false); $store.characters.toggleStudioPreviewMode(); $nextTick(() => window.lucide?.createIcons?.({ root: $el.closest('[role=dialog]') }))"
+              class="wiki-header-action inline-flex"
+              :class="$store.characters.studioPreviewMode ? 'is-active' : ''"
+              :title="$store.characters.studioPreviewMode ? 'Volver al modo editor' : 'Probar vista previa real de Ficha B con tus candados de protección activos'">
+              <span class="inline-flex items-center"
+                x-effect="(() => { const pv = $store.characters.studioPreviewMode; $el.innerHTML = '<i data-lucide=&quot;' + (pv ? 'pen-line' : 'eye') + '&quot; class=&quot;w-3.5 h-3.5 shrink-0&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
+              <span class="hidden sm:inline" x-text="$store.characters.studioPreviewMode ? 'Editar' : 'Vista previa'"></span>
+            </button>
+
             <button type="button"
               data-studio-reuse-btn="true"
-              @click="commitFreeText(false); $store.characters.openSectionReuseModal(studioTab.id, 'clone')"
+              @click="commitFreeText(false); $store.characters.openSectionReuseModal(studioTab.id, 'portable')"
               class="wiki-header-action inline-flex"
-              title="Guardar como plantilla personal o clonar esta sección a otras fichas">
-              <i data-lucide="copy-plus" class="w-3.5 h-3.5 shrink-0"></i>
-              <span class="hidden md:inline">Reutilizar</span>
+              title="Exportar/Importar .JSON portable, guardar plantilla o clonar a otras fichas">
+              <i data-lucide="share-2" class="w-3.5 h-3.5 shrink-0"></i>
+              <span class="hidden md:inline">Compartir</span>
             </button>
 
             <button type="button" @click="commitFreeText(false); $store.characters.openCreateCustomTabModal(studioTab.id)"
@@ -1216,7 +1274,7 @@ export function renderCustomSectionStudio(): string {
       <div class="flex-1 flex min-h-0 overflow-hidden relative">
 
         <!-- Fondo oscuro en móvil cuando se abre la barra lateral -->
-        <div x-show="sidebarOpen && !$store.characters.studioReadOnly" x-cloak
+        <div x-show="sidebarOpen && !$store.characters.studioReadOnly && !$store.characters.studioPreviewMode" x-cloak
           x-transition:enter="transition ease-out duration-200"
           x-transition:enter-start="opacity-0"
           x-transition:enter-end="opacity-100"
@@ -1228,9 +1286,9 @@ export function renderCustomSectionStudio(): string {
 
         <!-- BARRA LATERAL IZQUIERDA DE BLOQUES (ANIMACIÓN SUAVE ESTILO SECCIONES) -->
         <aside id="studio-block-sidebar"
-          x-show="!$store.characters.studioReadOnly"
+          x-show="!$store.characters.studioReadOnly && !$store.characters.studioPreviewMode"
           :class="sidebarOpen ? 'is-open' : 'is-collapsed'"
-          :aria-hidden="!sidebarOpen || $store.characters.studioReadOnly"
+          :aria-hidden="!sidebarOpen || $store.characters.studioReadOnly || $store.characters.studioPreviewMode"
           @dragover.prevent="dragOverIdx = null; dragOverPos = null; dragOverFullRow = false; dragOverCol = null; canvasDropActive = false;"
           @drop.prevent="resetDragState()"
           class="shrink-0 h-full border-r flex flex-col z-30 shadow-2xl lg:shadow-none"
@@ -1372,7 +1430,99 @@ export function renderCustomSectionStudio(): string {
         <div class="flex-1 overflow-y-auto custom-scrollbar flex flex-col"
           @click="if (slashOpen) closeSlash(); if (widthMenuIdx !== null) widthMenuIdx = null;">
 
-          <div class="w-full max-w-3xl mx-auto px-5 sm:px-10 py-7 sm:py-9 space-y-5 flex-1 flex flex-col">
+          <!-- MODO VISTA PREVIA EN VIVO (EXACTAMENTE COMO SE VERÁ EN FICHA B, CON CANDADOS ACTIVOS; MONTAJE LAZY UNA SOLA VEZ POR SESIÓN DE STUDIO) -->
+          <div x-data="{ previewEverOpened: false }"
+            x-effect="if ($store.characters.studioPreviewMode) previewEverOpened = true"
+            x-show="$store.characters.studioPreviewMode"
+            class="flex-1 flex flex-col">
+          <template x-if="previewEverOpened">
+          <div data-studio-live-preview="true"
+            x-init="$nextTick(() => window.lucide?.createIcons?.({ root: $el }))"
+            class="w-full max-w-5xl mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-5 flex-1">
+            <div class="rounded-xl border px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap text-xs"
+              style="background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 8%, rgba(0,0,0,0.32)); border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 32%, transparent);">
+              <div class="flex items-center gap-2.5 flex-wrap min-w-0">
+                <i data-lucide="eye" class="w-4 h-4 shrink-0" :style="{ color: accentColor }"></i>
+                <span class="font-semibold" style="color: var(--wiki-text-main, #f1f5f9);">Vista previa en vivo</span>
+                <span class="opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
+                  Así verá y usará esta sección quien la reciba.
+                </span>
+                <template x-if="$store.characters.getSectionProtectionStats(studioTab).lockedBlockCount > 0">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-mono text-amber-300 border border-amber-400/35"
+                    style="background: rgba(245, 158, 11, 0.14);">
+                    <i data-lucide="lock" class="w-3 h-3"></i>
+                    <span x-text="$store.characters.getSectionProtectionStats(studioTab).lockedBlockCount + ($store.characters.getSectionProtectionStats(studioTab).lockedBlockCount === 1 ? ' bloque protegido' : ' bloques protegidos')"></span>
+                  </span>
+                </template>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button"
+                  data-studio-preview-layout-lock="true"
+                  @click="$store.characters.toggleSectionLayoutLock(studioTab)"
+                  class="wiki-flat-btn !py-1 !px-2 text-[11px]"
+                  :class="studioTab.lockLayout ? '!text-amber-300' : ''"
+                  title="Proteger la estructura de la sección cuando la compartas">
+                  <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                  <span x-text="studioTab.lockLayout ? 'Diseño protegido' : 'Proteger diseño'"></span>
+                </button>
+                <button type="button"
+                  @click="$store.characters.openSectionReuseModal(studioTab.id, 'portable')"
+                  class="wiki-flat-btn !py-1 !px-2 text-[11px]">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  <span>Exportar .JSON</span>
+                </button>
+                <button type="button"
+                  @click="$store.characters.toggleStudioPreviewMode(false)"
+                  class="wiki-flat-btn is-primary !py-1 !px-2.5 text-[11px]">
+                  <i data-lucide="pen-line" class="w-3.5 h-3.5"></i>
+                  <span>Seguir editando</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Cabecera preview de la sección -->
+            <header class="form-card !py-3.5 !px-5 flex items-center justify-between gap-3 flex-wrap"
+              :style="{ borderLeft: '3px solid ' + accentColor }">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-8 h-8 flex items-center justify-center shrink-0 overflow-hidden relative select-none"
+                  :style="{ color: accentColor }">
+                  <template x-if="studioTab.customIconUrl">
+                    <div class="w-full h-full relative overflow-hidden flex items-center justify-center">
+                      <img :src="studioTab.customIconUrl" alt=""
+                        :class="studioTab.customIconIsGif ? '' : 'w-full h-full object-contain'"
+                        :style="studioTab.customIconIsGif ? (studioTab.customIconTransform || 'width:100%;height:100%;object-fit:contain;') : ''" />
+                    </div>
+                  </template>
+                  <template x-if="!studioTab.customIconUrl">
+                    <span class="w-6 h-6 flex items-center justify-center"
+                      x-effect="(() => { const ic = studioTab?.icon || 'layers'; $el.innerHTML = '<i data-lucide=&quot;' + ic + '&quot; class=&quot;w-6 h-6&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
+                  </template>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="category-header-title truncate" x-text="studioTab.label || 'Nueva Sección'"></h3>
+                    <span x-show="studioTab.lockLayout" x-cloak
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono text-amber-300 border border-amber-400/35"
+                      style="background: rgba(245, 158, 11, 0.12);">
+                      <i data-lucide="shield-check" class="w-3 h-3"></i>
+                      <span>Diseño protegido</span>
+                    </span>
+                  </div>
+                  <p class="category-header-desc truncate" x-text="studioTab.description || 'Sección personalizada e independiente de este personaje'"></p>
+                </div>
+              </div>
+            </header>
+
+            <!-- Renderizador idéntico a Ficha B (inyectado bajo demanda e inicializado síncronamente con Alpine.initTree al abrir Vista Previa) -->
+            <div data-studio-live-preview-body="true"
+              x-init="window._wimsfMountStudioLivePreview?.($el)"></div>
+          </div>
+          </template>
+          </div>
+
+          <!-- LIENZO DE EDICIÓN NORMAL -->
+          <div x-show="!$store.characters.studioPreviewMode"
+            class="w-full max-w-3xl mx-auto px-5 sm:px-10 py-7 sm:py-9 space-y-5 flex-1 flex flex-col">
 
             <!-- AVISO DE SOLO LECTURA (REFERENCIA DE CATEGORÍA DEL SISTEMA) -->
             <div x-show="$store.characters.studioReadOnly" x-cloak
@@ -1465,7 +1615,7 @@ export function renderCustomSectionStudio(): string {
                   @dragend="resetDragState()"
                   class="studio-bento-item group/sblock relative rounded-xl transition-opacity"
                   :class="[
-                    ['heading', 'text_block', 'callout', 'divider', 'spacer', 'matrix', 'columns', 'collection'].includes(field.type)
+                    ['heading', 'text_block', 'callout', 'divider', 'spacer', 'matrix', 'columns', 'collection', 'tabs'].includes(field.type)
                       ? 'col-span-12'
                       : (field.width === 'quarter' ? 'col-span-12 sm:col-span-6 md:col-span-3'
                         : field.width === 'third' ? 'col-span-12 md:col-span-4'
@@ -1533,7 +1683,7 @@ export function renderCustomSectionStudio(): string {
                   </div>
 
                   <!-- TIRADOR DE REDIMENSIONADO EN EL BORDE DERECHO (ARRASTRAR HORIZONTALMENTE EN 12 COLS) -->
-                  <div x-show="!$store.characters.studioReadOnly && !['heading', 'text_block', 'callout', 'divider', 'spacer', 'matrix', 'columns', 'collection'].includes(field.type)"
+                  <div x-show="!$store.characters.studioReadOnly && !['heading', 'text_block', 'callout', 'divider', 'spacer', 'matrix', 'columns', 'collection', 'tabs'].includes(field.type)"
                     data-resize-handle="right"
                     class="studio-resize-handle hidden md:flex"
                     :class="resizingIdx === fIndex ? 'is-resizing' : ''"
@@ -1581,22 +1731,21 @@ export function renderCustomSectionStudio(): string {
                             <span class="opacity-65" x-text="(field.columns || []).map(c => Math.round(c.width || 50) + '%').join(' / ')"></span>
                           </div>
 
-                          <div class="flex items-center gap-1 flex-wrap">
-                            <!-- Presets rápidos para 2 columnas -->
+                          <div class="flex items-center gap-1.5 flex-wrap">
+                            <!-- Presets rápidos para 2 columnas (planos sin marco) -->
                             <template x-if="(field.columns || []).length === 2">
-                              <div class="hidden sm:inline-flex items-center rounded-md border p-0.5 text-[10px] font-mono"
-                                style="background: rgba(0,0,0,0.32); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+                              <div class="hidden sm:inline-flex items-center gap-0.5 text-[10px] font-mono">
                                 <button type="button" @click="$store.characters.setColumnsBlockWidths(field.id, [50, 50])"
-                                  class="px-1.5 py-0.5 rounded cursor-pointer transition-colors hover:text-white"
-                                  :style="Math.round(field.columns[0]?.width) === 50 ? \`background: \${accentColor}; color: #111; font-weight: 700;\` : 'color: var(--wiki-text-muted);'"
+                                  class="px-1.5 py-0.5 rounded-md cursor-pointer transition-colors hover:bg-white/[0.07] hover:text-white"
+                                  :style="Math.round(field.columns[0]?.width) === 50 ? { background: 'color-mix(in srgb, ' + accentColor + ' 18%, transparent)', color: accentColor, fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
                                   title="Reparto igual 50/50">50/50</button>
                                 <button type="button" @click="$store.characters.setColumnsBlockWidths(field.id, [35, 65])"
-                                  class="px-1.5 py-0.5 rounded cursor-pointer transition-colors hover:text-white"
-                                  :style="Math.round(field.columns[0]?.width) === 35 ? \`background: \${accentColor}; color: #111; font-weight: 700;\` : 'color: var(--wiki-text-muted);'"
+                                  class="px-1.5 py-0.5 rounded-md cursor-pointer transition-colors hover:bg-white/[0.07] hover:text-white"
+                                  :style="Math.round(field.columns[0]?.width) === 35 ? { background: 'color-mix(in srgb, ' + accentColor + ' 18%, transparent)', color: accentColor, fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
                                   title="Izquierda compacta 35/65">35/65</button>
                                 <button type="button" @click="$store.characters.setColumnsBlockWidths(field.id, [65, 35])"
-                                  class="px-1.5 py-0.5 rounded cursor-pointer transition-colors hover:text-white"
-                                  :style="Math.round(field.columns[0]?.width) === 65 ? \`background: \${accentColor}; color: #111; font-weight: 700;\` : 'color: var(--wiki-text-muted);'"
+                                  class="px-1.5 py-0.5 rounded-md cursor-pointer transition-colors hover:bg-white/[0.07] hover:text-white"
+                                  :style="Math.round(field.columns[0]?.width) === 65 ? { background: 'color-mix(in srgb, ' + accentColor + ' 18%, transparent)', color: accentColor, fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
                                   title="Derecha compacta 65/35">65/35</button>
                               </div>
                             </template>
@@ -1604,8 +1753,8 @@ export function renderCustomSectionStudio(): string {
                             <!-- Igualar 3 columnas -->
                             <template x-if="(field.columns || []).length === 3">
                               <button type="button" @click="$store.characters.resetColumnsBlockWidths(field.id)"
-                                class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md border text-[10px] font-mono cursor-pointer hover:text-white"
-                                style="background: rgba(0,0,0,0.32); border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-muted);"
+                                class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-mono cursor-pointer transition-colors hover:bg-white/[0.07] hover:text-white"
+                                style="color: var(--wiki-text-muted);"
                                 title="Igualar las 3 columnas (33/34/33)">Igualar</button>
                             </template>
 
@@ -1613,8 +1762,8 @@ export function renderCustomSectionStudio(): string {
                             <button type="button" x-show="(field.columns || []).length < 3"
                               @click="$store.characters.addColumnToColumnsBlock(field.id)"
                               data-columns-add-col="true"
-                              class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-mono cursor-pointer transition-colors hover:text-white"
-                              style="background: rgba(0,0,0,0.32); border-color: var(--wiki-border, rgba(255,255,255,0.12)); color: var(--wiki-text-muted);"
+                              class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono cursor-pointer transition-colors hover:bg-white/[0.07] hover:text-white"
+                              style="color: var(--wiki-text-muted);"
                               title="Añadir una tercera columna">
                               <i data-lucide="plus" class="w-3 h-3"></i>
                               <span>Columna</span>
@@ -1623,8 +1772,8 @@ export function renderCustomSectionStudio(): string {
                             <!-- Desagrupar columnas en bloques sueltos -->
                             <button type="button" @click="$store.characters.unwrapColumnsBlock(field.id)"
                               data-columns-unwrap="true"
-                              class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-mono cursor-pointer transition-colors hover:text-white"
-                              style="background: rgba(0,0,0,0.32); border-color: var(--wiki-border, rgba(255,255,255,0.12)); color: var(--wiki-text-muted);"
+                              class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono cursor-pointer transition-colors hover:bg-white/[0.07] hover:text-white"
+                              style="color: var(--wiki-text-muted);"
                               title="Desagrupar columnas y sacar sus bloques al documento">
                               <i data-lucide="ungroup" class="w-3 h-3"></i>
                               <span class="hidden sm:inline">Desagrupar</span>
@@ -2060,8 +2209,273 @@ export function renderCustomSectionStudio(): string {
                       </div>
                     </template>
 
+                    <!-- BLOQUE CONTENEDOR SUB-PESTAÑAS / FASES INTERNAS (TABS) -->
+                    <template x-if="field?.type === 'tabs'">
+                      <div x-data="{
+                          colBlockId: field.id,
+                          tabsIconOpen: false,
+                          get colIdx() { return $store.characters.getStudioTabsActiveIndex(field); }
+                        }"
+                        data-studio-tabs-block="true"
+                        class="group/colpane form-card !p-4 sm:!p-5 flex flex-col gap-2.5 min-w-0 transition-colors"
+                        :style="(() => {
+                          const col = field.tabsColor || accentColor;
+                          const isDropEnd = dragOverCol?.colBlockId === colBlockId && (dragOverCol?.colIdx ?? null) === colIdx && dragOverCol?.pos === 'end';
+                          return isDropEnd ? { borderColor: col } : {};
+                        })()">
+
+                        <!-- Cabecera discreta del bloque de pestañas (ícono personalizable + título opcional + estilo + color + acciones) -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
+                          <div class="flex items-center gap-2 flex-1 min-w-[140px]">
+                            <!-- Selector de ícono (sistema + subir propio si el secreto está activado) -->
+                            <div class="relative shrink-0" @click.stop @click.outside="tabsIconOpen = false">
+                              <button type="button"
+                                data-tabs-icon-picker-btn="true"
+                                @click="tabsIconOpen = !tabsIconOpen; $nextTick(() => window.lucide?.createIcons?.({ root: $el.parentElement }))"
+                                class="w-6 h-6 rounded-md flex items-center justify-center hover:bg-white/10 transition-colors cursor-pointer shrink-0 overflow-hidden"
+                                :class="!(field.label || '').trim() ? 'opacity-50 hover:opacity-100' : ''"
+                                :style="{ color: field.tabsColor || accentColor }"
+                                title="Cambiar ícono del bloque de fases (visible cuando tiene título)">
+                                <template x-if="field.tabsCustomIconUrl">
+                                  <img :src="field.tabsCustomIconUrl" alt="" class="w-5 h-5 object-contain" />
+                                </template>
+                                <template x-if="!field.tabsCustomIconUrl && (field.tabsIcon || 'folder-kanban') !== 'none'">
+                                  <span class="w-4 h-4 flex items-center justify-center"
+                                    x-effect="(() => { $el.innerHTML = '<i data-lucide=&quot;' + (field.tabsIcon || 'folder-kanban') + '&quot; class=&quot;w-4 h-4&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
+                                </template>
+                                <template x-if="!field.tabsCustomIconUrl && field.tabsIcon === 'none'">
+                                  <span class="w-2 h-2 rounded-full opacity-45" :style="{ background: field.tabsColor || accentColor }"></span>
+                                </template>
+                              </button>
+
+                              <!-- Popover selector de ícono de fases -->
+                              <div x-show="tabsIconOpen" x-cloak
+                                data-tabs-icon-popover="true"
+                                class="absolute left-0 mt-1 w-64 p-2.5 rounded-xl border shadow-2xl z-50 space-y-2"
+                                style="background-color: var(--wiki-bg-panel, #181a22); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16));">
+                                <div class="flex items-center justify-between gap-2 text-[10.5px] font-mono" style="color: var(--wiki-text-muted);">
+                                  <span>Ícono de fases</span>
+                                  <button type="button" @click="$store.characters.setStudioTabsIcon(field, 'none'); tabsIconOpen = false;"
+                                    class="hover:text-white cursor-pointer">Sin ícono</button>
+                                </div>
+                                <div class="grid grid-cols-7 gap-1 max-h-36 overflow-y-auto custom-scrollbar">
+                                  <template x-for="ic in $store.characters.getStudioCardIcons()" :key="ic.id">
+                                    <button type="button"
+                                      @click="$store.characters.setStudioTabsIcon(field, ic.id); tabsIconOpen = false;"
+                                      :title="ic.label"
+                                      class="h-7 rounded-md flex items-center justify-center hover:bg-white/10 cursor-pointer transition-colors"
+                                      :style="(!field.tabsCustomIconUrl && (field.tabsIcon || 'folder-kanban') === ic.id)
+                                        ? { background: 'color-mix(in srgb, ' + (field.tabsColor || accentColor) + ' 20%, transparent)', color: field.tabsColor || accentColor }
+                                        : { color: 'var(--wiki-text-muted)' }"
+                                      x-effect="(() => { $el.innerHTML = '<i data-lucide=&quot;' + ic.id + '&quot; class=&quot;w-3.5 h-3.5&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></button>
+                                  </template>
+                                </div>
+                                <!-- Subir ícono propio (solo si el secreto "Where is my favicon" está desbloqueado) -->
+                                <div x-show="$store.settings.faviconEasterEggUnlocked || field.tabsCustomIconUrl" x-cloak
+                                  data-tabs-custom-icon-upload="true"
+                                  class="pt-1.5 border-t flex items-center justify-between gap-2"
+                                  style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+                                  <label x-show="$store.settings.faviconEasterEggUnlocked"
+                                    class="wiki-flat-btn !py-1 !px-2 text-[11px] cursor-pointer flex-1 justify-center">
+                                    <i data-lucide="upload" class="w-3 h-3"></i>
+                                    <span>Subir ícono propio</span>
+                                    <input type="file" accept="image/*,image/gif" class="hidden"
+                                      @change="$store.characters.uploadStudioTabsIcon($event, field); tabsIconOpen = false;" />
+                                  </label>
+                                  <button type="button" x-show="field.tabsCustomIconUrl"
+                                    @click="$store.characters.clearStudioTabsCustomIcon(field)"
+                                    class="p-1 rounded hover:bg-rose-500/15 text-rose-400 cursor-pointer" title="Quitar ícono propio">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+
+                            <input type="text"
+                              x-model="field.label"
+                              :data-studio-focus="field.id"
+                              @input="$store.characters.scheduleAutoSave()"
+                              placeholder="Título opcional (ej. Fases de combate, Builds)..."
+                              class="no-multiline w-full bg-transparent border-none text-sm font-bold tracking-tight focus:outline-none placeholder-white/25"
+                              :style="{ color: field.tabsColor || accentColor, fontFamily: 'var(--font-wiki-heading, inherit)' }" />
+                          </div>
+
+                          <div class="flex items-center gap-1.5 ml-auto shrink-0 opacity-0 group-hover/sblock:opacity-100 group-focus-within/sblock:opacity-100 transition-opacity"
+                            :class="tabsIconOpen ? '!opacity-100' : ''">
+                            <!-- Selector plano de estilo visual: Línea / Píldoras -->
+                            <div class="inline-flex items-center gap-0.5 text-[10.5px] font-mono"
+                              data-studio-tabs-style-toggle="true">
+                              <button type="button"
+                                @click.stop="$store.characters.setStudioTabsStyle(field, 'underline')"
+                                class="px-2 py-0.5 rounded-md cursor-pointer transition-colors hover:bg-white/[0.06]"
+                                :style="(field.tabsStyle || 'underline') === 'underline'
+                                  ? { background: 'color-mix(in srgb, ' + (field.tabsColor || accentColor) + ' 16%, transparent)', color: field.tabsColor || accentColor, fontWeight: '700' }
+                                  : { color: 'var(--wiki-text-muted)' }"
+                                title="Estilo pestañas con subrayado">Línea</button>
+                              <button type="button"
+                                @click.stop="$store.characters.setStudioTabsStyle(field, 'pills')"
+                                class="px-2 py-0.5 rounded-md cursor-pointer transition-colors hover:bg-white/[0.06]"
+                                :style="(field.tabsStyle || 'underline') === 'pills'
+                                  ? { background: 'color-mix(in srgb, ' + (field.tabsColor || accentColor) + ' 16%, transparent)', color: field.tabsColor || accentColor, fontWeight: '700' }
+                                  : { color: 'var(--wiki-text-muted)' }"
+                                title="Estilo pestañas en píldoras">Píldoras</button>
+                            </div>
+
+                            <!-- Color de acento compartido -->
+                            <button type="button"
+                              data-tabs-accent-picker="true"
+                              @click.stop="openStudioColorPicker($el, {
+                                channelKey: 'tabs_' + field.id,
+                                label: 'Color de Pestañas',
+                                defaultColor: '#C8AA6E',
+                                getHex: () => field.tabsColor || '',
+                                setHex: (c) => $store.characters.setStudioTabsColor(field, c)
+                              })"
+                              data-protect-circle data-protect-radius
+                              class="w-5 h-5 rounded-full border border-white/30 hover:border-white cursor-pointer flex items-center justify-center group/cp transition-transform active:scale-95 shrink-0"
+                              :style="{ backgroundColor: field.tabsColor || accentColor }"
+                              title="Elegir color de acento para estas pestañas">
+                              <i data-lucide="pipette" class="w-2.5 h-2.5 opacity-0 group-hover/cp:opacity-100 transition-opacity pointer-events-none text-white drop-shadow"></i>
+                            </button>
+
+                            <button type="button"
+                              data-tabs-unwrap="true"
+                              @click.stop="$store.characters.unwrapStudioContainer(field.id)"
+                              class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+                              title="Desagrupar pestañas y sacar todos sus bloques al documento">
+                              <i data-lucide="ungroup" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button"
+                              @click.stop="$store.characters.duplicateStudioField(fIndex)"
+                              class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+                              title="Duplicar contenedor de pestañas">
+                              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button"
+                              @click.stop="$store.characters.removeStudioField(fIndex)"
+                              class="p-1 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer"
+                              title="Eliminar contenedor de pestañas">
+                              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                          </div>
+                        </div>
+
+                        <!-- Barra interactiva de sub-pestañas (soporta renombrar inline y soltar bloques sobre cualquier pestaña) -->
+                        <div data-studio-tabs-bar="true"
+                          class="flex flex-wrap items-center gap-1.5 min-w-0"
+                          :class="(field.tabsStyle || 'underline') === 'underline' ? 'border-b pb-0' : 'pb-1'"
+                          :style="(field.tabsStyle || 'underline') === 'underline' ? { borderColor: 'var(--wiki-border, rgba(255,255,255,0.1))' } : {}">
+
+                          <template x-for="(pane, pIdx) in $store.characters.ensureStudioTabsPanes(field)" :key="pane.id || pIdx">
+                            <div
+                              data-studio-tab-item="true"
+                              @click.stop="$store.characters.selectStudioTabPane(field, pane.id)"
+                              @dragover.prevent.stop="handleColPaneDragOver(colBlockId, pIdx, $event, $el)"
+                              @dragleave="if (!$el.contains($event.relatedTarget) && dragOverCol?.colBlockId === colBlockId && dragOverCol?.colIdx === pIdx) dragOverCol = null;"
+                              @drop.prevent.stop="handleColDrop(colBlockId, pIdx)"
+                              class="group/tabitem relative flex items-center gap-1 transition-all cursor-pointer select-none"
+                              :class="[
+                                (field.tabsStyle || 'underline') === 'pills'
+                                  ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold'
+                                  : 'px-2.5 py-2 text-xs font-semibold border-b-2 -mb-[1px]'
+                              ]"
+                              :style="(() => {
+                                const col = field.tabsColor || accentColor;
+                                const isActive = pane.id === field.activeTabId;
+                                const isDropOver = hasActiveDrag && dragOverCol?.colBlockId === colBlockId && dragOverCol?.colIdx === pIdx;
+                                if ((field.tabsStyle || 'underline') === 'pills') {
+                                  if (isDropOver) return { background: 'color-mix(in srgb, ' + col + ' 26%, transparent)', color: col, boxShadow: '0 0 0 1px ' + col };
+                                  if (isActive) return { background: 'color-mix(in srgb, ' + col + ' 18%, transparent)', color: col };
+                                  return { background: 'rgba(255,255,255,0.03)', color: 'var(--wiki-text-muted, #94a3b8)' };
+                                }
+                                if (isDropOver) return { borderColor: col, color: col, background: 'color-mix(in srgb, ' + col + ' 14%, transparent)' };
+                                if (isActive) return { borderColor: col, color: col };
+                                return { borderColor: 'transparent', color: 'var(--wiki-text-muted, #94a3b8)' };
+                              })()">
+
+                              <!-- Activa: input inline editable para renombrar directamente -->
+                              <template x-if="pane.id === field.activeTabId">
+                                <input type="text"
+                                  data-studio-tab-label-input="true"
+                                  x-model="pane.label"
+                                  @click.stop
+                                  @input="$store.characters.scheduleAutoSave()"
+                                  :size="Math.max(5, Math.min(24, (pane.label || '').length + 1))"
+                                  placeholder="Nombre..."
+                                  class="no-multiline bg-transparent border-none text-xs font-semibold focus:outline-none placeholder-white/30 min-w-[44px] max-w-[180px]"
+                                  :style="{ color: field.tabsColor || accentColor }" />
+                              </template>
+
+                              <!-- Inactiva: texto limpio -->
+                              <template x-if="pane.id !== field.activeTabId">
+                                <span class="truncate max-w-[160px]" x-text="pane.label || ('Fase ' + (pIdx + 1))"></span>
+                              </template>
+
+                              <!-- Contador discreto de bloques dentro de esta pestaña -->
+                              <span x-show="(pane.fields || []).length > 0"
+                                class="text-[9.5px] font-mono px-1 py-0.2 rounded opacity-65 shrink-0"
+                                style="background: rgba(255,255,255,0.06);"
+                                x-text="(pane.fields || []).length"></span>
+
+                              <!-- Micro-acciones de la pestaña activa (mover izq/der, duplicar, eliminar) -->
+                              <div x-show="pane.id === field.activeTabId"
+                                class="flex items-center gap-0.5 pl-0.5 ml-0.5 border-l"
+                                style="border-color: rgba(255,255,255,0.12);"
+                                @click.stop>
+                                <button type="button"
+                                  x-show="pIdx > 0"
+                                  @click="$store.characters.moveStudioTabPane(field, pIdx, -1)"
+                                  class="p-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+                                  title="Mover pestaña a la izquierda">
+                                  <i data-lucide="chevron-left" class="w-3 h-3"></i>
+                                </button>
+                                <button type="button"
+                                  x-show="pIdx < (field.tabs || []).length - 1"
+                                  @click="$store.characters.moveStudioTabPane(field, pIdx, 1)"
+                                  class="p-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+                                  title="Mover pestaña a la derecha">
+                                  <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                                </button>
+                                <button type="button"
+                                  @click="$store.characters.duplicateStudioTabPane(field, pIdx)"
+                                  class="p-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+                                  title="Duplicar esta pestaña con sus bloques">
+                                  <i data-lucide="copy" class="w-3 h-3"></i>
+                                </button>
+                                <button type="button"
+                                  x-show="(field.tabs || []).length > 1"
+                                  @click="$store.characters.removeStudioTabPane(field, pIdx)"
+                                  class="p-0.5 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer"
+                                  title="Eliminar esta pestaña">
+                                  <i data-lucide="x" class="w-3 h-3"></i>
+                                </button>
+                              </div>
+                            </div>
+                          </template>
+
+                          <!-- Botón plano + Pestaña -->
+                          <button type="button"
+                            data-studio-tabs-add="true"
+                            @click.stop="$store.characters.addStudioTabPane(field)"
+                            class="wiki-flat-btn !py-1 !px-2 text-[11px] ml-0.5 shrink-0"
+                            title="Añadir nueva sub-pestaña / fase">
+                            <i data-lucide="plus" class="w-3.5 h-3.5 shrink-0" :style="{ color: field.tabsColor || accentColor }"></i>
+                            <span>Pestaña</span>
+                          </button>
+                        </div>
+
+                        <!-- Cuerpo de la sub-pestaña activa (grilla 12 columnas + soporte para arrastrar columnas o cualquier bloque) -->
+                        <div class="space-y-2 min-w-0 pt-0.5"
+                          @dragover.prevent.stop="handleColPaneDragOver(colBlockId, colIdx, $event, $el)"
+                          @dragleave="if (!$el.contains($event.relatedTarget) && dragOverCol?.colBlockId === colBlockId && (dragOverCol?.colIdx ?? null) === colIdx) dragOverCol = null;"
+                          @drop.prevent.stop="handleColDrop(colBlockId, colIdx)">
+                          ${renderNestedContainerChildren('($store.characters.getStudioTabsActivePane(field)?.fields || [])', 'Arrastra bloques o columnas aquí para construir esta pestaña', true)}
+                        </div>
+                      </div>
+                    </template>
+
                     <!-- BARRA SUPERIOR DISCRETA AL HOVER (Solo bloques con etiqueta; heading, text_block, callout, divider, accent_bar y contenedores llevan controles propios) -->
-                    <div x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar', 'columns', 'toggle', 'card'].includes(field.type)"
+                    <div x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar', 'columns', 'toggle', 'card', 'tabs'].includes(field.type)"
                       class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-1.5 min-w-0">
                       <div class="flex items-center gap-1.5 flex-1 min-w-0">
                         <input type="text"
@@ -2073,10 +2487,19 @@ export function renderCustomSectionStudio(): string {
                           style="color: var(--wiki-text-main, #f1f5f9);" />
                       </div>
 
-                      <!-- Micro-controles discretos (incluye toggle @Ficha en bloques de texto) -->
+                      <!-- Micro-controles discretos (incluye candado de protección y toggle @Ficha) -->
                       <div x-show="resizingIdx !== fIndex"
                         class="flex items-center gap-1 opacity-0 group-hover/sblock:opacity-100 group-focus-within/sblock:opacity-100 transition-opacity shrink-0"
-                        :class="widthMenuIdx === fIndex ? '!opacity-100' : ''">
+                        :class="(widthMenuIdx === fIndex || $store.characters.isStudioFieldLocked(field)) ? '!opacity-100' : ''">
+                        <button type="button"
+                          data-toggle-block-lock="true"
+                          @click.stop="$store.characters.toggleStudioFieldLocked(field)"
+                          class="p-1 rounded-md cursor-pointer transition-colors hover:bg-white/10"
+                          :class="$store.characters.isStudioFieldLocked(field) ? 'text-amber-300' : 'text-slate-400 hover:text-white'"
+                          :title="$store.characters.isStudioFieldLocked(field) ? 'Bloque protegido: fijo y solo lectura en ficha (su imagen/contenido se transporta al exportar)' : 'Proteger este bloque contra edición en ficha'">
+                          <span class="inline-flex items-center"
+                            x-effect="(() => { const lk = $store.characters.isStudioFieldLocked(field); $el.innerHTML = '<i data-lucide=&quot;' + (lk ? 'lock' : 'unlock') + '&quot; class=&quot;w-3.5 h-3.5&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
+                        </button>
                         <button type="button"
                           x-show="$store.characters.supportsCharLinksAttachment(field)"
                           data-toggle-charlinks-btn="true"
@@ -2087,8 +2510,8 @@ export function renderCustomSectionStudio(): string {
                         <div x-show="!['matrix', 'collection'].includes(field.type)" class="relative" @click.stop>
                           <button type="button"
                             @click="widthMenuIdx = (widthMenuIdx === fIndex ? null : fIndex)"
-                            class="px-1.5 py-0.5 rounded-md border text-[10px] font-mono font-semibold cursor-pointer transition-colors hover:border-[var(--wiki-accent)]"
-                            style="background: rgba(0,0,0,0.38); border-color: var(--wiki-border, rgba(255,255,255,0.12)); color: var(--wiki-text-muted);"
+                            class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold cursor-pointer transition-colors hover:bg-white/10 hover:text-white"
+                            style="color: var(--wiki-text-muted);"
                             title="Cambiar proporción del bloque (o arrastra su borde derecho)"
                             x-text="$store.characters.getStudioWidthLabel(field.width)"></button>
 
@@ -2140,7 +2563,7 @@ export function renderCustomSectionStudio(): string {
                     </div>
 
                     <!-- RENDERIZADOR COMPARTIDO DE LOS TIPOS DE BLOQUE (EXCLUYE CONTENEDORES) -->
-                    <template x-if="!['columns', 'toggle', 'card'].includes(field?.type)">
+                    <template x-if="!['columns', 'toggle', 'card', 'tabs'].includes(field?.type)">
                       <div>
                         ${renderStudioBlockTemplates('studio', 'studioTab', 'isDraggingStudioImg')}
                       </div>

@@ -6,6 +6,7 @@
 
 import { compressImageWithStats, isValidImageFile, isAnimatedImageFile, inferImageMime } from '@core/media/imageCompressor.js';
 import { getDefaultPersonalityAxes } from './schema.js';
+import { parseLinkPreview, sanitizeExternalUrl } from './customStudioCatalog.ts';
 import { rollWeightedPowerMatrix, POWER_RARITIES, getTierRarity } from '@features/characters/data/powerScalingRandomizer.js';
 
 export function createSubmodelMethods() {
@@ -1198,6 +1199,165 @@ export function createSubmodelMethods() {
         onClick: () => this.undo(),
         duration: 6000
       });
+    },
+
+    // ── Multimedia, Voz y Banda Sonora (Extras) ────────────────
+    getExtrasLinkPreview(rawUrl, meta = null) {
+      return parseLinkPreview(rawUrl || '', meta || null);
+    },
+
+    addExtrasMediaTrack(rawTitle = '', rawUrl = '', rawTag = '') {
+      if (!this.active) return null;
+      if (!this.active.extras) this.active.extras = {};
+      if (!Array.isArray(this.active.extras.mediaTracks)) {
+        this.active.extras.mediaTracks = [];
+      }
+
+      let title = String(rawTitle || '').trim();
+      let url = String(rawUrl || '').trim();
+      const tag = String(rawTag || '').trim();
+
+      // Si el usuario pegó directamente un enlace en el campo de título, lo movemos a URL
+      if (!url && /^https?:\/\//i.test(title)) {
+        url = title;
+        title = '';
+      }
+      if (!title && !url) return null;
+
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Añadir tema musical');
+      }
+
+      const cleanUrl = url ? (sanitizeExternalUrl(url) || url) : '';
+      const track = {
+        id: 'trk_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+        title,
+        url: cleanUrl,
+        tag,
+        notes: '',
+        meta: null,
+      };
+
+      this.active.extras.mediaTracks.push(track);
+      this._persist?.(this.active);
+      this.scheduleAutoSave?.();
+
+      if (cleanUrl) {
+        this.enrichExtrasTrackMeta(track);
+      }
+      return track;
+    },
+
+    removeExtrasMediaTrack(trackId) {
+      if (!this.active?.extras?.mediaTracks) return;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Eliminar tema musical');
+      }
+      this.active.extras.mediaTracks = this.active.extras.mediaTracks.filter(t => t.id !== trackId);
+      this._persist?.(this.active);
+      this.scheduleAutoSave?.();
+      window.Alpine?.store('app')?.toast('Tema eliminado.', 'info', {
+        label: 'DESHACER',
+        onClick: () => this.undo(),
+        duration: 5000
+      });
+    },
+
+    moveExtrasMediaTrack(trackId, direction = 0) {
+      const list = this.active?.extras?.mediaTracks;
+      if (!Array.isArray(list) || list.length < 2) return;
+      const idx = list.findIndex(t => t.id === trackId);
+      const targetIdx = idx + direction;
+      if (idx < 0 || targetIdx < 0 || targetIdx >= list.length) return;
+      const [moved] = list.splice(idx, 1);
+      list.splice(targetIdx, 0, moved);
+      this._persist?.(this.active);
+      this.scheduleAutoSave?.();
+    },
+
+    moveVoiceActorUrlToSample() {
+      const ex = this.active?.extras;
+      if (!ex) return;
+      const actorVal = String(ex.voiceActor || '').trim();
+      if (!/^https?:\/\//i.test(actorVal)) return;
+      ex.voiceUrl = actorVal;
+      ex.voiceActor = '';
+      this._persist?.(this.active);
+      this.scheduleAutoSave?.();
+      this.enrichExtrasVoiceMeta();
+      window.Alpine?.store('app')?.toast('Enlace movido a Muestra de voz.', 'success');
+    },
+
+    async enrichExtrasVoiceMeta() {
+      const ex = this.active?.extras;
+      if (!ex || typeof fetch === 'undefined') return;
+      const url = sanitizeExternalUrl(ex.voiceUrl || '');
+      if (!url) {
+        ex.voiceMeta = null;
+        return;
+      }
+      if (ex.voiceMeta && ex.voiceMeta.url === url && ex.voiceMeta.title) return;
+      if (ex._enrichingVoiceUrl === url) return;
+      ex._enrichingVoiceUrl = url;
+      try {
+        const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(url)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || data.error) return;
+        if (sanitizeExternalUrl(ex.voiceUrl || '') !== url) return;
+        const meta = {
+          url,
+          title: typeof data.title === 'string' ? data.title.trim() : '',
+          author: typeof data.author_name === 'string' ? data.author_name.trim() : '',
+          thumbnail: typeof data.thumbnail_url === 'string' ? sanitizeExternalUrl(data.thumbnail_url) : '',
+          provider: typeof data.provider_name === 'string' ? data.provider_name.trim() : '',
+        };
+        if (meta.title || meta.thumbnail || meta.author) {
+          ex.voiceMeta = meta;
+          this.scheduleAutoSave();
+        }
+      } catch {
+        // Silencioso si está offline o el dominio no soporta oEmbed
+      } finally {
+        if (ex._enrichingVoiceUrl === url) delete ex._enrichingVoiceUrl;
+      }
+    },
+
+    async enrichExtrasTrackMeta(track) {
+      if (!track || typeof fetch === 'undefined') return;
+      const url = sanitizeExternalUrl(track.url || '');
+      if (!url) {
+        track.meta = null;
+        return;
+      }
+      if (track.meta && track.meta.url === url && track.meta.title) return;
+      if (track._enrichingUrl === url) return;
+      track._enrichingUrl = url;
+      try {
+        const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(url)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || data.error) return;
+        if (sanitizeExternalUrl(track.url || '') !== url) return;
+        const meta = {
+          url,
+          title: typeof data.title === 'string' ? data.title.trim() : '',
+          author: typeof data.author_name === 'string' ? data.author_name.trim() : '',
+          thumbnail: typeof data.thumbnail_url === 'string' ? sanitizeExternalUrl(data.thumbnail_url) : '',
+          provider: typeof data.provider_name === 'string' ? data.provider_name.trim() : '',
+        };
+        if (meta.title || meta.thumbnail || meta.author) {
+          track.meta = meta;
+          if (!track.title && meta.title) {
+            track.title = meta.title;
+          }
+          this.scheduleAutoSave();
+        }
+      } catch {
+        // Silencioso si está offline o el dominio no soporta oEmbed
+      } finally {
+        if (track._enrichingUrl === url) delete track._enrichingUrl;
+      }
     }
   };
 }

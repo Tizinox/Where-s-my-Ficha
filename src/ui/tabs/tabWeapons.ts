@@ -819,13 +819,6 @@ export function renderTabWeapons(): string {
                         class="relative z-10 w-full h-full object-center transition-transform duration-200"
                         :style="weapon.imageTransform || ''"
                         :class="weapon.imageTransform ? '' : ((weapon.imageFit || 'cover') === 'contain' ? 'fit-contain' : 'fit-cover')" />
-
-                      <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity z-10 flex items-center justify-center pointer-events-none">
-                        <span class="px-2.5 py-1 rounded bg-black/80 border border-white/20 text-white text-[10.5px] font-medium flex items-center gap-1.5">
-                          <i data-lucide="zoom-in" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
-                          <span>Ver a pantalla completa</span>
-                        </span>
-                      </div>
                     </div>
 
                     <!-- Vacío: clicable y arrastrable directo -->
@@ -850,46 +843,58 @@ export function renderTabWeapons(): string {
                     </div>
                   </div>
 
-                  <!-- Barra compacta de herramientas cuando hay imagen -->
-                  <div x-show="weapon.imageDataUrl" class="flex items-center gap-1.5 flex-wrap pt-0.5 no-print">
-                    <button type="button" class="visual-tool-btn" @click="$store.characters.toggleWeaponImageOrientation(weapon.id)"
-                      :title="'Formato actual: ' + ((weapon.imageOrientation === 'vertical' || weapon.imageOrientation === 'tall') ? 'Vertical' : 'Horizontal') + '. Clic para alternar formato'">
-                      <svg x-show="weapon.imageOrientation === 'vertical' || weapon.imageOrientation === 'tall'" class="w-3.5 h-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect width="18" height="12" x="3" y="6" rx="2"/>
-                      </svg>
-                      <svg x-show="!weapon.imageOrientation || weapon.imageOrientation === 'horizontal' || weapon.imageOrientation === 'square'" class="w-3.5 h-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect width="12" height="18" x="6" y="3" rx="2"/>
-                      </svg>
-                      <span x-text="(weapon.imageOrientation === 'vertical' || weapon.imageOrientation === 'tall') ? 'Vertical' : 'Horizontal'"></span>
-                    </button>
+                  <!-- Barra limpia y ordenada de herramientas cuando hay imagen -->
+                  <div x-show="weapon.imageDataUrl" class="space-y-1 pt-1 no-print">
+                    <div class="grid grid-cols-3 gap-1">
+                      <button type="button" class="wiki-flat-btn justify-center !px-1.5 !py-1 text-[11px]"
+                        @click="$store.characters.toggleWeaponImageOrientation(weapon.id)"
+                        :title="'Formato actual: ' + ((weapon.imageOrientation === 'vertical' || weapon.imageOrientation === 'tall') ? 'Vertical' : 'Horizontal') + '. Clic para alternar formato'">
+                        <svg x-show="weapon.imageOrientation === 'vertical' || weapon.imageOrientation === 'tall'" class="w-3.5 h-3.5 shrink-0 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <rect width="18" height="12" x="3" y="6" rx="2"/>
+                        </svg>
+                        <svg x-show="!weapon.imageOrientation || weapon.imageOrientation === 'horizontal' || weapon.imageOrientation === 'square'" class="w-3.5 h-3.5 shrink-0 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <rect width="12" height="18" x="6" y="3" rx="2"/>
+                        </svg>
+                        <span class="truncate" x-text="(weapon.imageOrientation === 'vertical' || weapon.imageOrientation === 'tall') ? 'Vertical' : 'Horizontal'"></span>
+                      </button>
 
-                    <button type="button" class="visual-tool-btn" @click="$store.characters.reCropWeaponImage(weapon.id)"
-                      title="Recortar, rotar o espejar imagen">
-                      <i data-lucide="crop" class="w-3.5 h-3.5"></i>
-                      <span>Encuadrar</span>
-                    </button>
+                      <button type="button" class="wiki-flat-btn justify-center !px-1.5 !py-1 text-[11px]"
+                        @click="$store.characters.reCropWeaponImage(weapon.id)"
+                        title="Recortar, rotar o espejar imagen">
+                        <i data-lucide="crop" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span class="truncate">Encuadrar</span>
+                      </button>
 
-                    <button type="button" class="visual-tool-btn" @click="$store.characters.toggleWeaponImageFit(weapon.id)"
-                      :title="(weapon.imageFit || 'cover') === 'cover' ? 'Modo actual: Rellenar. Clic para Encajar' : 'Modo actual: Encajar. Clic para Rellenar'">
-                      <span x-show="(weapon.imageFit || 'cover') === 'cover'" class="inline-flex items-center justify-center shrink-0">
-                        <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
-                      </span>
-                      <span x-show="(weapon.imageFit || 'cover') !== 'cover'" x-cloak class="inline-flex items-center justify-center shrink-0">
-                        <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-                      </span>
-                      <span x-text="(weapon.imageFit || 'cover') === 'cover' ? 'Encajar' : 'Rellenar'"></span>
-                    </button>
+                      <button type="button" class="wiki-flat-btn justify-center !px-1.5 !py-1 text-[11px]"
+                        @click="$store.characters.toggleWeaponImageFit(weapon.id)"
+                        :title="(weapon.imageFit || 'cover') === 'cover' ? 'Modo actual: Rellenar. Clic para Encajar' : 'Modo actual: Encajar. Clic para Rellenar'">
+                        <span x-show="(weapon.imageFit || 'cover') === 'cover'" class="inline-flex items-center justify-center shrink-0">
+                          <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <span x-show="(weapon.imageFit || 'cover') !== 'cover'" x-cloak class="inline-flex items-center justify-center shrink-0">
+                          <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <span class="truncate" x-text="(weapon.imageFit || 'cover') === 'cover' ? 'Encajar' : 'Rellenar'"></span>
+                      </button>
+                    </div>
 
-                    <label :for="'weapon-upload-' + weapon.id" class="visual-tool-btn cursor-pointer" title="Subir otra imagen">
-                      <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                      <span>Cambiar</span>
-                    </label>
+                    <div class="flex items-center justify-between gap-2 pt-1 border-t"
+                      style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+                      <label :for="'weapon-upload-' + weapon.id"
+                        class="wiki-flat-btn !px-2 !py-1 text-[11px] cursor-pointer"
+                        title="Subir otra imagen">
+                        <i data-lucide="upload" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Cambiar imagen</span>
+                      </label>
 
-                    <button type="button" class="visual-tool-btn danger" @click="$store.characters.removeWeaponImage(weapon.id)"
-                      title="Eliminar imagen del arma">
-                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                      <span>Quitar</span>
-                    </button>
+                      <button type="button"
+                        class="wiki-flat-btn !px-2 !py-1 text-[11px] !text-rose-400 hover:!text-rose-200"
+                        @click="$store.characters.removeWeaponImage(weapon.id)"
+                        title="Eliminar imagen del arma">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Quitar</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
 

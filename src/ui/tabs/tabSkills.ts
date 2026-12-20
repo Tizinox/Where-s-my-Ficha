@@ -745,12 +745,6 @@ export function renderTabSkills(): string {
                                 class="relative z-10 w-full h-full object-center transition-transform duration-200"
                                 :style="skill.imageTransform || ''"
                                 :class="skill.imageTransform ? '' : ((skill.imageFit || 'cover') === 'contain' ? 'fit-contain' : 'fit-cover')" />
-                              <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity z-10 flex items-center justify-center pointer-events-none">
-                                <span class="px-2.5 py-1 rounded bg-black/80 border border-white/20 text-white text-[10.5px] font-medium flex items-center gap-1.5">
-                                  <i data-lucide="zoom-in" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
-                                  <span>Ver a pantalla completa</span>
-                                </span>
-                              </div>
                             </div>
 
                             <!-- Vacío: clicable y arrastrable directo sin botón gigante -->
@@ -775,36 +769,46 @@ export function renderTabSkills(): string {
                             </div>
                           </div>
 
-                          <!-- Herramientas compactas cuando ya hay imagen -->
-                          <div x-show="skill.imageDataUrl" class="flex items-center gap-1.5 flex-wrap pt-0.5 no-print">
-                            <button type="button" class="visual-tool-btn" @click="$store.characters.reCropSkillImage(skill.id)"
-                              title="Recortar, rotar o espejar imagen">
-                              <i data-lucide="crop" class="w-3.5 h-3.5"></i>
-                              <span>Encuadrar</span>
-                            </button>
+                          <!-- Herramientas limpias y ordenadas cuando ya hay imagen -->
+                          <div x-show="skill.imageDataUrl" class="space-y-1 pt-1 no-print">
+                            <div class="grid grid-cols-2 gap-1">
+                              <button type="button" class="wiki-flat-btn justify-center !px-2 !py-1 text-[11px]"
+                                @click="$store.characters.reCropSkillImage(skill.id)"
+                                title="Recortar, rotar o espejar imagen">
+                                <i data-lucide="crop" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span class="truncate">Encuadrar</span>
+                              </button>
 
-                            <button type="button" class="visual-tool-btn"
-                              @click="$store.characters.toggleSkillImageFit(skill.id)"
-                              :title="(skill.imageFit || 'cover') === 'cover' ? 'Modo actual: Rellenar. Clic para Encajar' : 'Modo actual: Encajar. Clic para Rellenar'">
-                              <span x-show="(skill.imageFit || 'cover') === 'cover'" class="inline-flex items-center justify-center shrink-0">
-                                <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
-                              </span>
-                              <span x-show="(skill.imageFit || 'cover') !== 'cover'" x-cloak class="inline-flex items-center justify-center shrink-0">
-                                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-                              </span>
-                              <span x-text="(skill.imageFit || 'cover') === 'cover' ? 'Encajar' : 'Rellenar'"></span>
-                            </button>
+                              <button type="button" class="wiki-flat-btn justify-center !px-2 !py-1 text-[11px]"
+                                @click="$store.characters.toggleSkillImageFit(skill.id)"
+                                :title="(skill.imageFit || 'cover') === 'cover' ? 'Modo actual: Rellenar. Clic para Encajar' : 'Modo actual: Encajar. Clic para Rellenar'">
+                                <span x-show="(skill.imageFit || 'cover') === 'cover'" class="inline-flex items-center justify-center shrink-0">
+                                  <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <span x-show="(skill.imageFit || 'cover') !== 'cover'" x-cloak class="inline-flex items-center justify-center shrink-0">
+                                  <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <span class="truncate" x-text="(skill.imageFit || 'cover') === 'cover' ? 'Encajar' : 'Rellenar'"></span>
+                              </button>
+                            </div>
 
-                            <label :for="'skill-upload-' + skill.id" class="visual-tool-btn cursor-pointer" title="Subir otra imagen">
-                              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                              <span>Cambiar</span>
-                            </label>
+                            <div class="flex items-center justify-between gap-2 pt-1 border-t"
+                              style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+                              <label :for="'skill-upload-' + skill.id"
+                                class="wiki-flat-btn !px-2 !py-1 text-[11px] cursor-pointer"
+                                title="Subir otra imagen">
+                                <i data-lucide="upload" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span>Cambiar imagen</span>
+                              </label>
 
-                            <button type="button" class="visual-tool-btn danger"
-                              @click="$store.characters.removeSkillImage(skill.id)" title="Eliminar imagen de la habilidad">
-                              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                              <span>Quitar</span>
-                            </button>
+                              <button type="button"
+                                class="wiki-flat-btn !px-2 !py-1 text-[11px] !text-rose-400 hover:!text-rose-200"
+                                @click="$store.characters.removeSkillImage(skill.id)"
+                                title="Eliminar imagen de la habilidad">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span>Quitar</span>
+                              </button>
+                            </div>
                           </div>
                         </div>
 

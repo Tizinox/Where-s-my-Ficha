@@ -139,7 +139,17 @@ export function renderStudioBlockTemplates(
 
   const headingActions = isStudio && !insideCollection
     ? `
-      <div class="flex items-center gap-1 opacity-0 group-hover/${hoverGroup}:opacity-100 group-focus-within/${hoverGroup}:opacity-100 transition-opacity shrink-0">
+      <div class="flex items-center gap-1 opacity-0 group-hover/${hoverGroup}:opacity-100 group-focus-within/${hoverGroup}:opacity-100 transition-opacity shrink-0"
+        :class="$store.characters.isStudioFieldLocked(field) ? '!opacity-100' : ''">
+        <button type="button" x-show="field?.type === 'callout'"
+          data-toggle-block-lock="true"
+          @click.stop="$store.characters.toggleStudioFieldLocked(field)"
+          class="p-1 rounded hover:bg-white/10 cursor-pointer transition-colors"
+          :class="$store.characters.isStudioFieldLocked(field) ? 'text-amber-300' : 'text-slate-400 hover:text-white'"
+          :title="$store.characters.isStudioFieldLocked(field) ? 'Nota protegida: fija y solo lectura en ficha' : 'Proteger esta nota contra edición en ficha'">
+          <span class="inline-flex items-center"
+            x-effect="(() => { const lk = $store.characters.isStudioFieldLocked(field); $el.innerHTML = '<i data-lucide=&quot;' + (lk ? 'lock' : 'unlock') + '&quot; class=&quot;w-3.5 h-3.5&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
+        </button>
         <button type="button" @click.stop="${openSidebarExpr}"
           class="${isNested ? '' : 'sm:hidden '}p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
           title="Insertar bloque debajo">
@@ -259,16 +269,95 @@ export function renderStudioBlockTemplates(
                   placeholder="Título de la nota..."
                   class="no-multiline w-full bg-transparent border-none text-xs font-semibold focus:outline-none placeholder-white/30"
                   style="color: var(--wiki-text-main, #f1f5f9);" />
+                <template x-if="!$store.characters.isStudioFieldLocked(field)">
+                  <textarea x-model="field.placeholder"
+                    data-studio-placeholder-input="callout"
+                    x-init="$nextTick(() => $store.characters.bindStudioTextareaResize($el, field, true))"
+                    x-effect="$store.characters.applyStudioTextareaHeight($el, field, true)"
+                    @input="$store.characters.scheduleAutoSave()" rows="2"
+                    placeholder="Escribe aquí el texto placeholder de esta nota..."
+                    title="Lo que escribas aquí se mostrará como texto placeholder en la ficha (arrastra la esquina inferior derecha para definir su altura)"
+                    class="no-rich w-full text-xs leading-relaxed focus:outline-none placeholder-white/25 resize-y"
+                    style="background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; color: var(--wiki-text-muted, #94a3b8);"></textarea>
+                </template>
+                <template x-if="$store.characters.isStudioFieldLocked(field)">
+                  <div class="space-y-1">
+                    <textarea x-model="field.value"
+                      data-studio-locked-value-input="callout"
+                      x-init="$nextTick(() => $store.characters.bindStudioTextareaResize($el, field, true))"
+                      x-effect="$store.characters.applyStudioTextareaHeight($el, field, true)"
+                      @input="$store.characters.scheduleAutoSave()" rows="2"
+                      placeholder="Escribe el texto fijo que verán en la ficha (solo lectura)..."
+                      class="no-rich w-full text-xs leading-relaxed focus:outline-none placeholder-amber-200/35 resize-y"
+                      style="background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; color: var(--wiki-text-main, #f1f5f9);"></textarea>
+                  </div>
+                </template>`
+              : `<div x-show="field.label" class="text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);" x-html="$store.characters.formatStudioRichText(field.label)"></div>
+                <template x-if="$store.characters.isStudioFieldLocked(field)">
+                  <div data-sheet-locked-readonly="callout" class="text-xs leading-relaxed whitespace-pre-line"
+                    style="color: var(--wiki-text-main, #e2e8f0);"
+                    x-html="$store.characters.formatStudioRichText(field.value || field.placeholder || '')"></div>
+                </template>
+                <template x-if="!$store.characters.isStudioFieldLocked(field)">
+                  <textarea x-model="field.value"
+                    x-init="$nextTick(() => $store.characters.bindStudioTextareaResize($el, field, false))"
+                    x-effect="$store.characters.applyStudioTextareaHeight($el, field)"
+                    @input="
+                      $store.characters.scheduleAutoSave();
+                      if (field.enableCharLinks) {
+                        const m = String(field.value || '').match(/(?:^|\\s)@([^\\s@]*)$/);
+                        if (m) { mentionQuery = m[1] || ''; mentionFromText = true; mentionOpen = true; }
+                        else if (mentionFromText) { mentionOpen = false; mentionFromText = false; }
+                      }
+                    "
+                    rows="2"
+                    :placeholder="field.placeholder || 'Nota...'"
+                    class="no-rich w-full text-xs leading-relaxed focus:outline-none resize-y"
+                    style="background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; color: var(--wiki-text-muted, #cbd5e1);"></textarea>
+                </template>`
+          }
+          ${renderInlineCharLinksFooter(isStudio, accentExpr)}
+        </div>
+        ${headingActions}
+      </div>
+    </template>
+
+    <!-- 4. RESPUESTA LARGA (TEXTAREA — en Estudio edita el placeholder o texto fijo si está protegido; en Ficha B el valor + soporte @ficha) -->
+    <template x-if="field?.type === 'textarea'">
+      <div x-data="{ mentionOpen: false, mentionQuery: '', mentionFromText: false }" class="space-y-0.5">
+        ${
+          isStudio
+            ? `<template x-if="!$store.characters.isStudioFieldLocked(field)">
                 <textarea x-model="field.placeholder"
-                  data-studio-placeholder-input="callout"
+                  data-studio-placeholder-input="textarea"
                   x-init="$nextTick(() => $store.characters.bindStudioTextareaResize($el, field, true))"
                   x-effect="$store.characters.applyStudioTextareaHeight($el, field, true)"
-                  @input="$store.characters.scheduleAutoSave()" rows="2"
-                  placeholder="Escribe aquí el texto placeholder de esta nota..."
-                  title="Lo que escribas aquí se mostrará como texto placeholder en la ficha (arrastra la esquina inferior derecha para definir su altura)"
-                  class="no-rich w-full text-xs leading-relaxed focus:outline-none placeholder-white/25 resize-y"
-                  style="background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; color: var(--wiki-text-muted, #94a3b8);"></textarea>`
-              : `<div x-show="field.label" class="text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);" x-html="$store.characters.formatStudioRichText(field.label)"></div>
+                  @input="$store.characters.scheduleAutoSave()"
+                  placeholder="Escribe aquí..."
+                  title="Lo que escribas aquí se mostrará como texto placeholder en la ficha (arrastra la esquina inferior derecha para fijar su altura en la ficha)"
+                  class="no-rich souls-textarea text-sm leading-relaxed w-full resize-y"
+                  style="color: var(--wiki-text-muted, #94a3b8);"
+                  :rows="field?.width === 'full' ? 4 : 3"></textarea>
+              </template>
+              <template x-if="$store.characters.isStudioFieldLocked(field)">
+                <textarea x-model="field.value"
+                  data-studio-locked-value-input="textarea"
+                  x-init="$nextTick(() => $store.characters.bindStudioTextareaResize($el, field, true))"
+                  x-effect="$store.characters.applyStudioTextareaHeight($el, field, true)"
+                  @input="$store.characters.scheduleAutoSave()"
+                  placeholder="Escribe aquí el texto fijo que se mostrará protegido (solo lectura) en la ficha..."
+                  title="Bloque protegido: este texto viajará fijo al exportar y no podrá editarse en la ficha"
+                  class="no-rich souls-textarea text-sm leading-relaxed w-full resize-y"
+                  style="color: var(--wiki-text-main, #f1f5f9); border-color: rgba(245, 158, 11, 0.4);"
+                  :rows="field?.width === 'full' ? 4 : 3"></textarea>
+              </template>`
+            : `<template x-if="$store.characters.isStudioFieldLocked(field)">
+                <div data-sheet-locked-readonly="textarea"
+                  class="p-3 rounded-xl border text-sm leading-relaxed whitespace-pre-line"
+                  style="background: rgba(0,0,0,0.2); border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-main, #e2e8f0);"
+                  x-html="$store.characters.formatStudioRichText(field.value || field.placeholder || '')"></div>
+              </template>
+              <template x-if="!$store.characters.isStudioFieldLocked(field)">
                 <textarea x-model="field.value"
                   x-init="$nextTick(() => $store.characters.bindStudioTextareaResize($el, field, false))"
                   x-effect="$store.characters.applyStudioTextareaHeight($el, field)"
@@ -280,74 +369,57 @@ export function renderStudioBlockTemplates(
                       else if (mentionFromText) { mentionOpen = false; mentionFromText = false; }
                     }
                   "
-                  rows="2"
-                  :placeholder="field.placeholder || 'Nota...'"
-                  class="no-rich w-full text-xs leading-relaxed focus:outline-none resize-y"
-                  style="background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; color: var(--wiki-text-muted, #cbd5e1);"></textarea>`
-          }
-          ${renderInlineCharLinksFooter(isStudio, accentExpr)}
-        </div>
-        ${headingActions}
-      </div>
-    </template>
-
-    <!-- 4. RESPUESTA LARGA (TEXTAREA — en Estudio edita el placeholder, en Ficha B el valor + soporte @ficha) -->
-    <template x-if="field?.type === 'textarea'">
-      <div x-data="{ mentionOpen: false, mentionQuery: '', mentionFromText: false }" class="space-y-0.5">
-        ${
-          isStudio
-            ? `<textarea x-model="field.placeholder"
-                data-studio-placeholder-input="textarea"
-                x-init="$nextTick(() => $store.characters.bindStudioTextareaResize($el, field, true))"
-                x-effect="$store.characters.applyStudioTextareaHeight($el, field, true)"
-                @input="$store.characters.scheduleAutoSave()"
-                placeholder="Escribe aquí..."
-                title="Lo que escribas aquí se mostrará como texto placeholder en la ficha (arrastra la esquina inferior derecha para fijar su altura en la ficha)"
-                class="no-rich souls-textarea text-sm leading-relaxed w-full resize-y"
-                style="color: var(--wiki-text-muted, #94a3b8);"
-                :rows="field?.width === 'full' ? 4 : 3"></textarea>`
-            : `<textarea x-model="field.value"
-                x-init="$nextTick(() => $store.characters.bindStudioTextareaResize($el, field, false))"
-                x-effect="$store.characters.applyStudioTextareaHeight($el, field)"
-                @input="
-                  $store.characters.scheduleAutoSave();
-                  if (field.enableCharLinks) {
-                    const m = String(field.value || '').match(/(?:^|\\s)@([^\\s@]*)$/);
-                    if (m) { mentionQuery = m[1] || ''; mentionFromText = true; mentionOpen = true; }
-                    else if (mentionFromText) { mentionOpen = false; mentionFromText = false; }
-                  }
-                "
-                :placeholder="field.placeholder || 'Escribe aquí...'"
-                class="form-textarea text-sm leading-relaxed w-full"
-                :rows="field?.width === 'full' ? 4 : 3"></textarea>`
+                  :placeholder="field.placeholder || 'Escribe aquí...'"
+                  class="form-textarea text-sm leading-relaxed w-full"
+                  :rows="field?.width === 'full' ? 4 : 3"></textarea>
+              </template>`
         }
         ${renderInlineCharLinksFooter(isStudio, accentExpr)}
       </div>
     </template>
 
-    <!-- 5. RESPUESTA CORTA (INPUT — en Estudio edita el placeholder, en Ficha B el valor + soporte @ficha) -->
+    <!-- 5. RESPUESTA CORTA (INPUT — en Estudio edita el placeholder o texto fijo si está protegido; en Ficha B el valor + soporte @ficha) -->
     <template x-if="field?.type === 'input'">
       <div x-data="{ mentionOpen: false, mentionQuery: '', mentionFromText: false }" class="space-y-0.5">
         ${
           isStudio
-            ? `<input type="text" x-model="field.placeholder"
-                data-studio-placeholder-input="input"
-                @input="$store.characters.scheduleAutoSave()"
-                placeholder="Valor breve..."
-                title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
-                class="no-multiline souls-input text-sm w-full"
-                style="color: var(--wiki-text-muted, #94a3b8);" />`
-            : `<input type="text" x-model="field.value"
-                @input="
-                  $store.characters.scheduleAutoSave();
-                  if (field.enableCharLinks) {
-                    const m = String(field.value || '').match(/(?:^|\\s)@([^\\s@]*)$/);
-                    if (m) { mentionQuery = m[1] || ''; mentionFromText = true; mentionOpen = true; }
-                    else if (mentionFromText) { mentionOpen = false; mentionFromText = false; }
-                  }
-                "
-                :placeholder="field.placeholder || 'Valor breve...'"
-                class="no-multiline form-input text-sm w-full" />`
+            ? `<template x-if="!$store.characters.isStudioFieldLocked(field)">
+                <input type="text" x-model="field.placeholder"
+                  data-studio-placeholder-input="input"
+                  @input="$store.characters.scheduleAutoSave()"
+                  placeholder="Valor breve..."
+                  title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+                  class="no-multiline souls-input text-sm w-full"
+                  style="color: var(--wiki-text-muted, #94a3b8);" />
+              </template>
+              <template x-if="$store.characters.isStudioFieldLocked(field)">
+                <input type="text" x-model="field.value"
+                  data-studio-locked-value-input="input"
+                  @input="$store.characters.scheduleAutoSave()"
+                  placeholder="Valor fijo (solo lectura en ficha)..."
+                  title="Bloque protegido: este valor viajará fijo al exportar y no podrá editarse en la ficha"
+                  class="no-multiline souls-input text-sm w-full"
+                  style="color: var(--wiki-text-main, #f1f5f9); border-color: rgba(245, 158, 11, 0.4);" />
+              </template>`
+            : `<template x-if="$store.characters.isStudioFieldLocked(field)">
+                <div data-sheet-locked-readonly="input"
+                  class="px-3 py-2 rounded-xl border text-sm"
+                  style="background: rgba(0,0,0,0.2); border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-main, #e2e8f0);"
+                  x-html="$store.characters.formatStudioRichText(field.value || field.placeholder || '—')"></div>
+              </template>
+              <template x-if="!$store.characters.isStudioFieldLocked(field)">
+                <input type="text" x-model="field.value"
+                  @input="
+                    $store.characters.scheduleAutoSave();
+                    if (field.enableCharLinks) {
+                      const m = String(field.value || '').match(/(?:^|\\s)@([^\\s@]*)$/);
+                      if (m) { mentionQuery = m[1] || ''; mentionFromText = true; mentionOpen = true; }
+                      else if (mentionFromText) { mentionOpen = false; mentionFromText = false; }
+                    }
+                  "
+                  :placeholder="field.placeholder || 'Valor breve...'"
+                  class="no-multiline form-input text-sm w-full" />
+              </template>`
         }
         ${renderInlineCharLinksFooter(isStudio, accentExpr)}
       </div>
@@ -364,10 +436,10 @@ export function renderStudioBlockTemplates(
                   Haz clic para seleccionar. Añade o quita opciones aquí mismo.
                 </span>
                 <button type="button" @click="$store.characters.toggleFieldMultiSelect(field)"
-                  class="text-[10.5px] font-mono px-2 py-0.5 rounded-md border transition-colors cursor-pointer shrink-0"
+                  class="text-[10.5px] font-mono px-2 py-0.5 rounded-md transition-colors cursor-pointer shrink-0 hover:bg-white/[0.08]"
                   :style="field.multiSelect
-                    ? \`background: color-mix(in srgb, \${${accentExpr}} 18%, transparent); border-color: \${${accentExpr}}; color: \${${accentExpr}};\`
-                    : 'background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.12); color: var(--wiki-text-muted);'"
+                    ? { background: 'color-mix(in srgb, ' + ${accentExpr} + ' 16%, transparent)', color: ${accentExpr}, fontWeight: '600' }
+                    : { color: 'var(--wiki-text-muted)' }"
                   x-text="field.multiSelect ? 'Selección múltiple' : 'Selección única'"></button>
               </div>`
             : ''
@@ -779,8 +851,7 @@ export function renderStudioBlockTemplates(
                 <div class="flex items-center gap-1.5 text-[10px] font-mono" style="color: var(--wiki-text-muted);">
                   <button type="button" @click="$store.characters.toggleScaleMode(field)"
                     data-scale-mode-toggle="true"
-                    class="px-1.5 py-0.5 rounded border cursor-pointer transition-colors hover:text-white"
-                    style="background: rgba(0,0,0,0.35); border-color: var(--wiki-border, rgba(255,255,255,0.12));"
+                    class="px-2 py-0.5 rounded-md cursor-pointer transition-colors hover:bg-white/[0.08] hover:text-white"
                     x-text="(field.mode || 'discrete') === 'continuous' ? 'Eje 0–100%' : 'Pasos'"></button>
                   <select x-show="(field.mode || 'discrete') !== 'continuous'" x-model.number="field.max" @change="$store.characters.scheduleAutoSave()"
                     class="bg-black/40 border border-white/10 rounded px-1.5 py-0.5 text-[10px]" style="color: var(--wiki-text-main);">
@@ -1002,19 +1073,23 @@ export function renderStudioBlockTemplates(
       </div>
     </template>
 
-    <!-- 16. IMAGEN / GIF (Con selector de proporción 16:9, 4:3, 1:1, 3:4) -->
+    <!-- 16. IMAGEN / GIF (Con selector de proporción 16:9, 4:3, 1:1, 3:4 y candado de protección) -->
     <template x-if="field?.type === 'image'">
       <div class="p-3 rounded-xl border space-y-2.5 overflow-hidden"
         style="background: ${panelBg}; border-color: var(--wiki-border, rgba(255,255,255,0.1));">
-        <div class="w-full rounded-lg overflow-hidden relative border border-dashed flex items-center justify-center cursor-pointer transition-all"
-          :class="$store.characters.getStudioImageAspectClass(field.aspectRatio)"
+        <div data-allow-when-locked="true"
+          class="w-full rounded-lg overflow-hidden relative flex items-center justify-center transition-all"
+          :class="[
+            $store.characters.getStudioImageAspectClass(field.aspectRatio),
+            (${isStudio ? 'true' : '!$store.characters.isStudioFieldLocked(field)'}) ? 'border border-dashed cursor-pointer' : (field.value ? 'cursor-pointer' : 'border border-dashed opacity-70')
+          ]"
           :style="${imgDragVar} === field.id
-            ? 'border-color: var(--wiki-accent, #C8AA6E); background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 10%, transparent);'
-            : 'border-color: rgba(255,255,255,0.15); background: rgba(0,0,0,0.3);'"
-          @dragover.prevent="${imgDragVar} = field.id"
+            ? { borderColor: 'var(--wiki-accent, #C8AA6E)', background: 'color-mix(in srgb, var(--wiki-accent, #C8AA6E) 10%, transparent)' }
+            : { borderColor: 'rgba(255,255,255,0.15)', background: 'rgba(0,0,0,0.3)' }"
+          @dragover.prevent="if (${isStudio ? 'true' : '!$store.characters.isStudioFieldLocked(field)'}) ${imgDragVar} = field.id"
           @dragleave.prevent="if (${imgDragVar} === field.id) ${imgDragVar} = null"
-          @drop.prevent="${imgDragVar} = null; const f = $event.dataTransfer?.files?.[0]; if (f && f.type.startsWith('image/')) { $store.app.openCropper(f, 'custom_field', \`\${${tabExpr}.id}:\${field.id}\`); }"
-          @click="if (!field.value) { $el.parentElement.querySelector('input[type=file]')?.click(); } else { $store.app.openLightbox(field.value); }">
+          @drop.prevent="${imgDragVar} = null; if (${isStudio ? 'true' : '!$store.characters.isStudioFieldLocked(field)'}) { const f = $event.dataTransfer?.files?.[0]; if (f && f.type.startsWith('image/')) { $store.app.openCropper(f, 'custom_field', \`\${${tabExpr}.id}:\${field.id}\`); } }"
+          @click="if (field.value) { $store.app.openLightbox(field.value); } else if (${isStudio ? 'true' : '!$store.characters.isStudioFieldLocked(field)'}) { $el.parentElement.querySelector('input[type=file]')?.click(); }">
           <template x-if="field.value">
             <img :src="field.value" :alt="field.label || 'Imagen'"
               class="w-full h-full object-center"
@@ -1024,11 +1099,14 @@ export function renderStudioBlockTemplates(
           <template x-if="!field.value">
             <div class="text-center p-4 space-y-1 pointer-events-none opacity-70">
               <i data-lucide="image-plus" class="w-6 h-6 mx-auto"></i>
-              <div class="text-xs font-medium">Arrastra una imagen o GIF, o haz clic para subir</div>
+              <div class="text-xs font-medium"
+                x-text="${isStudio ? "'Arrastra una imagen o GIF, o haz clic para subir'" : "$store.characters.isStudioFieldLocked(field) ? 'Espacio de imagen protegido (sin archivo)' : 'Arrastra una imagen o GIF, o haz clic para subir'"}"></div>
             </div>
           </template>
         </div>
-        <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div x-show="${isStudio ? 'true' : '!$store.characters.isStudioFieldLocked(field)'}"
+          data-image-edit-toolbar="true"
+          class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-1.5 flex-wrap">
             <label class="souls-btn !py-1 !px-2.5 text-xs cursor-pointer">
               <i data-lucide="upload" class="w-3.5 h-3.5"></i>
@@ -1038,18 +1116,29 @@ export function renderStudioBlockTemplates(
             </label>
             ${
               isStudio
-                ? `<div class="inline-flex items-center rounded-md border p-0.5 text-[10px] font-mono"
-                    style="background: rgba(0,0,0,0.28); border-color: var(--wiki-border, rgba(255,255,255,0.1));"
+                ? `<div class="inline-flex items-center gap-0.5 text-[10px] font-mono"
                     title="Proporción del marco de imagen">
                     <template x-for="ar in $store.characters.getStudioImageAspects()" :key="ar.id">
                       <button type="button" @click="$store.characters.setStudioImageAspect(field, ar.id)"
-                        class="px-1.5 py-0.5 rounded cursor-pointer transition-colors"
+                        class="px-1.5 py-0.5 rounded-md cursor-pointer transition-colors hover:bg-white/[0.07]"
                         :style="(field.aspectRatio || '16/9') === ar.id
-                          ? \`background: \${${accentExpr}}; color: #111; font-weight: 700;\`
-                          : 'color: var(--wiki-text-muted);'"
+                          ? { background: 'color-mix(in srgb, ' + ${accentExpr} + ' 18%, transparent)', color: ${accentExpr}, fontWeight: '700' }
+                          : { color: 'var(--wiki-text-muted)' }"
                         x-text="ar.label"></button>
                     </template>
-                  </div>`
+                  </div>
+                  <button type="button"
+                    data-media-lock-toggle="image"
+                    @click="$store.characters.toggleStudioFieldLocked(field)"
+                    class="inline-flex items-center gap-1 text-[10.5px] font-mono px-2 py-0.5 rounded-md transition-colors cursor-pointer hover:bg-white/[0.07]"
+                    :style="$store.characters.isStudioFieldLocked(field)
+                      ? { background: 'rgba(245, 158, 11, 0.16)', color: '#fbbf24', fontWeight: '600' }
+                      : { color: 'var(--wiki-text-muted)' }"
+                    :title="$store.characters.isStudioFieldLocked(field) ? 'Protegida: esta imagen/GIF viajará fija al exportar y no podrá cambiarse en la ficha' : 'Editable: quien reciba la sección podrá cambiar esta imagen'">
+                    <span class="inline-flex items-center"
+                      x-effect="(() => { const lk = $store.characters.isStudioFieldLocked(field); $el.innerHTML = '<i data-lucide=&quot;' + (lk ? 'lock' : 'unlock') + '&quot; class=&quot;w-3 h-3&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
+                    <span x-text="$store.characters.isStudioFieldLocked(field) ? 'Protegida' : 'Editable'"></span>
+                  </button>`
                 : ''
             }
           </div>
@@ -1090,19 +1179,19 @@ export function renderStudioBlockTemplates(
                 <div class="flex items-center justify-end">
                   <button type="button"
                     data-media-lock-toggle="link"
-                    @click="field.lockMediaUrl = !field.lockMediaUrl; $store.characters.scheduleAutoSave()"
-                    class="inline-flex items-center gap-1 text-[10.5px] font-mono px-2 py-0.5 rounded-md border transition-colors cursor-pointer"
-                    :style="field.lockMediaUrl
-                      ? \`background: color-mix(in srgb, \${${accentExpr}} 16%, transparent); border-color: \${${accentExpr}}; color: \${${accentExpr}};\`
-                      : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted);'"
-                    :title="field.lockMediaUrl ? 'Fijo: en la ficha solo se ve la tarjeta sin permitir cambiar la URL' : 'Editable: en la ficha se puede cambiar esta URL'">
+                    @click="$store.characters.toggleStudioFieldLocked(field)"
+                    class="inline-flex items-center gap-1 text-[10.5px] font-mono px-2 py-0.5 rounded-md transition-colors cursor-pointer hover:bg-white/[0.07]"
+                    :style="$store.characters.isStudioFieldLocked(field)
+                      ? { background: 'rgba(245, 158, 11, 0.16)', color: '#fbbf24', fontWeight: '600' }
+                      : { color: 'var(--wiki-text-muted)' }"
+                    :title="$store.characters.isStudioFieldLocked(field) ? 'Protegido: en la ficha solo se ve la tarjeta sin permitir cambiar la URL' : 'Editable: en la ficha se puede cambiar esta URL'">
                     <span class="inline-flex items-center"
-                      x-effect="(() => { $el.innerHTML = '<i data-lucide=&quot;' + (field.lockMediaUrl ? 'lock' : 'unlock') + '&quot; class=&quot;w-3 h-3&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
-                    <span x-text="field.lockMediaUrl ? 'Fijo en ficha' : 'Editable en ficha'"></span>
+                      x-effect="(() => { const lk = $store.characters.isStudioFieldLocked(field); $el.innerHTML = '<i data-lucide=&quot;' + (lk ? 'lock' : 'unlock') + '&quot; class=&quot;w-3 h-3&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
+                    <span x-text="$store.characters.isStudioFieldLocked(field) ? 'Fijo en ficha' : 'Editable en ficha'"></span>
                   </button>
                 </div>
               </div>`
-            : `<div x-show="!field.lockMediaUrl && (lp.kind === 'none' || editingUrl)" class="space-y-1.5">
+            : `<div x-show="!$store.characters.isStudioFieldLocked(field) && (lp.kind === 'none' || editingUrl)" class="space-y-1.5">
                 <input type="text" x-model="field.linkTitle" @input="$store.characters.scheduleAutoSave()"
                   placeholder="Título opcional..."
                   class="no-multiline form-input w-full text-xs" />
@@ -1140,7 +1229,7 @@ export function renderStudioBlockTemplates(
           <div class="rounded-xl overflow-hidden border"
             style="background: rgba(0,0,0,0.32); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
             <template x-if="!playingYt">
-              <button type="button" @click="playingYt = true"
+              <button type="button" data-allow-when-locked="true" @click="playingYt = true"
                 class="group/yt relative w-full aspect-video block overflow-hidden bg-black cursor-pointer text-left">
                 <img :src="lp.thumbnail" :alt="field.linkTitle || lp.title || 'YouTube'"
                   class="w-full h-full object-cover transition-transform duration-300 group-hover/yt:scale-[1.03]" />
@@ -1247,16 +1336,14 @@ export function renderStudioBlockTemplates(
 
         ${
           !isStudio
-            ? `<div x-show="!field.lockMediaUrl && lp.kind !== 'none' && !editingUrl" class="flex items-center justify-end gap-1.5 pt-0.5">
+            ? `<div x-show="!$store.characters.isStudioFieldLocked(field) && lp.kind !== 'none' && !editingUrl" class="flex items-center justify-end gap-1.5 pt-0.5">
                 <button type="button" data-sheet-edit-url="link" @click="editingUrl = true; ${inlineRootRefresh}"
-                  class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md border border-white/10 bg-white/[0.03] hover:bg-white/[0.08] cursor-pointer transition-colors"
-                  style="color: var(--wiki-text-muted);">
+                  class="wiki-flat-btn !py-0.5 !px-2 text-[11px]">
                   <i data-lucide="pencil" class="w-3 h-3"></i>
                   <span>Cambiar</span>
                 </button>
                 <button type="button" @click="field.value = ''; field.linkTitle = ''; field.linkMeta = null; playingYt = false; $store.characters.scheduleAutoSave()"
-                  class="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-md border border-white/10 bg-white/[0.03] hover:bg-rose-500/15 hover:text-rose-400 cursor-pointer transition-colors"
-                  style="color: var(--wiki-text-muted);" title="Quitar enlace">
+                  class="wiki-flat-btn is-danger !p-1 text-[11px]" title="Quitar enlace">
                   <i data-lucide="trash-2" class="w-3 h-3"></i>
                 </button>
               </div>`
@@ -1279,19 +1366,19 @@ export function renderStudioBlockTemplates(
                 <div class="flex items-center justify-end">
                   <button type="button"
                     data-media-lock-toggle="audio"
-                    @click="field.lockMediaUrl = !field.lockMediaUrl; $store.characters.scheduleAutoSave()"
-                    class="inline-flex items-center gap-1 text-[10.5px] font-mono px-2 py-0.5 rounded-md border transition-colors cursor-pointer"
-                    :style="field.lockMediaUrl
-                      ? \`background: color-mix(in srgb, \${${accentExpr}} 16%, transparent); border-color: \${${accentExpr}}; color: \${${accentExpr}};\`
-                      : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted);'"
-                    :title="field.lockMediaUrl ? 'Fijo: en la ficha solo se ve el reproductor sin permitir cambiar el audio' : 'Editable: en la ficha se puede cambiar este audio'">
+                    @click="$store.characters.toggleStudioFieldLocked(field)"
+                    class="inline-flex items-center gap-1 text-[10.5px] font-mono px-2 py-0.5 rounded-md transition-colors cursor-pointer hover:bg-white/[0.07]"
+                    :style="$store.characters.isStudioFieldLocked(field)
+                      ? { background: 'rgba(245, 158, 11, 0.16)', color: '#fbbf24', fontWeight: '600' }
+                      : { color: 'var(--wiki-text-muted)' }"
+                    :title="$store.characters.isStudioFieldLocked(field) ? 'Protegido: en la ficha solo se ve el reproductor sin permitir cambiar el audio' : 'Editable: en la ficha se puede cambiar este audio'">
                     <span class="inline-flex items-center"
-                      x-effect="(() => { $el.innerHTML = '<i data-lucide=&quot;' + (field.lockMediaUrl ? 'lock' : 'unlock') + '&quot; class=&quot;w-3 h-3&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
-                    <span x-text="field.lockMediaUrl ? 'Fijo en ficha' : 'Editable en ficha'"></span>
+                      x-effect="(() => { const lk = $store.characters.isStudioFieldLocked(field); $el.innerHTML = '<i data-lucide=&quot;' + (lk ? 'lock' : 'unlock') + '&quot; class=&quot;w-3 h-3&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
+                    <span x-text="$store.characters.isStudioFieldLocked(field) ? 'Fijo en ficha' : 'Editable en ficha'"></span>
                   </button>
                 </div>
               </div>`
-            : `<div x-show="!field.lockMediaUrl && (!field.value || editingUrl)" class="flex items-center gap-1.5">
+            : `<div x-show="!$store.characters.isStudioFieldLocked(field) && (!field.value || editingUrl)" class="flex items-center gap-1.5">
                 <input type="url" x-model="field.value" @input="$store.characters.scheduleAutoSave()"
                   @keydown.enter.prevent="if (field.value) editingUrl = false"
                   placeholder="Pega un enlace de Spotify o archivo .mp3 / .ogg..."
@@ -1321,16 +1408,14 @@ export function renderStudioBlockTemplates(
         </template>
         ${
           !isStudio
-            ? `<div x-show="!field.lockMediaUrl && field.value && !editingUrl" class="flex items-center justify-end gap-1.5 pt-0.5">
+            ? `<div x-show="!$store.characters.isStudioFieldLocked(field) && field.value && !editingUrl" class="flex items-center justify-end gap-1.5 pt-0.5">
                 <button type="button" data-sheet-edit-url="audio" @click="editingUrl = true; ${inlineRootRefresh}"
-                  class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md border border-white/10 bg-white/[0.03] hover:bg-white/[0.08] cursor-pointer transition-colors"
-                  style="color: var(--wiki-text-muted);">
+                  class="wiki-flat-btn !py-0.5 !px-2 text-[11px]">
                   <i data-lucide="pencil" class="w-3 h-3"></i>
                   <span>Cambiar</span>
                 </button>
                 <button type="button" @click="field.value = ''; $store.characters.scheduleAutoSave()"
-                  class="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-md border border-white/10 bg-white/[0.03] hover:bg-rose-500/15 hover:text-rose-400 cursor-pointer transition-colors"
-                  style="color: var(--wiki-text-muted);" title="Quitar audio">
+                  class="wiki-flat-btn is-danger !p-1 text-[11px]" title="Quitar audio">
                   <i data-lucide="trash-2" class="w-3 h-3"></i>
                 </button>
               </div>`
@@ -1353,19 +1438,19 @@ export function renderStudioBlockTemplates(
                 <div class="flex items-center justify-end">
                   <button type="button"
                     data-media-lock-toggle="video"
-                    @click="field.lockMediaUrl = !field.lockMediaUrl; $store.characters.scheduleAutoSave()"
-                    class="inline-flex items-center gap-1 text-[10.5px] font-mono px-2 py-0.5 rounded-md border transition-colors cursor-pointer"
-                    :style="field.lockMediaUrl
-                      ? \`background: color-mix(in srgb, \${${accentExpr}} 16%, transparent); border-color: \${${accentExpr}}; color: \${${accentExpr}};\`
-                      : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted);'"
-                    :title="field.lockMediaUrl ? 'Fijo: en la ficha solo se muestra el video sin permitir cambiarlo' : 'Editable: en la ficha se puede cambiar este video'">
+                    @click="$store.characters.toggleStudioFieldLocked(field)"
+                    class="inline-flex items-center gap-1 text-[10.5px] font-mono px-2 py-0.5 rounded-md transition-colors cursor-pointer hover:bg-white/[0.07]"
+                    :style="$store.characters.isStudioFieldLocked(field)
+                      ? { background: 'rgba(245, 158, 11, 0.16)', color: '#fbbf24', fontWeight: '600' }
+                      : { color: 'var(--wiki-text-muted)' }"
+                    :title="$store.characters.isStudioFieldLocked(field) ? 'Protegido: en la ficha solo se muestra el video sin permitir cambiarlo' : 'Editable: en la ficha se puede cambiar este video'">
                     <span class="inline-flex items-center"
-                      x-effect="(() => { $el.innerHTML = '<i data-lucide=&quot;' + (field.lockMediaUrl ? 'lock' : 'unlock') + '&quot; class=&quot;w-3 h-3&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
-                    <span x-text="field.lockMediaUrl ? 'Fijo en ficha' : 'Editable en ficha'"></span>
+                      x-effect="(() => { const lk = $store.characters.isStudioFieldLocked(field); $el.innerHTML = '<i data-lucide=&quot;' + (lk ? 'lock' : 'unlock') + '&quot; class=&quot;w-3 h-3&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
+                    <span x-text="$store.characters.isStudioFieldLocked(field) ? 'Fijo en ficha' : 'Editable en ficha'"></span>
                   </button>
                 </div>
               </div>`
-            : `<div x-show="!field.lockMediaUrl && (!field.value || editingUrl)" class="flex items-center gap-1.5">
+            : `<div x-show="!$store.characters.isStudioFieldLocked(field) && (!field.value || editingUrl)" class="flex items-center gap-1.5">
                 <input type="url" x-model="field.value" @input="$store.characters.scheduleAutoSave()"
                   @keydown.enter.prevent="if (field.value) editingUrl = false"
                   placeholder="Pega un enlace de YouTube o Vimeo..."
@@ -1383,16 +1468,14 @@ export function renderStudioBlockTemplates(
         </template>
         ${
           !isStudio
-            ? `<div x-show="!field.lockMediaUrl && field.value && !editingUrl" class="flex items-center justify-end gap-1.5 pt-0.5">
+            ? `<div x-show="!$store.characters.isStudioFieldLocked(field) && field.value && !editingUrl" class="flex items-center justify-end gap-1.5 pt-0.5">
                 <button type="button" data-sheet-edit-url="video" @click="editingUrl = true; ${inlineRootRefresh}"
-                  class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md border border-white/10 bg-white/[0.03] hover:bg-white/[0.08] cursor-pointer transition-colors"
-                  style="color: var(--wiki-text-muted);">
+                  class="wiki-flat-btn !py-0.5 !px-2 text-[11px]">
                   <i data-lucide="pencil" class="w-3 h-3"></i>
                   <span>Cambiar</span>
                 </button>
                 <button type="button" @click="field.value = ''; $store.characters.scheduleAutoSave()"
-                  class="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-md border border-white/10 bg-white/[0.03] hover:bg-rose-500/15 hover:text-rose-400 cursor-pointer transition-colors"
-                  style="color: var(--wiki-text-muted);" title="Quitar video">
+                  class="wiki-flat-btn is-danger !p-1 text-[11px]" title="Quitar video">
                   <i data-lucide="trash-2" class="w-3 h-3"></i>
                 </button>
               </div>`
@@ -1658,7 +1741,7 @@ export function renderStudioBlockTemplates(
                     @input="$store.characters.syncColorPaletteSummary(field); $store.characters.scheduleAutoSave()"
                     class="no-multiline w-20 bg-transparent border-none text-[10.5px] font-mono uppercase focus:outline-none"
                     style="color: var(--wiki-text-muted, #94a3b8);" />
-                  <button type="button" @click="$store.characters.copyStudioColorHex(sw.hex)"
+                  <button type="button" data-allow-when-locked="true" @click="$store.characters.copyStudioColorHex(sw.hex)"
                     class="text-[10px] opacity-55 hover:opacity-100 cursor-pointer"
                     title="Copiar código HEX">
                     <i data-lucide="copy" class="w-3 h-3"></i>
@@ -1693,7 +1776,7 @@ export function renderStudioBlockTemplates(
           <template x-for="lnk in (field.links || [])" :key="lnk.id || lnk.charId">
             <div class="p-2 rounded-xl border flex items-center gap-2.5 group/clnk"
               style="background: rgba(255,255,255,0.03); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
-              <button type="button" @click="$store.characters.openStudioLinkedChar(lnk.charId)"
+              <button type="button" data-allow-when-locked="true" @click="$store.characters.openStudioLinkedChar(lnk.charId)"
                 class="w-9 h-9 rounded-lg overflow-hidden shrink-0 border border-white/15 bg-black/40 flex items-center justify-center text-xs font-bold cursor-pointer hover:scale-105 transition-transform"
                 :style="\`color: \${${accentExpr}};\`"
                 title="Ir a la ficha de este personaje">
@@ -1706,7 +1789,7 @@ export function renderStudioBlockTemplates(
                 </template>
               </button>
               <div class="min-w-0 flex-1 space-y-0.5">
-                <button type="button" @click="$store.characters.openStudioLinkedChar(lnk.charId)"
+                <button type="button" data-allow-when-locked="true" @click="$store.characters.openStudioLinkedChar(lnk.charId)"
                   class="text-xs font-semibold truncate block text-left hover:underline cursor-pointer"
                   style="color: var(--wiki-text-main, #f1f5f9);"
                   x-text="$store.characters.resolveStudioLinkedChar(lnk.charId)?.basics?.fullName || $store.characters.resolveStudioLinkedChar(lnk.charId)?.name || lnk.fallbackName || 'Ficha eliminada'"></button>
@@ -1770,30 +1853,42 @@ export function renderStudioBlockTemplates(
     <template x-if="field?.type === 'gallery'">
       <div data-studio-gallery="true"
         x-data="{ draggingGal: false }"
-        @dragover.prevent="draggingGal = true"
+        @dragover.prevent="if (${isStudio ? 'true' : '!$store.characters.isStudioFieldLocked(field)'}) draggingGal = true"
         @dragleave.prevent="if (!$el.contains($event.relatedTarget)) draggingGal = false"
-        @drop.prevent="draggingGal = false; $store.characters.addStudioGalleryFiles($event, field)"
+        @drop.prevent="draggingGal = false; if (${isStudio ? 'true' : '!$store.characters.isStudioFieldLocked(field)'}) $store.characters.addStudioGalleryFiles($event, field)"
         class="p-3 rounded-xl border space-y-3 transition-colors"
-        :style="\`background: ${panelBg}; border-color: \${draggingGal ? ${accentExpr} : 'var(--wiki-border, rgba(255,255,255,0.1))'};\`">
+        :style="{ background: '${panelBg}', borderColor: draggingGal ? ${accentExpr} : 'var(--wiki-border, rgba(255,255,255,0.1))' }">
 
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <span class="text-[11px] font-mono opacity-75" style="color: var(--wiki-text-muted);"
             x-text="((field.items || []).length === 0) ? 'Sin imágenes aún' : ((field.items || []).length === 1 ? '1 imagen' : (field.items || []).length + ' imágenes')"></span>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
             ${
               isStudio
-                ? `<div class="inline-flex items-center rounded-md border p-0.5 text-[10px] font-mono"
-                    style="background: rgba(0,0,0,0.3); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+                ? `<div class="inline-flex items-center gap-0.5 text-[10px] font-mono">
                     <template x-for="cols in [2, 3, 4]" :key="cols">
                       <button type="button" @click="field.columns = cols; $store.characters.scheduleAutoSave()"
-                        class="px-1.5 py-0.5 rounded cursor-pointer"
-                        :style="(field.columns || 3) === cols ? \`background: \${${accentExpr}}; color: #111; font-weight: 700;\` : 'color: var(--wiki-text-muted);'"
+                        class="px-1.5 py-0.5 rounded-md cursor-pointer transition-colors hover:bg-white/[0.07]"
+                        :style="(field.columns || 3) === cols ? { background: 'color-mix(in srgb, ' + ${accentExpr} + ' 18%, transparent)', color: ${accentExpr}, fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
                         x-text="cols + ' col'"></button>
                     </template>
-                  </div>`
+                  </div>
+                  <button type="button"
+                    data-media-lock-toggle="gallery"
+                    @click="$store.characters.toggleStudioFieldLocked(field)"
+                    class="inline-flex items-center gap-1 text-[10.5px] font-mono px-2 py-0.5 rounded-md transition-colors cursor-pointer hover:bg-white/[0.07]"
+                    :style="$store.characters.isStudioFieldLocked(field)
+                      ? { background: 'rgba(245, 158, 11, 0.16)', color: '#fbbf24', fontWeight: '600' }
+                      : { color: 'var(--wiki-text-muted)' }"
+                    :title="$store.characters.isStudioFieldLocked(field) ? 'Protegida: estas imágenes/GIFs viajarán fijas al exportar y no podrán editarse en la ficha' : 'Editable: quien reciba la sección podrá modificar esta galería'">
+                    <span class="inline-flex items-center"
+                      x-effect="(() => { const lk = $store.characters.isStudioFieldLocked(field); $el.innerHTML = '<i data-lucide=&quot;' + (lk ? 'lock' : 'unlock') + '&quot; class=&quot;w-3 h-3&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
+                    <span x-text="$store.characters.isStudioFieldLocked(field) ? 'Protegida' : 'Editable'"></span>
+                  </button>`
                 : ''
             }
-            <label class="wiki-flat-btn is-primary !py-1 !px-2 cursor-pointer">
+            <label x-show="${isStudio ? 'true' : '!$store.characters.isStudioFieldLocked(field)'}"
+              class="wiki-flat-btn is-primary !py-1 !px-2 cursor-pointer">
               <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
               <span>Añadir imágenes</span>
               <input type="file" accept="image/*,image/gif" multiple class="hidden"
@@ -1808,11 +1903,13 @@ export function renderStudioBlockTemplates(
           <template x-for="(imgItem, gIdx) in (field.items || [])" :key="imgItem.id || gIdx">
             <div class="group/gal rounded-xl border overflow-hidden flex flex-col"
               style="background: rgba(0,0,0,0.28); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
-              <div class="relative aspect-[4/3] overflow-hidden cursor-pointer bg-black/40"
+              <div data-allow-when-locked="true"
+                class="relative aspect-[4/3] overflow-hidden cursor-pointer bg-black/40"
                 @click="$store.app.openLightbox(imgItem.dataUrl)">
                 <img :src="imgItem.dataUrl" :alt="imgItem.caption || 'Imagen'"
                   class="w-full h-full object-cover transition-transform duration-200 group-hover/gal:scale-105" />
-                <div class="absolute top-1.5 right-1.5 flex items-center gap-1 opacity-0 group-hover/gal:opacity-100 transition-opacity" @click.stop>
+                <div x-show="${isStudio ? 'true' : '!$store.characters.isStudioFieldLocked(field)'}"
+                  class="absolute top-1.5 right-1.5 flex items-center gap-1 opacity-0 group-hover/gal:opacity-100 transition-opacity" @click.stop>
                   <button type="button" x-show="gIdx > 0" @click="$store.characters.moveStudioGalleryItem(field, imgItem.id, -1)"
                     class="w-6 h-6 rounded-md bg-black/75 text-white hover:bg-black flex items-center justify-center cursor-pointer" title="Mover izquierda">
                     <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
@@ -1827,16 +1924,24 @@ export function renderStudioBlockTemplates(
                   </button>
                 </div>
               </div>
-              <input type="text" x-model="imgItem.caption"
-                @input="$store.characters.scheduleAutoSave()"
-                placeholder="Pie de foto (opcional)..."
-                class="no-multiline w-full px-2.5 py-1.5 bg-transparent border-t text-[11px] focus:outline-none placeholder-white/30"
-                style="border-color: var(--wiki-border, rgba(255,255,255,0.08)); color: var(--wiki-text-muted);" />
+              <template x-if="${isStudio ? 'true' : '!$store.characters.isStudioFieldLocked(field)'}">
+                <input type="text" x-model="imgItem.caption"
+                  @input="$store.characters.scheduleAutoSave()"
+                  placeholder="Pie de foto (opcional)..."
+                  class="no-multiline w-full px-2.5 py-1.5 bg-transparent border-t text-[11px] focus:outline-none placeholder-white/30"
+                  style="border-color: var(--wiki-border, rgba(255,255,255,0.08)); color: var(--wiki-text-muted);" />
+              </template>
+              <template x-if="${isStudio ? 'false' : '$store.characters.isStudioFieldLocked(field)'}">
+                <div x-show="(imgItem.caption || '').trim().length > 0"
+                  class="px-2.5 py-1.5 border-t text-[11px] truncate"
+                  style="border-color: var(--wiki-border, rgba(255,255,255,0.08)); color: var(--wiki-text-muted);"
+                  x-text="imgItem.caption"></div>
+              </template>
             </div>
           </template>
         </div>
 
-        <label x-show="(field.items || []).length === 0"
+        <label x-show="(field.items || []).length === 0 && (${isStudio ? 'true' : '!$store.characters.isStudioFieldLocked(field)'})"
           class="py-6 px-4 rounded-lg border border-dashed flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer hover:bg-white/[0.03] transition-colors"
           style="border-color: var(--wiki-border-strong, rgba(255,255,255,0.14)); color: var(--wiki-text-muted);">
           <i data-lucide="images" class="w-6 h-6 opacity-65"></i>
@@ -1844,6 +1949,10 @@ export function renderStudioBlockTemplates(
           <input type="file" accept="image/*,image/gif" multiple class="hidden"
             @change="$store.characters.addStudioGalleryFiles($event, field)" />
         </label>
+        <div x-show="(field.items || []).length === 0 && (${isStudio ? 'false' : '$store.characters.isStudioFieldLocked(field)'})"
+          class="py-4 px-3 text-center text-xs opacity-60 italic" style="color: var(--wiki-text-muted);">
+          Galería protegida sin imágenes.
+        </div>
       </div>
     </template>
 

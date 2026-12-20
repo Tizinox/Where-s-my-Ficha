@@ -1,9 +1,149 @@
 /**
  * @file src/ui/tabs/tabExtras.ts
- * Pestaña Extras y Guía de Rol — Estilo B con personalidad: cabeceras con acento,
- * chips de tropo/estética/dinámicas de rol, detector vivo de muestras HEX en moodboard,
- * acceso directo a muestra de voz y bloque destacado de notas privadas.
+ * Pestaña Extras y Guía de Rol — Cabeceras con acento, chips de tropo/estética/dinámicas,
+ * detector vivo de muestras HEX en moodboard, galería visual ilimitada y centro multimedia
+ * interactivo (muestra de voz + playlist con reproductores embebidos).
  */
+
+function renderMediaEmbedPreview(urlExpr: string, metaExpr: string, titleExpr: string): string {
+  return `
+    <div x-data="{ lp: $store.characters.getExtrasLinkPreview(${urlExpr}, ${metaExpr}), playingYt: false }"
+      x-effect="(() => {
+        const nextUrl = ${urlExpr} || '';
+        const nextMeta = ${metaExpr} || null;
+        const prevUrl = lp?.url || '';
+        lp = $store.characters.getExtrasLinkPreview(nextUrl, nextMeta);
+        if (prevUrl !== lp.url) playingYt = false;
+      })()"
+      class="w-full">
+      <template x-if="lp && lp.kind !== 'none'">
+        <div class="w-full">
+          <!-- Spotify embebido -->
+          <template x-if="lp.kind === 'spotify'">
+            <div class="rounded-xl overflow-hidden border"
+              style="background: rgba(0,0,0,0.28); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+              <iframe :src="lp.embedSrc"
+                class="w-full border-0 block"
+                :class="lp.compactSpotify ? 'h-[80px]' : 'h-[152px]'"
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                loading="lazy"></iframe>
+            </div>
+          </template>
+
+          <!-- YouTube / YouTube Music (miniatura HD + 1 clic para reproducir inline) -->
+          <template x-if="lp.kind === 'youtube'">
+            <div class="rounded-xl overflow-hidden border"
+              style="background: rgba(0,0,0,0.32); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+              <template x-if="!playingYt">
+                <div class="flex flex-col sm:flex-row items-stretch">
+                  <button type="button" @click="playingYt = true"
+                    class="relative w-full sm:w-44 aspect-video sm:aspect-auto sm:min-h-[96px] bg-black overflow-hidden shrink-0 group cursor-pointer border-0 p-0 text-left">
+                    <img :src="lp.thumbnail" :alt="${titleExpr} || lp.title || 'YouTube'"
+                      class="w-full h-full object-cover opacity-90 group-hover:opacity-100 group-hover:scale-[1.03] transition-all duration-300" loading="lazy" />
+                    <span class="absolute inset-0 bg-black/25 group-hover:bg-black/10 transition-colors flex items-center justify-center">
+                      <span class="w-10 h-10 rounded-full flex items-center justify-center shadow-lg transition-transform group-hover:scale-110"
+                        style="background: rgba(255, 0, 51, 0.92); color: #ffffff;">
+                        <svg class="w-4 h-4 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                      </span>
+                    </span>
+                    <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider bg-black/75 text-white"
+                      x-text="lp.provider"></span>
+                  </button>
+                  <div class="flex-1 min-w-0 px-3 py-2.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0 space-y-0.5">
+                      <p class="text-xs font-semibold truncate m-0" style="color: var(--wiki-text-main, #f1f5f9);"
+                        x-text="${titleExpr} || lp.title || 'Reproducir video / audio'"></p>
+                      <p class="text-[11px] truncate m-0 opacity-70" style="color: var(--wiki-text-muted, #94a3b8);"
+                        x-text="lp.author ? (lp.author + ' · ' + lp.provider) : lp.host"></p>
+                      <button type="button" @click="playingYt = true"
+                        class="wiki-flat-btn !px-0 !py-0.5 text-[11px] font-mono mt-1"
+                        style="color: var(--wiki-accent, #C8AA6E);">
+                        <i data-lucide="play" class="w-3 h-3"></i>
+                        <span>Reproducir aquí</span>
+                      </button>
+                    </div>
+                    <a :href="lp.url" target="_blank" rel="noopener noreferrer"
+                      class="wiki-flat-btn !p-1.5 shrink-0" title="Abrir en YouTube">
+                      <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    </a>
+                  </div>
+                </div>
+              </template>
+              <template x-if="playingYt">
+                <div class="w-full aspect-video max-h-[260px] bg-black">
+                  <iframe :src="lp.embedSrc" class="w-full h-full border-0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen loading="lazy"></iframe>
+                </div>
+              </template>
+            </div>
+          </template>
+
+          <!-- Vocaroo embebido -->
+          <template x-if="lp.kind === 'vocaroo'">
+            <div class="rounded-xl overflow-hidden border p-1.5"
+              style="background: rgba(0,0,0,0.28); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+              <iframe :src="lp.embedSrc" class="w-full h-[64px] border-0 block rounded-lg"
+                allow="autoplay" loading="lazy"></iframe>
+            </div>
+          </template>
+
+          <!-- SoundCloud embebido -->
+          <template x-if="lp.kind === 'soundcloud'">
+            <div class="rounded-xl overflow-hidden border"
+              style="background: rgba(0,0,0,0.28); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+              <iframe :src="lp.embedSrc" class="w-full h-[116px] border-0 block" allow="autoplay" loading="lazy"></iframe>
+            </div>
+          </template>
+
+          <!-- Vimeo embebido -->
+          <template x-if="lp.kind === 'vimeo'">
+            <div class="w-full aspect-video max-h-[260px] rounded-xl overflow-hidden border bg-black"
+              style="border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+              <iframe :src="lp.embedSrc" class="w-full h-full border-0" allowfullscreen loading="lazy"></iframe>
+            </div>
+          </template>
+
+          <!-- Audio directo (.mp3, .wav, .ogg, .m4a, .flac) -->
+          <template x-if="lp.kind === 'audio'">
+            <div class="rounded-xl border px-3 py-2 space-y-1.5"
+              style="background: rgba(0,0,0,0.25); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <span class="font-medium truncate flex items-center gap-1.5" style="color: var(--wiki-text-main, #f1f5f9);">
+                  <i data-lucide="volume-2" class="w-3.5 h-3.5 shrink-0" style="color: var(--wiki-accent, #C8AA6E);"></i>
+                  <span class="truncate" x-text="${titleExpr} || lp.title || 'Audio directo'"></span>
+                </span>
+                <a :href="lp.url" target="_blank" rel="noopener noreferrer"
+                  class="wiki-flat-btn !p-1 shrink-0" title="Abrir enlace">
+                  <i data-lucide="external-link" class="w-3 h-3"></i>
+                </a>
+              </div>
+              <audio controls :src="lp.embedSrc" class="w-full h-9"></audio>
+            </div>
+          </template>
+
+          <!-- Enlace genérico / bookmark -->
+          <template x-if="lp.kind === 'bookmark' || lp.kind === 'image'">
+            <a :href="lp.url" target="_blank" rel="noopener noreferrer"
+              class="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border transition-colors hover:bg-white/[0.04]"
+              style="background: rgba(0,0,0,0.22); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img :src="lp.favicon" alt="" class="w-4 h-4 rounded-sm shrink-0" loading="lazy" />
+                <div class="min-w-0">
+                  <p class="text-xs font-medium truncate m-0" style="color: var(--wiki-text-main, #f1f5f9);"
+                    x-text="${titleExpr} || lp.title || lp.provider || lp.host"></p>
+                  <p class="text-[10.5px] font-mono truncate m-0 opacity-65" style="color: var(--wiki-text-muted, #94a3b8);"
+                    x-text="lp.host"></p>
+                </div>
+              </div>
+              <i data-lucide="external-link" class="w-3.5 h-3.5 shrink-0 opacity-70" style="color: var(--wiki-accent, #C8AA6E);"></i>
+            </a>
+          </template>
+        </div>
+      </template>
+    </div>
+  `;
+}
 
 export function renderTabExtras(): string {
   return `<!-- =========================================================
@@ -15,9 +155,31 @@ export function renderTabExtras(): string {
               tropePresets: ['Protagonista', 'Antihéroe', 'Mentor', 'Rival', 'Estratega', 'Lobo solitario', 'Alivio cómico', 'Trágico'],
               aestheticPresets: ['Nocturno', 'Gótico', 'Minimalista', 'Solar', 'Industrial', 'Melancólico', 'Vintage'],
               rpPresets: ['Slow burn', 'Enemigos a aliados', 'Found family', 'Drama político', 'Acción', 'Slice of life'],
+              trackTagPresets: ['Tema principal', 'Combate', 'Emocional', 'Opening', 'Ambiente'],
+              newTrackTitle: '',
+              newTrackUrl: '',
+              newTrackTag: '',
+              showLegacyPlaylistNotes: false,
               countFilled(keys) {
                 const ex = $store.characters.active?.extras || {};
                 return keys.filter(k => typeof ex[k] === 'string' && ex[k].trim().length > 0).length;
+              },
+              countMediaFilled() {
+                const ex = $store.characters.active?.extras || {};
+                let n = 0;
+                if (typeof ex.voiceActor === 'string' && ex.voiceActor.trim()) n++;
+                if (typeof ex.voiceUrl === 'string' && ex.voiceUrl.trim()) n++;
+                const tracks = Array.isArray(ex.mediaTracks) ? ex.mediaTracks.length : 0;
+                if (tracks > 0 || (typeof ex.playlist === 'string' && ex.playlist.trim())) n++;
+                return n;
+              },
+              submitNewTrack() {
+                const added = $store.characters.addExtrasMediaTrack(this.newTrackTitle, this.newTrackUrl, this.newTrackTag);
+                if (added) {
+                  this.newTrackTitle = '';
+                  this.newTrackUrl = '';
+                  this.newTrackTag = '';
+                }
               },
               hasToken(fieldKey, token) {
                 const raw = String($store.characters.active?.extras?.[fieldKey] || '');
@@ -74,12 +236,12 @@ export function renderTabExtras(): string {
                 </span>
               </header>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div class="space-y-1.5 flex flex-col justify-end">
-                  <label class="form-label flex items-center gap-1.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 items-start">
+                <div class="space-y-2">
+                  <label class="form-label !mb-0 flex items-center gap-1.5">
                     <i data-lucide="layers" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Fuentes de inspiración / Mezcla de concepto
                   </label>
-                  <textarea class="form-textarea text-xs" rows="4"
+                  <textarea class="form-textarea text-xs min-h-[104px]" rows="4"
                     x-model="$store.characters.active.extras.conceptInspirations"
                     @input="$store.characters.scheduleAutoSave()"
                     placeholder="Obras, personajes, mitos o ideas que inspiraron el concepto..."></textarea>
@@ -89,7 +251,11 @@ export function renderTabExtras(): string {
                   <label class="form-label !mb-0 flex items-center gap-1.5">
                     <i data-lucide="clapperboard" class="w-3.5 h-3.5 text-amber-300"></i> Rol narrativo / Tropo
                   </label>
-                  <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap">
+                  <textarea class="form-textarea text-xs min-h-[104px]" rows="4"
+                    x-model="$store.characters.active.extras.narrativeRoleTropes"
+                    @input="$store.characters.scheduleAutoSave()"
+                    placeholder="Rol en la historia y dinámicas narrativas habituales..."></textarea>
+                  <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap pt-0.5">
                     <template x-for="tr in tropePresets" :key="tr">
                       <button type="button"
                         @click="toggleToken('narrativeRoleTropes', tr)"
@@ -100,10 +266,6 @@ export function renderTabExtras(): string {
                         x-text="tr"></button>
                     </template>
                   </div>
-                  <textarea class="form-textarea text-xs" rows="3"
-                    x-model="$store.characters.active.extras.narrativeRoleTropes"
-                    @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Rol en la historia y dinámicas narrativas habituales..."></textarea>
                 </div>
               </div>
             </section>
@@ -132,12 +294,12 @@ export function renderTabExtras(): string {
                 </span>
               </header>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div class="space-y-1.5 pt-2.5 border-t-2 border-rose-400/50 flex flex-col">
-                  <label class="form-label flex items-center gap-1.5 text-rose-300">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 items-start">
+                <div class="space-y-2 pt-2.5 border-t-2 border-rose-400/50">
+                  <label class="form-label !mb-0 flex items-center gap-1.5 text-rose-300">
                     <i data-lucide="heart" class="w-3.5 h-3.5"></i> Objetos sentimentales / Reliquias
                   </label>
-                  <textarea class="form-textarea text-xs flex-1" rows="4"
+                  <textarea class="form-textarea text-xs min-h-[104px]" rows="4"
                     x-model="$store.characters.active.extras.sentimentalItems"
                     @input="$store.characters.scheduleAutoSave()"
                     placeholder="Objetos con valor personal, recuerdos o pertenencias que siempre lleva..."></textarea>
@@ -147,7 +309,11 @@ export function renderTabExtras(): string {
                   <label class="form-label !mb-0 flex items-center gap-1.5">
                     <i data-lucide="palette" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Aesthetic / Paleta HEX / Moodboard
                   </label>
-                  <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap">
+                  <textarea class="form-textarea text-xs min-h-[104px]" rows="4"
+                    x-model="$store.characters.active.extras.aestheticMoodboard"
+                    @input="$store.characters.scheduleAutoSave()"
+                    placeholder="Colores (ej. #C8AA6E, #0F172A), estaciones, ambientes o estética asociada..."></textarea>
+                  <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap pt-0.5">
                     <template x-for="aes in aestheticPresets" :key="aes">
                       <button type="button"
                         @click="toggleToken('aestheticMoodboard', aes)"
@@ -158,10 +324,6 @@ export function renderTabExtras(): string {
                         x-text="aes"></button>
                     </template>
                   </div>
-                  <textarea class="form-textarea text-xs" rows="3"
-                    x-model="$store.characters.active.extras.aestheticMoodboard"
-                    @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Colores (ej. #C8AA6E, #0F172A), estaciones, ambientes o estética asociada..."></textarea>
 
                   <!-- Muestras HEX detectadas automáticamente -->
                   <div x-show="extractMoodHexes().length > 0" class="flex items-center gap-1.5 flex-wrap pt-0.5">
@@ -373,86 +535,234 @@ export function renderTabExtras(): string {
               </div>
             </section>
 
-            <!-- ──── TARJETA 4: MULTIMEDIA, AUDIO Y NOTAS PRIVADAS ──── -->
-            <section class="form-card !p-5 sm:!p-6 space-y-5"
+            <!-- ──── TARJETA 4: MULTIMEDIA, VOZ Y BANDA SONORA ──── -->
+            <section class="form-card !p-5 sm:!p-6 space-y-6"
               style="border-left: 3px solid var(--wiki-accent, #C8AA6E);">
-              <header class="flex items-start justify-between gap-3 pb-3.5 border-b" style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+              <header class="flex items-start justify-between gap-3 pb-3.5 border-b flex-wrap" style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
                 <div class="flex items-start gap-3 min-w-0">
                   <i data-lucide="music" class="w-5 h-5 shrink-0 mt-0.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
                   <div class="min-w-0">
                     <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                       style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                      Multimedia, audio y notas privadas
+                      Multimedia, voz y banda sonora
                     </h4>
                     <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                      Referencia de voz, banda sonora asociada y apuntes reservados para tus partidas.
+                      Referencia de voz con vista previa interactiva y playlist reproducible de temas musicales.
                     </p>
                   </div>
                 </div>
                 <span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-0.5 rounded-full shrink-0"
                   style="background: rgba(255,255,255,0.04); color: var(--wiki-text-muted, #94a3b8);">
                   <span class="w-1.5 h-1.5 rounded-full transition-colors"
-                    :style="countFilled(['voiceActor','voiceUrl','playlist','roleNotes']) > 0 ? 'background: var(--wiki-accent, #C8AA6E);' : 'background: rgba(255,255,255,0.2);'"></span>
-                  <span x-text="countFilled(['voiceActor','voiceUrl','playlist','roleNotes']) + ' / 4'"></span>
+                    :style="countMediaFilled() > 0 ? 'background: var(--wiki-accent, #C8AA6E);' : 'background: rgba(255,255,255,0.2);'"></span>
+                  <span x-text="($store.characters.active?.extras?.mediaTracks?.length || 0) === 1
+                    ? '1 tema'
+                    : (($store.characters.active?.extras?.mediaTracks?.length || 0) + ' temas')"></span>
                 </span>
               </header>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div class="space-y-3">
+              <!-- 1. VOZ Y DOBLAJE -->
+              <div class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
                   <div class="space-y-1.5">
-                    <label class="form-label flex items-center gap-1.5">
-                      <i data-lucide="mic" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Actor de voz / Seiyuu
-                    </label>
+                    <div class="flex items-center justify-between gap-2">
+                      <label class="form-label !mb-0 flex items-center gap-1.5">
+                        <i data-lucide="mic" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
+                        <span>Actor de voz / Seiyuu</span>
+                      </label>
+                      <button type="button"
+                        x-show="isValidHttpUrl($store.characters.active?.extras?.voiceActor)" x-cloak
+                        @click="$store.characters.moveVoiceActorUrlToSample()"
+                        class="wiki-flat-btn !px-1.5 !py-0.5 text-[10.5px] font-mono"
+                        style="color: var(--wiki-accent, #C8AA6E);"
+                        title="Mover este enlace al campo de Muestra de voz para reproducirlo">
+                        Mover a muestra →
+                      </button>
+                    </div>
                     <input type="text" class="form-input text-xs"
                       x-model="$store.characters.active.extras.voiceActor"
                       @input="$store.characters.scheduleAutoSave()"
-                      placeholder="Actor de doblaje o referencia de voz..." />
+                      placeholder="Nombre del actor, actriz o personaje de referencia..." />
                   </div>
 
                   <div class="space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
                       <label class="form-label !mb-0 flex items-center gap-1.5">
-                        <i data-lucide="link" class="w-3.5 h-3.5 text-sky-300"></i> Muestra de voz (URL)
+                        <i data-lucide="volume-2" class="w-3.5 h-3.5 text-sky-300"></i>
+                        <span>Muestra de voz (URL)</span>
                       </label>
-                      <a x-show="isValidHttpUrl($store.characters.active?.extras?.voiceUrl)"
+                      <a x-show="isValidHttpUrl($store.characters.active?.extras?.voiceUrl)" x-cloak
                         :href="$store.characters.active?.extras?.voiceUrl"
                         target="_blank" rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border border-sky-400/40 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 transition-colors">
+                        class="wiki-flat-btn !px-1.5 !py-0.5 text-[10.5px] font-mono !text-sky-300">
                         <span>Abrir</span>
-                        <i data-lucide="external-link" class="w-2.5 h-2.5"></i>
+                        <i data-lucide="external-link" class="w-3 h-3"></i>
                       </a>
                     </div>
                     <input type="url" class="form-input text-xs font-mono"
                       x-model="$store.characters.active.extras.voiceUrl"
                       @input="$store.characters.scheduleAutoSave()"
-                      placeholder="https://youtube.com/watch?v=... o Vocaroo" />
+                      @change="$store.characters.enrichExtrasVoiceMeta()"
+                      @blur="$store.characters.enrichExtrasVoiceMeta()"
+                      placeholder="YouTube, Vocaroo, SoundCloud, Spotify o enlace .mp3..." />
                   </div>
                 </div>
 
-                <div class="space-y-1.5">
-                  <label class="form-label flex items-center gap-1.5">
-                    <i data-lucide="music" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Playlist y temas musicales
-                  </label>
-                  <textarea class="form-textarea text-xs min-h-[106px]" rows="4"
-                    x-model="$store.characters.active.extras.playlist" @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Canciones, bandas sonoras o enlaces musicales asociados..."></textarea>
+                <!-- Vista previa / reproductor en vivo de la muestra de voz -->
+                <div x-show="isValidHttpUrl($store.characters.active?.extras?.voiceUrl)" x-cloak>
+                  ${renderMediaEmbedPreview(
+                    '$store.characters.active?.extras?.voiceUrl',
+                    '$store.characters.active?.extras?.voiceMeta',
+                    '$store.characters.active?.extras?.voiceActor',
+                  )}
                 </div>
               </div>
 
-              <!-- Notas de rol privadas destacadas -->
-              <div class="pl-3.5 py-2.5 pr-3 rounded-r-xl border-l-2 border-amber-400/70 space-y-1.5"
-                style="background: rgba(245, 158, 11, 0.05);">
+              <!-- 2. BANDA SONORA Y PLAYLIST INTERACTIVA -->
+              <div class="pt-4 border-t space-y-4" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <label class="form-label !mb-0 flex items-center gap-1.5 text-amber-300 font-semibold">
-                    <i data-lucide="lock" class="w-3.5 h-3.5"></i> Notas de rol
-                  </label>
-                  <span class="text-[10px] font-mono px-2 py-0.5 rounded-full border border-amber-400/35 bg-amber-500/10 text-amber-300">
-                    Privadas · Solo jugador
-                  </span>
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="music" class="w-4 h-4" style="color: var(--wiki-accent, #C8AA6E);"></i>
+                    <span class="text-xs font-semibold tracking-wide" style="color: var(--wiki-text-main, #f1f5f9);">
+                      Banda sonora y playlist
+                    </span>
+                    <span class="text-[10.5px] font-mono opacity-60 hidden sm:inline" style="color: var(--wiki-text-muted);">
+                      · Spotify, YouTube, SoundCloud, Vocaroo o audio directo
+                    </span>
+                  </div>
                 </div>
-                <textarea class="form-textarea text-xs" rows="3" x-model="$store.characters.active.extras.roleNotes"
-                  @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Notas libres para partidas, recordatorios, secretos o ideas futuras..."></textarea>
+
+                <!-- Barra rápida para añadir tema o enlace -->
+                <div class="p-3 rounded-xl border space-y-2.5 no-print"
+                  style="background: var(--wiki-bg-elevated, rgba(255,255,255,0.025)); border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+                  <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                    <input type="text" class="no-multiline form-input text-xs md:col-span-5"
+                      x-model="newTrackTitle"
+                      @keydown.enter.prevent="submitNewTrack()"
+                      placeholder="Título del tema o pega un enlace directo..." />
+                    <input type="url" class="no-multiline form-input text-xs font-mono md:col-span-5"
+                      x-model="newTrackUrl"
+                      @keydown.enter.prevent="submitNewTrack()"
+                      placeholder="URL opcional (Spotify, YouTube, SoundCloud...)" />
+                    <button type="button" @click="submitNewTrack()"
+                      :disabled="!newTrackTitle.trim() && !newTrackUrl.trim()"
+                      class="souls-btn souls-btn-primary !py-2 !px-3 text-xs justify-center md:col-span-2 disabled:opacity-40 cursor-pointer">
+                      <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                      <span>Añadir</span>
+                    </button>
+                  </div>
+
+                  <!-- Chips rápidos de contexto / etiqueta -->
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[10px] font-mono opacity-60 mr-0.5" style="color: var(--wiki-text-muted);">Contexto:</span>
+                    <template x-for="tagOpt in trackTagPresets" :key="tagOpt">
+                      <button type="button"
+                        @click="newTrackTag = (newTrackTag === tagOpt ? '' : tagOpt)"
+                        class="px-2 py-0.5 rounded-full text-[10.5px] font-medium border transition-colors cursor-pointer"
+                        :style="newTrackTag === tagOpt
+                          ? 'background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 22%, transparent); border-color: var(--wiki-accent, #C8AA6E); color: var(--wiki-text-main, #ffffff);'
+                          : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted, #94a3b8);'"
+                        x-text="tagOpt"></button>
+                    </template>
+                  </div>
+                </div>
+
+                <!-- Lista de temas musicales -->
+                <div x-show="($store.characters.active?.extras?.mediaTracks || []).length > 0" class="space-y-3">
+                  <template x-for="(track, tIdx) in ($store.characters.active?.extras?.mediaTracks || [])" :key="track.id || tIdx">
+                    <div class="p-3.5 rounded-xl border space-y-2.5"
+                      style="background: rgba(0,0,0,0.2); border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+                      <!-- Cabecera editable del tema -->
+                      <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                          <span class="text-[10px] font-mono opacity-50 shrink-0 w-5 text-center"
+                            style="color: var(--wiki-text-muted);"
+                            x-text="(tIdx + 1) + '.'"></span>
+                          <input type="text"
+                            class="no-multiline bg-transparent border-0 border-b border-transparent focus:border-[var(--wiki-accent,#C8AA6E)] text-xs font-semibold flex-1 min-w-[120px] py-0.5 focus:outline-none transition-colors"
+                            style="color: var(--wiki-text-main, #f1f5f9);"
+                            x-model="track.title"
+                            @input="$store.characters.scheduleAutoSave()"
+                            placeholder="Nombre de la canción o tema..." />
+                          <input type="text"
+                            class="no-multiline w-28 sm:w-32 bg-white/[0.04] border border-white/10 rounded-full px-2.5 py-0.5 text-[10.5px] font-mono text-center focus:outline-none focus:border-[var(--wiki-accent,#C8AA6E)] transition-colors"
+                            style="color: var(--wiki-accent, #C8AA6E);"
+                            x-model="track.tag"
+                            @input="$store.characters.scheduleAutoSave()"
+                            placeholder="Etiqueta..." />
+                        </div>
+
+                        <div class="flex items-center gap-0.5 shrink-0 no-print">
+                          <button type="button" class="wiki-flat-btn !p-1 disabled:opacity-30"
+                            :disabled="tIdx === 0"
+                            @click="$store.characters.moveExtrasMediaTrack(track.id, -1)"
+                            title="Subir tema">
+                            <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                          </button>
+                          <button type="button" class="wiki-flat-btn !p-1 disabled:opacity-30"
+                            :disabled="tIdx === (($store.characters.active?.extras?.mediaTracks?.length || 1) - 1)"
+                            @click="$store.characters.moveExtrasMediaTrack(track.id, 1)"
+                            title="Bajar tema">
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                          </button>
+                          <button type="button" class="wiki-flat-btn !p-1 !text-rose-400 hover:!text-rose-200"
+                            @click="$store.characters.removeExtrasMediaTrack(track.id)"
+                            title="Eliminar tema">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                          </button>
+                        </div>
+                      </div>
+
+                      <!-- Enlace editable del tema -->
+                      <div class="flex items-center gap-2 no-print">
+                        <i data-lucide="link" class="w-3 h-3 shrink-0 opacity-55" style="color: var(--wiki-text-muted);"></i>
+                        <input type="url"
+                          class="no-multiline w-full bg-transparent border-0 text-[11px] font-mono opacity-80 focus:opacity-100 focus:outline-none"
+                          style="color: var(--wiki-text-muted, #94a3b8);"
+                          x-model="track.url"
+                          @input="$store.characters.scheduleAutoSave()"
+                          @change="$store.characters.enrichExtrasTrackMeta(track)"
+                          @blur="$store.characters.enrichExtrasTrackMeta(track)"
+                          placeholder="Añadir o cambiar URL (Spotify, YouTube, SoundCloud, .mp3)..." />
+                      </div>
+
+                      <!-- Reproductor / tarjeta multimedia en vivo -->
+                      <div x-show="isValidHttpUrl(track.url)" x-cloak>
+                        ${renderMediaEmbedPreview('track.url', 'track.meta', 'track.title')}
+                      </div>
+                    </div>
+                  </template>
+                </div>
+
+                <!-- Estado vacío limpio -->
+                <div x-show="($store.characters.active?.extras?.mediaTracks || []).length === 0"
+                  class="py-5 text-center rounded-xl border border-dashed space-y-1 opacity-75"
+                  style="border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-muted, #94a3b8);">
+                  <i data-lucide="music" class="w-5 h-5 mx-auto opacity-60"></i>
+                  <p class="text-xs m-0">Aún no hay temas añadidos. Pega un enlace de Spotify, YouTube o SoundCloud arriba para reproducirlo aquí.</p>
+                </div>
+
+                <!-- Notas libres / lista en texto plano (visible automáticamente si ya tenía datos previos) -->
+                <div class="pt-1">
+                  <button type="button"
+                    x-show="!showLegacyPlaylistNotes && !($store.characters.active?.extras?.playlist || '').trim()"
+                    @click="showLegacyPlaylistNotes = true"
+                    class="wiki-flat-btn !px-0 !py-1 text-[11px] font-mono opacity-75 hover:opacity-100 no-print">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                    <span>Añadir notas libres de playlist / letra</span>
+                  </button>
+
+                  <div x-show="showLegacyPlaylistNotes || Boolean(($store.characters.active?.extras?.playlist || '').trim())" x-cloak class="space-y-1.5">
+                    <label class="form-label !mb-0 flex items-center gap-1.5 text-[11px] opacity-80">
+                      <i data-lucide="file-text" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
+                      <span>Notas de playlist / letras o referencias en texto</span>
+                    </label>
+                    <textarea class="form-textarea text-xs min-h-[76px]" rows="3"
+                      x-model="$store.characters.active.extras.playlist"
+                      @input="$store.characters.scheduleAutoSave()"
+                      placeholder="Lista libre de canciones, fragmentos de letra o notas musicales..."></textarea>
+                  </div>
+                </div>
               </div>
             </section>
 

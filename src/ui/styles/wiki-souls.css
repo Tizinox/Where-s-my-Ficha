@@ -519,38 +519,60 @@ html:not(.sheet-mode-classic) #app-content {
   resize: vertical;
 }
 
-/* Botones editoriales sobrios */
+/* Botones editoriales limpios sin cajas ni marcos rígidos (con claridad táctil al hover) */
 .souls-btn {
   font-family: var(--font-hud, var(--font-display));
   font-weight: var(--font-weight-hud, 500);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding: 8px 16px;
-  background-color: var(--wiki-bg-elevated);
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+  padding: 7px 11px;
+  background-color: transparent;
   color: var(--wiki-text-main);
-  border: var(--border-width, 1px) solid var(--wiki-border-strong);
+  border: 0 !important;
+  box-shadow: none !important;
+  clip-path: none !important;
   cursor: pointer;
-  transition: all 0.15s ease;
-  border-radius: var(--wiki-radius-sm, 0px);
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   text-decoration: none;
+  white-space: nowrap;
 }
 
-.souls-btn:hover {
-  border-color: var(--wiki-accent);
+.souls-btn:hover:not(:disabled) {
   color: var(--wiki-accent);
-  background-color: var(--wiki-accent-dim);
+  background-color: color-mix(in srgb, var(--wiki-text-main) 8%, transparent);
+}
+
+.souls-btn:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+.souls-btn:focus-visible {
+  outline: 1.5px solid color-mix(in srgb, var(--wiki-accent) 60%, transparent);
+  outline-offset: 2px;
+}
+
+.souls-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
 }
 
 .souls-btn-primary {
-  background-color: var(--wiki-accent-dim);
-  border-color: var(--wiki-accent);
+  background-color: transparent;
+  border: 0 !important;
   color: var(--wiki-accent);
-  font-weight: 600;
+  font-weight: 700;
+}
+
+.souls-btn-primary:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--wiki-accent) 16%, transparent);
+  color: var(--wiki-accent);
 }
 
 /* ==========================================================================
@@ -657,12 +679,12 @@ html:not(.sheet-mode-classic) #app-content {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 6px 8px;
-  background: transparent !important;
+  padding: 6px 9px;
+  background: transparent;
   border: 0 !important;
   box-shadow: none !important;
   clip-path: none !important;
-  border-radius: 0 !important;
+  border-radius: 7px;
   font-family: var(--font-hud, var(--font-display));
   font-weight: var(--font-weight-hud, 500);
   font-size: 0.72rem;
@@ -673,29 +695,47 @@ html:not(.sheet-mode-classic) #app-content {
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: color 0.15s ease, opacity 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
 }
 
 .wiki-flat-btn:hover:not(:disabled) {
   color: var(--wiki-text-main);
+  background-color: color-mix(in srgb, var(--wiki-text-main) 7%, transparent);
+}
+
+.wiki-flat-btn:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+.wiki-flat-btn:focus-visible {
+  outline: 1.5px solid color-mix(in srgb, var(--wiki-accent) 60%, transparent);
+  outline-offset: 2px;
 }
 
 .wiki-flat-btn.is-primary {
   color: var(--wiki-accent);
-  font-weight: 600;
+  background-color: transparent;
+  font-weight: 700;
 }
 
 .wiki-flat-btn.is-primary:hover:not(:disabled) {
-  filter: brightness(1.12);
+  background-color: color-mix(in srgb, var(--wiki-accent) 14%, transparent);
+  filter: brightness(1.08);
 }
 
 .wiki-flat-btn.is-active {
   color: var(--wiki-accent);
-  font-weight: 600;
+  background-color: transparent;
+  font-weight: 700;
+}
+
+.wiki-flat-btn.is-danger {
+  color: #fb7185;
 }
 
 .wiki-flat-btn.is-danger:hover:not(:disabled) {
-  color: #fb7185;
+  color: #ffe4e6;
+  background-color: rgba(244, 63, 94, 0.14);
 }
 
 .wiki-flat-btn:disabled {
@@ -2398,12 +2438,12 @@ a.wiki-settings-card:hover {
 }
 
 .souls-btn-danger {
-  border-color: rgba(244, 63, 94, 0.45);
+  border: 0 !important;
+  background-color: transparent;
   color: #fb7185;
 }
 
-.souls-btn-danger:hover {
-  border-color: #f43f5e;
+.souls-btn-danger:hover:not(:disabled) {
   color: #ffe4e6;
   background-color: rgba(244, 63, 94, 0.14);
 }
@@ -2587,7 +2627,6 @@ a.wiki-settings-card:hover {
 [data-corner-style] body:not(.sheet-mode-classic) .form-textarea,
 [data-corner-style] body:not(.sheet-mode-classic) .tab-btn,
 [data-corner-style] body:not(.sheet-mode-classic) .mode-badge,
-[data-corner-style] .souls-btn:not(#main-nav-tabs .souls-btn):not([role="group"] .souls-btn):not([class*="border-0"]),
 [data-corner-style] #btn-create-sheet-unified,
 [data-corner-style] #btn-create-sheet-classic,
 [data-corner-style] #modals-root .modal-box,
@@ -2916,8 +2955,7 @@ a.wiki-settings-card:hover {
   );
 }
 
-/* Bisel táctico diagonal en botones, inputs, accordions, menús y cajas internas */
-[data-corner-style="chamfer"] .souls-btn:not(#main-nav-tabs .souls-btn),
+/* Bisel táctico diagonal en inputs, accordions, menús y cajas internas (los botones permanecen limpios sin caja) */
 [data-corner-style="chamfer"] .header-btn,
 [data-corner-style="chamfer"] .header-btn-ghost,
 [data-corner-style="chamfer"] .header-btn-accent,

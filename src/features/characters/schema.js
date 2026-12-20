@@ -288,8 +288,10 @@ export function createEmptyCharacter(overrides = {}) {
     extras: {
       voiceActor: '',
       voiceUrl: '',
+      voiceMeta: null,
       curiosities: '',
       playlist: '',
+      mediaTracks: [],
       secondaryLikes: '',
       roleNotes: '',
       charClass: '',
@@ -409,6 +411,17 @@ export function ensureCharacterDefaults(char) {
   const extras = { ...empty.extras, ...(char.extras || {}) };
   if (!Array.isArray(extras.gallery)) extras.gallery = [];
   if (!Array.isArray(extras.inventory)) extras.inventory = [];
+  if (!Array.isArray(extras.mediaTracks)) extras.mediaTracks = [];
+  extras.mediaTracks = extras.mediaTracks
+    .filter(t => t && typeof t === 'object')
+    .map(t => ({
+      id: t.id || crypto.randomUUID(),
+      title: typeof t.title === 'string' ? t.title : '',
+      url: typeof t.url === 'string' ? t.url : '',
+      tag: typeof t.tag === 'string' ? t.tag : '',
+      notes: typeof t.notes === 'string' ? t.notes : '',
+      meta: t.meta && typeof t.meta === 'object' ? t.meta : null,
+    }));
 
   const defaultVisuals = getDefaultVisualSettings();
   const styleObj = char.style || {};

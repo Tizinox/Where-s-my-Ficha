@@ -1578,8 +1578,10 @@ export function registerCharactersStore(Alpine) {
             isVal(target.extras?.conceptInspirations) || isVal(target.extras?.narrativeRoleTropes),
             isVal(target.extras?.sentimentalItems) || isVal(target.extras?.aestheticMoodboard),
             isVal(target.extras?.rpDynamicsShips) || isVal(target.extras?.dialogueFormattingStyle),
-            isVal(target.extras?.curiosities) || isVal(target.extras?.secondaryLikes) || isVal(target.extras?.roleNotes),
-            isVal(target.extras?.voiceActor) || isVal(target.extras?.playlist) || (Array.isArray(target.extras?.gallery) && target.extras.gallery.length > 0)
+            isVal(target.extras?.curiosities) || isVal(target.extras?.secondaryLikes),
+            isVal(target.extras?.voiceActor) || isVal(target.extras?.voiceUrl) || isVal(target.extras?.playlist) ||
+              (Array.isArray(target.extras?.mediaTracks) && target.extras.mediaTracks.length > 0) ||
+              (Array.isArray(target.extras?.gallery) && target.extras.gallery.length > 0)
           ];
           break;
         case 'steam':

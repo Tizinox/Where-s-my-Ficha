@@ -333,7 +333,7 @@ export function renderModalTierlistLists(): string {
     </button>
 
     <button type="button" role="menuitem"
-      @click="if (activeMenuList) { $store.tierlist.exportTierListAsJson(activeMenuList.id); closeListMenu(); }"
+      @click="if (activeMenuList) { $store.tierlist.openExportJsonModal(activeMenuList.id); closeListMenu(); }"
       class="w-full text-left px-2.5 py-1.5 flex items-center gap-2 hover:bg-white/5 cursor-pointer"
       style="color: var(--text-primary, #f1f5f9);">
       <i data-lucide="download" class="w-3.5 h-3.5 opacity-75 shrink-0"></i>

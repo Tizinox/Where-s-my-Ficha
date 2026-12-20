@@ -101,6 +101,19 @@ export function registerTierListStore(Alpine) {
     draggingToolId: null,
     showListsModal: false,
     showIconPickerModal: false,
+    showExportJsonModal: false,
+    exportJsonTargetListId: null,
+    exportJsonMode: 'current', // 'current' | 'bank'
+    showExportVisualModal: false,
+    exportVisualFormat: 'png', // 'png' | 'webp' | 'pdf'
+    exportVisualScale: 2, // 1 | 2 | 3
+    exportVisualBackground: 'current', // 'current' | 'theme' | 'transparent'
+    exportVisualIncludeHeader: true,
+    exportVisualHideEmpty: false,
+    exportVisualBusy: false,
+    exportVisualPreviewUrl: '',
+    exportVisualMeta: '',
+    exportVisualError: '',
     iconPickerTab: 'upload', // 'upload' | 'presets'
     iconSearchQuery: '',
     newListForm: {
@@ -188,6 +201,8 @@ export function registerTierListStore(Alpine) {
     _poolDragTargetCount: 0,
     showBatchGuestsModal: false,
     batchGuestsQueue: [], // Array de { id, file, name, role, previewUrl, isGif, sizeKB }
+    batchProcessingProcessed: 0,
+    batchProcessingTotal: 0,
     batchDefaultRole: '',
     batchNamePrefix: '',
     isProcessingBatch: false,
@@ -465,10 +480,258 @@ export function registerTierListStore(Alpine) {
       this.editingListId = null;
     },
 
-    exportTierListAsJson(listId = null) {
+    openExportJsonModal(listId = null) {
       const target = this.lists.find(l => l.id === (listId || this.activeListId)) || this.currentList;
       if (!target) return;
+      this.exportJsonTargetListId = target.id;
+      this.exportJsonMode = 'current';
+      this.showExportJsonModal = true;
+      this.refreshIcons();
+    },
 
+    closeExportJsonModal() {
+      this.showExportJsonModal = false;
+      this.exportJsonTargetListId = null;
+    },
+
+    getExportJsonTargetStats() {
+      const target = this.lists.find(l => l.id === (this.exportJsonTargetListId || this.activeListId)) || this.currentList;
+      if (!target) {
+        return { title: 'Tier List', tierCount: 0, rankedCount: 0, bankCount: 0, totalCount: 0 };
+      }
+      const tierCharIds = (target.tiers || [])
+        .flatMap(t => (t.characterIds || []))
+        .filter(id => id && !this.isOperatorItem(id));
+      const rankedSet = new Set(tierCharIds);
+
+      const poolIds = (Array.isArray(target.poolCharacterIds) ? target.poolCharacterIds : [])
+        .filter(id => id && !this.isOperatorItem(id));
+      const templateIds = (target.templateCharacters || [])
+        .map(tc => tc && tc.id)
+        .filter(Boolean);
+      const guestIds = this.getManualGuestsForList(target).map(g => g.id);
+      const registeredIds = target.includeRegistered !== false
+        ? (Alpine.store('characters')?.list || []).map(c => c && c.id).filter(Boolean)
+        : [];
+
+      const allIds = new Set([...tierCharIds, ...poolIds, ...templateIds, ...guestIds, ...registeredIds]);
+      const bankCount = [...allIds].filter(id => !rankedSet.has(id)).length;
+
+      return {
+        title: target.title || 'Sin título',
+        tierCount: (target.tiers || []).length,
+        rankedCount: rankedSet.size,
+        bankCount,
+        totalCount: allIds.size
+      };
+    },
+
+    confirmExportJson() {
+      const listId = this.exportJsonTargetListId || this.activeListId;
+      const mode = this.exportJsonMode === 'bank' ? 'bank' : 'current';
+      this.exportTierListAsJson(listId, { mode });
+      this.closeExportJsonModal();
+    },
+
+    // ── Exportación Visual de Alta Fidelidad (SnapDOM + pdf-lib) ────
+    get exportVisualAnimatedCount() {
+      const tiers = this.tiers || [];
+      let count = 0;
+      const seen = new Set();
+      tiers.forEach(t => {
+        (t.characterIds || []).forEach(id => {
+          if (!id || this.isOperatorItem(id) || seen.has(id)) return;
+          seen.add(id);
+          const ch = this.resolveCharacter(id);
+          const src = ch?.basics?.useIconForPfp
+            ? (ch?.basics?.iconDataUrl || ch?.basics?.avatarDataUrl || '')
+            : (ch?.basics?.avatarDataUrl || ch?.basics?.iconDataUrl || '');
+          if (typeof src === 'string' && (src.startsWith('data:image/gif') || /\.gif(\?|$)/i.test(src))) {
+            count++;
+          }
+        });
+      });
+      return count;
+    },
+
+    openExportVisualModal() {
+      this.openBoardQuickMenuCharId = null;
+      this.exportVisualError = '';
+      this.showExportVisualModal = true;
+      this.refreshIcons();
+      setTimeout(() => {
+        if (this.showExportVisualModal) {
+          this.refreshExportVisualPreview();
+        }
+      }, 40);
+    },
+
+    closeExportVisualModal() {
+      this.showExportVisualModal = false;
+      this.exportVisualError = '';
+      if (this.exportVisualPreviewUrl) {
+        try { URL.revokeObjectURL(this.exportVisualPreviewUrl); } catch { }
+        this.exportVisualPreviewUrl = '';
+      }
+      this.exportVisualMeta = '';
+    },
+
+    setExportVisualOption(key, value) {
+      if (key === 'format') {
+        this.exportVisualFormat = value;
+        if (value === 'pdf' && this.exportVisualBackground === 'transparent') {
+          this.exportVisualBackground = 'theme';
+        }
+      } else if (key === 'scale') {
+        this.exportVisualScale = Number(value) || 2;
+      } else if (key === 'background') {
+        this.exportVisualBackground = value;
+      } else if (key === 'includeHeader') {
+        this.exportVisualIncludeHeader = Boolean(value);
+      } else if (key === 'hideEmptyTiers') {
+        this.exportVisualHideEmpty = Boolean(value);
+      }
+      if (key !== 'scale') {
+        this.refreshExportVisualPreview();
+      } else if (this.exportVisualPreviewUrl) {
+        this._updateExportVisualMetaEstimate();
+      }
+    },
+
+    _updateExportVisualMetaEstimate() {
+      const boardEl = typeof document !== 'undefined' ? document.getElementById('tierlist-render-board') : null;
+      if (!boardEl) return;
+      const rect = boardEl.getBoundingClientRect();
+      const pad = this.exportVisualBackground === 'transparent' && this.exportVisualFormat !== 'pdf' ? 0 : 24;
+      const scale = Number(this.exportVisualScale) || 2;
+      const w = Math.round(((rect.width || 1100) + pad * 2) * scale);
+      const h = Math.round(((rect.height || 600) + pad * 2) * scale);
+      this.exportVisualMeta = `${w} × ${h} px (${scale}x)`;
+    },
+
+    async _captureTierlistBoardClean(options) {
+      const boardEl = typeof document !== 'undefined' ? document.getElementById('tierlist-render-board') : null;
+      if (!boardEl) {
+        throw new Error('No se encontró el tablero visible de la Tier List.');
+      }
+
+      // Limpiar temporalmente la selección para evitar anillos/marcos de selección en la captura
+      const prevSelected = Array.isArray(this.selectedCharacterIds) ? [...this.selectedCharacterIds] : [];
+      const prevQuickMenu = this.openBoardQuickMenuCharId;
+      if (prevSelected.length > 0) this.selectedCharacterIds = [];
+      this.openBoardQuickMenuCharId = null;
+
+      try {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const { renderTierlistVisual } = await import('./tierlistVisualExporter.ts');
+        return await renderTierlistVisual(boardEl, options);
+      } finally {
+        if (prevSelected.length > 0) this.selectedCharacterIds = prevSelected;
+        this.openBoardQuickMenuCharId = prevQuickMenu;
+      }
+    },
+
+    async refreshExportVisualPreview() {
+      if (this.exportVisualBusy) return;
+      this.exportVisualBusy = true;
+      this.exportVisualError = '';
+      try {
+        const previewBg = this.exportVisualFormat === 'pdf' && this.exportVisualBackground === 'transparent'
+          ? 'theme'
+          : this.exportVisualBackground;
+        const result = await this._captureTierlistBoardClean({
+          format: 'png',
+          scale: 1,
+          background: previewBg,
+          includeHeader: this.exportVisualIncludeHeader,
+          hideEmptyTiers: this.exportVisualHideEmpty,
+          title: this.title || 'Tier List',
+        });
+
+        if (this.exportVisualPreviewUrl) {
+          try { URL.revokeObjectURL(this.exportVisualPreviewUrl); } catch { }
+        }
+        this.exportVisualPreviewUrl = URL.createObjectURL(result.blob);
+        const targetScale = Number(this.exportVisualScale) || 2;
+        this.exportVisualMeta = `${Math.round(result.width * targetScale)} × ${Math.round(result.height * targetScale)} px (${targetScale}x)`;
+      } catch (err) {
+        console.error('[tierlist] Error generando vista previa visual:', err);
+        this.exportVisualError = err?.message || 'Error inesperado al capturar el tablero.';
+      } finally {
+        this.exportVisualBusy = false;
+      }
+    },
+
+    async downloadTierlistVisual() {
+      if (this.exportVisualBusy) return;
+      this.exportVisualBusy = true;
+      this.exportVisualError = '';
+      try {
+        const format = this.exportVisualFormat || 'png';
+        const scale = Number(this.exportVisualScale) || 2;
+        const result = await this._captureTierlistBoardClean({
+          format,
+          scale,
+          background: this.exportVisualBackground,
+          includeHeader: this.exportVisualIncludeHeader,
+          hideEmptyTiers: this.exportVisualHideEmpty,
+          title: this.title || 'Tier List',
+        });
+        const { buildTierlistExportFilename, triggerBlobDownload } = await import('./tierlistVisualExporter.ts');
+        const filename = buildTierlistExportFilename(this.title || 'tierlist', result.extension);
+        triggerBlobDownload(result.blob, filename);
+
+        const sizeKB = Math.max(1, Math.round(result.blob.size / 1024));
+        const clampNote = result.clampedScale ? ` (escala ajustada a ${result.effectiveScale}x por límite del navegador)` : '';
+        Alpine.store('app')?.toast?.(
+          `Tier List exportada en ${result.extension.toUpperCase()} (${result.width}×${result.height} · ${sizeKB} KB)${clampNote}.`,
+          'success',
+        );
+      } catch (err) {
+        console.error('[tierlist] Error exportando imagen/PDF:', err);
+        this.exportVisualError = err?.message || 'No se pudo completar la exportación.';
+        Alpine.store('app')?.toast?.('Error al exportar la Tier List.', 'error');
+      } finally {
+        this.exportVisualBusy = false;
+      }
+    },
+
+    async copyTierlistVisualToClipboard() {
+      if (this.exportVisualBusy) return;
+      this.exportVisualBusy = true;
+      this.exportVisualError = '';
+      try {
+        const scale = Number(this.exportVisualScale) || 2;
+        const result = await this._captureTierlistBoardClean({
+          format: 'png',
+          scale,
+          background: this.exportVisualBackground,
+          includeHeader: this.exportVisualIncludeHeader,
+          hideEmptyTiers: this.exportVisualHideEmpty,
+          title: this.title || 'Tier List',
+        });
+        const { copyPngBlobToClipboard } = await import('./tierlistVisualExporter.ts');
+        await copyPngBlobToClipboard(result.blob);
+        Alpine.store('app')?.toast?.(
+          `Imagen PNG copiada al portapapeles (${result.width}×${result.height}). ¡Lista para pegar!`,
+          'success',
+        );
+      } catch (err) {
+        console.error('[tierlist] Error copiando PNG al portapapeles:', err);
+        Alpine.store('app')?.toast?.(
+          err?.message || 'No se pudo copiar al portapapeles. Usa "Descargar PNG".',
+          'warning',
+        );
+      } finally {
+        this.exportVisualBusy = false;
+      }
+    },
+
+    buildTierListExportPayload(listId = null, options = {}) {
+      const target = this.lists.find(l => l.id === (listId || this.activeListId)) || this.currentList;
+      if (!target) return null;
+
+      const mode = options?.mode === 'bank' ? 'bank' : 'current';
       const rawTarget = (typeof window !== 'undefined' && window.Alpine && window.Alpine.raw)
         ? window.Alpine.raw(target)
         : target;
@@ -495,13 +758,31 @@ export function registerTierListStore(Alpine) {
       // - Operativos invitados manuales visibles en esta lista (exclusivos de esta lista + globales si includeGuests !== false):
       const guestCharIds = this.getManualGuestsForList(cleanTarget).map(g => g.id);
 
+      // - Fichas registradas visibles en esta lista si includeRegistered !== false:
+      const registeredCharIds = cleanTarget.includeRegistered !== false
+        ? (Alpine.store('characters')?.list || []).map(c => c && c.id).filter(Boolean)
+        : [];
+
       const allReferencedIds = [...new Set([
         ...tierCharIds,
         ...poolCharIds,
         ...templateCharIds,
         ...modifierCharIds,
-        ...guestCharIds
+        ...guestCharIds,
+        ...registeredCharIds
       ])];
+
+      // Si el usuario elige "Todos en la banca (Plantilla)", conservamos todos los nombres/colores
+      // y ajustes de cada tier, vaciamos sus filas y movemos todos los personajes a poolCharacterIds.
+      if (mode === 'bank') {
+        cleanTarget.tiers = (cleanTarget.tiers || []).map(t => ({
+          ...t,
+          characterIds: []
+        }));
+        cleanTarget.poolCharacterIds = [...allReferencedIds];
+        cleanTarget.dividerLabels = {};
+        cleanTarget.characterModifiers = {};
+      }
 
       // 2. Construir instantáneas (snapshots) completas y autocontenidas de todos los personajes:
       // Esto garantiza que si el JSON se transfiere e importa en otra PC (incluso sin fichas registradas),
@@ -532,6 +813,7 @@ export function registerTierListStore(Alpine) {
             bannerDataUrl: rawChar.basics?.bannerDataUrl || '',
             avatarTransform: rawChar.basics?.avatarTransform || '',
             iconTransform: rawChar.basics?.iconTransform || '',
+            imageRatio: typeof rawChar.basics?.imageRatio === 'number' ? rawChar.basics.imageRatio : undefined,
             avatarShape: rawChar.basics?.avatarShape || 'rounded',
             avatarRadius: rawChar.basics?.avatarRadius !== undefined ? rawChar.basics.avatarRadius : 25,
             avatarAspect: rawChar.basics?.avatarAspect || 'square',
@@ -557,30 +839,42 @@ export function registerTierListStore(Alpine) {
           scope: g.scopedListId ? 'list' : 'global'
         }));
 
-      const payload = {
+      return {
         version: 'wimsf_tierlist_export_v2',
+        exportMode: mode,
         exportedAt: new Date().toISOString(),
         list: cleanTarget,
         guestCharacters: relevantGuests,
         characterSnapshots
       };
+    },
 
+    exportTierListAsJson(listId = null, options = {}) {
+      const mode = options?.mode === 'bank' ? 'bank' : 'current';
+      const payload = this.buildTierListExportPayload(listId, { mode });
+      if (!payload) return;
+
+      const cleanTarget = payload.list;
       const safeFilename = (cleanTarget.title || 'tierlist')
         .toLowerCase()
         .replace(/[^a-z0-9_-]+/gi, '_')
         .slice(0, 40);
 
+      const suffix = mode === 'bank' ? '_plantilla.json' : '_tierlist.json';
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${safeFilename || 'tierlist'}_tierlist.json`;
+      a.download = `${safeFilename || 'tierlist'}${suffix}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      Alpine.store('app')?.toast?.(`Tier List "${cleanTarget.title || 'Sin Título'}" exportada íntegramente con todas sus imágenes.`, 'success');
+      const modeText = mode === 'bank'
+        ? 'como plantilla (todos en la banca)'
+        : 'con su clasificación actual';
+      Alpine.store('app')?.toast?.(`Tier List "${cleanTarget.title || 'Sin Título'}" exportada ${modeText}.`, 'success');
     },
 
     importTierListFromJson(event) {
@@ -6435,12 +6729,21 @@ export function registerTierListStore(Alpine) {
       this.isProcessingBatch = true;
       this.batchProcessingProgress = 0;
       const total = this.batchGuestsQueue.length;
+      this.batchProcessingProcessed = 0;
+      this.batchProcessingTotal = total;
       const scope = this.guestForm?.scope === 'global' ? 'global' : 'list';
       const targetScopedListId = scope === 'list' ? (this.currentList?.id || this.activeListId || null) : null;
-      const newGuests = [];
 
-      for (let i = 0; i < total; i++) {
-        const item = this.batchGuestsQueue[i];
+      // Para lotes masivos (ej. 100–500 imágenes), escalamos a 384px (sobrado incluso para 3x Retina en tokens de 112px)
+      // y procesamos en micro-lotes concurrentes de 6 cediendo el hilo entre tandas para mantener 60 FPS fluidos.
+      const compressOpts = total > 40
+        ? { maxSize: 384, quality: 0.82 }
+        : { maxSize: 512, quality: 0.86 };
+      const CONCURRENCY = 6;
+      const results = new Array(total);
+      let completed = 0;
+
+      const processItem = async (item, i) => {
         try {
           let dataUrl = '';
           if (item.isPackItem) {
@@ -6449,7 +6752,7 @@ export function registerTierListStore(Alpine) {
             dataUrl = await readFileAsDataUrl(item.file);
           } else {
             try {
-              dataUrl = await compressImage(item.file);
+              dataUrl = await compressImage(item.file, compressOpts);
             } catch (_) {
               dataUrl = await readFileAsDataUrl(item.file);
             }
@@ -6457,7 +6760,7 @@ export function registerTierListStore(Alpine) {
 
           const guestName = (item.name || '').trim() || this.extractCharacterNameFromFileName(item.file?.name) || `Invitado ${i + 1}`;
           const itemRole = (item.role || this.batchDefaultRole || '').trim();
-          newGuests.push({
+          results[i] = {
             id: `guest_${Date.now()}_${Math.random().toString(36).substr(2, 6)}_${i}`,
             name: guestName,
             role: itemRole,
@@ -6473,12 +6776,30 @@ export function registerTierListStore(Alpine) {
               avatarShape: item.avatarShape || 'rounded',
               useIconForPfp: false
             }
-          });
+          };
         } catch (err) {
           console.warn('[tierlist] Error al procesar imagen para lote:', item.file?.name || item.name, err);
+          results[i] = null;
         }
-        this.batchProcessingProgress = Math.round(((i + 1) / total) * 100);
+        completed++;
+      };
+
+      for (let start = 0; start < total; start += CONCURRENCY) {
+        const sliceEnd = Math.min(total, start + CONCURRENCY);
+        const batchPromises = [];
+        for (let i = start; i < sliceEnd; i++) {
+          batchPromises.push(processItem(this.batchGuestsQueue[i], i));
+        }
+        await Promise.all(batchPromises);
+        this.batchProcessingProcessed = completed;
+        this.batchProcessingProgress = Math.round((completed / total) * 100);
+        // Ceder el hilo al navegador entre micro-lotes para mantener fluido el spinner Satellite Ring
+        if (sliceEnd < total) {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        }
       }
+
+      const newGuests = results.filter(Boolean);
 
       if (newGuests.length > 0) {
         if (scope === 'global' && this.currentList && this.currentList.includeGuests === false) {
@@ -6495,6 +6816,8 @@ export function registerTierListStore(Alpine) {
       }
 
       this.isProcessingBatch = false;
+      this.batchProcessingProcessed = 0;
+      this.batchProcessingTotal = 0;
       this.closeAddGuestModal();
       this.poolTab = 'all';
       this.searchQuery = '';

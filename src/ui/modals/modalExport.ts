@@ -53,8 +53,8 @@ export function renderModalExport(): string {
 
       <button type="button"
         @click="$store.app.closeExportModal()"
-        class="p-1.5 border cursor-pointer transition-opacity hover:opacity-75 shrink-0"
-        style="border-color: var(--wiki-border, var(--border-subtle)); background-color: var(--wiki-bg-canvas, var(--bg-panel)); color: var(--wiki-text-muted, var(--text-secondary));"
+        class="p-1.5 rounded-lg cursor-pointer transition-colors hover:bg-white/10 hover:text-white shrink-0"
+        style="color: var(--wiki-text-muted, var(--text-secondary));"
         title="Cerrar (Esc)"
         aria-label="Cerrar ventana de exportación">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -144,29 +144,29 @@ export function renderModalExport(): string {
               style="color: var(--wiki-text-muted, var(--text-secondary));">
               Papel:
             </span>
-            <div class="inline-flex border" style="border-color: var(--wiki-border-strong, var(--border-custom));">
+            <div class="inline-flex items-center gap-1">
               <button type="button"
                 @click="$store.app.setExportPdfTheme('light')"
-                class="px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors"
+                class="px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors hover:bg-white/[0.07]"
                 :style="$store.app.exportPdfTheme === 'light'
-                  ? 'background-color: var(--wiki-accent, var(--accent)); color: #111115;'
-                  : 'background-color: var(--wiki-bg-elevated, var(--bg-panel-elevated)); color: var(--wiki-text-main, var(--text-primary));'">
+                  ? { backgroundColor: 'color-mix(in srgb, var(--wiki-accent, var(--accent)) 18%, transparent)', color: 'var(--wiki-accent, var(--accent))', fontWeight: '600' }
+                  : { color: 'var(--wiki-text-muted, var(--text-secondary))' }">
                 Editorial Claro
               </button>
               <button type="button"
                 @click="$store.app.setExportPdfTheme('dark')"
-                class="px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors border-l"
+                class="px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors hover:bg-white/[0.07]"
                 :style="$store.app.exportPdfTheme === 'dark'
-                  ? 'border-color: var(--wiki-border-strong, var(--border-custom)); background-color: var(--wiki-accent, var(--accent)); color: #111115;'
-                  : 'border-color: var(--wiki-border-strong, var(--border-custom)); background-color: var(--wiki-bg-elevated, var(--bg-panel-elevated)); color: var(--wiki-text-main, var(--text-primary));'">
+                  ? { backgroundColor: 'color-mix(in srgb, var(--wiki-accent, var(--accent)) 18%, transparent)', color: 'var(--wiki-accent, var(--accent))', fontWeight: '600' }
+                  : { color: 'var(--wiki-text-muted, var(--text-secondary))' }">
                 Oscuro
               </button>
             </div>
           </div>
 
           <!-- Incluir imágenes y galería -->
-          <label class="flex items-center gap-2 text-xs cursor-pointer select-none px-2.5 py-1 border"
-            style="border-color: var(--wiki-border, var(--border-subtle)); background-color: var(--wiki-bg-elevated, var(--bg-panel-elevated)); color: var(--wiki-text-main, var(--text-primary));">
+          <label class="flex items-center gap-2 text-xs cursor-pointer select-none px-2 py-1 rounded-lg hover:bg-white/[0.05] transition-colors"
+            style="color: var(--wiki-text-main, var(--text-primary));">
             <input type="checkbox"
               :checked="$store.app.exportPdfIncludeImages"
               @change="$store.app.toggleExportPdfImages()" />
@@ -272,21 +272,21 @@ export function renderModalExport(): string {
               style="color: var(--wiki-text-muted, var(--text-secondary));">
               Contenido:
             </span>
-            <div class="inline-flex border" style="border-color: var(--wiki-border-strong, var(--border-custom));">
+            <div class="inline-flex items-center gap-1">
               <button type="button"
                 @click="$store.app.setExportImagePreset('complete')"
-                class="px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors"
+                class="px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors hover:bg-white/[0.07]"
                 :style="$store.app.exportImagePreset === 'complete'
-                  ? 'background-color: var(--wiki-accent, var(--accent)); color: #111115;'
-                  : 'background-color: var(--wiki-bg-elevated, var(--bg-panel-elevated)); color: var(--wiki-text-main, var(--text-primary));'">
+                  ? { backgroundColor: 'color-mix(in srgb, var(--wiki-accent, var(--accent)) 18%, transparent)', color: 'var(--wiki-accent, var(--accent))', fontWeight: '600' }
+                  : { color: 'var(--wiki-text-muted, var(--text-secondary))' }">
                 Ficha Completa
               </button>
               <button type="button"
                 @click="$store.app.setExportImagePreset('compact')"
-                class="px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors border-l"
+                class="px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors hover:bg-white/[0.07]"
                 :style="$store.app.exportImagePreset === 'compact'
-                  ? 'border-color: var(--wiki-border-strong, var(--border-custom)); background-color: var(--wiki-accent, var(--accent)); color: #111115;'
-                  : 'border-color: var(--wiki-border-strong, var(--border-custom)); background-color: var(--wiki-bg-elevated, var(--bg-panel-elevated)); color: var(--wiki-text-main, var(--text-primary));'">
+                  ? { backgroundColor: 'color-mix(in srgb, var(--wiki-accent, var(--accent)) 18%, transparent)', color: 'var(--wiki-accent, var(--accent))', fontWeight: '600' }
+                  : { color: 'var(--wiki-text-muted, var(--text-secondary))' }">
                 Tarjeta Resumida
               </button>
             </div>
@@ -298,21 +298,21 @@ export function renderModalExport(): string {
               style="color: var(--wiki-text-muted, var(--text-secondary));">
               Estilo:
             </span>
-            <div class="inline-flex border" style="border-color: var(--wiki-border-strong, var(--border-custom));">
+            <div class="inline-flex items-center gap-1">
               <button type="button"
                 @click="$store.app.setExportImageTheme('dark')"
-                class="px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors"
+                class="px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors hover:bg-white/[0.07]"
                 :style="$store.app.exportImageTheme === 'dark'
-                  ? 'background-color: var(--wiki-accent, var(--accent)); color: #111115;'
-                  : 'background-color: var(--wiki-bg-elevated, var(--bg-panel-elevated)); color: var(--wiki-text-main, var(--text-primary));'">
+                  ? { backgroundColor: 'color-mix(in srgb, var(--wiki-accent, var(--accent)) 18%, transparent)', color: 'var(--wiki-accent, var(--accent))', fontWeight: '600' }
+                  : { color: 'var(--wiki-text-muted, var(--text-secondary))' }">
                 Oscuro
               </button>
               <button type="button"
                 @click="$store.app.setExportImageTheme('light')"
-                class="px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors border-l"
+                class="px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors hover:bg-white/[0.07]"
                 :style="$store.app.exportImageTheme === 'light'
-                  ? 'border-color: var(--wiki-border-strong, var(--border-custom)); background-color: var(--wiki-accent, var(--accent)); color: #111115;'
-                  : 'border-color: var(--wiki-border-strong, var(--border-custom)); background-color: var(--wiki-bg-elevated, var(--bg-panel-elevated)); color: var(--wiki-text-main, var(--text-primary));'">
+                  ? { backgroundColor: 'color-mix(in srgb, var(--wiki-accent, var(--accent)) 18%, transparent)', color: 'var(--wiki-accent, var(--accent))', fontWeight: '600' }
+                  : { color: 'var(--wiki-text-muted, var(--text-secondary))' }">
                 Papel Claro
               </button>
             </div>

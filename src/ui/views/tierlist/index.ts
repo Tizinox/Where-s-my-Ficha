@@ -16,6 +16,8 @@ import { renderModalTierlistTiermaker } from './modalTierlistTiermaker';
 import { renderModalTierlistConfirm } from './modalTierlistConfirm';
 import { renderModalTierlistDividerTitle } from './modalTierlistDividerTitle';
 import { renderModalTierlistCustomTool } from './modalTierlistCustomTool';
+import { renderModalTierlistExportJson } from './modalTierlistExportJson';
+import { renderModalTierlistExportVisual } from './modalTierlistExportVisual';
 
 const TIERLIST_MODALS = [
   renderModalTierlistGuest,
@@ -27,6 +29,8 @@ const TIERLIST_MODALS = [
   renderModalTierlistConfirm,
   renderModalTierlistDividerTitle,
   renderModalTierlistCustomTool,
+  renderModalTierlistExportJson,
+  renderModalTierlistExportVisual,
 ] as const;
 
 export function renderTierlistView(): string {

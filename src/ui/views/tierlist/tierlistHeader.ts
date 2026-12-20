@@ -246,15 +246,18 @@ export function renderTierlistHeader(): string {
         x-transition:leave="transition ease-in duration-100"
         x-transition:leave-start="opacity-100 scale-100 translate-y-0"
         x-transition:leave-end="opacity-0 scale-95 -translate-y-1"
-        class="tierlist-dropdown-surface fixed inset-x-3 bottom-[4.5rem] sm:bottom-auto sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-64 max-h-[70vh] overflow-y-auto p-3 rounded-2xl shadow-2xl z-50 space-y-1 text-xs select-none" style="background-color: #0b0f19 !important;"
+        class="tierlist-dropdown-surface fixed inset-x-3 bottom-[4.5rem] sm:bottom-auto sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-64 max-h-[70vh] overflow-y-auto p-3 rounded-2xl border shadow-2xl z-50 space-y-1 text-xs select-none"
+        style="background-color: var(--bg-panel, #14161d) !important; border-color: var(--border-custom, rgba(255,255,255,0.12));"
         x-cloak>
 
-        <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold px-2 py-1 border-b border-white/10 mb-1">
+        <div class="text-[10px] font-mono uppercase tracking-wider font-bold px-2 py-1 border-b mb-1"
+          style="color: var(--text-secondary, #94a3b8); border-color: var(--border-subtle, rgba(255,255,255,0.1));">
           Alcance de Personajes
         </div>
 
-        <!-- Toggle Fichas Registradas -->
-        <button type="button" @click="$store.tierlist.toggleCurrentIncludeRegistered(); openMore = false"
+        <!-- Toggle Fichas Registradas (no cierra el menú para permitir alternar ambos rápido) -->
+        <button type="button" data-tierlist-toggle-registered="true"
+          @click.stop="$store.tierlist.toggleCurrentIncludeRegistered()"
           class="w-full text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-slate-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer font-mono"
           title="Alternar si las fichas creadas en el programa se muestran en esta lista">
           <div class="flex items-center gap-2">
@@ -266,8 +269,9 @@ export function renderTierlistHeader(): string {
             x-text="$store.tierlist.currentList?.includeRegistered !== false ? 'SI' : 'NO'"></span>
         </button>
 
-        <!-- Toggle Mis Invitados -->
-        <button type="button" @click="$store.tierlist.toggleCurrentIncludeGuests(); openMore = false"
+        <!-- Toggle Mis Invitados (no cierra el menú para permitir alternar ambos rápido) -->
+        <button type="button" data-tierlist-toggle-guests="true"
+          @click.stop="$store.tierlist.toggleCurrentIncludeGuests()"
           class="w-full text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-slate-300 hover:text-white hover:bg-white/5 transition-colors cursor-pointer font-mono"
           title="Alternar si los invitados manuales se muestran en esta lista">
           <div class="flex items-center gap-2">
@@ -279,7 +283,8 @@ export function renderTierlistHeader(): string {
             x-text="$store.tierlist.currentList?.includeGuests !== false ? 'SI' : 'NO'"></span>
         </button>
 
-        <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold px-2 py-1 border-b border-white/10 my-1">
+        <div class="text-[10px] font-mono uppercase tracking-wider font-bold px-2 py-1 border-b my-1"
+          style="color: var(--text-secondary, #94a3b8); border-color: var(--border-subtle, rgba(255,255,255,0.1));">
           Acciones y Respaldo
         </div>
 
@@ -294,9 +299,17 @@ export function renderTierlistHeader(): string {
           <kbd class="kbd-badge text-[9px] px-1.5 py-0.5 rounded bg-black/40 border border-white/10 font-mono text-slate-400 font-bold">Z</kbd>
         </button>
 
-        <button type="button" @click="$store.tierlist.exportTierListAsJson(); openMore = false"
+        <button type="button" data-tierlist-open-visual-export="true"
+          @click="$store.tierlist.openExportVisualModal(); openMore = false"
+          class="w-full text-left px-3 py-2 rounded-xl flex items-center gap-2.5 text-slate-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer font-mono"
+          title="Exportar esta Tier List como imagen de alta fidelidad (PNG / WebP) o PDF sin compresión">
+          <i data-lucide="camera" class="w-4 h-4" style="color: var(--wiki-accent, var(--accent, #C8AA6E));"></i>
+          <span>Exportar Imagen / PDF</span>
+        </button>
+
+        <button type="button" @click="$store.tierlist.openExportJsonModal(); openMore = false"
           class="w-full text-left px-3 py-2 rounded-xl flex items-center gap-2.5 text-slate-300 hover:text-purple-300 hover:bg-purple-500/15 transition-colors cursor-pointer font-mono"
-          title="Descarga una copia completa de esta Tier List en archivo .json con todas sus imágenes">
+          title="Exportar esta Tier List en .json (con su clasificación actual o como plantilla en la banca)">
           <i data-lucide="download" class="w-4 h-4 text-purple-400"></i>
           <span>Exportar Tier List (JSON)</span>
         </button>
