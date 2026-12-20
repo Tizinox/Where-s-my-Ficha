@@ -6,6 +6,8 @@
  *  - Pestaña Archivo JSON (respaldo portable de la ficha)
  */
 
+import { renderSatelliteRing } from '@ui/components/satelliteRing';
+
 export function renderModalExport(): string {
   return `<!-- ==============================================================
      MODAL UNIFICADO DE EXPORTACIÓN DE FICHA (PDF / IMAGEN PNG / JSON)
@@ -142,9 +144,17 @@ export function renderModalExport(): string {
           <div class="flex items-center gap-1.5">
             <span class="text-xs font-mono uppercase tracking-wider"
               style="color: var(--wiki-text-muted, var(--text-secondary));">
-              Papel:
+              Estilo:
             </span>
             <div class="inline-flex items-center gap-1">
+              <button type="button"
+                @click="$store.app.setExportPdfTheme('theme')"
+                class="px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors hover:bg-white/[0.07]"
+                :style="$store.app.exportPdfTheme === 'theme'
+                  ? { backgroundColor: 'color-mix(in srgb, var(--wiki-accent, var(--accent)) 18%, transparent)', color: 'var(--wiki-accent, var(--accent))', fontWeight: '600' }
+                  : { color: 'var(--wiki-text-muted, var(--text-secondary))' }">
+                Tema Actual
+              </button>
               <button type="button"
                 @click="$store.app.setExportPdfTheme('light')"
                 class="px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors hover:bg-white/[0.07]"
@@ -201,10 +211,8 @@ export function renderModalExport(): string {
         <div x-show="$store.app.exportPdfLoading"
           class="flex flex-col items-center justify-center py-16 gap-3 text-sm"
           style="color: var(--wiki-text-muted, var(--text-secondary));">
-          <div class="w-7 h-7 border-2 rounded-full animate-spin"
-            style="border-color: var(--wiki-border-strong, var(--border-custom)); border-top-color: var(--wiki-accent, var(--accent));">
-          </div>
-          <span>Maquetando páginas A4 con todas las secciones e imágenes…</span>
+          ${renderSatelliteRing('w-7 h-7')}
+          <span>Capturando ficha con colores, formato enriquecido y emojis en PDF sin pérdida…</span>
         </div>
 
         <div x-show="!$store.app.exportPdfLoading && $store.app.exportPdfError"
@@ -240,7 +248,7 @@ export function renderModalExport(): string {
       <div class="px-5 py-3.5 border-t flex flex-wrap items-center justify-between gap-3 shrink-0"
         style="border-color: var(--wiki-border, var(--border-subtle)); background-color: var(--wiki-bg-elevated, var(--bg-panel-elevated));">
         <p class="text-xs" style="color: var(--wiki-text-muted, var(--text-secondary));">
-          PDF A4 multipágina con datos organizados por secciones, habilidades, armas y galería sin cortes.
+          Lámina PDF sin pérdida conservando colores, negritas, cursivas, fuentes activas y emojis.
         </p>
         <button type="button"
           @click="$store.app.downloadExportPdf()"
@@ -292,7 +300,7 @@ export function renderModalExport(): string {
             </div>
           </div>
 
-          <!-- Paleta: Oscuro vs Papel claro -->
+          <!-- Paleta: Tema Actual vs Oscuro vs Papel claro -->
           <div class="flex items-center gap-1.5">
             <span class="text-xs font-mono uppercase tracking-wider"
               style="color: var(--wiki-text-muted, var(--text-secondary));">
@@ -300,6 +308,16 @@ export function renderModalExport(): string {
             </span>
             <div class="inline-flex items-center gap-1">
               <button type="button"
+                data-export-image-theme="theme"
+                @click="$store.app.setExportImageTheme('theme')"
+                class="px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors hover:bg-white/[0.07]"
+                :style="$store.app.exportImageTheme === 'theme'
+                  ? { backgroundColor: 'color-mix(in srgb, var(--wiki-accent, var(--accent)) 18%, transparent)', color: 'var(--wiki-accent, var(--accent))', fontWeight: '600' }
+                  : { color: 'var(--wiki-text-muted, var(--text-secondary))' }">
+                Tema Actual
+              </button>
+              <button type="button"
+                data-export-image-theme="dark"
                 @click="$store.app.setExportImageTheme('dark')"
                 class="px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors hover:bg-white/[0.07]"
                 :style="$store.app.exportImageTheme === 'dark'
@@ -308,6 +326,7 @@ export function renderModalExport(): string {
                 Oscuro
               </button>
               <button type="button"
+                data-export-image-theme="light"
                 @click="$store.app.setExportImageTheme('light')"
                 class="px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors hover:bg-white/[0.07]"
                 :style="$store.app.exportImageTheme === 'light'
@@ -315,6 +334,48 @@ export function renderModalExport(): string {
                   : { color: 'var(--wiki-text-muted, var(--text-secondary))' }">
                 Papel Claro
               </button>
+            </div>
+          </div>
+
+          <!-- Formato + Escala (misma tecnología HD que Tier List) -->
+          <div class="flex items-center gap-2">
+            <div class="inline-flex items-center gap-1">
+              <button type="button"
+                data-export-image-format="png"
+                @click="$store.app.setExportImageFormat('png')"
+                class="px-2 py-1 rounded-lg text-[11px] font-mono font-semibold cursor-pointer transition-colors hover:bg-white/[0.07]"
+                :style="($store.app.exportImageFormat || 'png') === 'png'
+                  ? { backgroundColor: 'color-mix(in srgb, var(--wiki-accent, var(--accent)) 18%, transparent)', color: 'var(--wiki-accent, var(--accent))' }
+                  : { color: 'var(--wiki-text-muted, var(--text-secondary))' }">
+                PNG
+              </button>
+              <button type="button"
+                data-export-image-format="webp"
+                @click="$store.app.setExportImageFormat('webp')"
+                class="px-2 py-1 rounded-lg text-[11px] font-mono font-semibold cursor-pointer transition-colors hover:bg-white/[0.07]"
+                :style="$store.app.exportImageFormat === 'webp'
+                  ? { backgroundColor: 'color-mix(in srgb, var(--wiki-accent, var(--accent)) 18%, transparent)', color: 'var(--wiki-accent, var(--accent))' }
+                  : { color: 'var(--wiki-text-muted, var(--text-secondary))' }">
+                WebP
+              </button>
+            </div>
+
+            <div class="inline-flex items-center gap-0.5 font-mono text-[11px]">
+              <button type="button" @click="$store.app.setExportImageScale(1)"
+                class="px-1.5 py-1 rounded-lg cursor-pointer transition-colors hover:bg-white/[0.07]"
+                :style="$store.app.exportImageScale === 1
+                  ? { backgroundColor: 'color-mix(in srgb, var(--wiki-accent, var(--accent)) 18%, transparent)', color: 'var(--wiki-accent, var(--accent))', fontWeight: '700' }
+                  : { color: 'var(--wiki-text-muted, var(--text-secondary))' }">1x</button>
+              <button type="button" @click="$store.app.setExportImageScale(2)"
+                class="px-1.5 py-1 rounded-lg cursor-pointer transition-colors hover:bg-white/[0.07]"
+                :style="($store.app.exportImageScale || 2) === 2
+                  ? { backgroundColor: 'color-mix(in srgb, var(--wiki-accent, var(--accent)) 18%, transparent)', color: 'var(--wiki-accent, var(--accent))', fontWeight: '700' }
+                  : { color: 'var(--wiki-text-muted, var(--text-secondary))' }">2x</button>
+              <button type="button" @click="$store.app.setExportImageScale(3)"
+                class="px-1.5 py-1 rounded-lg cursor-pointer transition-colors hover:bg-white/[0.07]"
+                :style="$store.app.exportImageScale === 3
+                  ? { backgroundColor: 'color-mix(in srgb, var(--wiki-accent, var(--accent)) 18%, transparent)', color: 'var(--wiki-accent, var(--accent))', fontWeight: '700' }
+                  : { color: 'var(--wiki-text-muted, var(--text-secondary))' }">3x</button>
             </div>
           </div>
         </div>
@@ -347,10 +408,8 @@ export function renderModalExport(): string {
         <div x-show="$store.app.exportImageLoading"
           class="flex flex-col items-center justify-center py-16 gap-3 text-sm"
           style="color: var(--wiki-text-muted, var(--text-secondary));">
-          <div class="w-7 h-7 border-2 rounded-full animate-spin"
-            style="border-color: var(--wiki-border-strong, var(--border-custom)); border-top-color: var(--wiki-accent, var(--accent));">
-          </div>
-          <span>Renderizando ficha legible en alta definición…</span>
+          ${renderSatelliteRing('w-7 h-7')}
+          <span>Capturando ficha fiel con colores, texto enriquecido y emojis…</span>
         </div>
 
         <!-- Estado error -->
@@ -379,7 +438,7 @@ export function renderModalExport(): string {
       <div class="px-5 py-3.5 border-t flex flex-wrap items-center justify-between gap-3 shrink-0"
         style="border-color: var(--wiki-border, var(--border-subtle)); background-color: var(--wiki-bg-elevated, var(--bg-panel-elevated));">
         <p class="text-xs" style="color: var(--wiki-text-muted, var(--text-secondary));">
-          Imagen PNG limpia con tipografía grande y lectura directa, sin menús de edición ni recortes.
+          Captura fiel con colores del tema, formato enriquecido (negritas, cursivas, colores) y emojis.
         </p>
         <div class="flex items-center gap-2 ml-auto">
           <button type="button"
@@ -402,7 +461,7 @@ export function renderModalExport(): string {
               <polyline points="7 10 12 15 17 10" />
               <line x1="12" y1="15" x2="12" y2="3" />
             </svg>
-            <span>Descargar PNG</span>
+            <span x-text="$store.app.exportImageFormat === 'webp' ? 'Descargar WebP' : 'Descargar PNG'">Descargar PNG</span>
           </button>
         </div>
       </div>

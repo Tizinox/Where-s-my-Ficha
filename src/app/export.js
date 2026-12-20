@@ -7,6 +7,14 @@ import { exportCharacterJSON } from '@features/export/exportEngine.js';
 import { formatRichText } from '@core/rich-text/textFormatterEngine.js';
 import { ls } from '@core/db/storage.ts';
 
+let _unifiedVisualExporterPromise = null;
+function loadUnifiedVisualExporter() {
+  if (!_unifiedVisualExporterPromise) {
+    _unifiedVisualExporterPromise = import('@features/export/unifiedSheetVisualExporter.ts');
+  }
+  return _unifiedVisualExporterPromise;
+}
+
 let _imageExporterPromise = null;
 function loadImageExporter() {
   if (!_imageExporterPromise) {
@@ -25,20 +33,22 @@ function loadPdfExporter() {
 
 export function createExportMethods() {
   return {
-    // ── Modal unificado de Exportación (PDF + Imagen PNG + JSON) ──
+    // ── Modal unificado de Exportación (PDF + Imagen PNG/WebP + JSON) ──
     showExportModal: false,
     exportModalTab: 'image', // 'pdf' | 'image' | 'json'
     exportTargetCharId: null,
     exportImagePreset: 'complete', // 'complete' | 'compact'
-    exportImageTheme: 'dark', // 'dark' | 'light'
+    exportImageTheme: 'theme', // 'theme' | 'dark' | 'light'
+    exportImageFormat: 'png', // 'png' | 'webp'
+    exportImageScale: 2, // 1 | 2 | 3
     exportImagePreviewUrl: '',
     exportImageLoading: false,
     exportImageError: '',
     exportImageMeta: { width: 0, height: 0, sizeKb: 0 },
     _exportPreviewSeq: 0,
 
-    // ── Estado de Exportación PDF Editorial (Ficha B / Dosier) ──
-    exportPdfTheme: 'light', // 'light' | 'dark'
+    // ── Estado de Exportación PDF Editorial (SnapDOM + pdf-lib en Ficha A) ──
+    exportPdfTheme: 'theme', // 'theme' | 'light' | 'dark'
     exportPdfIncludeImages: true,
     exportPdfPreviews: [],
     exportPdfPageCount: 0,
@@ -87,7 +97,7 @@ export function createExportMethods() {
       this.exportImageError = '';
       this.exportPdfError = '';
       this.revokeExportImagePreview();
-      this.exportPdfPreviews = [];
+      this.revokeExportPdfPreviews();
       this.exportPdfPageCount = 0;
 
       const savedImgPrefs = ls?.getJSON?.('superficha_image_export_prefs');
@@ -95,16 +105,20 @@ export function createExportMethods() {
         if (savedImgPrefs.preset === 'complete' || savedImgPrefs.preset === 'compact') {
           this.exportImagePreset = savedImgPrefs.preset;
         }
-        if (savedImgPrefs.theme === 'dark' || savedImgPrefs.theme === 'light') {
+        if (savedImgPrefs.theme === 'theme' || savedImgPrefs.theme === 'dark' || savedImgPrefs.theme === 'light') {
           this.exportImageTheme = savedImgPrefs.theme;
         }
-      } else if (typeof document !== 'undefined' && document.documentElement?.getAttribute('data-theme') === 'light') {
-        this.exportImageTheme = 'light';
+        if (savedImgPrefs.format === 'png' || savedImgPrefs.format === 'webp') {
+          this.exportImageFormat = savedImgPrefs.format;
+        }
+        if ([1, 2, 3].includes(Number(savedImgPrefs.scale))) {
+          this.exportImageScale = Number(savedImgPrefs.scale);
+        }
       }
 
       const savedPdfPrefs = ls?.getJSON?.('superficha_pdf_export_prefs');
       if (savedPdfPrefs && typeof savedPdfPrefs === 'object') {
-        if (savedPdfPrefs.theme === 'light' || savedPdfPrefs.theme === 'dark') {
+        if (savedPdfPrefs.theme === 'theme' || savedPdfPrefs.theme === 'light' || savedPdfPrefs.theme === 'dark') {
           this.exportPdfTheme = savedPdfPrefs.theme;
         }
         if (typeof savedPdfPrefs.includeImages === 'boolean') {
@@ -127,8 +141,19 @@ export function createExportMethods() {
       this._exportPdfSeq++;
       this.exportImageLoading = false;
       this.exportPdfLoading = false;
-      this.exportPdfPreviews = [];
+      this.revokeExportPdfPreviews();
       this.revokeExportImagePreview();
+    },
+
+    revokeExportPdfPreviews() {
+      if (Array.isArray(this.exportPdfPreviews) && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+        this.exportPdfPreviews.forEach((url) => {
+          if (typeof url === 'string' && url.startsWith('blob:')) {
+            try { URL.revokeObjectURL(url); } catch { /* ignore */ }
+          }
+        });
+      }
+      this.exportPdfPreviews = [];
     },
 
     revokeExportImagePreview() {
@@ -143,9 +168,12 @@ export function createExportMethods() {
     },
 
     getExportImageOptions() {
+      const theme = ['theme', 'dark', 'light'].includes(this.exportImageTheme) ? this.exportImageTheme : 'theme';
       return {
         preset: this.exportImagePreset === 'compact' ? 'compact' : 'complete',
-        theme: this.exportImageTheme === 'light' ? 'light' : 'dark',
+        theme,
+        format: this.exportImageFormat === 'webp' ? 'webp' : 'png',
+        scale: [1, 2, 3].includes(Number(this.exportImageScale)) ? Number(this.exportImageScale) : 2,
         hideTierBadge: false,
       };
     },
@@ -154,12 +182,15 @@ export function createExportMethods() {
       ls?.setJSON?.('superficha_image_export_prefs', {
         preset: this.exportImagePreset,
         theme: this.exportImageTheme,
+        format: this.exportImageFormat,
+        scale: this.exportImageScale,
       });
     },
 
     getExportPdfOptions() {
+      const theme = ['theme', 'light', 'dark'].includes(this.exportPdfTheme) ? this.exportPdfTheme : 'theme';
       return {
-        theme: this.exportPdfTheme === 'dark' ? 'dark' : 'light',
+        theme,
         includeImages: Boolean(this.exportPdfIncludeImages),
       };
     },
@@ -186,7 +217,7 @@ export function createExportMethods() {
     },
 
     setExportPdfTheme(theme) {
-      const next = theme === 'dark' ? 'dark' : 'light';
+      const next = ['theme', 'light', 'dark'].includes(theme) ? theme : 'theme';
       if (this.exportPdfTheme === next && this.exportPdfPreviews.length > 0) return;
       this.exportPdfTheme = next;
       this.saveExportPdfPreferences();
@@ -206,7 +237,7 @@ export function createExportMethods() {
     async refreshExportPdfPreview() {
       const char = this.resolveExportTargetChar();
       if (!char) {
-        this.exportPdfPreviews = [];
+        this.revokeExportPdfPreviews();
         this.exportPdfPageCount = 0;
         this.exportPdfError = 'No hay ninguna ficha seleccionada.';
         return;
@@ -217,10 +248,33 @@ export function createExportMethods() {
       this.exportPdfError = '';
 
       try {
+        if (char.sheetType !== 'classic') {
+          const { renderUnifiedSheetVisual } = await loadUnifiedVisualExporter();
+          const opts = this.getExportPdfOptions();
+          const result = await renderUnifiedSheetVisual(char, {
+            preset: 'complete',
+            theme: opts.theme,
+            format: 'png',
+            scale: 1,
+            includeImages: opts.includeImages,
+          });
+          if (seq !== this._exportPdfSeq || !this.showExportModal) return;
+
+          this.revokeExportPdfPreviews();
+          const previewUrl =
+            typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
+              ? URL.createObjectURL(result.blob)
+              : '';
+          this.exportPdfPreviews = previewUrl ? [previewUrl] : [];
+          this.exportPdfPageCount = 1;
+          return;
+        }
+
         const { renderClassicPdfPages } = await loadPdfExporter();
         const result = await renderClassicPdfPages(char, this.getExportPdfOptions());
         if (seq !== this._exportPdfSeq || !this.showExportModal) return;
 
+        this.revokeExportPdfPreviews();
         this.exportPdfPreviews = result.previews;
         this.exportPdfPageCount = result.pageCount;
       } catch (err) {
@@ -241,6 +295,24 @@ export function createExportMethods() {
         return;
       }
       try {
+        if (char.sheetType !== 'classic') {
+          const { renderUnifiedSheetVisual, buildUnifiedExportFilename, triggerBlobDownload } =
+            await loadUnifiedVisualExporter();
+          const opts = this.getExportPdfOptions();
+          const result = await renderUnifiedSheetVisual(char, {
+            preset: 'complete',
+            theme: opts.theme,
+            format: 'pdf',
+            scale: 2,
+            includeImages: opts.includeImages,
+          });
+          const filename = buildUnifiedExportFilename(char, 'pdf');
+          triggerBlobDownload(result.blob, filename);
+          const sizeKB = Math.max(1, Math.round(result.blob.size / 1024));
+          this.toast?.(`PDF descargado (${result.width}×${result.height} · ${sizeKB} KB): ${filename}`, 'success');
+          return;
+        }
+
         const { downloadClassicCharacterPdf } = await loadPdfExporter();
         const { filename, pageCount } = await downloadClassicCharacterPdf(char, this.getExportPdfOptions());
         this.toast?.(`PDF descargado (${pageCount} pág.): ${filename}`, 'success');
@@ -261,12 +333,31 @@ export function createExportMethods() {
     },
 
     setExportImageTheme(theme) {
-      const next = theme === 'light' ? 'light' : 'dark';
+      const next = ['theme', 'dark', 'light'].includes(theme) ? theme : 'theme';
       if (this.exportImageTheme === next && this.exportImagePreviewUrl) return;
       this.exportImageTheme = next;
       this.saveExportImagePreferences();
       if (this.showExportModal && this.exportModalTab === 'image') {
         void this.refreshExportImagePreview();
+      }
+    },
+
+    setExportImageFormat(format) {
+      const next = format === 'webp' ? 'webp' : 'png';
+      this.exportImageFormat = next;
+      this.saveExportImagePreferences();
+    },
+
+    setExportImageScale(scale) {
+      const next = [1, 2, 3].includes(Number(scale)) ? Number(scale) : 2;
+      this.exportImageScale = next;
+      this.saveExportImagePreferences();
+      if (this.exportImageMeta && this.exportImageMeta.baseWidth) {
+        this.exportImageMeta = {
+          ...this.exportImageMeta,
+          width: Math.round(this.exportImageMeta.baseWidth * next),
+          height: Math.round(this.exportImageMeta.baseHeight * next),
+        };
       }
     },
 
@@ -283,6 +374,33 @@ export function createExportMethods() {
       this.exportImageError = '';
 
       try {
+        if (char.sheetType !== 'classic') {
+          const { renderUnifiedSheetVisual } = await loadUnifiedVisualExporter();
+          const opts = this.getExportImageOptions();
+          const result = await renderUnifiedSheetVisual(char, {
+            preset: opts.preset,
+            theme: opts.theme,
+            format: 'png',
+            scale: 1,
+            hideTierBadge: opts.hideTierBadge,
+          });
+          if (seq !== this._exportPreviewSeq || !this.showExportModal) return;
+
+          this.revokeExportImagePreview();
+          if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+            this.exportImagePreviewUrl = URL.createObjectURL(result.blob);
+          }
+          const targetScale = Number(opts.scale) || 2;
+          this.exportImageMeta = {
+            baseWidth: result.width,
+            baseHeight: result.height,
+            width: Math.round(result.width * targetScale),
+            height: Math.round(result.height * targetScale),
+            sizeKb: Math.max(1, Math.round(result.blob.size / 1024)),
+          };
+          return;
+        }
+
         const { exportCharacterImageBlob } = await loadImageExporter();
         const result = await exportCharacterImageBlob(char, this.getExportImageOptions());
         if (seq !== this._exportPreviewSeq || !this.showExportModal) return;
@@ -314,12 +432,30 @@ export function createExportMethods() {
         return;
       }
       try {
+        if (char.sheetType !== 'classic') {
+          const { renderUnifiedSheetVisual, buildUnifiedExportFilename, triggerBlobDownload } =
+            await loadUnifiedVisualExporter();
+          const opts = this.getExportImageOptions();
+          const result = await renderUnifiedSheetVisual(char, {
+            preset: opts.preset,
+            theme: opts.theme,
+            format: opts.format,
+            scale: opts.scale,
+            hideTierBadge: opts.hideTierBadge,
+          });
+          const filename = buildUnifiedExportFilename(char, result.extension);
+          triggerBlobDownload(result.blob, filename);
+          const sizeKB = Math.max(1, Math.round(result.blob.size / 1024));
+          this.toast?.(`Imagen ${result.extension.toUpperCase()} descargada (${result.width}×${result.height} · ${sizeKB} KB): ${filename}`, 'success');
+          return;
+        }
+
         const { downloadCharacterImage } = await loadImageExporter();
         const { filename } = await downloadCharacterImage(char, this.getExportImageOptions());
         this.toast?.(`Imagen descargada: ${filename}`, 'success');
       } catch (err) {
         console.error('[Export] Image download failed:', err);
-        this.toast?.('No se pudo descargar la imagen PNG.', 'error');
+        this.toast?.('No se pudo descargar la imagen.', 'error');
       }
     },
 
@@ -330,6 +466,21 @@ export function createExportMethods() {
         return;
       }
       try {
+        if (char.sheetType !== 'classic') {
+          const { renderUnifiedSheetVisual, copyPngBlobToClipboard } = await loadUnifiedVisualExporter();
+          const opts = this.getExportImageOptions();
+          const result = await renderUnifiedSheetVisual(char, {
+            preset: opts.preset,
+            theme: opts.theme,
+            format: 'png',
+            scale: opts.scale,
+            hideTierBadge: opts.hideTierBadge,
+          });
+          await copyPngBlobToClipboard(result.blob);
+          this.toast?.(`Imagen PNG copiada al portapapeles (${result.width}×${result.height}).`, 'success');
+          return;
+        }
+
         const { copyCharacterImageToClipboard } = await loadImageExporter();
         const copied = await copyCharacterImageToClipboard(char, this.getExportImageOptions());
         if (copied) {
