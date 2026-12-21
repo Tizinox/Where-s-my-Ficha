@@ -54,11 +54,13 @@ export function renderTierlistBoard(): string {
             data-tierlist-subtitle-input="true"
             maxlength="120"
             x-model="draftSubtitle"
+            @input="draftSubtitle = String($event.target.value || '').replace(/[\r\n]+/g, ' ')"
+            @keydown.shift.enter.prevent
             @keydown.enter.prevent="editingSubtitle = false; $store.tierlist.setSubtitle(draftSubtitle)"
             @keydown.escape.prevent="editingSubtitle = false"
             @blur="if (editingSubtitle) { editingSubtitle = false; $store.tierlist.setSubtitle(draftSubtitle); }"
             placeholder="RANKING MATRIX (escribe tu descripción...)"
-            class="bg-black/60 border border-white/20 focus:border-[var(--wiki-accent,#C8AA6E)] rounded px-1.5 py-0.5 text-[10px] font-mono text-white tracking-wide focus:outline-none min-w-[180px] sm:min-w-[240px]" />
+            class="no-multiline bg-black/60 border border-white/20 focus:border-[var(--wiki-accent,#C8AA6E)] rounded px-1.5 py-0.5 text-[10px] font-mono text-white tracking-wide focus:outline-none min-w-[180px] sm:min-w-[240px]" />
         </div>
       </div>
     </div>

@@ -1185,7 +1185,7 @@ export function registerTierListStore(Alpine) {
     },
 
     setSubtitle(val, refreshPreview = false) {
-      this.subtitle = typeof val === 'string' ? val : '';
+      this.subtitle = typeof val === 'string' ? val.replace(/[\r\n]+/g, ' ') : '';
       this.saveState();
       if (refreshPreview && this.showExportVisualModal) {
         if (this._subtitlePreviewDebounceTimer) {

@@ -213,7 +213,7 @@ export function renderStudioBlockTemplates(
   return `
     <!-- 1. ENCABEZADOS (H1 / H2 / H3) -->
     <template x-if="field?.type === 'heading'">
-      <div class="group/heading flex items-center justify-between gap-2"
+      <div class="group/heading relative w-full"
         ${isStudio ? '' : `x-show="(field.label || '').trim().length > 0"`}
         :class="[
           (field.level || 1) === 1 ? 'pb-1.5 border-b' : (field.level === 2 ? 'pb-1 border-b' : 'pb-0.5'),
@@ -222,74 +222,84 @@ export function renderStudioBlockTemplates(
         :style="{ borderColor: field.barColor ? ('color-mix(in srgb, ' + field.barColor + ' 35%, transparent)') : 'var(--wiki-border, rgba(255,255,255,0.1))' }">
         ${
           isStudio
-            ? `<input type="text"
+            ? `<!-- Barra flotante superior: nunca comprime ni tapa el texto del encabezado -->
+              <div x-show="!$store.characters.studioReadOnly"
+                data-studio-heading-toolbar="true"
+                class="absolute bottom-full right-0 pb-1 z-40 opacity-0 pointer-events-none group-hover/heading:opacity-100 group-hover/heading:pointer-events-auto group-focus-within/heading:opacity-100 group-focus-within/heading:pointer-events-auto transition-opacity">
+                <div class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border shadow-lg backdrop-blur-md whitespace-nowrap"
+                  style="background: var(--wiki-bg-elevated, #181a20); border-color: var(--wiki-border, rgba(255,255,255,0.14));">
+                  <!-- Cambio rápido H1 / H2 / H3 -->
+                  <span class="inline-flex items-center gap-0.5 text-[9.5px] font-mono">
+                    <button type="button" @click.stop="field.level = 1; $store.characters.scheduleAutoSave()"
+                      class="px-1 py-0.5 rounded cursor-pointer hover:bg-white/10"
+                      :style="(field.level || 1) === 1 ? { color: field.barColor || ${accentExpr}, fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
+                      title="Título H1">H1</button>
+                    <button type="button" @click.stop="field.level = 2; $store.characters.scheduleAutoSave()"
+                      class="px-1 py-0.5 rounded cursor-pointer hover:bg-white/10"
+                      :style="field.level === 2 ? { color: field.barColor || ${accentExpr}, fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
+                      title="Subtítulo H2">H2</button>
+                    <button type="button" @click.stop="field.level = 3; $store.characters.scheduleAutoSave()"
+                      class="px-1 py-0.5 rounded cursor-pointer hover:bg-white/10"
+                      :style="field.level === 3 ? { color: field.barColor || ${accentExpr}, fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
+                      title="Encabezado H3">H3</button>
+                  </span>
+                  <span class="w-px h-3 bg-white/15 shrink-0"></span>
+                  <!-- Alineación rápida del encabezado -->
+                  <span class="inline-flex items-center gap-0.5">
+                    <button type="button" @click.stop="field.textAlign = 'left'; $store.characters.scheduleAutoSave()"
+                      class="p-0.5 rounded hover:bg-white/10 cursor-pointer"
+                      :style="(!field.textAlign || field.textAlign === 'left') ? { color: field.barColor || ${accentExpr} } : { color: 'var(--wiki-text-muted)' }"
+                      title="Alinear a la izquierda">
+                      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" y1="6" x2="3" y2="6"/><line x1="15" y1="12" x2="3" y2="12"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
+                    </button>
+                    <button type="button" @click.stop="field.textAlign = 'center'; $store.characters.scheduleAutoSave()"
+                      class="p-0.5 rounded hover:bg-white/10 cursor-pointer"
+                      :style="field.textAlign === 'center' ? { color: field.barColor || ${accentExpr} } : { color: 'var(--wiki-text-muted)' }"
+                      title="Centrar encabezado">
+                      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" y1="6" x2="3" y2="6"/><line x1="17" y1="12" x2="7" y2="12"/><line x1="19" y1="18" x2="5" y2="18"/></svg>
+                    </button>
+                    <button type="button" @click.stop="field.textAlign = 'right'; $store.characters.scheduleAutoSave()"
+                      class="p-0.5 rounded hover:bg-white/10 cursor-pointer"
+                      :style="field.textAlign === 'right' ? { color: field.barColor || ${accentExpr} } : { color: 'var(--wiki-text-muted)' }"
+                      title="Alinear a la derecha">
+                      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="12" x2="9" y2="12"/><line x1="21" y1="18" x2="7" y2="18"/></svg>
+                    </button>
+                  </span>
+                  <span class="w-px h-3 bg-white/15 shrink-0"></span>
+                  <!-- Color del encabezado -->
+                  <button type="button"
+                    data-studio-heading-color-btn="true"
+                    data-protect-circle="true"
+                    data-protect-radius="true"
+                    @click.stop="openStudioColorPicker($el, { channelKey: 'heading_' + field.id, label: 'Color de H' + (field.level || 1), defaultColor: ${tabExpr}?.accentColor || '#C8AA6E', getHex: () => field.barColor || '', setHex: (c) => $store.characters.setStudioBarColor(field, c) })"
+                    class="w-3.5 h-3.5 rounded-full border border-white/30 hover:scale-110 transition-transform cursor-pointer shrink-0"
+                    :style="{ backgroundColor: field.barColor || ${accentExpr} }"
+                    :title="'Cambiar color de este encabezado H' + (field.level || 1)"></button>
+                  <button type="button"
+                    x-show="!!field.barColor" x-cloak
+                    @click.stop="$store.characters.setStudioBarColor(field, '')"
+                    class="p-0.5 text-[10px] opacity-70 hover:opacity-100 cursor-pointer"
+                    style="color: var(--wiki-text-muted, #94a3b8);"
+                    title="Volver al color de la sección">↺</button>
+                  <span class="w-px h-3 bg-white/15 shrink-0"></span>
+                  ${headingActions}
+                </div>
+              </div>
+              <input type="text"
                 x-model="field.label"
                 :data-studio-focus="field.id"
                 data-studio-custom-color="true"
                 @input="$store.characters.scheduleAutoSave()"
                 placeholder="Título de encabezado..."
-                class="no-multiline flex-1 min-w-0 bg-transparent border-none font-bold focus:outline-none placeholder-white/25"
+                class="no-multiline block w-full min-w-0 bg-transparent border-none font-bold focus:outline-none placeholder-white/25"
                 :class="(field.level || 1) === 1 ? 'text-lg sm:text-xl tracking-tight' : (field.level === 2 ? 'text-base sm:text-lg' : 'text-xs uppercase tracking-wider font-mono')"
-                :style="{ color: field.barColor || ${accentExpr}, textAlign: field.textAlign || 'left' }" />
-              <div x-show="!$store.characters.studioReadOnly"
-                class="flex items-center gap-1 shrink-0 transition-opacity"
-                :class="(field.barColor || (field.textAlign && field.textAlign !== 'left')) ? 'opacity-85 hover:opacity-100' : 'opacity-0 group-hover/heading:opacity-90 focus-within:opacity-100'">
-                <!-- Cambio rápido H1 / H2 / H3 -->
-                <span class="inline-flex items-center gap-0.5 text-[9.5px] font-mono mr-0.5">
-                  <button type="button" @click.stop="field.level = 1; $store.characters.scheduleAutoSave()"
-                    class="px-1 py-0.5 rounded cursor-pointer hover:bg-white/10"
-                    :style="(field.level || 1) === 1 ? { color: field.barColor || ${accentExpr}, fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
-                    title="Título H1">H1</button>
-                  <button type="button" @click.stop="field.level = 2; $store.characters.scheduleAutoSave()"
-                    class="px-1 py-0.5 rounded cursor-pointer hover:bg-white/10"
-                    :style="field.level === 2 ? { color: field.barColor || ${accentExpr}, fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
-                    title="Subtítulo H2">H2</button>
-                  <button type="button" @click.stop="field.level = 3; $store.characters.scheduleAutoSave()"
-                    class="px-1 py-0.5 rounded cursor-pointer hover:bg-white/10"
-                    :style="field.level === 3 ? { color: field.barColor || ${accentExpr}, fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
-                    title="Encabezado H3">H3</button>
-                </span>
-                <!-- Alineación rápida del encabezado -->
-                <span class="inline-flex items-center gap-0.5 mr-0.5">
-                  <button type="button" @click.stop="field.textAlign = 'left'; $store.characters.scheduleAutoSave()"
-                    class="p-0.5 rounded hover:bg-white/10 cursor-pointer"
-                    :style="(!field.textAlign || field.textAlign === 'left') ? { color: field.barColor || ${accentExpr} } : { color: 'var(--wiki-text-muted)' }"
-                    title="Alinear a la izquierda">
-                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" y1="6" x2="3" y2="6"/><line x1="15" y1="12" x2="3" y2="12"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
-                  </button>
-                  <button type="button" @click.stop="field.textAlign = 'center'; $store.characters.scheduleAutoSave()"
-                    class="p-0.5 rounded hover:bg-white/10 cursor-pointer"
-                    :style="field.textAlign === 'center' ? { color: field.barColor || ${accentExpr} } : { color: 'var(--wiki-text-muted)' }"
-                    title="Centrar encabezado">
-                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" y1="6" x2="3" y2="6"/><line x1="17" y1="12" x2="7" y2="12"/><line x1="19" y1="18" x2="5" y2="18"/></svg>
-                  </button>
-                  <button type="button" @click.stop="field.textAlign = 'right'; $store.characters.scheduleAutoSave()"
-                    class="p-0.5 rounded hover:bg-white/10 cursor-pointer"
-                    :style="field.textAlign === 'right' ? { color: field.barColor || ${accentExpr} } : { color: 'var(--wiki-text-muted)' }"
-                    title="Alinear a la derecha">
-                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="12" x2="9" y2="12"/><line x1="21" y1="18" x2="7" y2="18"/></svg>
-                  </button>
-                </span>
-                <button type="button"
-                  data-studio-heading-color-btn="true"
-                  @click.stop="openStudioColorPicker($el, { channelKey: 'heading_' + field.id, label: 'Color de H' + (field.level || 1), defaultColor: ${tabExpr}?.accentColor || '#C8AA6E', getHex: () => field.barColor || '', setHex: (c) => $store.characters.setStudioBarColor(field, c) })"
-                  class="w-4 h-4 rounded-full border border-white/30 hover:scale-110 transition-transform cursor-pointer shrink-0"
-                  :style="{ backgroundColor: field.barColor || ${accentExpr} }"
-                  :title="'Cambiar color de este encabezado H' + (field.level || 1)"></button>
-                <button type="button"
-                  x-show="!!field.barColor" x-cloak
-                  @click.stop="$store.characters.setStudioBarColor(field, '')"
-                  class="p-0.5 text-[10px] opacity-70 hover:opacity-100 cursor-pointer"
-                  style="color: var(--wiki-text-muted, #94a3b8);"
-                  title="Volver al color de la sección">↺</button>
-              </div>`
+                :style="{ color: field.barColor || ${accentExpr}, textAlign: field.textAlign || 'left' }" />`
             : `<h4 data-studio-custom-color="true"
-                class="font-bold m-0 flex-1 min-w-0"
+                class="font-bold m-0 w-full min-w-0"
                 :class="(field.level || 1) === 1 ? 'text-lg sm:text-xl tracking-tight' : (field.level === 2 ? 'text-base sm:text-lg' : 'text-xs uppercase tracking-wider font-mono')"
                 :style="{ color: field.barColor || ${accentExpr}, textAlign: field.textAlign || 'left' }"
                 x-html="$store.characters.formatStudioRichText(field.label || '')"></h4>`
         }
-        ${headingActions}
       </div>
     </template>
 
