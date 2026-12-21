@@ -261,13 +261,13 @@ body.hide-quick-chips [data-quick-chips="true"] {
 }
 
 /* ── Neutralización Cromática / Modo Sobrio de Textos y Títulos ── */
-body.disable-custom-colors .section-title,
-body.disable-custom-colors .category-header-title,
-body.disable-custom-colors .form-card h3,
-body.disable-custom-colors .form-card h4,
-body.disable-custom-colors [data-tab-section] h3[class*="text-"],
-body.disable-custom-colors [data-tab-section] h4[class*="text-"],
-body.disable-custom-colors .p-4.rounded-xl h4 {
+body.disable-custom-colors .section-title:not([data-studio-custom-color]),
+body.disable-custom-colors .category-header-title:not([data-studio-custom-color]),
+body.disable-custom-colors .form-card h3:not([data-studio-custom-color]),
+body.disable-custom-colors .form-card h4:not([data-studio-custom-color]),
+body.disable-custom-colors [data-tab-section] h3[class*="text-"]:not([data-studio-custom-color]),
+body.disable-custom-colors [data-tab-section] h4[class*="text-"]:not([data-studio-custom-color]),
+body.disable-custom-colors .p-4.rounded-xl h4:not([data-studio-custom-color]) {
   color: var(--text-primary, #f1f5f9) !important;
   text-shadow: none !important;
 }

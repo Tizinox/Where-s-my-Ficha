@@ -1500,7 +1500,10 @@ export function renderCustomSectionStudio(): string {
                 </div>
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <h3 class="category-header-title truncate" x-text="studioTab.label || 'Nueva Sección'"></h3>
+                    <h3 data-studio-custom-color="true"
+                      class="category-header-title truncate"
+                      :style="{ color: studioTab.titleColor || accentColor }"
+                      x-html="$store.characters.formatStudioRichText(studioTab.label || 'Nueva Sección')"></h3>
                     <span x-show="studioTab.lockLayout" x-cloak
                       class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono text-amber-300 border border-amber-400/35"
                       style="background: rgba(245, 158, 11, 0.12);">
@@ -1508,7 +1511,8 @@ export function renderCustomSectionStudio(): string {
                       <span>Diseño protegido</span>
                     </span>
                   </div>
-                  <p class="category-header-desc truncate" x-text="studioTab.description || 'Sección personalizada e independiente de este personaje'"></p>
+                  <p class="category-header-desc truncate"
+                    x-html="$store.characters.formatStudioRichText(studioTab.description || 'Sección personalizada e independiente de este personaje')"></p>
                 </div>
               </div>
             </header>
@@ -1572,10 +1576,24 @@ export function renderCustomSectionStudio(): string {
                 <input type="text"
                   x-model="studioTab.label"
                   :readonly="$store.characters.studioReadOnly"
+                  data-studio-custom-color="true"
                   @input="if (!$store.characters.studioReadOnly) { $store.characters.scheduleAutoSave(); $store.app.tabsVersion++; }"
                   placeholder="Título de la sección..."
                   class="no-multiline w-full bg-transparent border-none text-2xl sm:text-4xl font-bold tracking-tight focus:outline-none placeholder-white/25"
-                  style="color: var(--wiki-text-main, #f1f5f9); font-family: var(--font-wiki-heading, inherit);" />
+                  :style="{ color: studioTab.titleColor || accentColor, fontFamily: 'var(--font-wiki-heading, inherit)' }" />
+                <div x-show="!$store.characters.studioReadOnly" class="flex items-center gap-1 shrink-0">
+                  <button type="button"
+                    @click.stop="openStudioColorPicker($el, { channelKey: 'tab_title_' + studioTab.id, label: 'Color del título principal', defaultColor: '#C8AA6E', getHex: () => studioTab.titleColor || '', setHex: (c) => { studioTab.titleColor = c || ''; $store.characters.scheduleAutoSave(); } })"
+                    class="w-4 h-4 rounded-full border border-white/30 hover:scale-110 transition-transform cursor-pointer shrink-0 opacity-75 hover:opacity-100"
+                    :style="{ backgroundColor: studioTab.titleColor || accentColor }"
+                    title="Cambiar color del título principal"></button>
+                  <button type="button"
+                    x-show="!!studioTab.titleColor" x-cloak
+                    @click.stop="studioTab.titleColor = ''; $store.characters.scheduleAutoSave();"
+                    class="p-0.5 text-[10px] opacity-70 hover:opacity-100 cursor-pointer"
+                    style="color: var(--wiki-text-muted, #94a3b8);"
+                    title="Volver al color de la sección">↺</button>
+                </div>
               </div>
 
               <input type="text"

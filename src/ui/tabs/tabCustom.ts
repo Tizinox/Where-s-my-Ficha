@@ -66,6 +66,7 @@ function renderSheetCardSectionHtml(tabExpr = 'currentTabObj', imgDragVar = 'isD
           </template>
           <div class="min-w-0 flex-1">
             <h4 x-show="(field.label || '').trim().length > 0"
+              data-studio-custom-color="true"
               class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
               :style="{ color: field.cardColor || ${tabExpr}.accentColor || 'var(--wiki-accent, #C8AA6E)', fontFamily: 'var(--font-wiki-heading, inherit)' }"
               x-html="$store.characters.formatStudioRichText(field.label)"></h4>
@@ -468,7 +469,10 @@ export function renderTabCustom(): string {
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="category-header-title truncate" x-text="currentTabObj.label"></h3>
+              <h3 data-studio-custom-color="true"
+                class="category-header-title truncate"
+                :style="{ color: currentTabObj.titleColor || currentTabObj.accentColor || 'var(--wiki-accent, var(--accent, #C8AA6E))' }"
+                x-html="$store.characters.formatStudioRichText(currentTabObj.label || 'Nueva Sección')"></h3>
               <span x-show="currentTabObj.lockLayout" x-cloak
                 data-sheet-layout-locked-pill="true"
                 class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono text-amber-300 border border-amber-400/35 shrink-0"
@@ -478,7 +482,8 @@ export function renderTabCustom(): string {
                 <span>Diseño protegido</span>
               </span>
             </div>
-            <p class="category-header-desc truncate" x-text="currentTabObj.description || 'Sección personalizada e independiente de este personaje'"></p>
+            <p class="category-header-desc truncate"
+              x-html="$store.characters.formatStudioRichText(currentTabObj.description || 'Sección personalizada e independiente de este personaje')"></p>
           </div>
         </div>
 

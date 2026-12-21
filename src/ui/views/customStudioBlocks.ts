@@ -188,25 +188,43 @@ export function renderStudioBlockTemplates(
   return `
     <!-- 1. ENCABEZADOS (H1 / H2 / H3) -->
     <template x-if="field?.type === 'heading'">
-      <div class="flex items-center justify-between gap-2"
+      <div class="group/heading flex items-center justify-between gap-2"
         :class="[
           (field.level || 1) === 1 ? 'pb-1.5 border-b' : (field.level === 2 ? 'pb-1 border-b' : 'pb-0.5'),
           ${isStudio ? `${idxExpr} > 0 ? 'pt-2' : 'pt-0'` : "'pt-1'"}
         ]"
-        style="border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+        :style="{ borderColor: field.barColor ? ('color-mix(in srgb, ' + field.barColor + ' 35%, transparent)') : 'var(--wiki-border, rgba(255,255,255,0.1))' }">
         ${
           isStudio
             ? `<input type="text"
                 x-model="field.label"
                 :data-studio-focus="field.id"
+                data-studio-custom-color="true"
                 @input="$store.characters.scheduleAutoSave()"
                 placeholder="Título de encabezado..."
                 class="no-multiline flex-1 min-w-0 bg-transparent border-none font-bold focus:outline-none placeholder-white/25"
                 :class="(field.level || 1) === 1 ? 'text-xl sm:text-2xl tracking-tight' : (field.level === 2 ? 'text-base sm:text-lg' : 'text-xs sm:text-sm uppercase tracking-wider font-mono')"
-                :style="\`color: \${${accentExpr}};\`" />`
-            : `<h4 class="font-bold m-0 flex-1 min-w-0"
+                :style="{ color: field.barColor || ${accentExpr} }" />
+              <div x-show="!$store.characters.studioReadOnly"
+                class="flex items-center gap-1 shrink-0 transition-opacity"
+                :class="field.barColor ? 'opacity-85 hover:opacity-100' : 'opacity-0 group-hover/heading:opacity-90 focus-within:opacity-100'">
+                <button type="button"
+                  data-studio-heading-color-btn="true"
+                  @click.stop="openStudioColorPicker($el, { channelKey: 'heading_' + field.id, label: 'Color de H' + (field.level || 1), defaultColor: '#C8AA6E', getHex: () => field.barColor || '', setHex: (c) => $store.characters.setStudioBarColor(field, c) })"
+                  class="w-4 h-4 rounded-full border border-white/30 hover:scale-110 transition-transform cursor-pointer shrink-0"
+                  :style="{ backgroundColor: field.barColor || ${accentExpr} }"
+                  :title="'Cambiar color de este encabezado H' + (field.level || 1)"></button>
+                <button type="button"
+                  x-show="!!field.barColor" x-cloak
+                  @click.stop="$store.characters.setStudioBarColor(field, '')"
+                  class="p-0.5 text-[10px] opacity-70 hover:opacity-100 cursor-pointer"
+                  style="color: var(--wiki-text-muted, #94a3b8);"
+                  title="Volver al color de la sección">↺</button>
+              </div>`
+            : `<h4 data-studio-custom-color="true"
+                class="font-bold m-0 flex-1 min-w-0"
                 :class="(field.level || 1) === 1 ? 'text-lg sm:text-xl tracking-tight' : (field.level === 2 ? 'text-base' : 'text-xs uppercase tracking-wider font-mono')"
-                :style="\`color: \${${accentExpr}};\`"
+                :style="{ color: field.barColor || ${accentExpr} }"
                 x-html="$store.characters.formatStudioRichText(field.label || 'Encabezado')"></h4>`
         }
         ${headingActions}

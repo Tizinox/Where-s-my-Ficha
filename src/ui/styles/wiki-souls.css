@@ -855,7 +855,7 @@ body:not(.sheet-mode-classic) .read-card {
 }
 
 body:not(.sheet-mode-classic) .form-card-title,
-body:not(.sheet-mode-classic) .category-header-title {
+body:not(.sheet-mode-classic) .category-header-title:not([data-studio-custom-color]) {
   font-family: var(--font-display) !important;
   font-weight: var(--font-weight-display, 600);
   color: var(--wiki-accent) !important;
