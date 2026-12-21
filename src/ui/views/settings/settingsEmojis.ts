@@ -10,16 +10,15 @@ export function renderSettingsEmojis(): string {
   x-data="{
     creatorOpen: false,
     openEmojiMenu: false,
-    activeFormTab: 'single',
+    codeAutoSync: true,
     isPageDragOver: false,
     isDropZoneOver: false,
-    batchCatInput: 'General',
     renamingCat: false,
     renameCatInput: '',
     sandboxOpen: false,
     sandboxText: ''
   }"
-  @paste.window="if ($store.app.activeView === 'settings' && $store.settings.activeSubTab === 'emojis') { $store.customEmojis.handlePasteImage($event).then(res => { if (res === 'single') { creatorOpen = true; activeFormTab = 'single'; } }); }"
+  @paste.window="if ($store.app.activeView === 'settings' && $store.settings.activeSubTab === 'emojis') { $store.customEmojis.handlePasteImage($event).then(res => { if (res === 'single') { creatorOpen = true; codeAutoSync = !$store.customEmojis.formShortcode; } }); }"
   @dragover.prevent="if ($event.dataTransfer?.types?.includes('Files')) isPageDragOver = true"
   @dragleave.prevent="if (!$event.currentTarget.contains($event.relatedTarget)) isPageDragOver = false"
   @drop.prevent="(() => {
@@ -27,10 +26,9 @@ export function renderSettingsEmojis(): string {
     const files = Array.from($event.dataTransfer?.files || []).filter(f => f.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|svg|apng)$/i.test(f.name));
     if (files.length === 1) {
       creatorOpen = true;
-      activeFormTab = 'single';
-      $store.customEmojis.handleFileUpload({ target: { files: [files[0]], value: '' } });
+      $store.customEmojis.handleFileUpload({ target: { files: [files[0]], value: '' } }).then(() => { codeAutoSync = !$store.customEmojis.formShortcode; });
     } else if (files.length > 1) {
-      $store.customEmojis.handleBatchUpload(files, batchCatInput || 'General');
+      $store.customEmojis.handleBatchUpload(files, $store.customEmojis.formCategory || 'General');
     }
   })()"
   class="space-y-4 relative">
@@ -58,14 +56,11 @@ export function renderSettingsEmojis(): string {
     <!-- Inputs ocultos -->
     <input type="file" id="import-emojis-json-input" accept=".json" class="hidden"
       @change="$store.customEmojis.importJsonFile($event)">
-    <input type="file" id="batch-emoji-uploader" multiple
-      accept="image/png,image/gif,image/webp,image/jpeg,image/svg+xml,image/apng,.gif,.png,.webp,.jpg,.jpeg,.svg,.apng"
-      class="hidden" @change="$store.customEmojis.handleBatchUpload($event, batchCatInput || 'General')">
 
     <!-- Acciones principales sin marcos ni cajas -->
     <div class="flex flex-wrap items-center gap-1.5">
       <button type="button"
-        @click="if (creatorOpen || $store.customEmojis.editingEmojiId) { creatorOpen = false; $store.customEmojis.resetForm(); } else { activeFormTab = 'single'; creatorOpen = true; }"
+        @click="if (creatorOpen || $store.customEmojis.editingEmojiId) { creatorOpen = false; $store.customEmojis.resetForm(); codeAutoSync = true; } else { $store.customEmojis.resetForm(); codeAutoSync = true; creatorOpen = true; }"
         class="wiki-flat-btn is-primary">
         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
         <span x-text="(creatorOpen || $store.customEmojis.editingEmojiId) ? 'Cerrar editor' : 'Añadir emoji'"></span>
@@ -90,12 +85,6 @@ export function renderSettingsEmojis(): string {
         <div x-show="openEmojiMenu" x-cloak
           class="absolute right-0 top-full mt-1.5 w-56 p-1 border shadow-xl z-30 space-y-0.5 text-xs"
           style="background: var(--wiki-bg-elevated); border-color: var(--wiki-border-strong);">
-          <button type="button" @click="document.getElementById('batch-emoji-uploader').click(); openEmojiMenu = false"
-            class="w-full text-left px-2.5 py-2 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
-            style="color: var(--wiki-text-main);">
-            <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-            <span>Subir varios a la vez</span>
-          </button>
           <button type="button" @click="document.getElementById('import-emojis-json-input').click(); openEmojiMenu = false"
             class="w-full text-left px-2.5 py-2 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
             style="color: var(--wiki-text-main);">
@@ -179,59 +168,70 @@ export function renderSettingsEmojis(): string {
     </div>
   </div>
 
-  <!-- CREADOR / EDITOR COLAPSABLE (PLANO CON SOLO SEPARADORES) -->
+  <!-- CREADOR / EDITOR UNIFICADO (1 IMAGEN = EDITOR · VARIAS = LOTE AUTOMÁTICO) -->
   <div id="emoji-editor-form-card"
     x-show="creatorOpen || !!$store.customEmojis.editingEmojiId"
     x-cloak
     class="py-4 px-1 border-b space-y-4"
-    style="border-color: var(--wiki-border-strong);">
+    style="border-color: var(--wiki-border-strong);"
+    @dragover.prevent="isDropZoneOver = true"
+    @dragleave.prevent="if (!$event.currentTarget.contains($event.relatedTarget)) isDropZoneOver = false"
+    @drop.prevent.stop="(() => {
+      isDropZoneOver = false;
+      isPageDragOver = false;
+      const files = Array.from($event.dataTransfer?.files || []).filter(f => f.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|svg|apng)$/i.test(f.name));
+      if (files.length === 1) {
+        $store.customEmojis.handleFileUpload({ target: { files: [files[0]], value: '' } }).then(() => { codeAutoSync = !$store.customEmojis.formShortcode; });
+      } else if (files.length > 1) {
+        $store.customEmojis.handleBatchUpload(files, $store.customEmojis.formCategory || 'General');
+      }
+    })()">
 
-    <div class="flex items-center justify-between gap-2 border-b" style="border-color: var(--wiki-border);">
-      <div class="flex items-center gap-2">
-        <button type="button" @click="activeFormTab = 'single'"
-          :class="{ 'is-active': activeFormTab === 'single' }"
-          class="wiki-flat-tab">Uno solo</button>
-        <button type="button" @click="activeFormTab = 'batch'"
-          :class="{ 'is-active': activeFormTab === 'batch' }"
-          class="wiki-flat-tab">Subir varios</button>
+    <div class="flex items-center justify-between gap-2 pb-2 border-b" style="border-color: var(--wiki-border);">
+      <div class="flex items-center gap-2 text-xs font-semibold" style="color: var(--wiki-text-main);">
+        <span x-text="$store.customEmojis.editingEmojiId ? 'Editando emoji' : 'Añadir emoji(s)'"></span>
+        <span class="text-[11px] font-normal" style="color: var(--wiki-text-muted);"
+          x-show="!$store.customEmojis.editingEmojiId">· 1 imagen para editar, varias para subir en lote</span>
       </div>
 
       <button type="button"
-        @click="creatorOpen = false; if ($store.customEmojis.editingEmojiId) $store.customEmojis.resetForm()"
+        @click="creatorOpen = false; codeAutoSync = true; if ($store.customEmojis.editingEmojiId) $store.customEmojis.resetForm()"
         class="wiki-flat-btn !p-1" title="Cerrar">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
     </div>
 
-    <!-- MODO INDIVIDUAL -->
-    <div x-show="activeFormTab === 'single'" class="space-y-4">
+    <div class="space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-        <!-- Preview transparente -->
-        <div class="w-16 h-16 shrink-0 flex items-center justify-center border border-dashed p-1.5 relative bg-transparent"
-          style="border-color: var(--wiki-border-strong);">
-          <template x-if="$store.customEmojis.formPreview">
-            <img :src="$store.customEmojis.formPreview" alt="Vista previa"
-              @error="$store.customEmojis.handlePreviewError()"
-              class="max-w-full max-h-full object-contain select-none" />
-          </template>
-          <template x-if="!$store.customEmojis.formPreview">
-            <i data-lucide="image-plus" class="w-5 h-5 opacity-40"></i>
-          </template>
-          <template x-if="$store.customEmojis.formPreview && ($store.customEmojis.formIsAnimated || $store.customEmojis.isAnimated($store.customEmojis.formPreview))">
-            <span class="absolute -bottom-1.5 -right-1.5 px-1 py-0.5 text-[8px] font-mono font-bold uppercase"
-              style="background: var(--wiki-accent); color: #0B0F19;">ANIM</span>
-          </template>
+        <!-- Preview transparente (sin duplicación de SVG) -->
+        <div class="w-16 h-16 shrink-0 flex items-center justify-center border border-dashed p-1.5 relative bg-transparent transition-colors"
+          :style="isDropZoneOver ? 'border-color: var(--wiki-accent); background: var(--wiki-accent-dim);' : 'border-color: var(--wiki-border-strong);'">
+          <img x-show="$store.customEmojis.formPreview"
+            :src="$store.customEmojis.formPreview" alt="Vista previa"
+            @error="$store.customEmojis.handlePreviewError()"
+            class="max-w-full max-h-full object-contain select-none" />
+          <svg x-show="!$store.customEmojis.formPreview" class="w-5 h-5 opacity-40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7" />
+            <line x1="16" x2="22" y1="5" y2="5" />
+            <line x1="19" x2="19" y1="2" y2="8" />
+            <circle cx="9" cy="9" r="2" />
+            <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+          </svg>
+          <span x-show="$store.customEmojis.formPreview && ($store.customEmojis.formIsAnimated || $store.customEmojis.isAnimated($store.customEmojis.formPreview))"
+            class="absolute -bottom-1.5 -right-1.5 px-1 py-0.5 text-[8px] font-mono font-bold uppercase"
+            style="background: var(--wiki-accent); color: #0B0F19;">ANIM</span>
         </div>
 
         <div class="flex-1 space-y-1.5 min-w-0">
           <div class="flex flex-wrap items-center gap-2">
-            <input type="file" id="emoji-file-uploader"
+            <input type="file" id="emoji-file-uploader" multiple
               accept="image/png,image/gif,image/webp,image/jpeg,image/svg+xml,image/apng,.gif,.png,.webp,.jpg,.jpeg,.svg,.apng"
-              class="hidden" @change="$store.customEmojis.handleFileUpload($event)">
+              class="hidden"
+              @change="$store.customEmojis.handleUnifiedFileUpload($event, $store.customEmojis.formCategory || 'General').then(res => { if (res === 'single') { codeAutoSync = !$store.customEmojis.formShortcode; } else if (res === 'batch' && !$store.customEmojis.editingEmojiId) { creatorOpen = false; } })">
 
             <button type="button" @click="document.getElementById('emoji-file-uploader').click()" class="wiki-flat-btn is-primary !px-0">
               <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-              <span x-text="$store.customEmojis.isProcessingFile ? 'Procesando...' : ($store.customEmojis.formPreview ? 'Cambiar imagen' : 'Elegir imagen')"></span>
+              <span x-text="$store.customEmojis.isProcessingFile ? 'Procesando...' : ($store.customEmojis.formPreview ? 'Cambiar imagen' : 'Elegir imagen(es)')"></span>
             </button>
             <template x-if="$store.customEmojis.formPreview">
               <span class="wiki-flat-divider"></span>
@@ -243,7 +243,7 @@ export function renderSettingsEmojis(): string {
               </button>
             </template>
           </div>
-          <p class="text-[11px] m-0" style="color: var(--wiki-text-muted);">PNG, GIF, WebP animado o SVG (máx. 2 MB). También puedes pegar una imagen copiada.</p>
+          <p class="text-[11px] m-0" style="color: var(--wiki-text-muted);">PNG, GIF, WebP animado o SVG (máx. 2 MB). Selecciona 1 o varias imágenes, arrástralas o pega desde el portapapeles.</p>
         </div>
       </div>
 
@@ -251,12 +251,13 @@ export function renderSettingsEmojis(): string {
         <div class="space-y-1">
           <label class="text-[11px] uppercase tracking-wider font-mono block" style="color: var(--wiki-text-muted);">Código</label>
           <input type="text" x-model="$store.customEmojis.formShortcode"
-            @input="$store.customEmojis.formShortcode = $store.customEmojis.sanitizeShortcode($event.target.value)"
-            class="wiki-flat-input w-full font-mono" placeholder="ej: fuego_azul" maxlength="32" />
+            @input="const clean = $store.customEmojis.sanitizeShortcodeInput($event.target.value); $store.customEmojis.formShortcode = clean; $event.target.value = clean; codeAutoSync = !clean;"
+            class="wiki-flat-input w-full font-mono" placeholder="ej: piña_fuego" maxlength="32" />
         </div>
         <div class="space-y-1">
           <label class="text-[11px] uppercase tracking-wider font-mono block" style="color: var(--wiki-text-muted);">Nombre</label>
           <input type="text" x-model="$store.customEmojis.formName"
+            @input="if (codeAutoSync || !$store.customEmojis.formShortcode) { $store.customEmojis.formShortcode = $store.customEmojis.sanitizeShortcode($event.target.value); codeAutoSync = true; }"
             class="wiki-flat-input w-full" placeholder="Descripción corta" maxlength="40" />
         </div>
         <div class="space-y-1">
@@ -292,33 +293,13 @@ export function renderSettingsEmojis(): string {
 
       <div class="flex items-center justify-end gap-3 pt-1">
         <template x-if="$store.customEmojis.editingEmojiId">
-          <button type="button" @click="$store.customEmojis.resetForm(); creatorOpen = false;" class="wiki-flat-btn">Cancelar edición</button>
+          <button type="button" @click="$store.customEmojis.resetForm(); codeAutoSync = true; creatorOpen = false;" class="wiki-flat-btn">Cancelar edición</button>
         </template>
-        <button type="button" @click="if ($store.customEmojis.saveCurrentEmoji()) { creatorOpen = false; }"
+        <button type="button" @click="if ($store.customEmojis.saveCurrentEmoji()) { creatorOpen = false; codeAutoSync = true; }"
           class="wiki-flat-btn is-primary">
           <i data-lucide="check" class="w-3.5 h-3.5"></i>
           <span x-text="$store.customEmojis.editingEmojiId ? 'Guardar cambios' : 'Guardar emoji'"></span>
         </button>
-      </div>
-    </div>
-
-    <!-- MODO POR LOTE -->
-    <div x-show="activeFormTab === 'batch'" x-cloak class="space-y-3">
-      <div class="flex flex-wrap items-center gap-3">
-        <label class="text-[11px] uppercase tracking-wider font-mono shrink-0" style="color: var(--wiki-text-muted);">Categoría destino:</label>
-        <input type="text" x-model="batchCatInput" list="emoji-category-datalist"
-          class="wiki-flat-input w-48" placeholder="General" maxlength="24" />
-      </div>
-
-      <div class="border border-dashed py-6 px-4 text-center cursor-pointer space-y-1.5 transition-colors bg-transparent"
-        :style="isDropZoneOver ? 'border-color: var(--wiki-accent); background: var(--wiki-accent-dim);' : 'border-color: var(--wiki-border-strong);'"
-        @dragover.prevent="isDropZoneOver = true"
-        @dragleave.prevent="isDropZoneOver = false"
-        @drop.prevent.stop="isDropZoneOver = false; isPageDragOver = false; $store.customEmojis.handleBatchUpload($event.dataTransfer.files, batchCatInput)"
-        @click="document.getElementById('batch-emoji-uploader').click()">
-        <i data-lucide="upload-cloud" class="w-6 h-6 mx-auto" style="color: var(--wiki-accent);"></i>
-        <p class="text-xs font-semibold m-0">Arrastra varias imágenes aquí o haz clic para seleccionar</p>
-        <p class="text-[11px] m-0" style="color: var(--wiki-text-muted);">Cada archivo usará su nombre como <code class="font-mono">:codigo:</code> preservando animaciones GIF/WebP.</p>
       </div>
     </div>
   </div>
@@ -531,12 +512,11 @@ export function renderSettingsEmojis(): string {
     <template x-if="$store.customEmojis.filteredList.length > 0">
       <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2 max-h-[540px] overflow-y-auto pr-1 pt-1">
         <template x-for="emoji in $store.customEmojis.filteredList" :key="emoji.id">
-          <div class="wiki-emoji-tile p-2.5 flex flex-col items-center justify-between gap-2 relative group cursor-default"
+          <div class="wiki-emoji-tile p-2.5 flex flex-col items-center justify-between gap-2 relative group cursor-pointer"
             :class="{
-              'is-selected': ($store.customEmojis.isBatchSelectMode && $store.customEmojis.isEmojiSelected(emoji.id)) || $store.customEmojis.editingEmojiId === emoji.id,
-              'cursor-pointer': $store.customEmojis.isBatchSelectMode
+              'is-selected': ($store.customEmojis.isBatchSelectMode && $store.customEmojis.isEmojiSelected(emoji.id)) || $store.customEmojis.editingEmojiId === emoji.id
             }"
-            @click="$store.customEmojis.isBatchSelectMode && $store.customEmojis.toggleSelectEmoji(emoji.id)">
+            @click="if ($store.customEmojis.isBatchSelectMode) { $store.customEmojis.toggleSelectEmoji(emoji.id); } else { $store.customEmojis.editEmoji(emoji); creatorOpen = true; codeAutoSync = false; }">
 
             <!-- Checkbox de selección múltiple -->
             <template x-if="$store.customEmojis.isBatchSelectMode">
@@ -587,7 +567,7 @@ export function renderSettingsEmojis(): string {
               <button type="button" @click="$store.customEmojis.duplicateEmoji(emoji)" class="wiki-flat-btn !p-1" title="Duplicar emoji">
                 <i data-lucide="copy-plus" class="w-3.5 h-3.5"></i>
               </button>
-              <button type="button" @click="$store.customEmojis.editEmoji(emoji); creatorOpen = true; activeFormTab = 'single';" class="wiki-flat-btn !p-1" title="Editar">
+              <button type="button" @click="$store.customEmojis.editEmoji(emoji); creatorOpen = true; codeAutoSync = false;" class="wiki-flat-btn !p-1" title="Editar">
                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
               </button>
               <button type="button" @click="$store.customEmojis.deleteEmoji(emoji.id)" class="wiki-flat-btn is-danger !p-1" title="Eliminar">

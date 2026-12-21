@@ -364,16 +364,44 @@ export function registerCustomEmojisStore(Alpine) {
     },
 
     /**
-     * Sanitiza una cadena para convertirla en un shortcode válido:
-     * minúsculas, guiones bajos en vez de espacios, solo [a-z0-9_-]
+     * Normaliza vocales con tilde preservando la letra ñ intacta.
+     */
+    _normalizeAccentsKeepEnye(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/[áàäâ]/g, 'a')
+        .replace(/[éèëê]/g, 'e')
+        .replace(/[íìïî]/g, 'i')
+        .replace(/[óòöô]/g, 'o')
+        .replace(/[úùüû]/g, 'u');
+    },
+
+    /**
+     * Sanitiza un código EN VIVO mientras el usuario escribe:
+     * convierte espacios en '_', conserva la 'ñ' y NO hace trim al final
+     * para que pulsar Espacio genere '_' de inmediato.
+     */
+    sanitizeShortcodeInput(val) {
+      if (!val) return '';
+      return this._normalizeAccentsKeepEnye(val)
+        .replace(/\s+/g, '_')
+        .replace(/[^a-z0-9_ñ-]/g, '')
+        .replace(/_+/g, '_')
+        .slice(0, 32);
+    },
+
+    /**
+     * Sanitiza una cadena para convertirla en un shortcode definitivo válido:
+     * minúsculas, guiones bajos en vez de espacios, solo [a-z0-9_ñ-]
      */
     sanitizeShortcode(val) {
       if (!val) return '';
-      return String(val)
+      return this._normalizeAccentsKeepEnye(val)
         .trim()
-        .toLowerCase()
-        .replace(/[\s.]+/g, '_')
-        .replace(/[^a-z0-9_-]/g, '')
+        .replace(/\s+/g, '_')
+        .replace(/[^a-z0-9_ñ-]/g, '')
+        .replace(/_+/g, '_')
+        .replace(/^_+|_+$/g, '')
         .slice(0, 32);
     },
 
@@ -508,6 +536,22 @@ export function registerCustomEmojisStore(Alpine) {
     },
 
     // ── Gestión del Formulario ──────────────────────────────────
+
+    /**
+     * Subida unificada: 1 archivo abre/carga en el editor único;
+     * 2 o más archivos se procesan automáticamente en lote.
+     */
+    async handleUnifiedFileUpload(event, fallbackCategory = null) {
+      const files = Array.from(event?.target?.files || []);
+      if (files.length === 0) return null;
+      if (event?.target) event.target.value = '';
+      if (files.length === 1) {
+        await this.handleFileUpload({ target: { files: [files[0]], value: '' } });
+        return 'single';
+      }
+      await this.handleBatchUpload(files, fallbackCategory || this.formCategory || 'General');
+      return 'batch';
+    },
 
     async handleFileUpload(event) {
       const file = event?.target?.files?.[0];
@@ -662,7 +706,8 @@ export function registerCustomEmojisStore(Alpine) {
     },
 
     saveCurrentEmoji() {
-      const code = this.sanitizeShortcode(this.formShortcode);
+      const rawCode = (this.formShortcode || '').trim() || (this.formName || '').trim();
+      const code = this.sanitizeShortcode(rawCode);
       const url = (this.formUrl || this.formPreview || '').trim();
       const name = (this.formName || '').trim() || code;
       const category = (this.formCategory || '').trim() || 'General';

@@ -185,7 +185,7 @@ class EmojiAutocompleteEngine {
       const textBefore = text.substring(0, offset);
 
       // Buscar si el texto antes del cursor termina con :codigo (sin espacios ni dos puntos de cierre)
-      const match = textBefore.match(/(?:^|[\s\u200B]):([a-zA-Z0-9_-]{1,24})$/);
+      const match = textBefore.match(/(?:^|[\s\u200B]):([a-zA-Z0-9_ñÑ-]{1,32})$/);
       if (!match) {
         if (this.isVisible) this.hide();
         return;
@@ -217,7 +217,7 @@ class EmojiAutocompleteEngine {
       const val = target.value || '';
       const textBefore = val.substring(0, start);
 
-      const match = textBefore.match(/(?:^|[\s\u200B]):([a-zA-Z0-9_-]{1,24})$/);
+      const match = textBefore.match(/(?:^|[\s\u200B]):([a-zA-Z0-9_ñÑ-]{1,32})$/);
       if (!match) {
         if (this.isVisible) this.hide();
         return;

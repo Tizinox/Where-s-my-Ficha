@@ -269,7 +269,7 @@ function applyInlineMarkdown(escapedText) {
     .replace(/__([^_]+?)__/g, '<u>$1</u>')
     .replace(/~~([^~]+?)~~/g, '<s>$1</s>');
 
-  out = out.replace(/:([a-zA-Z0-9_-]{2,32}):/g, (match, code) => {
+  out = out.replace(/:([a-zA-Z0-9_ñÑ-]{2,32}):/g, (match, code) => {
     try {
       const emoji = window.Alpine?.store('customEmojis')?.getEmojiByShortcode(code);
       if (emoji && emoji.url) {
@@ -1243,7 +1243,7 @@ class TextFormatterEngine {
     if (!val || typeof val !== 'string' || !val.includes(':')) return false;
     const store = window.Alpine?.store('customEmojis');
     if (!store || typeof store.getEmojiByShortcode !== 'function') return false;
-    const matches = val.match(/:([a-zA-Z0-9_-]{2,32}):/g);
+    const matches = val.match(/:([a-zA-Z0-9_ñÑ-]{2,32}):/g);
     if (!matches) return false;
     return matches.some((m) => Boolean(store.getEmojiByShortcode(m.slice(1, -1))));
   }
@@ -1332,7 +1332,7 @@ class TextFormatterEngine {
     const textBeforeCaret = text.substring(0, offset);
 
     // Auto-conversión directa de emoticonos :shortcode: al escribir el segundo ':'
-    const emojiMatch = textBeforeCaret.match(/:([a-zA-Z0-9_-]{2,32}):$/);
+    const emojiMatch = textBeforeCaret.match(/:([a-zA-Z0-9_ñÑ-]{2,32}):$/);
     if (emojiMatch) {
       const code = emojiMatch[1];
       const emoji = window.Alpine?.store('customEmojis')?.getEmojiByShortcode(code);
