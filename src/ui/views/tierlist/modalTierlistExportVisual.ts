@@ -9,6 +9,7 @@ import { renderSatelliteRing } from '@ui/components/satelliteRing';
 export function renderModalTierlistExportVisual(): string {
   return `<!-- Modal de Exportación Visual de Tier List (PNG / WebP / PDF) -->
 <div id="tierlist-export-visual-modal"
+  x-data
   class="fixed inset-0 z-[100050] flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm"
   x-show="$store.tierlist.showExportVisualModal" x-cloak
   x-transition:enter="transition ease-out duration-150"

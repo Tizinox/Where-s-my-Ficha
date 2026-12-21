@@ -7,7 +7,8 @@
 export function renderModalTierlistExportJson(): string {
   return `<!-- Modal de Opciones de Exportación JSON de Tier List -->
 <div id="tierlist-export-json-modal"
-  class="fixed inset-0 z-[100025] flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm"
+  x-data
+  class="fixed inset-0 z-[100050] flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm"
   x-show="$store.tierlist.showExportJsonModal" x-cloak
   x-transition:enter="transition ease-out duration-150"
   x-transition:enter-start="opacity-0"

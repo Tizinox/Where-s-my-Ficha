@@ -147,8 +147,7 @@ export function renderTierlistView(): string {
         <button type="button" @click="$store.tierlist.toggleNativeFullscreen()"
           class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-slate-300 hover:text-white text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
           title="Alternar Pantalla Completa nativa (F11)">
-          <i data-lucide="maximize" class="w-4 h-4"></i>
-          <span class="hidden md:inline">Pantalla Completa</span>
+          <span>Pantalla Completa</span>
         </button>
 
         <button type="button" @click="$store.tierlist.toggleZenMode(false)"
