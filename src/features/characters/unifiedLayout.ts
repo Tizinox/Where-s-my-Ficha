@@ -649,7 +649,17 @@ export function createUnifiedLayoutMethods(): Record<string, any> {
       if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Visibilidad de caja en Ficha A');
       box.hidden = forceHidden === null ? !box.hidden : Boolean(forceHidden);
       this.scheduleAutoSave?.();
-      setTimeout(() => (window as any).lucide?.createIcons?.(), 30);
+      setTimeout(() => { if (typeof window !== 'undefined') (window as any).lucide?.createIcons?.(); }, 30);
+    },
+
+    getUnifiedHiddenTotalCount(): number {
+      const layout = ensureUnifiedLayout(this.active);
+      if (!layout) return 0;
+      const hiddenBoxes = layout.boxes.filter((b) => Boolean(b.hidden)).length;
+      const hiddenHeaders = layout.headerFields.filter((f) => Boolean(f.hidden)).length;
+      const hiddenStats = layout.statSlots.filter((s) => Boolean(s.hidden)).length;
+      const hiddenTraits = layout.traitSlots.filter((t) => Boolean(t.hidden)).length;
+      return hiddenBoxes + hiddenHeaders + hiddenStats + hiddenTraits;
     },
 
     restoreAllUnifiedHiddenItems() {
@@ -669,22 +679,30 @@ export function createUnifiedLayoutMethods(): Record<string, any> {
         t.hidden = false;
       });
       this.scheduleAutoSave?.();
-      setTimeout(() => (window as any).lucide?.createIcons?.(), 30);
+      setTimeout(() => { if (typeof window !== 'undefined') (window as any).lucide?.createIcons?.(); }, 30);
     },
 
     moveUnifiedBoxTo(boxId: string, targetCol: UnifiedColumnIndex, targetIndexInCol: number | null = null) {
+      if (this.active?.isLocked) return false;
       const layout = ensureUnifiedLayout(this.active);
       if (!layout) return false;
+      const existing = layout.boxes.find((b) => b.id === boxId);
+      if (!existing) return false;
+      if (clampCol(existing.col, 0) === clampCol(targetCol, 0) && targetIndexInCol === null) {
+        return false;
+      }
+      (window as any).globalTextFormatter?.syncAllEditorsToTextareas?.();
       if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Mover caja en Ficha A');
       const moved = moveUnifiedBoxInLayout(layout, boxId, targetCol, targetIndexInCol);
       if (moved) {
         this.scheduleAutoSave?.();
-        setTimeout(() => (window as any).lucide?.createIcons?.(), 30);
+        setTimeout(() => { if (typeof window !== 'undefined') (window as any).lucide?.createIcons?.(); }, 30);
       }
       return moved;
     },
 
     nudgeUnifiedBox(boxId: string, direction: -1 | 1) {
+      if (this.active?.isLocked) return false;
       const layout = ensureUnifiedLayout(this.active);
       if (!layout) return false;
       const box = layout.boxes.find((b) => b.id === boxId);
@@ -694,17 +712,19 @@ export function createUnifiedLayoutMethods(): Record<string, any> {
       const curIdx = colBoxes.findIndex((b) => b.id === boxId);
       const nextIdx = curIdx + direction;
       if (curIdx === -1 || nextIdx < 0 || nextIdx >= colBoxes.length) return false;
+      (window as any).globalTextFormatter?.syncAllEditorsToTextareas?.();
       if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Reordenar caja en Ficha A');
       const targetPos = direction > 0 ? curIdx + 2 : curIdx - 1;
       const moved = moveUnifiedBoxInLayout(layout, boxId, col, targetPos);
       if (moved) {
         this.scheduleAutoSave?.();
-        setTimeout(() => (window as any).lucide?.createIcons?.(), 30);
+        setTimeout(() => { if (typeof window !== 'undefined') (window as any).lucide?.createIcons?.(); }, 30);
       }
       return moved;
     },
 
     addCustomUnifiedBox(kind: UnifiedCustomBoxKind, col: UnifiedColumnIndex = 2) {
+      if (this.active?.isLocked) return null;
       const layout = ensureUnifiedLayout(this.active);
       if (!layout) return null;
       if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Añadir caja en Ficha A');
@@ -712,12 +732,13 @@ export function createUnifiedLayoutMethods(): Record<string, any> {
       layout.boxes.push(newBox);
       moveUnifiedBoxInLayout(layout, newBox.id, col, null);
       this.scheduleAutoSave?.();
-      setTimeout(() => (window as any).lucide?.createIcons?.(), 40);
+      setTimeout(() => { if (typeof window !== 'undefined') (window as any).lucide?.createIcons?.(); }, 40);
       (window as any).Alpine?.store?.('app')?.toast?.(`Caja «${newBox.title}» añadida.`, 'success');
       return newBox;
     },
 
     removeCustomUnifiedBox(boxId: string) {
+      if (this.active?.isLocked) return false;
       const layout = ensureUnifiedLayout(this.active);
       if (!layout) return false;
       const idx = layout.boxes.findIndex((b) => b.id === boxId && b.kind !== 'builtin');
@@ -730,23 +751,28 @@ export function createUnifiedLayoutMethods(): Record<string, any> {
 
     // ── Operaciones dentro de cajas custom ligeras ──
     addUnifiedCustomFieldEntry(boxId: string) {
+      if (this.active?.isLocked) return;
       const layout = ensureUnifiedLayout(this.active);
       const box = layout?.boxes.find((b) => b.id === boxId && b.kind === 'fields');
       if (!box) return;
+      if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Añadir campo en Ficha A');
       if (!Array.isArray(box.entries)) box.entries = [];
       box.entries.push({ id: uid('ef'), label: '', value: '' });
       this.scheduleAutoSave?.();
     },
 
     removeUnifiedCustomFieldEntry(boxId: string, entryIdx: number) {
+      if (this.active?.isLocked) return;
       const layout = ensureUnifiedLayout(this.active);
       const box = layout?.boxes.find((b) => b.id === boxId && b.kind === 'fields');
       if (!box || !Array.isArray(box.entries)) return;
+      if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Eliminar campo en Ficha A');
       box.entries.splice(entryIdx, 1);
       this.scheduleAutoSave?.();
     },
 
     addUnifiedCustomTag(boxId: string, rawTag: string) {
+      if (this.active?.isLocked) return false;
       const clean = String(rawTag || '').trim();
       if (!clean) return false;
       const layout = ensureUnifiedLayout(this.active);
@@ -754,6 +780,7 @@ export function createUnifiedLayoutMethods(): Record<string, any> {
       if (!box) return false;
       if (!Array.isArray(box.tags)) box.tags = [];
       if (!box.tags.includes(clean)) {
+        if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Añadir etiqueta en Ficha A');
         box.tags.push(clean);
         this.scheduleAutoSave?.();
       }
@@ -761,48 +788,59 @@ export function createUnifiedLayoutMethods(): Record<string, any> {
     },
 
     removeUnifiedCustomTag(boxId: string, tagIdx: number) {
+      if (this.active?.isLocked) return;
       const layout = ensureUnifiedLayout(this.active);
       const box = layout?.boxes.find((b) => b.id === boxId && b.kind === 'tags');
       if (!box || !Array.isArray(box.tags)) return;
+      if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Eliminar etiqueta en Ficha A');
       box.tags.splice(tagIdx, 1);
       this.scheduleAutoSave?.();
     },
 
     addUnifiedCustomBar(boxId: string) {
+      if (this.active?.isLocked) return;
       const layout = ensureUnifiedLayout(this.active);
       const box = layout?.boxes.find((b) => b.id === boxId && b.kind === 'stats');
       if (!box) return;
+      if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Añadir barra en Ficha A');
       if (!Array.isArray(box.bars)) box.bars = [];
       box.bars.push({ id: uid('eb'), label: 'Atributo', value: 5, max: 10 });
       this.scheduleAutoSave?.();
     },
 
     removeUnifiedCustomBar(boxId: string, barIdx: number) {
+      if (this.active?.isLocked) return;
       const layout = ensureUnifiedLayout(this.active);
       const box = layout?.boxes.find((b) => b.id === boxId && b.kind === 'stats');
       if (!box || !Array.isArray(box.bars)) return;
+      if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Eliminar barra en Ficha A');
       box.bars.splice(barIdx, 1);
       this.scheduleAutoSave?.();
     },
 
     addUnifiedCustomCheck(boxId: string, rawText = '') {
+      if (this.active?.isLocked) return;
       const layout = ensureUnifiedLayout(this.active);
       const box = layout?.boxes.find((b) => b.id === boxId && b.kind === 'checklist');
       if (!box) return;
+      if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Añadir tarea en Ficha A');
       if (!Array.isArray(box.checks)) box.checks = [];
       box.checks.push({ id: uid('ec'), text: String(rawText || '').trim(), done: false });
       this.scheduleAutoSave?.();
     },
 
     removeUnifiedCustomCheck(boxId: string, checkIdx: number) {
+      if (this.active?.isLocked) return;
       const layout = ensureUnifiedLayout(this.active);
       const box = layout?.boxes.find((b) => b.id === boxId && b.kind === 'checklist');
       if (!box || !Array.isArray(box.checks)) return;
+      if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Eliminar tarea en Ficha A');
       box.checks.splice(checkIdx, 1);
       this.scheduleAutoSave?.();
     },
 
     async uploadUnifiedCustomBoxImage(boxId: string, event: any) {
+      if (this.active?.isLocked) return;
       const file = event?.target?.files?.[0] || event?.dataTransfer?.files?.[0];
       if (event?.target && typeof event.target.value === 'string') {
         event.target.value = '';
@@ -812,6 +850,7 @@ export function createUnifiedLayoutMethods(): Record<string, any> {
       const box = layout?.boxes.find((b) => b.id === boxId && b.kind === 'image');
       if (!box) return;
       try {
+        if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Imagen en caja personalizada');
         if (file.type === 'image/gif' || /\.gif$/i.test(file.name || '')) {
           const dataUrl = await new Promise<string>((resolve, reject) => {
             const reader = new FileReader();
@@ -831,9 +870,11 @@ export function createUnifiedLayoutMethods(): Record<string, any> {
     },
 
     clearUnifiedCustomBoxImage(boxId: string) {
+      if (this.active?.isLocked) return;
       const layout = ensureUnifiedLayout(this.active);
       const box = layout?.boxes.find((b) => b.id === boxId && b.kind === 'image');
       if (!box) return;
+      if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Quitar imagen de caja');
       box.imageUrl = '';
       this.scheduleAutoSave?.();
     },
@@ -915,7 +956,7 @@ export function createUnifiedLayoutMethods(): Record<string, any> {
       fresh.traitSlots = [...fresh.traitSlots, ...customTraits];
       this.active.unifiedLayout = fresh;
       this.scheduleAutoSave?.();
-      setTimeout(() => (window as any).lucide?.createIcons?.(), 40);
+      setTimeout(() => { if (typeof window !== 'undefined') (window as any).lucide?.createIcons?.(); }, 40);
       (window as any).Alpine?.store?.('app')?.toast?.('Diseño base de Ficha A restablecido (tus textos y cajas extra se conservaron).', 'info');
     },
   };

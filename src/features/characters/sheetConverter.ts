@@ -124,9 +124,13 @@ export function getOppositeSheetType(currentType: unknown): SheetType {
   return normalizeSheetType(currentType) === 'classic' ? 'unified' : 'classic';
 }
 
-export function normalizeSkillType(rawType: unknown): 'active' | 'passive' {
+export function normalizeSkillType(rawType: unknown): 'active' | 'passive' | 'ultimate' | 'reaction' | 'transformation' {
   const normalized = String(rawType ?? '').trim().toLowerCase();
-  return normalized === 'passive' || normalized === 'pasiva' ? 'passive' : 'active';
+  if (normalized === 'passive' || normalized === 'pasiva') return 'passive';
+  if (normalized === 'ultimate' || normalized === 'definitiva') return 'ultimate';
+  if (normalized === 'reaction' || normalized === 'reacción' || normalized === 'reaccion') return 'reaction';
+  if (normalized === 'transformation' || normalized === 'transformación' || normalized === 'transformacion') return 'transformation';
+  return 'active';
 }
 
 export function hasPowerScalingData(ps: Record<string, any> | undefined | null): boolean {

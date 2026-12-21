@@ -148,6 +148,10 @@ export function registerUiControllers(Alpine: AlpineRegistry): void {
       this.isDragging = false;
       const appStore = Alpine.store('app');
       const charStore = Alpine.store('characters');
+      if (charStore?.active?.isLocked) {
+        appStore.toast('Ficha protegida contra edición. Desbloquéala para cambiar imágenes.', 'warning');
+        return;
+      }
       const file = e.dataTransfer?.files?.[0];
       if (file && file.type.startsWith('image/')) {
         appStore.openCropper(file, this.visualTab, charStore.activeId);

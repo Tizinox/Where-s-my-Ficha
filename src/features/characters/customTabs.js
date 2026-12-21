@@ -434,8 +434,16 @@ export function createCustomTabMethods() {
 
     deleteCustomTab(tabId) {
       if (!this.active || !Array.isArray(this.active.customTabs)) return;
+      if (this.active.isLocked) {
+        window.Alpine?.store('app')?.toast?.('Ficha protegida contra edición. Desbloquéala primero.', 'warning');
+        return;
+      }
       const idx = this.active.customTabs.findIndex(t => t.id === tabId);
       if (idx === -1) return;
+      if (this.active.customTabs[idx]?.lockLayout) {
+        window.Alpine?.store('app')?.toast?.('Esta sección tiene el diseño protegido. Desbloquéalo antes de eliminarla.', 'warning');
+        return;
+      }
 
       const tabLabel = this.active.customTabs[idx].label || 'Sección';
 
@@ -444,6 +452,18 @@ export function createCustomTabMethods() {
       }
 
       this.active.customTabs.splice(idx, 1);
+
+      if (this.studioTabId === tabId) {
+        this.studioOpen = false;
+        this.studioTabId = null;
+        this.studioPreviewMode = false;
+      }
+      if (this.sectionReuseTabId === tabId) {
+        this.closeSectionReuseModal();
+      }
+      if (this.customTabEditingId === tabId) {
+        this.closeCustomTabModal();
+      }
 
       if (Array.isArray(this.active.activeTabs)) {
         this.active.activeTabs = this.active.activeTabs.filter(id => id !== tabId);
@@ -490,8 +510,9 @@ export function createCustomTabMethods() {
       return FIELD_STUDIO_BLOCKS;
     },
 
-    getStudioLayoutBlocks(excludeContainers = false) {
-      return excludeContainers ? LAYOUT_STUDIO_BLOCKS.filter((b) => !isStudioContainerType(b.type)) : LAYOUT_STUDIO_BLOCKS;
+    getStudioLayoutBlocks(excludeContainers = false, allowColumns = false) {
+      if (!excludeContainers) return LAYOUT_STUDIO_BLOCKS;
+      return LAYOUT_STUDIO_BLOCKS.filter((b) => !isStudioContainerType(b.type) || (allowColumns && b.type === 'columns'));
     },
 
     getStudioCardAccents() {
@@ -648,6 +669,7 @@ export function createCustomTabMethods() {
         el.dataset.studioAppliedHeight = String(h);
         if (el._richEditor) {
           el._richEditor.style.minHeight = px;
+          if (el._richEditor.dataset) el._richEditor.dataset.customHeight = 'true';
         }
       } else if (el.dataset?.studioAppliedHeight) {
         el.style.minHeight = '';
@@ -655,6 +677,7 @@ export function createCustomTabMethods() {
         delete el.dataset.studioAppliedHeight;
         if (el._richEditor) {
           el._richEditor.style.minHeight = '';
+          if (el._richEditor.dataset) delete el._richEditor.dataset.customHeight;
         }
       }
     },
@@ -836,7 +859,12 @@ export function createCustomTabMethods() {
 
     toggleStudioPreviewMode(forceState = null) {
       if (!this.studioOpen) return;
-      this.studioPreviewMode = forceState === null ? !this.studioPreviewMode : Boolean(forceState);
+      const next = forceState === null ? !this.studioPreviewMode : Boolean(forceState);
+      if (!next && !this.studioReadOnly && this.getStudioTab()?.lockLayout) {
+        window.Alpine?.store('app')?.toast?.('Esta sección tiene el diseño protegido. Desbloquéalo arriba para seguir editando.', 'warning');
+        return;
+      }
+      this.studioPreviewMode = next;
       setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
     },
 
@@ -898,6 +926,7 @@ export function createCustomTabMethods() {
       const appStore = window.Alpine?.store('app');
       if (appStore) appStore.showAddTabMenu = false;
       this.studioReadOnly = true;
+      this.studioPreviewMode = false;
       this.studioPreviewTab = previewTab;
       this.studioTabId = previewTab.id;
       this.studioOpen = true;
@@ -908,6 +937,10 @@ export function createCustomTabMethods() {
     copySystemBlueprintToSheet(blueprintId, openInStudio = true) {
       if (!this.active) {
         window.Alpine?.store('app')?.toast?.('Selecciona o crea un personaje primero.', 'warning');
+        return null;
+      }
+      if (this.active.isLocked) {
+        window.Alpine?.store('app')?.toast?.('Ficha protegida contra edición. Desbloquéala primero.', 'warning');
         return null;
       }
       const bp = getSystemTabBlueprint(blueprintId);
@@ -1098,7 +1131,7 @@ export function createCustomTabMethods() {
         if (Array.isArray(clone.templateFields)) {
           clone.templateFields = clone.templateFields
             .filter(Boolean)
-            .map((tf) => this._cloneStudioFieldDeep(tf, false, true));
+            .map((tf) => this._cloneStudioFieldDeep(tf, false, clearValues));
         }
         if (Array.isArray(clone.items) && !shouldClear) {
           clone.items = clone.items.map((it) => {
@@ -1119,6 +1152,8 @@ export function createCustomTabMethods() {
           case 'textarea':
           case 'text_block':
           case 'callout':
+          case 'accent_bar':
+          case 'rarity':
           case 'date':
           case 'audio':
           case 'video':
@@ -1149,7 +1184,7 @@ export function createCustomTabMethods() {
             clone.value = '';
             break;
           case 'number':
-            clone.value = 0;
+            clone.value = '';
             break;
           case 'scale': {
             const minV = Number(clone.min) || 1;
@@ -1342,6 +1377,7 @@ export function createCustomTabMethods() {
         customIconTransform: tab.customIconTransform || '',
         customIconIsGif: Boolean(tab.customIconIsGif),
         accentColor: typeof tab.accentColor === 'string' ? tab.accentColor : '',
+        titleColor: typeof tab.titleColor === 'string' ? tab.titleColor : '',
         lockLayout,
         includeValues,
         blockCount: stats.blockCount,
@@ -1381,6 +1417,7 @@ export function createCustomTabMethods() {
         customIconTransform: tab.customIconTransform || '',
         customIconIsGif: Boolean(tab.customIconIsGif),
         accentColor: typeof tab.accentColor === 'string' ? tab.accentColor : '',
+        titleColor: typeof tab.titleColor === 'string' ? tab.titleColor : '',
         lockLayout,
         includeValues,
         fields: clonedFields,
@@ -1524,6 +1561,7 @@ export function createCustomTabMethods() {
           customIconTransform: sec.customIconTransform || '',
           customIconIsGif: Boolean(sec.customIconIsGif),
           accentColor: typeof sec.accentColor === 'string' ? sec.accentColor : '',
+          titleColor: typeof sec.titleColor === 'string' ? sec.titleColor : '',
           lockLayout: Boolean(sec.lockLayout),
           includeValues: Boolean(summary.includeValues),
           blockCount: stats.blockCount,
@@ -1563,6 +1601,7 @@ export function createCustomTabMethods() {
           customIconIsGif: Boolean(sec.customIconIsGif),
           description: sec.description || '',
           accentColor: typeof sec.accentColor === 'string' ? sec.accentColor : '',
+          titleColor: typeof sec.titleColor === 'string' ? sec.titleColor : '',
           lockLayout: Boolean(sec.lockLayout),
           blocks: [
             {
@@ -1598,6 +1637,8 @@ export function createCustomTabMethods() {
       if (this.studioOpen && createdTab) {
         this.studioOpen = false;
         this.studioPreviewMode = false;
+        this.studioReadOnly = false;
+        this.studioPreviewTab = null;
       }
 
       const msg = targetMode === 'template'
@@ -1653,6 +1694,7 @@ export function createCustomTabMethods() {
         customIconIsGif: Boolean(sourceTab.customIconIsGif),
         description: sourceTab.description || '',
         accentColor: typeof sourceTab.accentColor === 'string' ? sourceTab.accentColor : '',
+        titleColor: typeof sourceTab.titleColor === 'string' ? sourceTab.titleColor : '',
         lockLayout: Boolean(sourceTab.lockLayout),
         blocks: [
           {
@@ -1670,6 +1712,10 @@ export function createCustomTabMethods() {
 
     duplicateSectionInActiveCharacter(tabId = null, includeValues = null) {
       if (!this.active) return null;
+      if (this.active.isLocked) {
+        window.Alpine?.store('app')?.toast?.('Ficha protegida contra edición. Desbloquéala primero.', 'warning');
+        return null;
+      }
       const sourceTab = this.getCustomTab(tabId || this.sectionReuseTabId);
       if (!sourceTab) return null;
 
@@ -1679,6 +1725,9 @@ export function createCustomTabMethods() {
 
       const useValues = includeValues === null ? Boolean(this.sectionReuseIncludeValues) : Boolean(includeValues);
       const clonedTab = this._buildClonedCustomTabObject(sourceTab, useValues, `${sourceTab.label || 'Sección'} (copia)`);
+      if (this.studioOpen) {
+        clonedTab.lockLayout = false;
+      }
 
       if (!Array.isArray(this.active.customTabs)) this.active.customTabs = [];
       this.active.customTabs.push(clonedTab);
@@ -1722,7 +1771,7 @@ export function createCustomTabMethods() {
 
       for (const charId of ids) {
         const targetChar = list.find((c) => c && c.id === charId);
-        if (!targetChar) continue;
+        if (!targetChar || targetChar.isLocked) continue;
 
         const clonedTab = this._buildClonedCustomTabObject(sourceTab, useValues, sourceTab.label);
         if (!Array.isArray(targetChar.customTabs)) targetChar.customTabs = [];
@@ -1785,9 +1834,17 @@ export function createCustomTabMethods() {
         if (item.id === containerId && (isStudioContainerType(item.type) || item.type === 'collection')) {
           return { parentList: list, idx: i, container: item };
         }
-        if (item.type === 'card' && Array.isArray(item.fields)) {
+        if ((item.type === 'card' || item.type === 'toggle') && Array.isArray(item.fields)) {
           const found = this._findContainerRecursive(item.fields, containerId);
           if (found) return found;
+        }
+        if (item.type === 'columns' && Array.isArray(item.columns)) {
+          for (const pane of item.columns) {
+            if (Array.isArray(pane?.fields)) {
+              const found = this._findContainerRecursive(pane.fields, containerId);
+              if (found) return found;
+            }
+          }
         }
         if (item.type === 'tabs' && Array.isArray(item.tabs)) {
           for (const pane of item.tabs) {
@@ -2113,6 +2170,11 @@ export function createCustomTabMethods() {
       if (source.kind === 'root') {
         if (source.index === targetIdx || source.index < 0 || source.index >= fields.length) return null;
         if (isStudioContainerType(fields[source.index]?.type)) return null;
+      }
+      if (source.kind === 'column') {
+        const srcPreview = this._resolveStudioContainerList(source.colBlockId, source.colIdx);
+        if (!srcPreview || source.fieldIdx < 0 || source.fieldIdx >= srcPreview.list.length) return null;
+        if (isStudioContainerType(srcPreview.list[source.fieldIdx]?.type)) return null;
       }
       if (targetField.type === 'toggle' || targetField.type === 'card' || targetField.type === 'tabs') return null;
       if (targetField.type === 'columns') {
@@ -2494,10 +2556,10 @@ export function createCustomTabMethods() {
     },
 
     unwrapStudioContainer(containerId) {
-      const fields = this.getStudioFields();
-      const idx = fields.findIndex((f) => f && f.id === containerId && isStudioContainerType(f.type));
-      if (idx === -1) return;
-      const container = fields[idx];
+      const rootFields = this.getStudioFields();
+      const found = this._findContainerRecursive(rootFields, containerId);
+      if (!found || !isStudioContainerType(found.container?.type)) return;
+      const { parentList: fields, idx, container } = found;
 
       if (typeof this.pushUndoSnapshot === 'function') {
         const msg = container.type === 'columns'
@@ -2945,6 +3007,24 @@ export function createCustomTabMethods() {
           field.value = cur.replace(/(^|\s)@[^\s@]*$/, `$1@${displayName} `);
         } else {
           field.value = cur ? `${cur} @${displayName}` : `@${displayName}`;
+        }
+        // Sincronizar también si el foco sigue dentro de un .rich-text-editor (evita que blur borre la mención)
+        if (typeof document !== 'undefined' && document.activeElement?.classList?.contains('rich-text-editor')) {
+          const activeRich = document.activeElement;
+          const compTa = activeRich._companionTextarea;
+          if (compTa) {
+            compTa.value = field.value;
+            activeRich.innerHTML = formatRichText(field.value);
+            activeRich.classList.toggle('is-empty', !field.value.trim());
+            try {
+              const r = document.createRange();
+              r.selectNodeContents(activeRich);
+              r.collapse(false);
+              const sel = window.getSelection();
+              sel?.removeAllRanges();
+              sel?.addRange(r);
+            } catch { /* ignorar */ }
+          }
         }
       }
       this.scheduleAutoSave();
@@ -4151,6 +4231,7 @@ export function createCustomTabMethods() {
 
     addMatrixRow(field) {
       if (!field) return;
+      if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Añadir fila a matriz');
       if (!Array.isArray(field.columns) || field.columns.length === 0) field.columns = ['Columna 1', 'Columna 2'];
       if (!Array.isArray(field.rows)) field.rows = [];
       field.rows.push({
@@ -4165,6 +4246,7 @@ export function createCustomTabMethods() {
 
     removeMatrixRow(field, rowIdx) {
       if (!field || !Array.isArray(field.rows) || field.rows.length <= 1) return;
+      if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Eliminar fila de matriz');
       field.rows.splice(rowIdx, 1);
       this.syncMatrixSummary(field);
       this.scheduleAutoSave();
@@ -4174,6 +4256,7 @@ export function createCustomTabMethods() {
       if (!field) return;
       if (!Array.isArray(field.columns)) field.columns = [];
       if (field.columns.length >= 6) return;
+      if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Añadir columna a matriz');
       field.columns.push(`Col ${field.columns.length + 1}`);
       (field.rows || []).forEach((r) => {
         if (!Array.isArray(r.cells)) r.cells = [];
@@ -4187,6 +4270,7 @@ export function createCustomTabMethods() {
 
     removeMatrixCol(field, colIdx) {
       if (!field || !Array.isArray(field.columns) || field.columns.length <= 1) return;
+      if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Eliminar columna de matriz');
       field.columns.splice(colIdx, 1);
       (field.rows || []).forEach((r) => {
         if (Array.isArray(r.cells)) r.cells.splice(colIdx, 1);
@@ -5054,8 +5138,11 @@ export function createCustomTabMethods() {
     },
 
     toggleCustomFieldImageFit(tabId, fieldId) {
+      if (this.active?.isLocked) return;
       const found = this._findCustomField(tabId, fieldId);
       if (!found || !found.field) return;
+      if (isStudioFieldProtected(found.field) && (!this.studioOpen || this.studioPreviewMode)) return;
+      if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Ajuste de imagen');
       found.field.imageFit = (found.field.imageFit || 'cover') === 'cover' ? 'contain' : 'cover';
       this.scheduleAutoSave();
     },
@@ -5071,6 +5158,7 @@ export function createCustomTabMethods() {
         window.Alpine?.store('app')?.toast?.('Esta imagen está protegida contra edición.', 'warning');
         return;
       }
+      if (typeof this.pushUndoSnapshot === 'function') this.pushUndoSnapshot('Eliminar imagen de bloque');
       found.field.value = '';
       found.field.imageTransform = '';
       found.field.imageIsGif = false;

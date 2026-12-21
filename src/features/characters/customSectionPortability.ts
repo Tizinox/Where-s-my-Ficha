@@ -32,6 +32,7 @@ export interface PortableSectionData {
   customIconTransform: string;
   customIconIsGif: boolean;
   accentColor: string;
+  titleColor?: string;
   lockLayout: boolean;
   fields: Record<string, any>[];
 }
@@ -61,6 +62,7 @@ export interface ParsedPortableSectionSummary extends SectionAssetStats {
   customIconTransform: string;
   customIconIsGif: boolean;
   accentColor: string;
+  titleColor?: string;
   includeValues: boolean;
   lockLayout: boolean;
   sizeBytes: number;
@@ -189,8 +191,13 @@ export function inspectSectionAssetsAndLocks(sectionLike: {
       } else if (f.type === 'collection') {
         if (Array.isArray(f.templateFields)) {
           for (const tf of f.templateFields) {
+            if (isStudioFieldProtected(tf)) lockedBlockCount++;
             if (tf?.type === 'image' && tf.value) {
               registerAsset(tf.value, Boolean(tf.imageIsGif));
+            } else if (tf?.type === 'gallery' && Array.isArray(tf.items)) {
+              for (const g of tf.items) {
+                if (g?.dataUrl) registerAsset(g.dataUrl, Boolean(g.isGif));
+              }
             }
           }
         }
@@ -233,6 +240,7 @@ export function buildPortableSectionPackage(options: {
   customIconTransform?: string;
   customIconIsGif?: boolean;
   accentColor?: string;
+  titleColor?: string;
   lockLayout?: boolean;
   includeValues?: boolean;
   fields: Record<string, any>[];
@@ -250,6 +258,7 @@ export function buildPortableSectionPackage(options: {
     customIconTransform: String(options.customIconTransform || ''),
     customIconIsGif: Boolean(options.customIconIsGif),
     accentColor: typeof options.accentColor === 'string' ? options.accentColor : '',
+    titleColor: typeof options.titleColor === 'string' ? options.titleColor : '',
     lockLayout,
     fields: Array.isArray(options.fields) ? options.fields : [],
   };
@@ -323,6 +332,7 @@ export function parsePortableSectionPackage(rawInput: string | Record<string, an
       customIconTransform: parsed.customIconTransform || '',
       customIconIsGif: Boolean(parsed.customIconIsGif),
       accentColor: typeof parsed.accentColor === 'string' ? parsed.accentColor : '',
+      titleColor: typeof parsed.titleColor === 'string' ? parsed.titleColor : '',
       lockLayout: Boolean(parsed.lockLayout),
       fields: parsed.fields,
     };
@@ -338,6 +348,7 @@ export function parsePortableSectionPackage(rawInput: string | Record<string, an
       customIconTransform: parsed.customIconTransform || '',
       customIconIsGif: Boolean(parsed.customIconIsGif),
       accentColor: typeof parsed.accentColor === 'string' ? parsed.accentColor : '',
+      titleColor: typeof parsed.titleColor === 'string' ? parsed.titleColor : '',
       lockLayout: Boolean(parsed.lockLayout),
       fields,
     };
@@ -361,6 +372,7 @@ export function parsePortableSectionPackage(rawInput: string | Record<string, an
     customIconTransform: sectionSrc.customIconTransform || '',
     customIconIsGif: Boolean(sectionSrc.customIconIsGif),
     accentColor: typeof sectionSrc.accentColor === 'string' ? sectionSrc.accentColor : '',
+    titleColor: typeof sectionSrc.titleColor === 'string' ? sectionSrc.titleColor : '',
     lockLayout: Boolean(sectionSrc.lockLayout ?? parsed.meta?.lockLayout),
     includeValues,
     fields: sectionSrc.fields.filter(Boolean),
@@ -375,6 +387,7 @@ export function parsePortableSectionPackage(rawInput: string | Record<string, an
     customIconTransform: pkg.section.customIconTransform,
     customIconIsGif: pkg.section.customIconIsGif,
     accentColor: pkg.section.accentColor,
+    titleColor: pkg.section.titleColor || '',
     includeValues: pkg.meta.includeValues,
     lockLayout: pkg.section.lockLayout,
     blockCount: pkg.meta.blockCount,

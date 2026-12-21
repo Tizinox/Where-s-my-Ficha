@@ -489,6 +489,36 @@ export function registerCharactersStore(Alpine) {
         return { matched: true, subfieldTag: `Extras ➔ Inspiración y Guía de Rol` };
       }
 
+      // 11. Secciones Personalizadas (customTabs)
+      if (Array.isArray(char.customTabs) && char.customTabs.length > 0) {
+        const searchFieldList = (list) => {
+          if (!Array.isArray(list)) return false;
+          for (const f of list) {
+            if (!f || typeof f !== 'object') continue;
+            if ((f.label || '').toLowerCase().includes(q)) return true;
+            if (typeof f.value === 'string' && f.value.toLowerCase().includes(q)) return true;
+            if (typeof f.cardSubtitle === 'string' && f.cardSubtitle.toLowerCase().includes(q)) return true;
+            if (Array.isArray(f.selectedValues) && f.selectedValues.some((v) => String(v).toLowerCase().includes(q))) return true;
+            if (Array.isArray(f.fields) && searchFieldList(f.fields)) return true;
+            if (Array.isArray(f.columns) && f.columns.some((c) => searchFieldList(c?.fields))) return true;
+            if (Array.isArray(f.tabs) && f.tabs.some((p) => (p?.label || '').toLowerCase().includes(q) || searchFieldList(p?.fields))) return true;
+            if (Array.isArray(f.items) && f.items.some((it) => (it?.title || '').toLowerCase().includes(q) || (it?.subtitle || '').toLowerCase().includes(q) || searchFieldList(it?.fields))) return true;
+          }
+          return false;
+        };
+        for (const ct of char.customTabs) {
+          if (!ct) continue;
+          const tabTitle = ct.label || 'Sección';
+          if (tabTitle.toLowerCase().includes(q) || (ct.description || '').toLowerCase().includes(q)) {
+            return { matched: true, subfieldTag: `Sección ➔ ${tabTitle}` };
+          }
+          const blocks = Array.isArray(ct.blocks) ? ct.blocks : [];
+          if (blocks.some((b) => searchFieldList(b?.fields))) {
+            return { matched: true, subfieldTag: `Sección ➔ ${tabTitle}` };
+          }
+        }
+      }
+
       return { matched: false, subfieldTag: null };
     },
 
@@ -1305,6 +1335,13 @@ export function registerCharactersStore(Alpine) {
       await this._persist(char);
       if (this.active && this.active.id === char.id) {
         this.active.isLocked = char.isLocked;
+        if (char.isLocked) {
+          this.unifiedEditMode = false;
+          if (this.studioOpen && !this.studioReadOnly) {
+            this.studioOpen = false;
+            this.studioPreviewMode = false;
+          }
+        }
       }
       const label = char.isLocked ? 'bloqueada contra edición' : 'desbloqueada para edición';
       Alpine.store('app')?.toast(`"${char.name}" ${label}.`, char.isLocked ? 'warning' : 'success');
@@ -1345,6 +1382,12 @@ export function registerCharactersStore(Alpine) {
       this.deleteCountdown = 0;
 
       if (this.activeId === id) {
+        this.studioOpen = false;
+        this.studioTabId = null;
+        this.studioPreviewMode = false;
+        this.studioReadOnly = false;
+        this.studioPreviewTab = null;
+        this.unifiedEditMode = false;
         this.activeId = this.list[0]?.id ?? null;
         await db.meta.put({ key: 'activeId', value: this.activeId });
       }
@@ -1399,8 +1442,14 @@ export function registerCharactersStore(Alpine) {
       if (!this.list.find(c => c.id === id)) return;
       this.clearTabCompletionCache();
 
-      // Resetear pestañas secundarias cargadas al cambiar de personaje para no re-renderizar 10 pestañas a la vez
+      // Resetear pestañas secundarias y cerrar editores al cambiar de personaje
       if (this.activeId !== id) {
+        this.studioOpen = false;
+        this.studioTabId = null;
+        this.studioPreviewMode = false;
+        this.studioReadOnly = false;
+        this.studioPreviewTab = null;
+        this.unifiedEditMode = false;
         const appStore = window.Alpine?.store('app');
         if (appStore) {
           const keepTabs = new Set(['basics']);
@@ -1763,6 +1812,18 @@ export function registerCharactersStore(Alpine) {
         ? { activeFavicon, activeFaviconName, activeFaviconRaw, recentFavicons, faviconEasterEggUnlocked }
         : null;
 
+      let customSectionTemplates = Array.isArray(this.customSectionTemplates) && this.customSectionTemplates.length > 0
+        ? unwrap(this.customSectionTemplates)
+        : (ls.getJSON('wimsf_custom_section_templates_v1', []) || []);
+      try {
+        if ((!customSectionTemplates || customSectionTemplates.length === 0) && db?.meta?.get) {
+          const tplEntry = await db.meta.get('wimsf_custom_section_templates_v1').catch(() => null);
+          if (Array.isArray(tplEntry?.data) && tplEntry.data.length > 0) {
+            customSectionTemplates = unwrap(tplEntry.data);
+          }
+        }
+      } catch { /* ignorar */ }
+
       return {
         settings: settingsData,
         customThemeKits,
@@ -1771,6 +1832,7 @@ export function registerCharactersStore(Alpine) {
         favicon,
         tierlistState,
         customEmojis,
+        customSectionTemplates,
       };
     },
 
@@ -1894,6 +1956,21 @@ export function registerCharactersStore(Alpine) {
             await tierlistStore.loadSavedStateFromIndexedDB();
           }
           tierlistStore.refreshIcons?.();
+        }
+      }
+
+      // 7. Plantillas de Secciones Personalizadas
+      if (Array.isArray(bundle.customSectionTemplates) && bundle.customSectionTemplates.length > 0) {
+        const incoming = JSON.parse(JSON.stringify(bundle.customSectionTemplates));
+        const current = Array.isArray(this.customSectionTemplates) ? [...this.customSectionTemplates] : [];
+        const finalTemplates = mode === 'replace'
+          ? incoming
+          : [...current, ...incoming.filter((tpl) => tpl && !current.some((c) => c && c.id === tpl.id))];
+        this.customSectionTemplates = finalTemplates;
+        if (typeof this._persistCustomSectionTemplates === 'function') {
+          await this._persistCustomSectionTemplates();
+        } else {
+          try { ls.setJSON('wimsf_custom_section_templates_v1', finalTemplates); } catch { /* ignorar */ }
         }
       }
     },

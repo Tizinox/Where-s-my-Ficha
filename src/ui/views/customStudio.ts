@@ -156,17 +156,23 @@ function renderNestedContainerChildren(listExpr: string, emptyHint: string, allo
                             @dragover.prevent.stop="handleColPaneDragOver(innerColId, subIdx, $event, $el)"
                             @drop.prevent.stop="handleColDrop(innerColId, subIdx)">
                             <template x-for="(field, subFIdx) in (subPane.fields || [])" :key="field?.id || subFIdx">
-                              <div class="space-y-1">
+                              <div class="group/cblock space-y-1">
                                 <div class="flex items-center justify-between gap-1" x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type)">
                                   <input type="text" x-model="field.label" @input="$store.characters.scheduleAutoSave()" placeholder="Campo..."
                                     class="no-multiline flex-1 min-w-0 bg-transparent border-none text-[11.5px] font-semibold focus:outline-none placeholder-white/25"
                                     style="color: var(--wiki-text-main, #f1f5f9);" />
-                                  <button type="button" @click="$store.characters.removeStudioColumnField(innerColId, subIdx, subFIdx)"
-                                    class="p-0.5 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer" title="Quitar">
-                                    <i data-lucide="trash-2" class="w-3 h-3"></i>
-                                  </button>
+                                  <div class="flex items-center gap-0.5 shrink-0">
+                                    <button type="button" @click="$store.characters.duplicateStudioColumnField(innerColId, subIdx, subFIdx)"
+                                      class="p-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="Duplicar">
+                                      <i data-lucide="copy" class="w-3 h-3"></i>
+                                    </button>
+                                    <button type="button" @click="$store.characters.removeStudioColumnField(innerColId, subIdx, subFIdx)"
+                                      class="p-0.5 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer" title="Quitar">
+                                      <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                    </button>
+                                  </div>
                                 </div>
-                                ${renderStudioBlockTemplates('studio', 'studioTab', 'isDraggingStudioImg', { nested: true })}
+                                ${renderStudioBlockTemplates('studio', 'studioTab', 'isDraggingStudioImg', { nested: true, scope: { colBlockId: 'innerColId', colIdx: 'subIdx', fieldIdx: 'subFIdx' } })}
                               </div>
                             </template>
                             <button type="button" @click.stop="openSidebarForColumn(innerColId, subIdx, null)"
@@ -371,11 +377,17 @@ export function renderCustomSectionStudio(): string {
     },
     get accentColor() { return this.studioTab?.accentColor || 'var(--wiki-accent, #C8AA6E)'; },
     get isTargetingColumn() { return Boolean(this.sidebarColTarget); },
+    get isTargetingColumnsCapableContainer() {
+      if (!this.sidebarColTarget?.colBlockId) return false;
+      const found = $store.characters._findContainerRecursive(this.studioFields, this.sidebarColTarget.colBlockId);
+      const t = found?.container?.type;
+      return t === 'card' || t === 'tabs';
+    },
     get isSlashTargetingColumn() { return Boolean(this.slashColTarget); },
     get hasActiveDrag() { return Boolean(this.draggingCatalogBlockId || this.draggedIdx !== null || this.draggedColRef); },
     get isDraggingContainer() {
-      return $store.characters.isStudioContainer(this.draggingCatalogBlockId)
-        || (this.draggedIdx !== null && $store.characters.isStudioContainer(this.studioFields[this.draggedIdx]));
+      const activeType = this.getActiveDragBlockType();
+      return Boolean(activeType && $store.characters.isStudioContainer(activeType));
     },
     getActiveDragBlockType() {
       if (this.draggingCatalogBlockId) {
@@ -921,10 +933,8 @@ export function renderCustomSectionStudio(): string {
       });
     },
     removeEmptyColumnTextBlock(colBlockId, colIdx, fieldIdx) {
-      const container = this.studioFields.find((f) => f && f.id === colBlockId);
-      const list = (colIdx !== null && colIdx !== undefined)
-        ? (container?.columns?.[colIdx]?.fields || [])
-        : (container?.fields || []);
+      const resolved = $store.characters._resolveStudioContainerList(colBlockId, colIdx);
+      const list = resolved?.list || [];
       const prevField = fieldIdx > 0 ? list[fieldIdx - 1] : null;
       $store.characters.removeStudioColumnField(colBlockId, colIdx, fieldIdx, true);
       this.closeSlash();
@@ -1060,6 +1070,17 @@ export function renderCustomSectionStudio(): string {
     },
     handleGlobalSlashShortcut(e) {
       if (!$store.characters.studioOpen || $store.characters.studioReadOnly || $store.app.showCropper || $store.characters.customTabModalOpen || $store.characters.sectionReuseModalOpen) return;
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        this.commitFreeText(false);
+        $store.characters.toggleStudioPreviewMode();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && (e.key === '\\\\' || e.code === 'Backslash')) {
+        e.preventDefault();
+        this.sidebarOpen = !this.sidebarOpen;
+        return;
+      }
       if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
       const tag = (document.activeElement?.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || document.activeElement?.isContentEditable) return;
@@ -1088,9 +1109,10 @@ export function renderCustomSectionStudio(): string {
     }
   }"
   @input="if ($event.target && ($event.target.tagName === 'INPUT' || $event.target.tagName === 'TEXTAREA')) window._wimsfStudioInputDirty = true;"
+  x-effect="if ($store.characters.studioOpen && !studioTab) $store.characters.closeSectionStudio()"
   @focusin="window._wimsfStudioInputDirty = false;"
   @keydown.window="handleGlobalSlashShortcut($event)"
-  @keydown.escape.window="if ($store.characters.studioOpen && !$store.app.showCropper && !$store.characters.customTabModalOpen && !$store.characters.sectionReuseModalOpen && !(window._activeCyberColorPickers?.size > 0)) { resetDragState(); endBlockResize(); endColDividerResize(); widthMenuIdx = null; if (slashOpen) { if ((freeText || '').startsWith('/')) freeText = ''; closeSlash(); } else { closeStudioCleanly(); } }"
+  @keydown.escape.window="if ($store.characters.studioOpen && !$store.app.showCropper && !$store.characters.customTabModalOpen && !$store.characters.sectionReuseModalOpen && !(window._activeCyberColorPickers?.size > 0)) { resetDragState(); endBlockResize(); endColDividerResize(); if (slashOpen) { if ((freeText || '').startsWith('/')) freeText = ''; closeSlash(); } else if (widthMenuIdx !== null) { widthMenuIdx = null; } else if ($store.characters.studioPreviewMode) { $store.characters.toggleStudioPreviewMode(false); } else if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName) && $el.contains(document.activeElement)) { document.activeElement.blur(); } else { closeStudioCleanly(); } }"
   @dragend.window="resetDragState()"
   @drop.window="resetDragState()"
   @blur.window="resetDragState(); endBlockResize(); endColDividerResize();"
@@ -1169,7 +1191,7 @@ export function renderCustomSectionStudio(): string {
             <button type="button"
               data-studio-undo="true"
               @click="$store.characters.undo(); $nextTick(() => window.lucide?.createIcons?.({ root: $el.closest('[role=dialog]') }))"
-              :disabled="!($store.characters.undoStack?.length > 0)"
+              :disabled="!($store.characters.undoStack || []).some(s => s && s.charId === $store.characters.activeId)"
               class="wiki-header-action inline-flex !px-1.5 disabled:opacity-30 disabled:pointer-events-none"
               title="Deshacer (Ctrl+Z)">
               <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
@@ -1177,7 +1199,7 @@ export function renderCustomSectionStudio(): string {
             <button type="button"
               data-studio-redo="true"
               @click="$store.characters.redo(); $nextTick(() => window.lucide?.createIcons?.({ root: $el.closest('[role=dialog]') }))"
-              :disabled="!($store.characters.redoStack?.length > 0)"
+              :disabled="!($store.characters.redoStack || []).some(s => s && s.charId === $store.characters.activeId)"
               class="wiki-header-action inline-flex !px-1.5 disabled:opacity-30 disabled:pointer-events-none"
               title="Rehacer (Ctrl+Y)">
               <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
@@ -1385,7 +1407,7 @@ export function renderCustomSectionStudio(): string {
                   <h4 class="px-2 text-[10px] font-mono font-semibold uppercase tracking-wider m-0 opacity-65" style="color: var(--wiki-text-muted, #94a3b8);">
                     Estructura y Texto
                   </h4>
-                  <template x-for="blk in $store.characters.getStudioLayoutBlocks(isTargetingColumn)" :key="blk.id">
+                  <template x-for="blk in $store.characters.getStudioLayoutBlocks(isTargetingColumn, isTargetingColumnsCapableContainer)" :key="blk.id">
                     ${blockRowHtml}
                   </template>
                 </section>
@@ -1410,7 +1432,9 @@ export function renderCustomSectionStudio(): string {
                       <i data-lucide="sparkles" class="w-3 h-3 opacity-75"></i>
                       <span>RPG / Avanzados</span>
                     </span>
-                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform" :class="sidebarShowRpg ? 'rotate-180' : ''"></i>
+                    <span class="inline-flex transition-transform" :class="sidebarShowRpg ? 'rotate-180' : ''">
+                      <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                    </span>
                   </button>
                   <div x-show="sidebarShowRpg" x-cloak class="space-y-1 pt-0.5">
                     <template x-for="blk in $store.characters.getStudioRpgBlocks()" :key="blk.id">
@@ -1480,8 +1504,9 @@ export function renderCustomSectionStudio(): string {
               </div>
             </div>
 
-            <!-- Cabecera preview de la sección -->
-            <header class="form-card !py-3.5 !px-5 flex items-center justify-between gap-3 flex-wrap"
+            <!-- Cabecera preview de la sección (se compacta automáticamente si no hay título ni descripción) -->
+            <header x-show="(studioTab.label || '').trim().length > 0 || (studioTab.description || '').trim().length > 0 || studioTab.lockLayout"
+              class="form-card !py-3.5 !px-5 flex items-center justify-between gap-3 flex-wrap"
               :style="{ borderLeft: '3px solid ' + accentColor }">
               <div class="flex items-center gap-3 min-w-0">
                 <div class="w-8 h-8 flex items-center justify-center shrink-0 overflow-hidden relative select-none"
@@ -1500,10 +1525,11 @@ export function renderCustomSectionStudio(): string {
                 </div>
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <h3 data-studio-custom-color="true"
+                    <h3 x-show="(studioTab.label || '').trim().length > 0"
+                      data-studio-custom-color="true"
                       class="category-header-title truncate"
                       :style="{ color: studioTab.titleColor || accentColor }"
-                      x-html="$store.characters.formatStudioRichText(studioTab.label || 'Nueva Sección')"></h3>
+                      x-html="$store.characters.formatStudioRichText(studioTab.label || '')"></h3>
                     <span x-show="studioTab.lockLayout" x-cloak
                       class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono text-amber-300 border border-amber-400/35"
                       style="background: rgba(245, 158, 11, 0.12);">
@@ -1511,8 +1537,9 @@ export function renderCustomSectionStudio(): string {
                       <span>Diseño protegido</span>
                     </span>
                   </div>
-                  <p class="category-header-desc truncate"
-                    x-html="$store.characters.formatStudioRichText(studioTab.description || 'Sección personalizada e independiente de este personaje')"></p>
+                  <p x-show="(studioTab.description || '').trim().length > 0"
+                    class="category-header-desc truncate"
+                    x-html="$store.characters.formatStudioRichText(studioTab.description || '')"></p>
                 </div>
               </div>
             </header>
@@ -1524,9 +1551,9 @@ export function renderCustomSectionStudio(): string {
           </template>
           </div>
 
-          <!-- LIENZO DE EDICIÓN NORMAL -->
+          <!-- LIENZO DE EDICIÓN NORMAL (ANCHO 1:1 CON VISTA PREVIA Y FICHA B) -->
           <div x-show="!$store.characters.studioPreviewMode"
-            class="w-full max-w-3xl mx-auto px-5 sm:px-10 py-7 sm:py-9 space-y-5 flex-1 flex flex-col">
+            class="w-full max-w-5xl mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-5 flex-1 flex flex-col">
 
             <!-- AVISO DE SOLO LECTURA (REFERENCIA DE CATEGORÍA DEL SISTEMA) -->
             <div x-show="$store.characters.studioReadOnly" x-cloak
@@ -1583,13 +1610,13 @@ export function renderCustomSectionStudio(): string {
                   :style="{ color: studioTab.titleColor || accentColor, fontFamily: 'var(--font-wiki-heading, inherit)' }" />
                 <div x-show="!$store.characters.studioReadOnly" class="flex items-center gap-1 shrink-0">
                   <button type="button"
-                    @click.stop="openStudioColorPicker($el, { channelKey: 'tab_title_' + studioTab.id, label: 'Color del título principal', defaultColor: '#C8AA6E', getHex: () => studioTab.titleColor || '', setHex: (c) => { studioTab.titleColor = c || ''; $store.characters.scheduleAutoSave(); } })"
+                    @click.stop="openStudioColorPicker($el, { channelKey: 'tab_title_' + studioTab.id, label: 'Color del título principal', defaultColor: studioTab?.accentColor || '#C8AA6E', getHex: () => studioTab.titleColor || '', setHex: (c) => { $store.characters.pushUndoSnapshot?.('Color del título principal'); studioTab.titleColor = c || ''; $store.characters.scheduleAutoSave(); } })"
                     class="w-4 h-4 rounded-full border border-white/30 hover:scale-110 transition-transform cursor-pointer shrink-0 opacity-75 hover:opacity-100"
                     :style="{ backgroundColor: studioTab.titleColor || accentColor }"
                     title="Cambiar color del título principal"></button>
                   <button type="button"
                     x-show="!!studioTab.titleColor" x-cloak
-                    @click.stop="studioTab.titleColor = ''; $store.characters.scheduleAutoSave();"
+                    @click.stop="$store.characters.pushUndoSnapshot?.('Restablecer color del título'); studioTab.titleColor = ''; $store.characters.scheduleAutoSave();"
                     class="p-0.5 text-[10px] opacity-70 hover:opacity-100 cursor-pointer"
                     style="color: var(--wiki-text-muted, #94a3b8);"
                     title="Volver al color de la sección">↺</button>

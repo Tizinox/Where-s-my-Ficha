@@ -7,6 +7,11 @@
 export interface StudioBlockRenderOptions {
   nested?: boolean;
   insideCollection?: boolean;
+  scope?: {
+    colBlockId: string;
+    colIdx: string;
+    fieldIdx: string;
+  };
 }
 
 function renderWidthSpanClassExpr(fieldVar = 'field'): string {
@@ -96,12 +101,13 @@ function renderInlineCharLinksFooter(isStudio: boolean, accentExpr: string): str
               </span>
               <span x-text="'@' + ($store.characters.resolveStudioLinkedChar(lnk.charId)?.basics?.fullName || $store.characters.resolveStudioLinkedChar(lnk.charId)?.name || lnk.fallbackName || 'Ficha')"></span>
             </button>
-            <button type="button" @click.stop="$store.characters.removeStudioCharLink(field, lnk.charId)"
+            <button type="button" x-show="!$store.characters.isStudioFieldLocked(field)"
+              @click.stop="$store.characters.removeStudioCharLink(field, lnk.charId)"
               class="opacity-50 hover:opacity-100 hover:text-rose-400 cursor-pointer leading-none"
               title="Quitar vínculo">×</button>
           </span>
         </template>
-        <button type="button"
+        <button type="button" x-show="!$store.characters.isStudioFieldLocked(field)"
           @click="mentionFromText = false; mentionQuery = ''; mentionOpen = !mentionOpen; if (mentionOpen) $nextTick(() => $refs.inlineMentionSearch?.focus());"
           class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-mono opacity-65 hover:opacity-100 hover:bg-white/[0.06] cursor-pointer transition-all"
           style="color: var(--wiki-text-muted);"
@@ -122,39 +128,50 @@ export function renderStudioBlockTemplates(
   const isStudio = mode === 'studio';
   const isNested = Boolean(options.nested);
   const insideCollection = Boolean(options.insideCollection);
+  const colBlockExpr = options.scope?.colBlockId || 'colBlockId';
+  const colIdxExpr = options.scope?.colIdx || 'colIdx';
+  const fieldIdxExpr = options.scope?.fieldIdx || (isNested ? 'cFieldIdx' : 'fIndex');
   const accentExpr = `(${tabExpr}?.accentColor || 'var(--wiki-accent, #C8AA6E)')`;
   const panelBg = isStudio ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.22)';
   const hoverGroup = isNested ? 'cblock' : 'sblock';
-  const idxExpr = isNested ? 'cFieldIdx' : 'fIndex';
+  const idxExpr = fieldIdxExpr;
 
   const openSidebarExpr = isNested
-    ? 'openSidebarForColumn(colBlockId, colIdx, cFieldIdx)'
-    : 'openSidebarForBlock(fIndex)';
-  const duplicateExpr = isNested
-    ? '$store.characters.duplicateStudioColumnField(colBlockId, colIdx, cFieldIdx)'
-    : '$store.characters.duplicateStudioField(fIndex)';
-  const removeExpr = isNested
-    ? '$store.characters.removeStudioColumnField(colBlockId, colIdx, cFieldIdx)'
-    : '$store.characters.removeStudioField(fIndex)';
+    ? `openSidebarForColumn(${colBlockExpr}, ${colIdxExpr}, ${fieldIdxExpr})`
+    : `openSidebarForBlock(${fieldIdxExpr})`;
+  const duplicateExpr = insideCollection
+    ? `$store.characters.duplicateCollectionTemplateField(colParent, ${fieldIdxExpr})`
+    : (isNested
+      ? `$store.characters.duplicateStudioColumnField(${colBlockExpr}, ${colIdxExpr}, ${fieldIdxExpr})`
+      : `$store.characters.duplicateStudioField(${fieldIdxExpr})`);
+  const removeExpr = insideCollection
+    ? `$store.characters.removeCollectionTemplateField(colParent, ${fieldIdxExpr})`
+    : (isNested
+      ? `$store.characters.removeStudioColumnField(${colBlockExpr}, ${colIdxExpr}, ${fieldIdxExpr})`
+      : `$store.characters.removeStudioField(${fieldIdxExpr})`);
 
-  const headingActions = isStudio && !insideCollection
+  const headingActions = isStudio
     ? `
       <div class="flex items-center gap-1 opacity-0 group-hover/${hoverGroup}:opacity-100 group-focus-within/${hoverGroup}:opacity-100 transition-opacity shrink-0"
         :class="$store.characters.isStudioFieldLocked(field) ? '!opacity-100' : ''">
-        <button type="button" x-show="field?.type === 'callout'"
-          data-toggle-block-lock="true"
-          @click.stop="$store.characters.toggleStudioFieldLocked(field)"
-          class="p-1 rounded hover:bg-white/10 cursor-pointer transition-colors"
-          :class="$store.characters.isStudioFieldLocked(field) ? 'text-amber-300' : 'text-slate-400 hover:text-white'"
-          :title="$store.characters.isStudioFieldLocked(field) ? 'Nota protegida: fija y solo lectura en ficha' : 'Proteger esta nota contra edición en ficha'">
-          <span class="inline-flex items-center"
-            x-effect="(() => { const lk = $store.characters.isStudioFieldLocked(field); $el.innerHTML = '<i data-lucide=&quot;' + (lk ? 'lock' : 'unlock') + '&quot; class=&quot;w-3.5 h-3.5&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
-        </button>
-        <button type="button" @click.stop="${openSidebarExpr}"
-          class="${isNested ? '' : 'sm:hidden '}p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
-          title="Insertar bloque debajo">
-          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-        </button>
+        ${
+          insideCollection
+            ? ''
+            : `<button type="button" x-show="field?.type === 'callout'"
+                data-toggle-block-lock="true"
+                @click.stop="$store.characters.toggleStudioFieldLocked(field)"
+                class="p-1 rounded hover:bg-white/10 cursor-pointer transition-colors"
+                :class="$store.characters.isStudioFieldLocked(field) ? 'text-amber-300' : 'text-slate-400 hover:text-white'"
+                :title="$store.characters.isStudioFieldLocked(field) ? 'Nota protegida: fija y solo lectura en ficha' : 'Proteger esta nota contra edición en ficha'">
+                <span class="inline-flex items-center"
+                  x-effect="(() => { const lk = $store.characters.isStudioFieldLocked(field); $el.innerHTML = '<i data-lucide=&quot;' + (lk ? 'lock' : 'unlock') + '&quot; class=&quot;w-3.5 h-3.5&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
+              </button>
+              <button type="button" @click.stop="${openSidebarExpr}"
+                class="${isNested ? '' : 'sm:hidden '}p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+                title="Insertar bloque debajo">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              </button>`
+        }
         <button type="button" @click="${duplicateExpr}"
           class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
           title="Duplicar">
@@ -168,18 +185,26 @@ export function renderStudioBlockTemplates(
       </div>`
     : '';
 
-  const textSlashMatchExpr = isNested
-    ? '(slashOpen && slashColTarget && slashColTarget.colBlockId === colBlockId && slashColTarget.colIdx === colIdx && slashColTarget.replaceIdx === cFieldIdx)'
-    : '(slashOpen && slashReplaceIdx === fIndex)';
-  const textOpenSlashExpr = isNested
-    ? 'openSlashInColumn(colBlockId, colIdx, cFieldIdx, field.value, true)'
-    : 'openSlash(fIndex, field.value, true)';
-  const textInsertEnterExpr = isNested
-    ? "const nextId = $store.characters.insertStudioColumnField(colBlockId, colIdx, 'text_block', cFieldIdx); focusInsertedField(nextId);"
-    : "const nextId = $store.characters.insertStudioField('text_block', fIndex); focusInsertedField(nextId);";
-  const textRemoveEmptyExpr = isNested
-    ? 'removeEmptyColumnTextBlock(colBlockId, colIdx, cFieldIdx);'
-    : 'removeEmptyTextBlock(fIndex);';
+  const textSlashMatchExpr = insideCollection
+    ? 'false'
+    : (isNested
+      ? `(slashOpen && slashColTarget && slashColTarget.colBlockId === ${colBlockExpr} && slashColTarget.colIdx === ${colIdxExpr} && slashColTarget.replaceIdx === ${fieldIdxExpr})`
+      : `(slashOpen && slashReplaceIdx === ${fieldIdxExpr})`);
+  const textOpenSlashExpr = insideCollection
+    ? '$store.characters.scheduleAutoSave()'
+    : (isNested
+      ? `openSlashInColumn(${colBlockExpr}, ${colIdxExpr}, ${fieldIdxExpr}, field.value, true)`
+      : `openSlash(${fieldIdxExpr}, field.value, true)`);
+  const textInsertEnterExpr = insideCollection
+    ? '$store.characters.scheduleAutoSave();'
+    : (isNested
+      ? `const nextId = $store.characters.insertStudioColumnField(${colBlockExpr}, ${colIdxExpr}, 'text_block', ${fieldIdxExpr}); focusInsertedField(nextId);`
+      : `const nextId = $store.characters.insertStudioField('text_block', ${fieldIdxExpr}); focusInsertedField(nextId);`);
+  const textRemoveEmptyExpr = insideCollection
+    ? `$store.characters.removeCollectionTemplateField(colParent, ${fieldIdxExpr});`
+    : (isNested
+      ? `removeEmptyColumnTextBlock(${colBlockExpr}, ${colIdxExpr}, ${fieldIdxExpr});`
+      : `removeEmptyTextBlock(${fieldIdxExpr});`);
 
   const inlineRootRefresh = isStudio
     ? `$nextTick(() => window.lucide?.createIcons?.({ root: $el.closest('[role=dialog]') }))`
@@ -189,9 +214,10 @@ export function renderStudioBlockTemplates(
     <!-- 1. ENCABEZADOS (H1 / H2 / H3) -->
     <template x-if="field?.type === 'heading'">
       <div class="group/heading flex items-center justify-between gap-2"
+        ${isStudio ? '' : `x-show="(field.label || '').trim().length > 0"`}
         :class="[
           (field.level || 1) === 1 ? 'pb-1.5 border-b' : (field.level === 2 ? 'pb-1 border-b' : 'pb-0.5'),
-          ${isStudio ? `${idxExpr} > 0 ? 'pt-2' : 'pt-0'` : "'pt-1'"}
+          ${isStudio ? `${idxExpr} > 0 ? 'pt-1.5' : 'pt-0'` : `${idxExpr} > 0 ? 'pt-1.5' : 'pt-0'`}
         ]"
         :style="{ borderColor: field.barColor ? ('color-mix(in srgb, ' + field.barColor + ' 35%, transparent)') : 'var(--wiki-border, rgba(255,255,255,0.1))' }">
         ${
@@ -203,14 +229,50 @@ export function renderStudioBlockTemplates(
                 @input="$store.characters.scheduleAutoSave()"
                 placeholder="Título de encabezado..."
                 class="no-multiline flex-1 min-w-0 bg-transparent border-none font-bold focus:outline-none placeholder-white/25"
-                :class="(field.level || 1) === 1 ? 'text-xl sm:text-2xl tracking-tight' : (field.level === 2 ? 'text-base sm:text-lg' : 'text-xs sm:text-sm uppercase tracking-wider font-mono')"
-                :style="{ color: field.barColor || ${accentExpr} }" />
+                :class="(field.level || 1) === 1 ? 'text-lg sm:text-xl tracking-tight' : (field.level === 2 ? 'text-base sm:text-lg' : 'text-xs uppercase tracking-wider font-mono')"
+                :style="{ color: field.barColor || ${accentExpr}, textAlign: field.textAlign || 'left' }" />
               <div x-show="!$store.characters.studioReadOnly"
                 class="flex items-center gap-1 shrink-0 transition-opacity"
-                :class="field.barColor ? 'opacity-85 hover:opacity-100' : 'opacity-0 group-hover/heading:opacity-90 focus-within:opacity-100'">
+                :class="(field.barColor || (field.textAlign && field.textAlign !== 'left')) ? 'opacity-85 hover:opacity-100' : 'opacity-0 group-hover/heading:opacity-90 focus-within:opacity-100'">
+                <!-- Cambio rápido H1 / H2 / H3 -->
+                <span class="inline-flex items-center gap-0.5 text-[9.5px] font-mono mr-0.5">
+                  <button type="button" @click.stop="field.level = 1; $store.characters.scheduleAutoSave()"
+                    class="px-1 py-0.5 rounded cursor-pointer hover:bg-white/10"
+                    :style="(field.level || 1) === 1 ? { color: field.barColor || ${accentExpr}, fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
+                    title="Título H1">H1</button>
+                  <button type="button" @click.stop="field.level = 2; $store.characters.scheduleAutoSave()"
+                    class="px-1 py-0.5 rounded cursor-pointer hover:bg-white/10"
+                    :style="field.level === 2 ? { color: field.barColor || ${accentExpr}, fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
+                    title="Subtítulo H2">H2</button>
+                  <button type="button" @click.stop="field.level = 3; $store.characters.scheduleAutoSave()"
+                    class="px-1 py-0.5 rounded cursor-pointer hover:bg-white/10"
+                    :style="field.level === 3 ? { color: field.barColor || ${accentExpr}, fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
+                    title="Encabezado H3">H3</button>
+                </span>
+                <!-- Alineación rápida del encabezado -->
+                <span class="inline-flex items-center gap-0.5 mr-0.5">
+                  <button type="button" @click.stop="field.textAlign = 'left'; $store.characters.scheduleAutoSave()"
+                    class="p-0.5 rounded hover:bg-white/10 cursor-pointer"
+                    :style="(!field.textAlign || field.textAlign === 'left') ? { color: field.barColor || ${accentExpr} } : { color: 'var(--wiki-text-muted)' }"
+                    title="Alinear a la izquierda">
+                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" y1="6" x2="3" y2="6"/><line x1="15" y1="12" x2="3" y2="12"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
+                  </button>
+                  <button type="button" @click.stop="field.textAlign = 'center'; $store.characters.scheduleAutoSave()"
+                    class="p-0.5 rounded hover:bg-white/10 cursor-pointer"
+                    :style="field.textAlign === 'center' ? { color: field.barColor || ${accentExpr} } : { color: 'var(--wiki-text-muted)' }"
+                    title="Centrar encabezado">
+                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" y1="6" x2="3" y2="6"/><line x1="17" y1="12" x2="7" y2="12"/><line x1="19" y1="18" x2="5" y2="18"/></svg>
+                  </button>
+                  <button type="button" @click.stop="field.textAlign = 'right'; $store.characters.scheduleAutoSave()"
+                    class="p-0.5 rounded hover:bg-white/10 cursor-pointer"
+                    :style="field.textAlign === 'right' ? { color: field.barColor || ${accentExpr} } : { color: 'var(--wiki-text-muted)' }"
+                    title="Alinear a la derecha">
+                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="12" x2="9" y2="12"/><line x1="21" y1="18" x2="7" y2="18"/></svg>
+                  </button>
+                </span>
                 <button type="button"
                   data-studio-heading-color-btn="true"
-                  @click.stop="openStudioColorPicker($el, { channelKey: 'heading_' + field.id, label: 'Color de H' + (field.level || 1), defaultColor: '#C8AA6E', getHex: () => field.barColor || '', setHex: (c) => $store.characters.setStudioBarColor(field, c) })"
+                  @click.stop="openStudioColorPicker($el, { channelKey: 'heading_' + field.id, label: 'Color de H' + (field.level || 1), defaultColor: ${tabExpr}?.accentColor || '#C8AA6E', getHex: () => field.barColor || '', setHex: (c) => $store.characters.setStudioBarColor(field, c) })"
                   class="w-4 h-4 rounded-full border border-white/30 hover:scale-110 transition-transform cursor-pointer shrink-0"
                   :style="{ backgroundColor: field.barColor || ${accentExpr} }"
                   :title="'Cambiar color de este encabezado H' + (field.level || 1)"></button>
@@ -223,9 +285,9 @@ export function renderStudioBlockTemplates(
               </div>`
             : `<h4 data-studio-custom-color="true"
                 class="font-bold m-0 flex-1 min-w-0"
-                :class="(field.level || 1) === 1 ? 'text-lg sm:text-xl tracking-tight' : (field.level === 2 ? 'text-base' : 'text-xs uppercase tracking-wider font-mono')"
-                :style="{ color: field.barColor || ${accentExpr} }"
-                x-html="$store.characters.formatStudioRichText(field.label || 'Encabezado')"></h4>`
+                :class="(field.level || 1) === 1 ? 'text-lg sm:text-xl tracking-tight' : (field.level === 2 ? 'text-base sm:text-lg' : 'text-xs uppercase tracking-wider font-mono')"
+                :style="{ color: field.barColor || ${accentExpr}, textAlign: field.textAlign || 'left' }"
+                x-html="$store.characters.formatStudioRichText(field.label || '')"></h4>`
         }
         ${headingActions}
       </div>
@@ -239,7 +301,7 @@ export function renderStudioBlockTemplates(
             ? `<textarea x-model="field.value"
                 :data-studio-focus="field.id"
                 rows="1"
-                x-init="$nextTick(() => { $el.style.height = 'auto'; $el.style.height = Math.max(24, $el.scrollHeight) + 'px'; })"
+                x-init="(() => { const syncH = () => { $el.style.height = 'auto'; $el.style.height = Math.max(24, $el.scrollHeight) + 'px'; }; $nextTick(syncH); if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => syncH()); ro.observe($el); } })()"
                 @input="
                   $el.style.height = 'auto';
                   $el.style.height = Math.max(24, $el.scrollHeight) + 'px';
@@ -263,10 +325,10 @@ export function renderStudioBlockTemplates(
                 "
                 placeholder="Escribe libremente o '/' para insertar un bloque..."
                 class="no-rich flex-1 text-sm leading-relaxed focus:outline-none placeholder-white/25 resize-none overflow-hidden"
-                style="background: transparent !important; border: none !important; box-shadow: none !important; padding: 2px 0 !important; color: var(--wiki-text-main, #e2e8f0);"></textarea>`
+                :style="{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '2px 0', color: 'var(--wiki-text-main, #e2e8f0)', textAlign: field.textAlign || 'left' }"></textarea>`
             : `<div x-show="(field.value || '').trim().length > 0"
-                class="text-sm leading-relaxed m-0 whitespace-pre-line flex-1"
-                style="color: var(--wiki-text-main, #e2e8f0);"
+                class="rich-formatted text-sm leading-relaxed m-0 whitespace-pre-line flex-1"
+                :style="{ color: 'var(--wiki-text-main, #e2e8f0)', textAlign: field.textAlign || 'left' }"
                 x-html="$store.characters.formatStudioRichText(field.value)"></div>`
         }
         ${headingActions}
@@ -276,17 +338,26 @@ export function renderStudioBlockTemplates(
     <!-- 3. NOTA DESTACADA / CALLOUT -->
     <template x-if="field?.type === 'callout'">
       <div x-data="{ mentionOpen: false, mentionQuery: '', mentionFromText: false }"
-        class="p-3.5 rounded-xl border-l-4 border flex items-start gap-3"
+        class="group/callout p-3.5 rounded-xl border-l-4 border flex items-start gap-3"
         :style="\`background: color-mix(in srgb, \${field.barColor || ${accentExpr}} 8%, transparent); border-color: var(--wiki-border, rgba(255,255,255,0.1)); border-left-color: \${field.barColor || ${accentExpr}};\`">
         <i data-lucide="bookmark" class="w-4 h-4 shrink-0 mt-0.5" :style="\`color: \${field.barColor || ${accentExpr}};\`"></i>
         <div class="flex-1 min-w-0 space-y-1">
           ${
             isStudio
-              ? `<input type="text" x-model="field.label" :data-studio-focus="field.id"
-                  @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Título de la nota..."
-                  class="no-multiline w-full bg-transparent border-none text-xs font-semibold focus:outline-none placeholder-white/30"
-                  style="color: var(--wiki-text-main, #f1f5f9);" />
+              ? `<div class="flex items-center gap-2">
+                  <input type="text" x-model="field.label" :data-studio-focus="field.id"
+                    @input="$store.characters.scheduleAutoSave()"
+                    placeholder="Título de la nota..."
+                    class="no-multiline flex-1 min-w-0 bg-transparent border-none text-xs font-semibold focus:outline-none placeholder-white/30"
+                    style="color: var(--wiki-text-main, #f1f5f9);" />
+                  <button type="button" x-show="!$store.characters.studioReadOnly"
+                    data-callout-color-btn="true"
+                    @click.stop="openStudioColorPicker($el, { channelKey: 'callout_' + field.id, label: 'Color de nota', defaultColor: ${tabExpr}?.accentColor || '#C8AA6E', getHex: () => field.barColor || '', setHex: (c) => $store.characters.setStudioBarColor(field, c) })"
+                    class="w-3.5 h-3.5 rounded-full border border-white/30 hover:scale-110 transition-all cursor-pointer shrink-0 opacity-0 group-hover/callout:opacity-90 focus-within:opacity-100"
+                    :class="field.barColor ? '!opacity-90' : ''"
+                    :style="{ backgroundColor: field.barColor || ${accentExpr} }"
+                    title="Cambiar color de esta nota destacada"></button>
+                </div>
                 <template x-if="!$store.characters.isStudioFieldLocked(field)">
                   <textarea x-model="field.placeholder"
                     data-studio-placeholder-input="callout"
@@ -310,10 +381,10 @@ export function renderStudioBlockTemplates(
                       style="background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; color: var(--wiki-text-main, #f1f5f9);"></textarea>
                   </div>
                 </template>`
-              : `<div x-show="field.label" class="text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);" x-html="$store.characters.formatStudioRichText(field.label)"></div>
+              : `<div x-show="(field.label || '').trim().length > 0" class="text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);" x-html="$store.characters.formatStudioRichText(field.label)"></div>
                 <template x-if="$store.characters.isStudioFieldLocked(field)">
-                  <div data-sheet-locked-readonly="callout" class="text-xs leading-relaxed whitespace-pre-line"
-                    style="color: var(--wiki-text-main, #e2e8f0);"
+                  <div data-sheet-locked-readonly="callout" class="rich-formatted text-xs leading-relaxed whitespace-pre-line"
+                    :style="field.customHeight ? { color: 'var(--wiki-text-main, #e2e8f0)', minHeight: field.customHeight + 'px' } : { color: 'var(--wiki-text-main, #e2e8f0)' }"
                     x-html="$store.characters.formatStudioRichText(field.value || field.placeholder || '')"></div>
                 </template>
                 <template x-if="!$store.characters.isStudioFieldLocked(field)">
@@ -881,7 +952,6 @@ export function renderStudioBlockTemplates(
                 <input type="text" x-model="field.rightLabel" @input="$store.characters.scheduleAutoSave()"
                   placeholder="Extremo der." class="no-multiline bg-transparent border-none text-xs text-right w-32 focus:outline-none placeholder-white/30" style="color: var(--wiki-text-muted);" />`
               : `<span class="text-xs font-medium" style="color: var(--wiki-text-muted);" x-text="field.leftLabel || ''"></span>
-                <span x-show="(field.mode || 'discrete') === 'continuous'" class="text-[11px] font-mono font-bold" :style="{ color: ${accentExpr} }" x-text="(Number(field.value) || 0) + '%'"></span>
                 <span class="text-xs font-medium" style="color: var(--wiki-text-muted);" x-text="field.rightLabel || ''"></span>`
           }
         </div>
@@ -1322,6 +1392,14 @@ export function renderStudioBlockTemplates(
           </a>
         </template>
 
+        <!-- F2. VOCAROO EMBED -->
+        <template x-if="lp.kind === 'vocaroo'">
+          <div class="rounded-xl overflow-hidden border p-2"
+            style="background: rgba(255,255,255,0.03); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+            <iframe :src="lp.embedSrc" class="w-full h-[60px] border-0 rounded-lg" allow="autoplay" loading="lazy"></iframe>
+          </div>
+        </template>
+
         <!-- G. TARJETA ENRIQUECIDA WEB (Favicon, dominio, plataforma y miniatura si existe) -->
         <template x-if="lp.kind === 'bookmark'">
           <a :href="lp.url" target="_blank" rel="noopener noreferrer"
@@ -1331,7 +1409,9 @@ export function renderStudioBlockTemplates(
               <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 overflow-hidden border"
                 style="background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.08);">
                 <img x-show="!faviconFailed && lp.favicon" :src="lp.favicon" alt="" class="w-4 h-4 object-contain" @error="faviconFailed = true" />
-                <i x-show="faviconFailed || !lp.favicon" data-lucide="link" class="w-3.5 h-3.5" :style="{ color: lp.accent || ${accentExpr} }"></i>
+                <span x-show="faviconFailed || !lp.favicon" class="inline-flex items-center justify-center" :style="{ color: lp.accent || ${accentExpr} }">
+                  <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                </span>
               </div>
               <div class="min-w-0 flex-1">
                 <div class="text-xs font-semibold truncate" style="color: var(--wiki-text-main);"
@@ -1409,6 +1489,16 @@ export function renderStudioBlockTemplates(
           <iframe :src="$store.characters.getStudioAudioEmbed(field.value).src"
             class="w-full h-[152px] rounded-xl border-0"
             allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+        </template>
+        <template x-if="$store.characters.getStudioAudioEmbed(field.value).kind === 'soundcloud'">
+          <iframe :src="$store.characters.getStudioAudioEmbed(field.value).src"
+            class="w-full h-[126px] rounded-xl border-0"
+            allow="autoplay" loading="lazy"></iframe>
+        </template>
+        <template x-if="$store.characters.getStudioAudioEmbed(field.value).kind === 'vocaroo'">
+          <iframe :src="$store.characters.getStudioAudioEmbed(field.value).src"
+            class="w-full h-[60px] rounded-xl border-0"
+            allow="autoplay" loading="lazy"></iframe>
         </template>
         <template x-if="$store.characters.getStudioAudioEmbed(field.value).kind === 'direct'">
           <audio controls :src="$store.characters.getStudioAudioEmbed(field.value).src" class="w-full h-10"></audio>
@@ -1507,16 +1597,18 @@ export function renderStudioBlockTemplates(
       ${
         isStudio
           ? `<div data-studio-divider="true" class="py-2 flex items-center gap-2 w-full">
-              <div class="relative flex-1 flex items-center justify-center min-h-[20px]">
-                <div class="w-full rounded-full"
-                  :style="\`height: \${field.barThickness || 1}px; background: \${(field.barStyle || 'solid') === 'gradient' ? 'linear-gradient(90deg, transparent, ' + (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.25))') + ', transparent)' : ((field.barStyle || 'solid') === 'dashed' ? 'none' : (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.18))'))}; border-top: \${(field.barStyle || 'solid') === 'dashed' ? ((field.barThickness || 1) + 'px dashed ' + (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.22))')) : 'none'};\`"></div>
+              <div class="flex-1 flex items-center gap-2.5 min-h-[20px]">
+                <div class="flex-1 rounded-full"
+                  :style="\`height: \${field.barThickness || 1}px; background: \${(field.barStyle || 'solid') === 'gradient' ? 'linear-gradient(90deg, transparent, ' + (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.25))') + ')' : ((field.barStyle || 'solid') === 'dashed' ? 'none' : (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.18))'))}; border-top: \${(field.barStyle || 'solid') === 'dashed' ? ((field.barThickness || 1) + 'px dashed ' + (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.22))')) : 'none'};\`"></div>
                 <input type="text" x-model="field.label"
                   :data-studio-focus="field.id"
                   @input="$store.characters.scheduleAutoSave()"
                   placeholder="Etiqueta opcional..."
-                  class="no-multiline absolute px-2.5 border-none text-center text-[11px] font-mono uppercase tracking-wider w-44 focus:outline-none placeholder-white/30 transition-opacity"
-                  :class="(field.label || '').trim() ? 'opacity-100' : 'opacity-0 group-hover/${hoverGroup}:opacity-100 focus:opacity-100'"
-                  :style="\`background-color: var(--wiki-bg-outer, #16171d); color: \${field.barColor || 'var(--wiki-text-muted, #94a3b8)'};\`" />
+                  class="no-multiline bg-transparent px-1 border-none text-center text-[11px] font-mono uppercase tracking-wider focus:outline-none placeholder-white/30 transition-all"
+                  :class="(field.label || '').trim() ? 'w-40 opacity-100' : 'w-0 group-hover/${hoverGroup}:w-36 focus:w-36 opacity-0 group-hover/${hoverGroup}:opacity-100 focus:opacity-100'"
+                  :style="{ color: field.barColor || 'var(--wiki-text-muted, #94a3b8)' }" />
+                <div class="flex-1 rounded-full"
+                  :style="\`height: \${field.barThickness || 1}px; background: \${(field.barStyle || 'solid') === 'gradient' ? 'linear-gradient(270deg, transparent, ' + (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.25))') + ')' : ((field.barStyle || 'solid') === 'dashed' ? 'none' : (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.18))'))}; border-top: \${(field.barStyle || 'solid') === 'dashed' ? ((field.barThickness || 1) + 'px dashed ' + (field.barColor || 'var(--wiki-border-strong, rgba(255,255,255,0.22))')) : 'none'};\`"></div>
               </div>
               <div class="flex items-center gap-1 opacity-0 group-hover/${hoverGroup}:opacity-100 group-focus-within/${hoverGroup}:opacity-100 transition-opacity shrink-0">
                 <button type="button"
@@ -1586,17 +1678,17 @@ export function renderStudioBlockTemplates(
                 ${headingActions}
               </div>
 
-              <!-- Modo Horizontal -->
+              <!-- Modo Horizontal (etiqueta arriba de la barra, igual que en Vista Previa y Ficha B) -->
               <template x-if="(field.barOrientation || 'horizontal') !== 'vertical'">
                 <div class="space-y-1.5 py-1">
-                  <div class="w-full rounded-full transition-all"
-                    :style="\`height: \${field.barThickness || 3}px; background: linear-gradient(90deg, \${field.barColor || ${accentExpr}}, color-mix(in srgb, \${field.barColor || ${accentExpr}} 22%, transparent));\`"></div>
                   <input type="text" x-model="field.label"
                     :data-studio-focus="field.id"
                     @input="$store.characters.scheduleAutoSave()"
                     placeholder="Etiqueta o lema opcional sobre la barra..."
                     class="no-multiline w-full bg-transparent border-none text-xs font-semibold focus:outline-none placeholder-white/25"
-                    :style="\`color: \${field.barColor || ${accentExpr}};\`" />
+                    :style="{ color: field.barColor || ${accentExpr}, textAlign: field.textAlign || 'left' }" />
+                  <div class="w-full rounded-full transition-all"
+                    :style="\`height: \${field.barThickness || 3}px; background: linear-gradient(90deg, \${field.barColor || ${accentExpr}}, color-mix(in srgb, \${field.barColor || ${accentExpr}} 22%, transparent));\`"></div>
                 </div>
               </template>
 
@@ -2140,13 +2232,13 @@ export function renderStudioBlockTemplates(
                 <div class="flex items-center gap-2 flex-wrap flex-1 min-w-0">
                   <div x-show="(field.items || []).length > 1" class="relative w-48 max-w-full">
                     <i data-lucide="search" class="w-3.5 h-3.5 opacity-55 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style="color: var(--wiki-text-muted);"></i>
-                    <input type="text" x-model="colSearch" :placeholder="'Buscar ' + (field.itemNoun || 'entrada') + '...'"
+                    <input type="text" data-allow-when-locked="true" x-model="colSearch" :placeholder="'Buscar ' + (field.itemNoun || 'entrada') + '...'"
                       style="padding-left: 1.85rem !important;"
                       class="no-multiline form-input text-xs !py-1.5 !pr-2 w-full" />
                   </div>
 
                   <div x-show="$store.characters.getCollectionTagFilters(field).length > 0" class="flex items-center gap-1 flex-wrap">
-                    <button type="button" @click="colTag = 'all'"
+                    <button type="button" data-allow-when-locked="true" @click="colTag = 'all'"
                       class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border cursor-pointer transition-colors"
                       :style="colTag === 'all'
                         ? \`background: color-mix(in srgb, \${field.cardColor || ${accentExpr}} 18%, transparent); border-color: \${field.cardColor || ${accentExpr}}; color: var(--wiki-text-main);\`
@@ -2154,7 +2246,7 @@ export function renderStudioBlockTemplates(
                       Todas
                     </button>
                     <template x-for="tf in $store.characters.getCollectionTagFilters(field)" :key="tf.tag">
-                      <button type="button" @click="colTag = (colTag === tf.tag ? 'all' : tf.tag)"
+                      <button type="button" data-allow-when-locked="true" @click="colTag = (colTag === tf.tag ? 'all' : tf.tag)"
                         class="px-2.5 py-0.5 rounded-full text-[11px] font-medium border cursor-pointer transition-colors"
                         :style="colTag === tf.tag
                           ? \`background: color-mix(in srgb, \${field.cardColor || ${accentExpr}} 18%, transparent); border-color: \${field.cardColor || ${accentExpr}}; color: var(--wiki-text-main);\`
@@ -2165,13 +2257,14 @@ export function renderStudioBlockTemplates(
                 </div>
 
                 <div class="flex items-center gap-1 shrink-0">
-                  <button type="button" x-show="(field.items || []).length > 1"
+                  <button type="button" data-allow-when-locked="true" x-show="(field.items || []).length > 1"
                     @click="$store.characters.setAllCollectionItemsCollapsed(field, !(field.items || []).every(i => i.collapsed))"
                     class="wiki-flat-btn !py-1 !px-2 text-[11px]"
                     :title="(field.items || []).every(i => i.collapsed) ? 'Expandir todas' : 'Colapsar todas'">
                     <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
                   </button>
                   <button type="button"
+                    x-show="!$store.characters.isStudioFieldLocked(field)"
                     data-collection-add-btn="true"
                     @click="$store.characters.addCollectionItem(field); colTag = 'all'; colSearch = ''; ${inlineRootRefresh}"
                     class="wiki-flat-btn is-primary !py-1 !px-2.5">

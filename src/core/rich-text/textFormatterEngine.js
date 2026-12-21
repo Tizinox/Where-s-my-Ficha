@@ -197,32 +197,12 @@ export function sanitizeCharacterData(obj) {
 }
 
 /**
- * Convierte sintaxis Markdown o etiquetas HTML seguras a HTML estilizado para el editor y la vista previa.
- * @param {string} text Texto con Markdown o formato mixto
- * @returns {string} HTML renderizado
+ * Parsea un segmento inline (colores, Markdown, emojis) ya normalizado sin bloques de alineación.
  */
-export function parseMarkdownToHtml(text) {
-  if (!text || typeof text !== 'string') return '';
-  let html = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-
-  // Limpieza preventiva de tokens corruptos heredados de versiones previas
-  html = sanitizeCorruptedTokens(html);
-
-  // Normalizar variantes de <font color="..."> a <span style="color: ...">
-  html = html.replace(/<font\b[^>]*?\bcolor=(?:["']([^"']+)["']|([^\s>]+))[^>]*>/gi, (match, c1, c2) => {
-    const color = rgbToHex(c1 || c2 || '');
-    return `<span style="color: ${color};">`;
-  });
-  html = html.replace(/<\/font>/gi, '</span>');
-
-  // Si no contiene caracteres de formato ni shortcodes de emoji (:codigo:), retornar texto seguro
-  if (!/[*_~<>:]/.test(html)) {
-    return escapeHtml(html).replace(/\n/g, '<br>');
-  }
+function _parseInlineRichSegment(rawSegment) {
+  let html = rawSegment;
 
   // 1. Proteger bloques de color canónicos <span style="color: ...">...</span>
-  // Se utilizan delimitadores Unicode Private Use Area (\uE000 y \uE001) para que
-  // ninguna regla de Markdown (negrita, cursiva, subrayado) colisione con el token.
   const spanTokens = [];
   html = html.replace(/<span style="color:\s*([^;"]+);?">([\s\S]*?)<\/span>/gi, (match, colorRaw, inner) => {
     const idx = spanTokens.length;
@@ -251,10 +231,110 @@ export function parseMarkdownToHtml(text) {
     html = html.replaceAll(`\uE000COLORTKN${idx}\uE001`, `<span style="color: ${tok.hex};">${parsedInner}</span>`);
   });
 
-  // 5. Convertir saltos de línea en <br>
-  html = html.replace(/\n/g, '<br>');
-
   return html;
+}
+
+const VALID_TEXT_ALIGNS = new Set(['left', 'center', 'right', 'justify']);
+
+function _normalizeAlignValue(raw) {
+  const clean = String(raw || '').trim().toLowerCase();
+  if (clean === 'start') return 'left';
+  if (clean === 'end') return 'right';
+  return VALID_TEXT_ALIGNS.has(clean) ? clean : null;
+}
+
+/**
+ * Convierte sintaxis Markdown o etiquetas HTML seguras a HTML estilizado para el editor y la vista previa.
+ * @param {string} text Texto con Markdown o formato mixto
+ * @returns {string} HTML renderizado
+ */
+export function parseMarkdownToHtml(text) {
+  if (!text || typeof text !== 'string') return '';
+  let html = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+
+  // Limpieza preventiva de tokens corruptos heredados de versiones previas
+  html = sanitizeCorruptedTokens(html);
+
+  // Normalizar variantes de <font color="..."> a <span style="color: ...">
+  html = html.replace(/<font\b[^>]*?\bcolor=(?:["']([^"']+)["']|([^\s>]+))[^>]*>/gi, (match, c1, c2) => {
+    const color = rgbToHex(c1 || c2 || '');
+    return `<span style="color: ${color};">`;
+  });
+  html = html.replace(/<\/font>/gi, '</span>');
+
+  // Si no contiene caracteres de formato ni shortcodes de emoji (:codigo:), retornar texto seguro
+  if (!/[*_~<>:]/.test(html)) {
+    return escapeHtml(html).replace(/\n/g, '<br>');
+  }
+
+  // 0. Proteger bloques de alineación seguros <div|p style="text-align: ..."> / align="..."
+  const alignTokens = [];
+  const captureAlignBlock = (_match, alignRaw, inner) => {
+    const align = _normalizeAlignValue(alignRaw);
+    if (!align || align === 'left') return inner;
+    const idx = alignTokens.length;
+    alignTokens.push({ align, inner });
+    return `\uE002ALIGNTKN${idx}\uE003`;
+  };
+  html = html.replace(
+    /<(?:div|p)\b[^>]*?\bstyle=["'][^"']*?\btext-align:\s*(left|center|right|justify|start|end)\b[^"']*["'][^>]*>([\s\S]*?)<\/(?:div|p)>/gi,
+    captureAlignBlock
+  );
+  html = html.replace(
+    /<(?:div|p)\b[^>]*?\balign=["']?(left|center|right|justify)["']?[^>]*>([\s\S]*?)<\/(?:div|p)>/gi,
+    captureAlignBlock
+  );
+
+  // Procesar texto inline fuera de bloques de alineación
+  html = _parseInlineRichSegment(html);
+
+  if (alignTokens.length === 0) {
+    return html.replace(/\n/g, '<br>');
+  }
+
+  // Preservar saltos de línea sin duplicar <br> alrededor de <div> (que ya es display:block)
+  // Un solo \n pegado a un bloque alineado es el separador natural de párrafo;
+  // saltos adicionales (\n\n+) se renderizan como <div><br></div> para mantener idempotencia.
+  const lines = html.split('\n');
+  const outParts = [];
+  const tokenLineRegex = /^\uE002ALIGNTKN(\d+)\uE003$/;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const m = line.match(tokenLineRegex);
+    if (m) {
+      const tok = alignTokens[Number(m[1])];
+      const innerHtml = _parseInlineRichSegment(tok.inner).replace(/\n/g, '<br>');
+      outParts.push(`<div style="text-align: ${tok.align};">${innerHtml || '<br>'}</div>`);
+      continue;
+    }
+
+    // Reemplazar cualquier token alineado incrustado dentro de la línea
+    const renderedLine = line.replace(/\uE002ALIGNTKN(\d+)\uE003/g, (_, idxStr) => {
+      const tok = alignTokens[Number(idxStr)];
+      const innerHtml = _parseInlineRichSegment(tok.inner).replace(/\n/g, '<br>');
+      return `<div style="text-align: ${tok.align};">${innerHtml || '<br>'}</div>`;
+    });
+
+    const prevWasAlign = i > 0 && tokenLineRegex.test(lines[i - 1]);
+    const nextIsAlign = i < lines.length - 1 && tokenLineRegex.test(lines[i + 1]);
+
+    if (renderedLine === '') {
+      if (prevWasAlign || nextIsAlign) {
+        outParts.push('<div><br></div>');
+      } else {
+        outParts.push(i < lines.length - 1 ? '<br>' : '');
+      }
+    } else {
+      if (nextIsAlign) {
+        outParts.push(renderedLine);
+      } else {
+        outParts.push(i < lines.length - 1 ? `${renderedLine}<br>` : renderedLine);
+      }
+    }
+  }
+
+  return outParts.join('');
 }
 
 /**
@@ -320,6 +400,20 @@ function _extractElementStyleState(el, parentState) {
 
     if (/text-decoration(?:-line)?:\s*[^;]*underline/i.test(styleAttr)) next.underline = true;
     if (/text-decoration(?:-line)?:\s*[^;]*line-through/i.test(styleAttr)) next.strike = true;
+
+    const alignMatch = styleAttr.match(/(?:^|[;\s])text-align:\s*(left|center|right|justify|start|end)/i);
+    if (alignMatch) {
+      const normalizedAlign = _normalizeAlignValue(alignMatch[1]);
+      next.align = normalizedAlign === 'left' ? null : normalizedAlign;
+    }
+  }
+
+  const alignAttr = el.getAttribute('align');
+  if (alignAttr) {
+    const normalizedAlign = _normalizeAlignValue(alignAttr);
+    if (normalizedAlign) {
+      next.align = normalizedAlign === 'left' ? null : normalizedAlign;
+    }
   }
 
   return next;
@@ -359,9 +453,9 @@ function _findTrailingPlaceholderBr(el) {
   return null;
 }
 
-function _formatSerializedLine(runs) {
+function _formatSerializedLine(runs, align = null) {
   if (!runs || runs.length === 0) return '';
-  return runs.map((run) => {
+  const body = runs.map((run) => {
     let out = run.text;
     if (!out) return '';
     const hasVisible = out.replace(/\u200B/g, '').trim().length > 0;
@@ -377,6 +471,11 @@ function _formatSerializedLine(runs) {
     }
     return out;
   }).join('');
+
+  if (body && align && align !== 'left') {
+    return `<div style="text-align: ${align};">${body}</div>`;
+  }
+  return body;
 }
 
 /**
@@ -400,14 +499,22 @@ export function serializeHtmlToMarkdown(source) {
     container.innerHTML = cleanedHtml;
 
     const lines = [[]];
+    const lineAligns = [null];
     let endedWithBr = false;
     let blockJustEnded = false;
     let hasEmittedAnything = false;
 
-    const ensureInlineLine = () => {
+    const pushLine = (align = null) => {
+      lines.push([]);
+      lineAligns.push(align || null);
+    };
+
+    const ensureInlineLine = (align = null) => {
       if (blockJustEnded) {
-        lines.push([]);
+        pushLine(align);
         blockJustEnded = false;
+      } else if (align && !lineAligns[lineAligns.length - 1]) {
+        lineAligns[lineAligns.length - 1] = align;
       }
       endedWithBr = false;
       hasEmittedAnything = true;
@@ -424,7 +531,7 @@ export function serializeHtmlToMarkdown(source) {
       const parts = normalized.split('\n');
       for (let i = 0; i < parts.length; i++) {
         if (i > 0) {
-          lines.push([]);
+          pushLine(state.align || null);
           endedWithBr = false;
           blockJustEnded = false;
           hasEmittedAnything = true;
@@ -432,7 +539,7 @@ export function serializeHtmlToMarkdown(source) {
         const seg = parts[i];
         if (!seg) continue;
 
-        ensureInlineLine();
+        ensureInlineLine(state.align || null);
         const line = lines[lines.length - 1];
         const prev = line[line.length - 1];
         if (
@@ -466,7 +573,7 @@ export function serializeHtmlToMarkdown(source) {
           const tag = child.tagName.toUpperCase();
           if (tag === 'BR') {
             if (child === trailingBrToIgnore) continue;
-            lines.push([]);
+            pushLine(state.align || null);
             blockJustEnded = false;
             endedWithBr = true;
             hasEmittedAnything = true;
@@ -474,7 +581,7 @@ export function serializeHtmlToMarkdown(source) {
             const rawCode = child.getAttribute('data-shortcode') || (child.getAttribute('alt') || '').replace(/^:|:$/g, '');
             const code = rawCode.trim();
             if (code) {
-              appendText(`:${code}:`, { color: null, bold: false, italic: false, underline: false, strike: false });
+              appendText(`:${code}:`, { color: null, bold: false, italic: false, underline: false, strike: false, align: state.align || null });
             }
           } else if (SERIALIZE_BLOCK_TAGS.has(tag)) {
             if (!_blockHasAnyContent(child)) continue;
@@ -482,13 +589,16 @@ export function serializeHtmlToMarkdown(source) {
             const blockState = _extractElementStyleState(child, state);
             if (hasEmittedAnything) {
               if (blockJustEnded) {
-                lines.push([]);
+                pushLine(blockState.align || null);
               } else if (endedWithBr && lines[lines.length - 1].length === 0) {
                 // Un <br> inmediatamente antes de un <div> en contenteditable cierra la línea anterior
                 // sin añadir una línea en blanco extra: reutilizamos la línea recién abierta.
+                lineAligns[lineAligns.length - 1] = blockState.align || null;
               } else {
-                lines.push([]);
+                pushLine(blockState.align || null);
               }
+            } else {
+              lineAligns[lineAligns.length - 1] = blockState.align || null;
             }
             blockJustEnded = false;
             endedWithBr = false;
@@ -506,10 +616,10 @@ export function serializeHtmlToMarkdown(source) {
       }
     };
 
-    const baseState = { color: null, bold: false, italic: false, underline: false, strike: false };
+    const baseState = { color: null, bold: false, italic: false, underline: false, strike: false, align: null };
     walkChildren(container, baseState, null);
 
-    return lines.map(_formatSerializedLine).join('\n');
+    return lines.map((runs, idx) => _formatSerializedLine(runs, lineAligns[idx])).join('\n');
   }
 
   // Fallback mínimo para entornos sin DOM (SSR / Node puro)
@@ -794,6 +904,22 @@ class TextFormatterEngine {
         </div>
       </div>
 
+      <div class="tf-align-sep w-[1px] h-4 bg-white/20 mx-0.5 self-center"></div>
+
+      <!-- Botones de Alineación de Texto (Izquierda / Centrado / Derecha / Justificado) -->
+      <button type="button" data-align="left" class="tf-align-btn px-1.5 py-1 rounded-lg text-parchment-cream hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer" title="Alinear a la izquierda [Ctrl+Shift+L]">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="3" y2="6"/><line x1="15" y1="12" x2="3" y2="12"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
+      </button>
+      <button type="button" data-align="center" class="tf-align-btn px-1.5 py-1 rounded-lg text-parchment-cream hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer" title="Centrar texto [Ctrl+Shift+E]">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="3" y2="6"/><line x1="17" y1="12" x2="7" y2="12"/><line x1="19" y1="18" x2="5" y2="18"/></svg>
+      </button>
+      <button type="button" data-align="right" class="tf-align-btn px-1.5 py-1 rounded-lg text-parchment-cream hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer" title="Alinear a la derecha [Ctrl+Shift+R]">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="12" x2="9" y2="12"/><line x1="21" y1="18" x2="7" y2="18"/></svg>
+      </button>
+      <button type="button" data-align="justify" class="tf-align-btn px-1.5 py-1 rounded-lg text-parchment-cream hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer" title="Justificar texto [Ctrl+Shift+J]">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="12" x2="3" y2="12"/><line x1="21" y1="18" x2="3" y2="18"/></svg>
+      </button>
+
       <div class="w-[1px] h-4 bg-white/20 mx-0.5 self-center"></div>
 
       <!-- Botón de emoticonos / emojis -->
@@ -812,6 +938,21 @@ class TextFormatterEngine {
         const format = btn.getAttribute('data-format');
         if (format) {
           this.applyFormat(format);
+        }
+      });
+    });
+
+    // Botones de alineación de texto (Izquierda, Centro, Derecha, Justificado)
+    bar.querySelectorAll('.tf-align-btn[data-align]').forEach(btn => {
+      btn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        this._saveCurrentSelection();
+      });
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const align = btn.getAttribute('data-align');
+        if (align) {
+          this.applyAlignment(align);
         }
       });
     });
@@ -1106,15 +1247,22 @@ class TextFormatterEngine {
     editor.classList.add('rich-text-editor');
     editor.classList.remove('form-textarea-auto', 'form-textarea-expanded');
 
-    // Copiar atributos de accesibilidad y placeholder
-    const placeholder = textarea.getAttribute('placeholder') || '';
-    if (placeholder) {
-      editor.setAttribute('data-placeholder', placeholder);
+    // Copiar atributos de accesibilidad y placeholder (y sincronizar cambios reactivos de :placeholder)
+    const syncPlaceholder = () => {
+      const ph = textarea.getAttribute('placeholder') || '';
+      if (ph) editor.setAttribute('data-placeholder', ph);
+      else editor.removeAttribute('data-placeholder');
+    };
+    syncPlaceholder();
+    if (typeof MutationObserver !== 'undefined') {
+      const phObserver = new MutationObserver(syncPlaceholder);
+      phObserver.observe(textarea, { attributes: true, attributeFilter: ['placeholder'] });
     }
 
     // Copiar dimensiones inline si existen
     if (textarea.style.minHeight) {
       editor.style.minHeight = textarea.style.minHeight;
+      editor.dataset.customHeight = 'true';
     } else if (textarea.rows) {
       const computedMinH = Math.max(56, textarea.rows * 24 + 18);
       editor.style.minHeight = `${computedMinH}px`;
@@ -1948,8 +2096,11 @@ class TextFormatterEngine {
     // Caso A: Selección dentro de un editor enriquecido
     const richEditor = el ? el.closest('.rich-text-editor') : null;
     if (richEditor) {
+      this._setAlignmentControlsVisible(true);
       const detectedColor = this._detectSelectionColor(range, richEditor);
       this._updateColorDot(detectedColor || '#ffffff');
+      const detectedAlign = this._detectSelectionAlignment(range, richEditor);
+      this._updateAlignmentButtons(detectedAlign);
       this.activeEditor = richEditor;
       this.activeInput = null;
       this._saveCurrentSelection();
@@ -1963,8 +2114,19 @@ class TextFormatterEngine {
       const start = activeDocEl.selectionStart;
       const end = activeDocEl.selectionEnd;
       if (typeof start === 'number' && typeof end === 'number' && start !== end) {
+        // Ocultar botones de alineación en <input> de una sola línea para no inyectar <div> crudo
+        const allowAlign = activeDocEl.tagName === 'TEXTAREA';
+        this._setAlignmentControlsVisible(allowAlign);
         const detectedInputColor = this._detectInputSelectionColor(activeDocEl, start, end);
         this._updateColorDot(detectedInputColor || '#ffffff');
+        if (allowAlign) {
+          const val = activeDocEl.value || '';
+          const lineStart = val.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+          const nextNl = val.indexOf('\n', end);
+          const lineStr = val.substring(lineStart, nextNl === -1 ? val.length : nextNl);
+          const m = lineStr.match(/^<div\s+style="text-align:\s*(left|center|right|justify);?">/i);
+          this._updateAlignmentButtons(m ? m[1] : 'left');
+        }
         this.activeEditor = null;
         this.activeInput = activeDocEl;
         this._saveCurrentSelection();
@@ -1989,8 +2151,8 @@ class TextFormatterEngine {
       return;
     }
 
-    const toolbarWidth = 192;
-    const toolbarHeight = 36;
+    const toolbarWidth = this.toolbarEl.offsetWidth || 310;
+    const toolbarHeight = this.toolbarEl.offsetHeight || 36;
 
     let posX = rect.left + (rect.width / 2) - (toolbarWidth / 2);
     let posY = rect.top - toolbarHeight - 8;
@@ -2021,8 +2183,8 @@ class TextFormatterEngine {
       this.hide();
       return;
     }
-    const toolbarWidth = 192;
-    const toolbarHeight = 36;
+    const toolbarWidth = this.toolbarEl.offsetWidth || 310;
+    const toolbarHeight = this.toolbarEl.offsetHeight || 36;
 
     let posX = rect.left + (rect.width / 2) - (toolbarWidth / 2);
     let posY = rect.top - toolbarHeight - 8;
@@ -2080,26 +2242,271 @@ class TextFormatterEngine {
       return;
     }
 
-    // Atajos de teclado: Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+Shift+S
+    // Atajos de teclado: Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+Shift+S, y alineación Ctrl+Shift+L/E/R/J
     if (e.ctrlKey || e.metaKey) {
       const key = e.key.toLowerCase();
       let format = null;
+      let align = null;
 
       if (key === 'b') format = 'bold';
       else if (key === 'i') format = 'italic';
       else if (key === 'u') format = 'underline';
       else if (e.shiftKey && (key === 's' || key === 'x')) format = 'strikethrough';
+      else if (e.shiftKey && key === 'l') align = 'left';
+      else if (e.shiftKey && key === 'e') align = 'center';
+      else if (e.shiftKey && key === 'r') align = 'right';
+      else if (e.shiftKey && key === 'j') align = 'justify';
 
-      if (format) {
+      if (format || align) {
         const active = document.activeElement;
         const isRich = active && active.classList.contains('rich-text-editor');
         const isInput = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA');
 
         if (isRich || isInput) {
           e.preventDefault();
-          this.applyFormat(format);
+          if (format) this.applyFormat(format);
+          else if (align) this.applyAlignment(align);
         }
       }
+    }
+  }
+
+  _detectSelectionAlignment(range, editor) {
+    if (!range || !editor) return 'left';
+    let node = range.startContainer;
+    if (node && node.nodeType === Node.TEXT_NODE) node = node.parentElement;
+    while (node && node !== editor) {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        const inlineAlign = _normalizeAlignValue(node.style?.textAlign || node.getAttribute?.('align'));
+        if (inlineAlign) return inlineAlign;
+      }
+      node = node.parentElement;
+    }
+    return 'left';
+  }
+
+  _setAlignmentControlsVisible(visible) {
+    if (!this.toolbarEl) return;
+    const disp = visible ? '' : 'none';
+    this.toolbarEl.querySelectorAll('.tf-align-btn[data-align], .tf-align-sep').forEach((node) => {
+      node.style.display = disp;
+    });
+  }
+
+  _updateAlignmentButtons(activeAlign) {
+    if (!this.toolbarEl) return;
+    const current = _normalizeAlignValue(activeAlign) || 'left';
+    this.toolbarEl.querySelectorAll('.tf-align-btn[data-align]').forEach((btn) => {
+      const isMatch = btn.getAttribute('data-align') === current;
+      btn.classList.toggle('bg-white/15', isMatch);
+      btn.classList.toggle('text-accent-gold', isMatch);
+      btn.classList.toggle('text-parchment-cream', !isMatch);
+    });
+  }
+
+  /**
+   * Envuelve los nodos inline de la línea donde está la selección dentro de un <div> alineado
+   * cuando el navegador no creó un bloque o en entornos sin execCommand (JSDOM).
+   */
+  _applyAlignmentDomFallback(editor, range, align) {
+    // 1. Buscar bloques directos existentes dentro del editor que intersecten la selección
+    const topBlocks = [];
+    let hasInlineNodesInRange = false;
+
+    const childNodes = Array.from(editor.childNodes);
+    for (const child of childNodes) {
+      let intersects = false;
+      try {
+        intersects = range.intersectsNode(child);
+      } catch {
+        intersects = child === range.startContainer || child.contains?.(range.startContainer);
+      }
+      if (!intersects) continue;
+
+      if (child.nodeType === Node.ELEMENT_NODE && SERIALIZE_BLOCK_TAGS.has(child.tagName.toUpperCase())) {
+        topBlocks.push(child);
+      } else {
+        hasInlineNodesInRange = true;
+      }
+    }
+
+    if (topBlocks.length > 0 && !hasInlineNodesInRange) {
+      topBlocks.forEach((blk) => {
+        blk.removeAttribute('align');
+        if (align === 'left') blk.style.textAlign = '';
+        else blk.style.textAlign = align;
+      });
+      this._restoreSelectionOnBlocks(topBlocks);
+      return;
+    }
+
+    // 2. Agrupar líneas separadas por <br> en bloques <div> y aplicar alineación a las que intersecten
+    const segments = [];
+    let currentInline = [];
+    for (const child of Array.from(editor.childNodes)) {
+      if (child.nodeType === Node.ELEMENT_NODE && SERIALIZE_BLOCK_TAGS.has(child.tagName.toUpperCase())) {
+        if (currentInline.length > 0) {
+          segments.push({ type: 'inline', nodes: currentInline });
+          currentInline = [];
+        }
+        segments.push({ type: 'block', node: child });
+      } else if (child.nodeType === Node.ELEMENT_NODE && child.tagName.toUpperCase() === 'BR') {
+        segments.push({ type: 'inline', nodes: currentInline, br: child });
+        currentInline = [];
+      } else {
+        currentInline.push(child);
+      }
+    }
+    if (currentInline.length > 0) {
+      segments.push({ type: 'inline', nodes: currentInline });
+    }
+
+    const touchedBlocks = [];
+    for (const seg of segments) {
+      if (seg.type === 'block') {
+        let hit = false;
+        try { hit = range.intersectsNode(seg.node); } catch { hit = seg.node.contains(range.startContainer); }
+        if (hit) {
+          seg.node.removeAttribute('align');
+          seg.node.style.textAlign = align === 'left' ? '' : align;
+          touchedBlocks.push(seg.node);
+        }
+      } else {
+        const hit = seg.nodes.some((n) => {
+          try { return range.intersectsNode(n); } catch { return n === range.startContainer || n.contains?.(range.startContainer); }
+        });
+        if (!hit || seg.nodes.length === 0) continue;
+        if (align === 'left') continue;
+        const wrapper = document.createElement('div');
+        wrapper.style.textAlign = align;
+        const first = seg.nodes[0];
+        editor.insertBefore(wrapper, first);
+        seg.nodes.forEach((n) => wrapper.appendChild(n));
+        if (seg.br && seg.br.parentNode === editor) {
+          editor.removeChild(seg.br);
+        }
+        touchedBlocks.push(wrapper);
+      }
+    }
+
+    if (touchedBlocks.length > 0) {
+      this._restoreSelectionOnBlocks(touchedBlocks);
+    }
+  }
+
+  _restoreSelectionOnBlocks(blocks) {
+    if (!blocks || blocks.length === 0) return;
+    try {
+      const nextRange = document.createRange();
+      nextRange.setStartBefore(blocks[0].firstChild || blocks[0]);
+      const last = blocks[blocks.length - 1];
+      nextRange.setEndAfter(last.lastChild || last);
+      const sel = window.getSelection();
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(nextRange);
+      }
+      this.savedRange = nextRange.cloneRange();
+    } catch { }
+  }
+
+  /**
+   * Aplica alineación de texto ('left' | 'center' | 'right' | 'justify') a los párrafos seleccionados.
+   * @param {'left'|'center'|'right'|'justify'} alignType
+   */
+  applyAlignment(alignType) {
+    const align = _normalizeAlignValue(alignType) || 'left';
+    let sel = window.getSelection();
+    const editor =
+      this.activeEditor ||
+      (sel && sel.anchorNode && sel.anchorNode.parentElement?.closest('.rich-text-editor')) ||
+      this.savedEditor;
+
+    if (editor) {
+      editor.focus();
+      if (this.savedRange && (!sel || !sel.rangeCount || !editor.contains(sel.anchorNode))) {
+        try {
+          sel.removeAllRanges();
+          sel.addRange(this.savedRange);
+        } catch { }
+      }
+      sel = window.getSelection();
+      const range = sel && sel.rangeCount ? sel.getRangeAt(0) : this.savedRange;
+
+      let cmd = 'justifyLeft';
+      if (align === 'center') cmd = 'justifyCenter';
+      else if (align === 'right') cmd = 'justifyRight';
+      else if (align === 'justify') cmd = 'justifyFull';
+
+      let executed = false;
+      try {
+        if (typeof document.execCommand === 'function') {
+          executed = Boolean(document.execCommand(cmd, false, null));
+        }
+      } catch {
+        executed = false;
+      }
+
+      // Verificar si realmente aplicó la alineación en DOM; si no (o en JSDOM / nodos sueltos), usar fallback DOM limpio
+      const afterSel = window.getSelection();
+      const afterRange = afterSel && afterSel.rangeCount ? afterSel.getRangeAt(0) : range;
+      const detectedAfter = afterRange ? this._detectSelectionAlignment(afterRange, editor) : 'left';
+      if (!executed || (align !== 'left' && detectedAfter !== align) || (align === 'left' && detectedAfter !== 'left')) {
+        if (afterRange) {
+          this._applyAlignmentDomFallback(editor, afterRange, align);
+        }
+      }
+
+      // Normalizar atributos align="..." generados por algunos navegadores a style="text-align: ..."
+      editor.querySelectorAll('[align]').forEach((node) => {
+        const a = _normalizeAlignValue(node.getAttribute('align'));
+        node.removeAttribute('align');
+        if (a && a !== 'left') node.style.textAlign = a;
+        else node.style.textAlign = '';
+      });
+
+      this._updateAlignmentButtons(align);
+
+      if (editor._companionTextarea) {
+        const md = serializeHtmlToMarkdown(editor);
+        editor._companionTextarea.value = md;
+        editor._companionTextarea.dispatchEvent(new Event('input', { bubbles: true }));
+        editor._companionTextarea.dispatchEvent(new Event('change', { bubbles: true }));
+        window.Alpine?.store('characters')?.scheduleAutoSave?.();
+      }
+      this._toggleEmptyState(editor);
+      return;
+    }
+
+    // Fallback para <input> / <textarea> tradicional
+    const el = this.activeInput || this.savedActiveInput;
+    if (el) {
+      const start = typeof el.selectionStart === 'number' ? el.selectionStart : this.savedSelectionStart;
+      const end = typeof el.selectionEnd === 'number' ? el.selectionEnd : this.savedSelectionEnd;
+      if (typeof start !== 'number' || typeof end !== 'number') return;
+
+      const val = el.value || '';
+      const lineStart = val.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+      const nextNl = val.indexOf('\n', end);
+      const lineEnd = nextNl === -1 ? val.length : nextNl;
+      const blockText = val.substring(lineStart, lineEnd);
+
+      const transformed = blockText
+        .split('\n')
+        .map((line) => {
+          const stripped = line.replace(/^<div\s+style="text-align:\s*(?:left|center|right|justify);?">([\s\S]*?)<\/div>$/i, '$1');
+          if (!stripped.trim() || align === 'left') return stripped;
+          return `<div style="text-align: ${align};">${stripped}</div>`;
+        })
+        .join('\n');
+
+      el.value = val.substring(0, lineStart) + transformed + val.substring(lineEnd);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      window.Alpine?.store('characters')?.scheduleAutoSave?.();
+      el.focus();
+      el.setSelectionRange(lineStart, lineStart + transformed.length);
+      this._updateAlignmentButtons(align);
     }
   }
 

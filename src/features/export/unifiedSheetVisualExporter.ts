@@ -118,8 +118,22 @@ export function formatUnifiedExportRichText(raw: unknown): string {
   let text = sanitizeCorruptedTokens(String(raw)).trim();
   if (!text) return '';
 
+  // Proteger bloques de alineación seguros <div|p style="text-align: ..."> antes de normalizar etiquetas heredadas
+  const alignExportTokens: Array<{ align: string; inner: string }> = [];
+  text = text.replace(
+    /<(?:div|p)\b[^>]*?\bstyle=["'][^"']*?\btext-align:\s*(left|center|right|justify|start|end)\b[^"']*["'][^>]*>([\s\S]*?)<\/(?:div|p)>/gi,
+    (_m, alignRaw, inner) => {
+      const a = String(alignRaw || '').trim().toLowerCase();
+      const norm = a === 'start' ? 'left' : (a === 'end' ? 'right' : a);
+      if (!norm || norm === 'left') return `\n${inner}\n`;
+      const idx = alignExportTokens.length;
+      alignExportTokens.push({ align: norm, inner });
+      return `\n\uE010EXALIGN${idx}\uE011\n`;
+    },
+  );
+
   // Convertir etiquetas HTML de formato seguro heredadas (<b>, <i>, <u>, <s>, <p>, <br>, <li>)
-  // a su forma canónica antes de pasar por parseMarkdownToHtml (que preserva <span style="color:..."> y escapa el resto).
+  // a su forma canónica antes de pasar por parseMarkdownToHtml (que preserva <span style="color:..."> y alineación).
   text = text
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|div)>/gi, '\n')
@@ -139,6 +153,19 @@ export function formatUnifiedExportRichText(raw: unknown): string {
     .replace(/&#39;/gi, "'")
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+
+  // Restaurar los bloques de alineación canónicos para que parseMarkdownToHtml los renderice con fidelidad
+  alignExportTokens.forEach((tok, idx) => {
+    const cleanInner = tok.inner
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<(?:strong|b)>([\s\S]*?)<\/(?:strong|b)>/gi, '**$1**')
+      .replace(/<(?:em|i)>([\s\S]*?)<\/(?:em|i)>/gi, '*$1*')
+      .replace(/<u>([\s\S]*?)<\/u>/gi, '__$1__')
+      .replace(/<(?:s|del|strike)>([\s\S]*?)<\/(?:s|del|strike)>/gi, '~~$1~~')
+      .replace(/&nbsp;/gi, ' ')
+      .trim();
+    text = text.replaceAll(`\uE010EXALIGN${idx}\uE011`, `<div style="text-align: ${tok.align};">${cleanInner}</div>`);
+  });
 
   let html = parseMarkdownToHtml(text);
 
@@ -836,9 +863,9 @@ export function buildUnifiedSheetExportHtml(
     }).filter(Boolean).join('');
     const customCompact = layout.boxes
       .filter((bx) => bx.kind !== 'builtin' && !bx.hidden)
-      .slice(0, 2)
       .map(renderBox)
-      .filter(Boolean);
+      .filter(Boolean)
+      .slice(0, 2);
     const rightCompact = [
       ...rightIds.map((id) => {
         const bx = findBox(id);

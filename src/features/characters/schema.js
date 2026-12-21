@@ -483,6 +483,8 @@ export function ensureCharacterDefaults(char) {
     customIconIsGif: Boolean(ct.customIconIsGif),
     description: ct.description || '',
     accentColor: typeof ct.accentColor === 'string' ? ct.accentColor : '',
+    titleColor: typeof ct.titleColor === 'string' ? ct.titleColor : '',
+    lockLayout: Boolean(ct.lockLayout),
     blocks: Array.isArray(ct.blocks) ? ct.blocks : []
   })) : [];
 

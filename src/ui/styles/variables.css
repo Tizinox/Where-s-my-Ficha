@@ -640,7 +640,7 @@ body::before {
 
 [data-density="compact"] .form-textarea,
 [data-density="compact"] textarea.form-textarea,
-[data-density="compact"] .rich-text-editor {
+[data-density="compact"] .rich-text-editor:not([data-custom-height="true"]) {
   min-height: 65px !important;
   padding: 6px 10px !important;
   font-size: 0.82rem !important;
@@ -796,7 +796,7 @@ body::before {
 
 [data-density="comfortable"] .form-textarea,
 [data-density="comfortable"] textarea.form-textarea,
-[data-density="comfortable"] .rich-text-editor {
+[data-density="comfortable"] .rich-text-editor:not([data-custom-height="true"]) {
   min-height: 115px !important;
   padding: 14px 16px !important;
   font-size: 0.92rem !important;

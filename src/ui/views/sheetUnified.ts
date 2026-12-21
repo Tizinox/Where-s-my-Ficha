@@ -77,8 +77,9 @@ function renderTopActionBar(): string {
     </div>
 
     <div class="flex items-center gap-1.5 flex-wrap">
+      <!-- Botón Editar diseño (oculto si la ficha está bloqueada o en Modo Edición) -->
       <button id="btn-unified-edit-layout" type="button"
-        x-show="!$store.characters.unifiedEditMode"
+        x-show="!$store.characters.unifiedEditMode && !$store.characters.active?.isLocked"
         data-unified-edit-toggle="true"
         class="souls-btn text-xs py-1 px-2.5 cursor-pointer inline-flex items-center gap-1.5"
         @click="$store.characters.toggleUnifiedEditMode(true)"
@@ -174,20 +175,20 @@ function renderEditModeBar(): string {
 
       <!-- Mostrar elementos ocultos si existe alguno -->
       <button type="button"
-        x-show="$store.characters.getUnifiedHiddenBoxes().length > 0 || $store.characters.getUnifiedHiddenHeaderFields().length > 0"
+        x-show="$store.characters.getUnifiedHiddenTotalCount() > 0"
         data-unified-restore-hidden="true"
         @click="$store.characters.restoreAllUnifiedHiddenItems()"
         class="wiki-flat-btn !py-1 !px-2 text-[11px]"
-        title="Volver a mostrar todas las cajas y campos ocultos">
+        title="Volver a mostrar todas las cajas, campos, atributos y rasgos ocultos">
         <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-        <span x-text="'Mostrar ocultos (' + ($store.characters.getUnifiedHiddenBoxes().length + $store.characters.getUnifiedHiddenHeaderFields().length) + ')'"></span>
+        <span x-text="'Mostrar ocultos (' + $store.characters.getUnifiedHiddenTotalCount() + ')'"></span>
       </button>
 
       <button type="button"
         data-unified-reset-layout="true"
         @click="$store.characters.resetUnifiedLayoutPositions()"
         class="wiki-flat-btn !py-1 !px-2 text-[11px]"
-        title="Restablecer orden original de las 3 columnas sin borrar tu contenido">
+        title="Restablecer orden y etiquetas originales de las 3 columnas sin borrar tu contenido">
         <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
         <span>Restablecer</span>
       </button>
@@ -301,7 +302,15 @@ function renderEditableHeaderField(cfg: {
 
 function renderEditorialHeader(): string {
   return `
-  <div class="rpg-sheet-header-grid">
+  <div class="rpg-sheet-header-grid"
+    :style="$store.characters.unifiedEditMode
+      ? {}
+      : (() => {
+          const vis = ($store.characters.getUnifiedLayout().headerFields || []).filter(f => !f.hidden).length;
+          return vis === 0
+            ? { gridTemplateColumns: '1fr' }
+            : { gridTemplateColumns: 'minmax(0, 2fr) repeat(' + vis + ', minmax(0, 1fr))' };
+        })()">
 
     <!-- Nombre del Personaje -->
     <div class="rpg-header-field is-title">
@@ -564,9 +573,9 @@ function renderUnifiedBoxBodyTemplates(): string {
         </div>
 
         <div class="rpg-portrait-frame w-full flex justify-center"
-          :class="{ 'is-dragover': isDragging }"
-          @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging = false"
-          @drop.prevent="handleDrop($event)">
+          :class="{ 'is-dragover': isDragging && !draggedBoxId }"
+          @dragover.prevent="if (!draggedBoxId) isDragging = true" @dragleave.prevent="isDragging = false"
+          @drop.prevent="if (!draggedBoxId) handleDrop($event)">
           <div class="relative mx-auto transition-all"
             :class="{
               'w-56 h-72': visualTab === 'avatar',
@@ -1047,9 +1056,18 @@ function renderDynamicThreeColumns(): string {
 
   return `
   <div class="rpg-sheet-3col"
+    :style="$store.characters.unifiedEditMode
+      ? {}
+      : (() => {
+          const activeCols = [0, 1, 2].filter(c => $store.characters.getUnifiedColumnBoxes(c, false).length > 0).length;
+          if (activeCols <= 1) return { gridTemplateColumns: '1fr' };
+          if (activeCols === 2) return { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' };
+          return {};
+        })()"
     @dragend.window="resetUnifiedDrag()">
     <template x-for="colIdx in [0, 1, 2]" :key="'ucol-' + colIdx">
       <div class="min-w-0 flex flex-col transition-colors"
+        x-show="$store.characters.unifiedEditMode || $store.characters.getUnifiedColumnBoxes(colIdx, false).length > 0"
         :data-unified-col="colIdx"
         :class="$store.characters.unifiedEditMode ? 'rounded-xl p-1.5 -m-1.5 border border-dashed' : ''"
         :style="$store.characters.unifiedEditMode
@@ -1066,7 +1084,8 @@ function renderDynamicThreeColumns(): string {
           style="color: var(--wiki-text-muted);">
           <span x-text="colIdx === 0 ? 'Columna 1 · Izquierda' : (colIdx === 1 ? 'Columna 2 · Centro' : 'Columna 3 · Derecha')"></span>
           <button type="button"
-            @click="addBoxTargetCol = colIdx; addBoxMenuOpen = true; $nextTick(() => window.lucide?.createIcons?.())"
+            data-unified-col-add-btn="true"
+            @click.stop="addBoxTargetCol = colIdx; addBoxMenuOpen = true; $nextTick(() => window.lucide?.createIcons?.())"
             class="wiki-flat-btn !py-0.5 !px-1.5 text-[10px]"
             title="Añadir nueva caja en esta columna">
             <i data-lucide="plus" class="w-3 h-3"></i>
@@ -1123,9 +1142,9 @@ function renderDynamicThreeColumns(): string {
                 <!-- Metadatos normales (fuera de Modo Edición) -->
                 <div x-show="!$store.characters.unifiedEditMode" class="shrink-0 flex items-center">
                   <span x-show="box.id === 'skills'" class="text-[10px] font-mono opacity-60"
-                    x-text="($store.characters.active?.skills || []).length + ' registradas'"></span>
+                    x-text="(() => { const n = ($store.characters.active?.skills || []).length; return n === 1 ? '1 registrada' : (n + ' registradas'); })()"></span>
                   <span x-show="box.id === 'weapons'" class="text-[10px] font-mono opacity-60"
-                    x-text="($store.characters.active?.weapons || []).length + ' armas'"></span>
+                    x-text="(() => { const n = ($store.characters.active?.weapons || []).length; return n === 1 ? '1 arma' : (n + ' armas'); })()"></span>
                   <span x-show="box.id === 'visual_identity'" class="text-[10px] font-mono opacity-75"
                     x-text="activeData.shortLabel"></span>
                   <span x-show="box.id === 'lore'" class="text-[10px] font-mono opacity-60">Crónica Completa</span>
@@ -1212,11 +1231,37 @@ export function renderUnifiedSheet(): string {
   return `<!-- ==============================================================
      FICHA DE PERSONAJE UNIFICADA (FICHA A · 3 COLUMNAS EDITABLES)
      ============================================================== -->
-<div class="rpg-sheet-shell" id="unified-character-sheet" x-data="sheetVisualMedia('unified')">
+<div class="rpg-sheet-shell" id="unified-character-sheet" x-data="sheetVisualMedia('unified')" @mouseup.window="dragArmedBoxId = null">
   ${renderTopActionBar()}
-  ${renderEditModeBar()}
-  ${renderBannerHero()}
-  ${renderEditorialHeader()}
-  ${renderDynamicThreeColumns()}
+
+  <!-- Franja de Ficha Protegida contra edición (paridad con Ficha B) -->
+  <div id="unified-sheet-locked-banner"
+    x-show="$store.characters.active?.isLocked" x-cloak
+    data-sheet-locked-banner="true"
+    class="mb-4 px-4 py-2.5 rounded-xl border flex items-center justify-between gap-3 flex-wrap text-xs"
+    style="background: rgba(245, 158, 11, 0.08); border-color: rgba(245, 158, 11, 0.32);">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <i data-lucide="shield-check" class="w-4 h-4 text-amber-300 shrink-0"></i>
+      <span class="font-semibold text-amber-200">Ficha protegida contra edición</span>
+      <span class="opacity-75 hidden sm:inline" style="color: var(--wiki-text-muted, #94a3b8);">
+        Modo lectura activo: textos, imágenes y diseño están a salvo de cambios accidentales.
+      </span>
+    </div>
+    <button type="button"
+      data-allow-when-locked="true"
+      data-sheet-unlock-char-btn="true"
+      @click="$store.characters.toggleLocked($store.characters.activeId)"
+      class="wiki-flat-btn !py-1 !px-2.5 text-[11px] !text-amber-300 hover:!text-amber-200 shrink-0">
+      <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
+      <span>Desbloquear ficha</span>
+    </button>
+  </div>
+
+  <div :class="$store.characters.active?.isLocked ? 'is-sheet-locked' : ''">
+    ${renderEditModeBar()}
+    ${renderBannerHero()}
+    ${renderEditorialHeader()}
+    ${renderDynamicThreeColumns()}
+  </div>
 </div>`;
 }

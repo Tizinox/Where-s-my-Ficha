@@ -9,10 +9,9 @@ import { renderStudioBlockTemplates } from '@ui/views/customStudioBlocks';
 
 function renderSheetFieldLabelHtml(): string {
   return `
-    <div x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type) && (field?.label || $store.characters.isStudioFieldLocked(field))"
+    <div x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type) && (field?.label || '').trim().length > 0"
       class="flex items-center justify-between gap-2">
-      <label x-show="field?.label"
-        class="block text-xs font-semibold tracking-wide truncate"
+      <label class="block text-xs font-semibold tracking-wide truncate"
         style="color: var(--wiki-text-main, #f1f5f9);"
         x-text="field?.label"></label>
       <span x-show="$store.characters.isStudioFieldLocked(field)" x-cloak
@@ -22,6 +21,12 @@ function renderSheetFieldLabelHtml(): string {
         <i data-lucide="lock" class="w-2.5 h-2.5"></i>
       </span>
     </div>
+    <span x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type) && !(field?.label || '').trim() && $store.characters.isStudioFieldLocked(field)" x-cloak
+      data-sheet-field-lock-badge="true"
+      class="absolute top-2 right-2 z-20 inline-flex items-center justify-center w-5 h-5 rounded-md bg-black/55 backdrop-blur-[2px] text-amber-300/85 pointer-events-none select-none"
+      title="Elemento protegido contra edición">
+      <i data-lucide="lock" class="w-2.5 h-2.5"></i>
+    </span>
   `;
 }
 
@@ -52,7 +57,7 @@ function renderSheetCardSectionHtml(tabExpr = 'currentTabObj', imgDragVar = 'isD
         else if (side === 'top') css += ' border-top: 3px solid ' + col + ';';
         return css;
       })()">
-      <header x-show="field.showHeader !== false && ((field.label || '').trim().length > 0 || (field.cardSubtitle || '').trim().length > 0 || field.showProgress || field.cardCustomIconUrl || (field.cardIcon && field.cardIcon !== 'none'))"
+      <header x-show="field.showHeader !== false && ((field.label || '').trim().length > 0 || (field.cardSubtitle || '').trim().length > 0 || field.showProgress)"
         class="flex items-start justify-between gap-3 pb-2.5 border-b"
         style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
         <div class="flex items-start gap-3 min-w-0 flex-1">
@@ -87,9 +92,10 @@ function renderSheetCardSectionHtml(tabExpr = 'currentTabObj', imgDragVar = 'isD
         </span>
       </header>
 
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-x-4 gap-y-3.5">
+      <div x-show="(field.fields || []).filter(Boolean).length > 0" class="grid grid-cols-1 md:grid-cols-12 gap-x-4 gap-y-3.5">
         <template x-for="(field, cFieldIdx) in (field.fields || []).filter(Boolean)" :key="field?.id || cFieldIdx">
           <div class="min-w-0"
+            x-show="!(field?.type === 'text_block' && !(field.value || '').trim()) && !(field?.type === 'heading' && !(field.label || '').trim())"
             :class="['heading', 'text_block', 'callout', 'divider', 'spacer', 'matrix', 'columns', 'collection'].includes(field?.type)
               ? 'col-span-12'
               : (field?.width === 'quarter' ? 'col-span-12 sm:col-span-6 md:col-span-3'
@@ -105,7 +111,7 @@ function renderSheetCardSectionHtml(tabExpr = 'currentTabObj', imgDragVar = 'isD
                   <div class="studio-column-pane gap-3.5"
                     :style="{ '--col-weight': colPane.width || 50 }">
                     <template x-for="(field, subIdx) in (colPane.fields || []).filter(Boolean)" :key="field?.id || subIdx">
-                      <div class="space-y-1.5" :class="$store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : ''">
+                      <div class="relative space-y-1.5" :class="$store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : ''">
                         ${fieldLabelHtml}
                         ${renderStudioBlockTemplates('sheet', tabExpr, imgDragVar, { nested: true })}
                       </div>
@@ -115,7 +121,7 @@ function renderSheetCardSectionHtml(tabExpr = 'currentTabObj', imgDragVar = 'isD
               </div>
             </template>
             <template x-if="field?.type !== 'columns'">
-              <div class="space-y-1.5" :class="$store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : ''">
+              <div class="relative space-y-1.5" :class="$store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : ''">
                 ${fieldLabelHtml}
                 ${renderStudioBlockTemplates('sheet', tabExpr, imgDragVar, { nested: true })}
               </div>
@@ -142,7 +148,8 @@ function renderSheetTabsSectionHtml(tabExpr = 'currentTabObj', imgDragVar = 'isD
               :style="{ color: field.tabsColor || ${tabExpr}.accentColor || 'var(--wiki-accent, #C8AA6E)' }"
               x-effect="(() => { const ic = field.tabsIcon || 'folder-kanban'; $el.innerHTML = '<i data-lucide=&quot;' + ic + '&quot; class=&quot;w-4 h-4&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
           </template>
-          <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
+          <h4 data-studio-custom-color="true"
+            class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
             :style="{ color: field.tabsColor || ${tabExpr}.accentColor || 'var(--wiki-accent, #C8AA6E)', fontFamily: 'var(--font-wiki-heading, inherit)' }"
             x-html="$store.characters.formatStudioRichText(field.label)"></h4>
         </header>
@@ -203,7 +210,7 @@ function renderSheetTabsSectionHtml(tabExpr = 'currentTabObj', imgDragVar = 'isD
                     <div class="studio-column-pane gap-3.5"
                       :style="{ '--col-weight': colPane.width || 50 }">
                       <template x-for="(field, subIdx) in (colPane.fields || []).filter(Boolean)" :key="field?.id || subIdx">
-                        <div class="space-y-1.5" :class="$store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : ''">
+                        <div class="relative space-y-1.5" :class="$store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : ''">
                           ${fieldLabelHtml}
                           ${renderStudioBlockTemplates('sheet', tabExpr, imgDragVar, { nested: true })}
                         </div>
@@ -213,7 +220,7 @@ function renderSheetTabsSectionHtml(tabExpr = 'currentTabObj', imgDragVar = 'isD
                 </div>
               </template>
               <template x-if="field?.type !== 'columns'">
-                <div class="space-y-1.5" :class="$store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : ''">
+                <div class="relative space-y-1.5" :class="$store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : ''">
                   ${fieldLabelHtml}
                   ${renderStudioBlockTemplates('sheet', tabExpr, imgDragVar, { nested: true })}
                 </div>
@@ -294,7 +301,7 @@ export function renderCustomSectionGroupsHtml(tabExpr = 'currentTabObj', imgDrag
                                   ${sheetCardSectionHtml}
                                 </template>
                                 <template x-if="field?.type !== 'card'">
-                                  <div class="form-card !p-5 space-y-1.5" :class="$store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : ''">
+                                  <div class="form-card !p-5 relative space-y-1.5" :class="$store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : ''">
                                     ${fieldLabelHtml}
                                     ${renderStudioBlockTemplates('sheet', tabExpr, imgDragVar, { nested: true })}
                                   </div>
@@ -312,6 +319,7 @@ export function renderCustomSectionGroupsHtml(tabExpr = 'currentTabObj', imgDrag
                         <div class="studio-bento-grid grid grid-cols-1 md:grid-cols-12 gap-x-5 gap-y-5">
                           <template x-for="(field, fIndex) in group.fields" :key="field?.id || fIndex">
                             <div class="studio-bento-item"
+                              x-show="!(field?.type === 'text_block' && !(field.value || '').trim()) && !(field?.type === 'heading' && !(field.label || '').trim())"
                               x-init="$nextTick(() => $store.characters.bindStudioBentoItem($el, $el.querySelector(':scope > .studio-bento-inner')))"
                               :class="[
                                 ['heading', 'text_block', 'callout', 'divider', 'spacer', 'matrix', 'columns', 'collection'].includes(field?.type)
@@ -332,7 +340,7 @@ export function renderCustomSectionGroupsHtml(tabExpr = 'currentTabObj', imgDrag
                                       <div class="studio-column-pane gap-4"
                                         :style="{ '--col-weight': colPane.width || 50 }">
                                         <template x-for="(field, cFieldIdx) in (colPane.fields || []).filter(Boolean)" :key="field?.id || cFieldIdx">
-                                          <div class="space-y-1.5" :class="$store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : ''">
+                                          <div class="relative space-y-1.5" :class="$store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : ''">
                                             ${fieldLabelHtml}
                                             ${renderStudioBlockTemplates('sheet', tabExpr, imgDragVar, { nested: true })}
                                           </div>
@@ -353,10 +361,11 @@ export function renderCustomSectionGroupsHtml(tabExpr = 'currentTabObj', imgDrag
                                       @click="$store.characters.toggleStudioAccordion(field)"
                                       class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-left hover:bg-white/[0.04] transition-colors cursor-pointer">
                                       <div class="flex items-center gap-2 min-w-0 flex-1">
-                                        <i data-lucide="chevron-right"
-                                          class="w-4 h-4 shrink-0 transition-transform duration-150"
+                                        <span class="inline-flex shrink-0 transition-transform duration-150"
                                           :style="{ color: ${tabExpr}.accentColor || 'var(--wiki-accent, #C8AA6E)' }"
-                                          :class="field.collapsed ? '' : 'rotate-90'"></i>
+                                          :class="field.collapsed ? '' : 'rotate-90'">
+                                          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                        </span>
                                         <span class="text-sm font-semibold truncate"
                                           style="color: var(--wiki-text-main, #f1f5f9);"
                                           x-html="$store.characters.formatStudioRichText(field.label || 'Sección desplegable')"></span>
@@ -368,10 +377,13 @@ export function renderCustomSectionGroupsHtml(tabExpr = 'currentTabObj', imgDrag
                                     </button>
 
                                     <div x-show="!field.collapsed" class="px-3.5 pb-3.5 pt-1">
-                                      <div class="pl-3.5 border-l-2 space-y-4"
+                                      <div x-show="(field.fields || []).filter(Boolean).length === 0" class="text-xs opacity-60 italic py-1" style="color: var(--wiki-text-muted);">
+                                        Sin bloques en esta sección desplegable.
+                                      </div>
+                                      <div x-show="(field.fields || []).filter(Boolean).length > 0" class="pl-3.5 border-l-2 space-y-4"
                                         :style="{ borderColor: 'color-mix(in srgb, ' + (${tabExpr}.accentColor || 'var(--wiki-accent, #C8AA6E)') + ' 35%, transparent)' }">
                                         <template x-for="(field, cFieldIdx) in (field.fields || []).filter(Boolean)" :key="field?.id || cFieldIdx">
-                                          <div class="space-y-1.5" :class="$store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : ''">
+                                          <div class="relative space-y-1.5" :class="$store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : ''">
                                             ${fieldLabelHtml}
                                             ${renderStudioBlockTemplates('sheet', tabExpr, imgDragVar, { nested: true })}
                                           </div>
@@ -383,7 +395,7 @@ export function renderCustomSectionGroupsHtml(tabExpr = 'currentTabObj', imgDrag
 
                                 <!-- BLOQUES ESTÁNDAR DE NIVEL RAÍZ -->
                                 <template x-if="!['columns', 'toggle', 'card', 'tabs'].includes(field?.type)">
-                                  <div class="space-y-1.5">
+                                  <div class="relative space-y-1.5">
                                     ${fieldLabelHtml}
                                     ${renderStudioBlockTemplates('sheet', tabExpr, imgDragVar)}
                                   </div>
@@ -482,8 +494,9 @@ export function renderTabCustom(): string {
                 <span>Diseño protegido</span>
               </span>
             </div>
-            <p class="category-header-desc truncate"
-              x-html="$store.characters.formatStudioRichText(currentTabObj.description || 'Sección personalizada e independiente de este personaje')"></p>
+            <p x-show="(currentTabObj.description || '').trim().length > 0"
+              class="category-header-desc truncate"
+              x-html="$store.characters.formatStudioRichText(currentTabObj.description || '')"></p>
           </div>
         </div>
 

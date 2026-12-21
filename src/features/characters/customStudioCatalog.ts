@@ -500,7 +500,7 @@ export function parseVideoEmbedUrl(raw: string): string {
   return '';
 }
 
-export function parseAudioEmbedInfo(raw: string): { kind: 'spotify' | 'direct' | 'link' | 'none'; src: string } {
+export function parseAudioEmbedInfo(raw: string): { kind: 'spotify' | 'soundcloud' | 'vocaroo' | 'direct' | 'link' | 'none'; src: string } {
   const url = sanitizeExternalUrl(raw);
   if (!url) return { kind: 'none', src: '' };
   try {
@@ -515,6 +515,18 @@ export function parseAudioEmbedInfo(raw: string): { kind: 'spotify' | 'direct' |
         if (itemId) {
           return { kind: 'spotify', src: `https://open.spotify.com/embed/${validKind}/${encodeURIComponent(itemId)}?theme=0` };
         }
+      }
+    }
+    if (host.includes('soundcloud.com') && u.pathname.split('/').filter(Boolean).length >= 2) {
+      return {
+        kind: 'soundcloud',
+        src: `https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&color=%23C8AA6E&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false`,
+      };
+    }
+    if (host.includes('vocaroo.com') || host === 'voca.ro') {
+      const id = u.pathname.split('/').filter(Boolean).pop();
+      if (id) {
+        return { kind: 'vocaroo', src: `https://vocaroo.com/embed/${encodeURIComponent(id)}?autoplay=0` };
       }
     }
     if (/\.(mp3|ogg|wav|m4a|flac)(\?.*)?$/i.test(u.pathname)) {
