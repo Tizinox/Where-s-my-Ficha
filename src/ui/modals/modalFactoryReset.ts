@@ -55,7 +55,7 @@ export function renderModalFactoryReset(): string {
       <div class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10 text-xs gap-3">
         <div class="min-w-0">
           <span class="font-bold text-white block truncate">¿Deseas guardar un backup antes?</span>
-          <span class="text-[10px] text-ink-slate block">Descarga todas tus fichas en un archivo JSON seguro.</span>
+          <span class="text-[10px] text-ink-slate block">Descarga todas tus fichas y datos en un .wimsf.zip sellado y seguro.</span>
         </div>
         <button type="button" @click="$store.characters.exportAllJSON()"
           class="px-3 py-1.5 rounded-lg bg-accent-gold/20 hover:bg-accent-gold hover:text-black border border-accent-gold/50 text-accent-gold font-mono font-bold text-xs transition-all cursor-pointer shrink-0 flex items-center gap-1.5 shadow-sm">

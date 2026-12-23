@@ -12,6 +12,11 @@
 
 import { checkHudContrast } from '@core/ui/contrast.ts';
 import { db } from '@core/db/dexie.ts';
+import {
+  dehydrateMediaBlobs,
+  hydrateMediaBlobs,
+  containsMediaBlobRefs
+} from '@core/db/mediaBlobStore.ts';
 import { ls } from '@core/db/storage.ts';
 import { compressImageWithStats } from '@core/media/imageCompressor.js';
 import {
@@ -1948,14 +1953,16 @@ export function registerSettingsStore(Alpine) {
     // ── Fondo del Panel Principal (Dashboard) ───────────────────
     async loadDashboardBgSettings() {
       const parsed = ls.getJSON('superficha_dashboard_bg_settings');
-      if (parsed) {
+      if (parsed && !containsMediaBlobRefs(parsed)) {
         this._applyDashboardBgSettings(parsed);
       }
       try {
         if (db && db.meta) {
           const entry = await db.meta.get('superficha_dashboard_bg_settings');
           if (entry && entry.value) {
-            this._applyDashboardBgSettings(entry.value);
+            const hydrated = JSON.parse(JSON.stringify(entry.value));
+            await hydrateMediaBlobs(hydrated);
+            this._applyDashboardBgSettings(hydrated);
           }
         }
       } catch (e) {
@@ -2002,21 +2009,30 @@ export function registerSettingsStore(Alpine) {
         dashboardBgPosY: this.dashboardBgPosY ?? 50,
       };
 
-      // 1. Guardar en localStorage solo versión ligera de forma síncrona ante cierres rápidos
+      // 1. Guardar en localStorage solo versión ligera (nunca ObjectURLs ni Data URLs pesadas)
       try {
-        const isHeavyDataUrl = typeof toSave.dashboardBgUrl === 'string' && toSave.dashboardBgUrl.startsWith('data:') && toSave.dashboardBgUrl.length > 250000;
-        const lsCopy = isHeavyDataUrl ? { ...toSave, dashboardBgUrl: '' } : toSave;
+        const isTransientOrHeavy =
+          typeof toSave.dashboardBgUrl === 'string' &&
+          (toSave.dashboardBgUrl.startsWith('blob:') ||
+            (toSave.dashboardBgUrl.startsWith('data:') && toSave.dashboardBgUrl.length > 250000));
+        const lsCopy = isTransientOrHeavy ? { ...toSave, dashboardBgUrl: '' } : toSave;
         ls.setJSON('superficha_dashboard_bg_settings', lsCopy);
       } catch (_) {}
 
-      // 2. Guardar en IndexedDB (sin límite de 5MB; almacena GIFs y fondos de alta resolución de forma persistente)
+      // 2. Guardar en IndexedDB externalizando la imagen/GIF como Blob binario
       try {
         if (db && db.meta) {
+          const dehydrated = JSON.parse(JSON.stringify(toSave));
+          const swaps = new Map();
+          await dehydrateMediaBlobs(dehydrated, { collectSwaps: swaps });
           await db.meta.put({
             key: 'superficha_dashboard_bg_settings',
-            value: toSave,
+            value: dehydrated,
             updatedAt: Date.now()
           });
+          if (swaps.size > 0 && typeof this.dashboardBgUrl === 'string' && swaps.has(this.dashboardBgUrl)) {
+            this.dashboardBgUrl = swaps.get(this.dashboardBgUrl);
+          }
         }
       } catch (e) {
         console.warn('[settings] Error guardando fondo del dashboard en IndexedDB:', e);
@@ -2100,14 +2116,16 @@ export function registerSettingsStore(Alpine) {
     // ── Fondo de la Tier List ──────────────────────
     async loadTierlistBgSettings() {
       const parsed = ls.getJSON('superficha_tierlist_bg_settings');
-      if (parsed) {
+      if (parsed && !containsMediaBlobRefs(parsed)) {
         this._applyTierlistBgSettings(parsed);
       }
       try {
         if (db && db.meta) {
           const entry = await db.meta.get('superficha_tierlist_bg_settings');
           if (entry && entry.value) {
-            this._applyTierlistBgSettings(entry.value);
+            const hydrated = JSON.parse(JSON.stringify(entry.value));
+            await hydrateMediaBlobs(hydrated);
+            this._applyTierlistBgSettings(hydrated);
           }
         }
       } catch (e) {
@@ -2154,21 +2172,30 @@ export function registerSettingsStore(Alpine) {
         tierlistBgPosY: this.tierlistBgPosY ?? 50,
       };
 
-      // 1. Guardar en localStorage solo versión ligera de forma síncrona ante cierres rápidos
+      // 1. Guardar en localStorage solo versión ligera (nunca ObjectURLs ni Data URLs pesadas)
       try {
-        const isHeavyDataUrl = typeof toSave.tierlistBgUrl === 'string' && toSave.tierlistBgUrl.startsWith('data:') && toSave.tierlistBgUrl.length > 250000;
-        const lsCopy = isHeavyDataUrl ? { ...toSave, tierlistBgUrl: '' } : toSave;
+        const isTransientOrHeavy =
+          typeof toSave.tierlistBgUrl === 'string' &&
+          (toSave.tierlistBgUrl.startsWith('blob:') ||
+            (toSave.tierlistBgUrl.startsWith('data:') && toSave.tierlistBgUrl.length > 250000));
+        const lsCopy = isTransientOrHeavy ? { ...toSave, tierlistBgUrl: '' } : toSave;
         ls.setJSON('superficha_tierlist_bg_settings', lsCopy);
       } catch (_) {}
 
-      // 2. Guardar en IndexedDB (sin límite de 5MB; almacena GIFs y fondos de alta resolución de forma persistente)
+      // 2. Guardar en IndexedDB externalizando la imagen/GIF como Blob binario
       try {
         if (db && db.meta) {
+          const dehydrated = JSON.parse(JSON.stringify(toSave));
+          const swaps = new Map();
+          await dehydrateMediaBlobs(dehydrated, { collectSwaps: swaps });
           await db.meta.put({
             key: 'superficha_tierlist_bg_settings',
-            value: toSave,
+            value: dehydrated,
             updatedAt: Date.now()
           });
+          if (swaps.size > 0 && typeof this.tierlistBgUrl === 'string' && swaps.has(this.tierlistBgUrl)) {
+            this.tierlistBgUrl = swaps.get(this.tierlistBgUrl);
+          }
         }
       } catch (e) {
         console.warn('[settings] Error guardando fondo de tierlist en IndexedDB:', e);

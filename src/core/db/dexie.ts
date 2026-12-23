@@ -8,18 +8,34 @@ import Dexie, { type Table } from 'dexie';
 
 export interface MetaRecord {
   key: string;
-  value: unknown;
+  value?: unknown;
+  data?: unknown;
+  updatedAt?: number;
+}
+
+export interface MediaBlobRecord {
+  id: string;
+  blob: Blob;
+  mimeType: string;
+  size: number;
+  createdAt: number;
 }
 
 export class TacticalRosterDatabase extends Dexie {
   characters!: Table<Record<string, any>, string>;
   meta!: Table<MetaRecord, string>;
+  mediaBlobs!: Table<MediaBlobRecord, string>;
 
   constructor() {
     super('TacticalRosterDB');
     this.version(1).stores({
       characters: 'id, name, updatedAt',
       meta: 'key',
+    });
+    this.version(2).stores({
+      characters: 'id, name, updatedAt',
+      meta: 'key',
+      mediaBlobs: 'id, mimeType, createdAt',
     });
   }
 }

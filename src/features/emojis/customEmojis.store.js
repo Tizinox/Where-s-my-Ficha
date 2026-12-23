@@ -9,6 +9,14 @@
 
 import { ls } from '@core/db/storage.ts';
 import { db } from '@core/db/dexie.ts';
+import {
+  dehydrateMediaBlobs,
+  hydrateMediaBlobs,
+  applyObjectUrlSwapsInPlace,
+  rehydrateBlobsToDataUrls,
+  containsMediaBlobRefs,
+  isMediaGifUrl
+} from '@core/db/mediaBlobStore.ts';
 import { sanitizeImageUrl } from '@core/security/sanitize.ts';
 
 const STORAGE_KEY = 'superficha_custom_emojis';
@@ -255,9 +263,11 @@ export function registerCustomEmojisStore(Alpine) {
         const entry = await db.meta.get('custom_emojis');
         if (entry && Array.isArray(entry.data)) {
           // IndexedDB es la fuente de verdad autoritativa (evita resurrección desde localStorage)
-          this.list = entry.data;
+          const hydrated = JSON.parse(JSON.stringify(entry.data));
+          await hydrateMediaBlobs(hydrated);
+          this.list = hydrated;
           this._rebuildLookup();
-          if (entry.data.length === 0) {
+          if (entry.data.length === 0 || containsMediaBlobRefs(entry.data)) {
             ls.remove(STORAGE_KEY);
           } else {
             ls.setJSON(STORAGE_KEY, this.list);
@@ -315,24 +325,41 @@ export function registerCustomEmojisStore(Alpine) {
     saveEmojis() {
       this._rebuildLookup();
 
-      // 1. Guardar en IndexedDB (sin límite de 5MB, soporte para GIFs grandes)
+      // 1. Guardar en IndexedDB externalizando imágenes/GIFs como Blobs binarios
       try {
         if (db && db.meta) {
-          db.meta.put({
-            key: 'custom_emojis',
-            data: JSON.parse(JSON.stringify(this.list)),
-            updatedAt: Date.now()
-          }).catch(err => {
-            console.warn('[customEmojis] Error guardando en Dexie:', err);
-          });
+          const plain = JSON.parse(JSON.stringify(this.list));
+          const swaps = new Map();
+          dehydrateMediaBlobs(plain, { collectSwaps: swaps })
+            .then((dehydrated) => db.meta.put({
+              key: 'custom_emojis',
+              data: dehydrated,
+              updatedAt: Date.now()
+            }).then(() => {
+              if (swaps.size > 0) {
+                applyObjectUrlSwapsInPlace(this.list, swaps);
+                this._rebuildLookup();
+              }
+              if (containsMediaBlobRefs(dehydrated)) {
+                ls.remove(STORAGE_KEY);
+              }
+            }))
+            .catch(err => {
+              console.warn('[customEmojis] Error guardando en Dexie:', err);
+            });
         }
       } catch (e) {
         console.warn('[customEmojis] Error en guardado IndexedDB:', e);
       }
 
-      // 2. Guardar en localStorage con salvaguarda de cuota (QuotaExceededError)
+      // 2. Respaldo ligero en localStorage solo si no hay ObjectURLs/Blobs (IndexedDB es canónico)
       try {
-        ls.setJSON(STORAGE_KEY, this.list);
+        const hasObjectUrls = this.list.some(e => typeof e?.url === 'string' && e.url.startsWith('blob:'));
+        if (!hasObjectUrls) {
+          ls.setJSON(STORAGE_KEY, this.list);
+        } else {
+          ls.remove(STORAGE_KEY);
+        }
       } catch (e) {
         console.warn('[customEmojis] Cuota de localStorage superada; datos protegidos en IndexedDB:', e);
       }
@@ -614,7 +641,7 @@ export function registerCustomEmojisStore(Alpine) {
       }
       this.formUrl = safe;
       this.formPreview = safe;
-      this.formIsAnimated = /\.gif(\?|$)/i.test(safe) || /\.apng(\?|$)/i.test(safe) || safe.startsWith('data:image/gif');
+      this.formIsAnimated = isMediaGifUrl(safe) || /\.apng(\?|$)/i.test(safe);
       if (!this.formShortcode) {
         try {
           const pathPart = safe.split('?')[0].split('/').pop() || '';
@@ -658,8 +685,7 @@ export function registerCustomEmojisStore(Alpine) {
     isGif(emojiOrUrl) {
       const u = typeof emojiOrUrl === 'string' ? emojiOrUrl : emojiOrUrl?.url;
       if (!u) return false;
-      const str = String(u).toLowerCase();
-      return str.includes('.gif') || str.startsWith('data:image/gif');
+      return isMediaGifUrl(u);
     },
 
     isAnimated(emojiOrUrl) {
@@ -668,8 +694,7 @@ export function registerCustomEmojisStore(Alpine) {
       if (!u) return false;
       const str = String(u).toLowerCase();
       return (
-        str.includes('.gif') ||
-        str.startsWith('data:image/gif') ||
+        isMediaGifUrl(u) ||
         str.includes('.apng') ||
         str.startsWith('data:image/apng')
       );
@@ -846,7 +871,7 @@ export function registerCustomEmojisStore(Alpine) {
 
     // ── Exportación e Importación de Packs JSON ──────────────────
 
-    exportJson(onlySelected = false, categoryFilter = null) {
+    async exportJson(onlySelected = false, categoryFilter = null) {
       let targetList = this.list;
       let suffix = 'all';
 
@@ -878,6 +903,7 @@ export function registerCustomEmojisStore(Alpine) {
       };
 
       try {
+        await rehydrateBlobsToDataUrls(pack);
         const jsonStr = JSON.stringify(pack, null, 2);
         const blob = new Blob([jsonStr], { type: 'application/json' });
         const url = URL.createObjectURL(blob);

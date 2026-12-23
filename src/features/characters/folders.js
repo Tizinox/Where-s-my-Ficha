@@ -11,7 +11,7 @@ import { escapeHtml, sanitizeHexColor } from '@core/security/sanitize.ts';
 export function createFolderMethods() {
   return {
     folders: [],
-    activeFolderId: 'all', // 'all' | 'unassigned' | folderId
+    activeFolderId: ls.get('superficha_active_folder_id', 'all') || 'all', // 'all' | 'unassigned' | folderId
     folderModalOpen: false,
     folderModalMode: 'create', // 'create' | 'edit'
     folderForm: {
@@ -321,6 +321,7 @@ export function createFolderMethods() {
         }
 
         this.activeFolderId = newFolder.id;
+        ls.set('superficha_active_folder_id', newFolder.id);
         this.pulseFolderBadge(newFolder.id);
         const toastMsg = assignedCount > 0
           ? `Carpeta «${name}» creada con ${assignedCount} ${assignedCount === 1 ? 'ficha' : 'fichas'} ✓`
@@ -364,6 +365,7 @@ export function createFolderMethods() {
 
       if (this.activeFolderId === folderId) {
         this.activeFolderId = 'all';
+        ls.set('superficha_active_folder_id', 'all');
       }
 
       const msg = count > 0 
@@ -373,7 +375,14 @@ export function createFolderMethods() {
     },
 
     setActiveFolder(folderId) {
-      this.activeFolderId = folderId;
+      this.activeFolderId = folderId || 'all';
+      ls.set('superficha_active_folder_id', this.activeFolderId);
+      if (typeof this.setFilterFavorite === 'function') {
+        this.setFilterFavorite(false);
+      } else {
+        this.filterFavorite = false;
+        ls.set('superficha_filter_favorite', 'false');
+      }
       this.currentPage = 1;
     },
 

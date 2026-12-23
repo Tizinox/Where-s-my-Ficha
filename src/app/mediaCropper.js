@@ -5,6 +5,7 @@
 
 import { parseMediaUrl, fetchImageAsFileFromUrl } from '@core/media/mediaUrlEngine.js';
 import { inferImageMime, isAnimatedImageFile } from '@core/media/imageCompressor.js';
+import { isMediaGifUrl, isMediaWebpUrl, isMediaJpegUrl } from '@core/db/mediaBlobStore.ts';
 
 let _cropperModulePromise = null;
 async function loadCropperModule() {
@@ -52,13 +53,13 @@ export function createCropperMethods() {
           const res = await fetch(url);
           const blob = await res.blob();
           let mime = blob.type || 'image/png';
-          if (url.startsWith('data:image/gif') || url.toLowerCase().includes('.gif')) {
+          if (blob.type === 'image/gif' || isMediaGifUrl(url)) {
             mime = 'image/gif';
             filename = 'image.gif';
-          } else if (url.startsWith('data:image/webp') || url.toLowerCase().includes('.webp')) {
+          } else if (blob.type === 'image/webp' || isMediaWebpUrl(url)) {
             mime = 'image/webp';
             filename = 'image.webp';
-          } else if (url.startsWith('data:image/jpeg') || url.toLowerCase().includes('.jpg') || url.toLowerCase().includes('.jpeg')) {
+          } else if (blob.type === 'image/jpeg' || isMediaJpegUrl(url)) {
             mime = 'image/jpeg';
             filename = 'image.jpg';
           }

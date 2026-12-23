@@ -4,6 +4,7 @@
  */
 
 import { exportCharacterJSON } from '@features/export/exportEngine.js';
+import { rehydrateBlobsToDataUrls } from '@core/db/mediaBlobStore.ts';
 import { formatRichText } from '@core/rich-text/textFormatterEngine.js';
 import { ls } from '@core/db/storage.ts';
 
@@ -538,7 +539,7 @@ export function createExportMethods() {
       }
     },
 
-    exportTargetJSON() {
+    async exportTargetJSON() {
       const char = this.resolveExportTargetChar();
       const charStore = window.Alpine?.store('characters');
       if (!char) {
@@ -546,10 +547,10 @@ export function createExportMethods() {
         return;
       }
       if (charStore?.exportJSONForChar) {
-        charStore.exportJSONForChar(char.id);
+        await charStore.exportJSONForChar(char.id);
         return;
       }
-      exportCharacterJSON(char);
+      await exportCharacterJSON(char);
       this.toast?.(`Ficha "${char.name || 'Personaje'}" exportada en JSON.`, 'success');
     },
 
@@ -565,7 +566,10 @@ export function createExportMethods() {
         return;
       }
       try {
-        await navigator.clipboard.writeText(JSON.stringify(char, null, 2));
+        const raw = window.Alpine?.raw ? window.Alpine.raw(char) : char;
+        const copy = JSON.parse(JSON.stringify(raw));
+        await rehydrateBlobsToDataUrls(copy);
+        await navigator.clipboard.writeText(JSON.stringify(copy, null, 2));
         this.toast?.(`JSON de "${char.name || 'Personaje'}" copiado al portapapeles.`, 'success');
       } catch {
         this.toast?.('No se pudo copiar el JSON al portapapeles.', 'error');

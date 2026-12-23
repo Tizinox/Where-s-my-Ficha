@@ -5,6 +5,7 @@
  */
 
 import { compressImageWithStats, isValidImageFile, isAnimatedImageFile, inferImageMime } from '@core/media/imageCompressor.js';
+import { isMediaGifUrl, isMediaWebpUrl } from '@core/db/mediaBlobStore.ts';
 import { getDefaultPersonalityAxes } from './schema.js';
 import { parseLinkPreview, sanitizeExternalUrl } from './customStudioCatalog.ts';
 import { rollWeightedPowerMatrix, POWER_RARITIES, getTierRarity } from '@features/characters/data/powerScalingRandomizer.js';
@@ -274,7 +275,7 @@ export function createSubmodelMethods() {
       const skill = this.active?.skills?.find(s => s.id === skillId);
       if (!skill || !skill.imageDataUrl) return;
 
-      const isGif = skill.imageIsGif || skill.imageDataUrl.startsWith('data:image/gif');
+      const isGif = skill.imageIsGif || isMediaGifUrl(skill.imageDataUrl);
       if (isGif) {
         skill.imageTransform = this._toggleCssFlipX(skill.imageTransform || '');
         this.scheduleAutoSave();
@@ -303,7 +304,7 @@ export function createSubmodelMethods() {
       const skill = this.active?.skills?.find(s => s.id === skillId);
       if (!skill || !skill.imageDataUrl) return;
 
-      const isGif = skill.imageIsGif || skill.imageDataUrl.startsWith('data:image/gif');
+      const isGif = skill.imageIsGif || isMediaGifUrl(skill.imageDataUrl);
       if (isGif) {
         skill.imageTransform = this._rotateCssTransform(skill.imageTransform || '', 90);
         this.scheduleAutoSave();
@@ -338,8 +339,8 @@ export function createSubmodelMethods() {
       try {
         const res = await fetch(skill.imageDataUrl);
         const blob = await res.blob();
-        const isGifData = skill.imageDataUrl.startsWith('data:image/gif') || blob.type === 'image/gif';
-        const isWebpData = skill.imageDataUrl.startsWith('data:image/webp') || blob.type === 'image/webp';
+        const isGifData = isMediaGifUrl(skill.imageDataUrl) || blob.type === 'image/gif';
+        const isWebpData = isMediaWebpUrl(skill.imageDataUrl) || blob.type === 'image/webp';
         const ext = isGifData ? 'gif' : (isWebpData ? 'webp' : 'png');
         const mime = isGifData ? 'image/gif' : (isWebpData ? 'image/webp' : (blob.type || 'image/png'));
         const file = new File([blob], `skill_${skillId}_recrop.${ext}`, { type: mime });
@@ -756,7 +757,7 @@ export function createSubmodelMethods() {
       const weapon = this.active?.weapons?.find(w => w.id === weaponId);
       if (!weapon || !weapon.imageDataUrl) return;
 
-      const isGif = weapon.imageIsGif || weapon.imageDataUrl.startsWith('data:image/gif');
+      const isGif = weapon.imageIsGif || isMediaGifUrl(weapon.imageDataUrl);
       if (isGif) {
         weapon.imageTransform = this._toggleCssFlipX(weapon.imageTransform || '');
         this.scheduleAutoSave();
@@ -789,7 +790,7 @@ export function createSubmodelMethods() {
         ? 'horizontal'
         : 'vertical';
 
-      const isGif = weapon.imageIsGif || weapon.imageDataUrl.startsWith('data:image/gif');
+      const isGif = weapon.imageIsGif || isMediaGifUrl(weapon.imageDataUrl);
       if (isGif) {
         weapon.imageTransform = this._rotateCssTransform(weapon.imageTransform || '', 90);
         weapon.imageOrientation = nextOrientation;
@@ -845,8 +846,8 @@ export function createSubmodelMethods() {
       try {
         const res = await fetch(weapon.imageDataUrl);
         const blob = await res.blob();
-        const isGifData = weapon.imageDataUrl.startsWith('data:image/gif') || blob.type === 'image/gif';
-        const isWebpData = weapon.imageDataUrl.startsWith('data:image/webp') || blob.type === 'image/webp';
+        const isGifData = isMediaGifUrl(weapon.imageDataUrl) || blob.type === 'image/gif';
+        const isWebpData = isMediaWebpUrl(weapon.imageDataUrl) || blob.type === 'image/webp';
         const ext = isGifData ? 'gif' : (isWebpData ? 'webp' : 'png');
         const mime = isGifData ? 'image/gif' : (isWebpData ? 'image/webp' : (blob.type || 'image/png'));
         const file = new File([blob], `weapon_${weaponId}_recrop.${ext}`, { type: mime });

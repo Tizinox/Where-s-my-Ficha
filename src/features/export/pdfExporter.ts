@@ -589,7 +589,7 @@ export function buildClassicPdfDocumentModel(
         for (const it of blk.items) {
           if (!it) continue;
           const imgUrl = it.dataUrl || it.imageDataUrl || it.url;
-          if (includeImages && typeof imgUrl === 'string' && imgUrl.trim() && (imgUrl.startsWith('data:image') || imgUrl.startsWith('http'))) {
+          if (includeImages && typeof imgUrl === 'string' && imgUrl.trim() && (imgUrl.startsWith('data:image') || imgUrl.startsWith('blob:') || imgUrl.startsWith('http'))) {
             images.push({
               url: imgUrl.trim(),
               caption: cleanText(it.title || it.caption || it.label || blk.title) || 'Imagen',

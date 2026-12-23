@@ -37,6 +37,7 @@ declare global {
     __NEEDS_FACTORY_RESET__?: boolean;
     _blobUrlCache?: Map<string, string>;
     _hotkeysInitialized?: boolean;
+    _wimsfStudioInputDirty?: boolean;
   }
 }
 

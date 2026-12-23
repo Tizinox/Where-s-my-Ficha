@@ -5,6 +5,14 @@
  */
 
 import { db } from '@core/db/dexie.ts';
+import {
+  getMediaBlobStats,
+  extractMediaBlobId,
+  collectReferencedBlobIds,
+  isMediaGifUrl,
+  isEmbeddedMediaImageUrl,
+  gcOrphanedMediaBlobs,
+} from '@core/db/mediaBlobStore.ts';
 
 export const APP_STORAGE_SAFETY_LIMIT_GB = 30; // Tope de seguridad establecido para la aplicación (30 GB)
 export const APP_STORAGE_SAFETY_LIMIT_BYTES = APP_STORAGE_SAFETY_LIMIT_GB * 1024 * 1024 * 1024;
@@ -106,10 +114,34 @@ export function createStorageHealthMethods() {
       };
 
       const assets = [];
+      const blobStats = await getMediaBlobStats();
 
-      const estimateStringBytes = (str) => {
-        if (!str || typeof str !== 'string') return 0;
-        return str.length;
+      const measureAssetBytes = (val) => {
+        if (!val || typeof val !== 'string') return 0;
+        const blobId = extractMediaBlobId(val);
+        if (blobId && blobStats.byId.has(blobId)) {
+          return blobStats.byId.get(blobId).size || 0;
+        }
+        if (val.startsWith('data:')) return val.length;
+        return 0;
+      };
+
+      const isAssetGif = (val) => {
+        if (!val || typeof val !== 'string') return false;
+        const blobId = extractMediaBlobId(val);
+        if (blobId && blobStats.byId.has(blobId)) {
+          return String(blobStats.byId.get(blobId).mimeType || '').toLowerCase() === 'image/gif';
+        }
+        return isMediaGifUrl(val);
+      };
+
+      const sumReferencedBlobsBytes = (node) => {
+        let total = 0;
+        for (const id of collectReferencedBlobIds(node)) {
+          const info = blobStats.byId.get(id);
+          if (info) total += info.size || 0;
+        }
+        return total;
       };
 
       // A. Medir Personajes en Dexie
@@ -122,11 +154,11 @@ export function createStorageHealthMethods() {
             let charBytes = 0;
             // Avatar
             const avatarUrl = c.basics?.avatarDataUrl;
-            if (avatarUrl && avatarUrl.startsWith('data:')) {
-              const b = estimateStringBytes(avatarUrl);
+            if (avatarUrl && isEmbeddedMediaImageUrl(avatarUrl)) {
+              const b = measureAssetBytes(avatarUrl);
               charBytes += b;
               if (b > 1024 * 1024) { // > 1MB
-                const isGif = avatarUrl.startsWith('data:image/gif') || Boolean(c.basics?.avatarTransform?.includes('scale'));
+                const isGif = isAssetGif(avatarUrl) || Boolean(c.basics?.avatarTransform?.includes('scale'));
                 assets.push({
                   id: `char_av_${c.id}`,
                   name: `Avatar ${isGif ? 'GIF' : 'PFP'} // ${c.name || 'Sin nombre'}`,
@@ -144,8 +176,8 @@ export function createStorageHealthMethods() {
 
             // Banner
             const bannerUrl = c.basics?.bannerDataUrl;
-            if (bannerUrl && bannerUrl.startsWith('data:')) {
-              const b = estimateStringBytes(bannerUrl);
+            if (bannerUrl && isEmbeddedMediaImageUrl(bannerUrl)) {
+              const b = measureAssetBytes(bannerUrl);
               charBytes += b;
               if (b > 2 * 1024 * 1024) {
                 assets.push({
@@ -166,8 +198,8 @@ export function createStorageHealthMethods() {
             // Galería y Armamento
             if (Array.isArray(c.gallery)) {
               c.gallery.forEach((g, gIdx) => {
-                if (g?.url && g.url.startsWith('data:')) {
-                  const gb = estimateStringBytes(g.url);
+                if (g?.url && isEmbeddedMediaImageUrl(g.url)) {
+                  const gb = measureAssetBytes(g.url);
                   charBytes += gb;
                   if (gb > 2 * 1024 * 1024) {
                     assets.push({
@@ -187,12 +219,11 @@ export function createStorageHealthMethods() {
               });
             }
 
-            // Considerar tamaño real completo de la ficha serializada en BD (JSON nativo)
+            // Considerar tamaño real completo de la ficha serializada en BD (JSON + Blobs binarios referenciados)
             try {
               const fullCharJson = JSON.stringify(c);
-              if (fullCharJson) {
-                charBytes = Math.max(charBytes, fullCharJson.length);
-              }
+              const totalWithBlobs = (fullCharJson ? fullCharJson.length : 0) + sumReferencedBlobsBytes(c);
+              charBytes = Math.max(charBytes, totalWithBlobs);
             } catch (_) {}
 
             breakdown.rosterBytes += charBytes;
@@ -215,11 +246,11 @@ export function createStorageHealthMethods() {
               breakdown.tierlistGuestsCount = tl.guestCharacters.length;
               tl.guestCharacters.forEach(g => {
                 const av = g.basics?.avatarDataUrl;
-                if (av && av.startsWith('data:')) {
-                  const b = estimateStringBytes(av);
+                if (av && isEmbeddedMediaImageUrl(av)) {
+                  const b = measureAssetBytes(av);
                   tlBytes += b;
                   if (b > 1024 * 1024) {
-                    const isGif = av.startsWith('data:image/gif') || Boolean(g.basics?.avatarTransform);
+                    const isGif = isAssetGif(av) || Boolean(g.basics?.avatarTransform);
                     assets.push({
                       id: `tl_guest_${g.id}`,
                       name: `Invitado (${g.name || 'Sin Nombre'})`,
@@ -245,8 +276,8 @@ export function createStorageHealthMethods() {
                   tmCount += l.templateCharacters.length;
                   l.templateCharacters.forEach(tc => {
                     const av = tc.basics?.avatarDataUrl;
-                    if (av && av.startsWith('data:')) {
-                      const b = estimateStringBytes(av);
+                    if (av && isEmbeddedMediaImageUrl(av)) {
+                      const b = measureAssetBytes(av);
                       tlBytes += b;
                       if (b > 1.5 * 1024 * 1024) {
                         assets.push({
@@ -269,12 +300,11 @@ export function createStorageHealthMethods() {
             }
             breakdown.tierlistTemplatesCount = tmCount;
 
-            // Considerar tamaño real completo del estado serializado de la Tier List (388 tokens, listas, notas, filas)
+            // Considerar tamaño real completo del estado de Tier List (JSON + Blobs binarios referenciados)
             try {
               const fullTlJson = JSON.stringify(tl);
-              if (fullTlJson) {
-                tlBytes = Math.max(tlBytes, fullTlJson.length);
-              }
+              const totalWithBlobs = (fullTlJson ? fullTlJson.length : 0) + sumReferencedBlobsBytes(tl);
+              tlBytes = Math.max(tlBytes, totalWithBlobs);
             } catch (_) {}
 
             breakdown.tierlistBytes = tlBytes;
@@ -306,8 +336,8 @@ export function createStorageHealthMethods() {
           let emBytes = 0;
           emojisStore.list.forEach(em => {
             const src = em.url || em.dataUrl;
-            if (src && typeof src === 'string' && src.startsWith('data:')) {
-              const b = estimateStringBytes(src);
+            if (src && typeof src === 'string' && isEmbeddedMediaImageUrl(src)) {
+              const b = measureAssetBytes(src);
               emBytes += b;
               if (b > 500 * 1024) { // > 500 KB para un emoji es pesado
                 assets.push({
@@ -334,8 +364,8 @@ export function createStorageHealthMethods() {
       // D. Medir Fondos de Pantalla
       try {
         let bgBytes = 0;
-        if (this.dashboardBgUrl && this.dashboardBgUrl.startsWith('data:')) {
-          const b = estimateStringBytes(this.dashboardBgUrl);
+        if (this.dashboardBgUrl && isEmbeddedMediaImageUrl(this.dashboardBgUrl)) {
+          const b = measureAssetBytes(this.dashboardBgUrl);
           bgBytes += b;
           if (b > 1.5 * 1024 * 1024) {
             assets.push({
@@ -352,8 +382,8 @@ export function createStorageHealthMethods() {
             });
           }
         }
-        if (this.tierlistBgUrl && this.tierlistBgUrl.startsWith('data:')) {
-          const b = estimateStringBytes(this.tierlistBgUrl);
+        if (this.tierlistBgUrl && isEmbeddedMediaImageUrl(this.tierlistBgUrl)) {
+          const b = measureAssetBytes(this.tierlistBgUrl);
           bgBytes += b;
           if (b > 1.5 * 1024 * 1024) {
             assets.push({
@@ -460,17 +490,31 @@ export function createStorageHealthMethods() {
           await tlStore.saveState(true);
         }
 
-        // 4. Liberar ObjectURLs revocadas en el cropper
+        // 4. Recolectar Blobs binarios huérfanos en IndexedDB (mediaBlobs sin referencias activas)
+        const emojisStore = window.Alpine?.store('customEmojis');
+        const gcResult = await gcOrphanedMediaBlobs([
+          charStore?.list,
+          charStore?.customSectionTemplates,
+          tlStore?.lists,
+          tlStore?.guestCharacters,
+          emojisStore?.list,
+          this.dashboardBgUrl,
+          this.tierlistBgUrl,
+        ]);
+        cleanedItemsCount += gcResult.removedCount || 0;
+
+        // 5. Liberar ObjectURLs revocadas en el cropper
         const cropperStore = window.Alpine?.store('mediaCropper');
         if (cropperStore && typeof cropperStore.revokeAllObjectUrls === 'function') {
           cropperStore.revokeAllObjectUrls();
         }
 
-        // 5. Refrescar telemetría inmediatamente
+        // 6. Refrescar telemetría inmediatamente
         await this.refreshStorageTelemetry();
 
+        const freedMb = gcResult.freedBytes > 0 ? ` (${(gcResult.freedBytes / (1024 * 1024)).toFixed(2)} MB liberados)` : '';
         window.Alpine?.store('app')?.toast(
-          `Mantenimiento finalizado: ${cleanedItemsCount > 0 ? cleanedItemsCount + ' elementos temporales depurados.' : 'Caché optimizada y sin residuos.'}`,
+          `Mantenimiento finalizado: ${cleanedItemsCount > 0 ? cleanedItemsCount + ' elementos depurados' + freedMb + '.' : 'Almacenamiento binario optimizado y sin residuos.'}`,
           'success'
         );
       } catch (err) {

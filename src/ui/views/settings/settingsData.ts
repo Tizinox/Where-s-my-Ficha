@@ -31,22 +31,26 @@ export function renderSettingsData(): string {
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-stretch">
-      <!-- Columna Izquierda: Guardar copia de seguridad -->
+      <!-- Columna Izquierda: Guardar copia de seguridad (.wimsf.zip sellado) -->
       <div class="wiki-settings-card flex flex-col justify-between gap-4">
         <div class="space-y-3">
           <div>
             <div class="text-sm font-semibold text-[var(--wiki-text-main)]">Guardar copia de seguridad</div>
             <p class="text-xs mt-1 m-0 leading-relaxed" style="color: var(--wiki-text-muted);">
-              Respalda en un solo archivo <code class="font-mono">.json</code> todas tus fichas, carpetas, temas propios, fondos, favicon, Tier Lists y emojis.
+              Empaqueta en un <code class="font-mono">.wimsf.zip</code> comprimido y sellado criptográficamente todas tus fichas, carpetas, temas, fondos, Tier Lists, emojis y plantillas.
             </p>
           </div>
 
-          <!-- Acción principal #1: Copia completa real (centrada) -->
+          <!-- Acción principal #1: Copia completa real en .zip (abre mini-menú selectivo) -->
           <div class="flex justify-center pt-1">
-            <button type="button" @click="$store.characters.exportAllJSON()" class="wiki-flat-btn is-primary w-full justify-center py-2.5 border"
+            <button type="button"
+              @click="$store.characters.openBackupExportModal()"
+              :disabled="$store.characters.isExportingBackup"
+              class="wiki-flat-btn is-primary w-full justify-center py-2.5 border disabled:opacity-50"
               style="border-color: color-mix(in srgb, var(--wiki-accent) 40%, transparent); background: color-mix(in srgb, var(--wiki-accent) 8%, transparent);">
-              <i data-lucide="download" class="w-4 h-4"></i>
-              <span>Descargar copia completa (.json)</span>
+              <i data-lucide="archive" class="w-4 h-4" x-show="!$store.characters.isExportingBackup"></i>
+              <i data-lucide="loader-2" class="w-4 h-4 animate-spin" x-show="$store.characters.isExportingBackup" x-cloak></i>
+              <span x-text="$store.characters.isExportingBackup ? 'Empaquetando y sellando .zip...' : 'Descargar copia de seguridad (.zip)'"></span>
             </button>
           </div>
         </div>
@@ -92,69 +96,47 @@ export function renderSettingsData(): string {
         </div>
       </div>
 
-      <!-- Columna Derecha: Restaurar o importar (con zona real de arrastre) -->
+      <!-- Columna Derecha: Restaurar copia de seguridad (SOLO .zip / .wimsf.zip verificados) -->
       <div class="wiki-settings-card flex flex-col justify-between gap-3"
         x-data="{ isDragging: false }"
         @dragover.prevent="isDragging = true"
         @dragleave.prevent="isDragging = false"
-        @drop.prevent="isDragging = false; $store.characters.handleJSONDrop($event)">
+        @drop.prevent="isDragging = false; $store.characters.handleBackupZipDrop($event)">
         <div>
-          <div class="text-sm font-semibold text-[var(--wiki-text-main)]">Restaurar o importar</div>
+          <div class="text-sm font-semibold text-[var(--wiki-text-main)]">Restaurar copia de seguridad</div>
           <p class="text-xs mt-1 m-0 leading-relaxed" style="color: var(--wiki-text-muted);">
-            Admite copias completas, carpetas o fichas sueltas en <code class="font-mono">.json</code>. Antes de aplicar, siempre verás una vista previa.
+            Solo admite paquetes <code class="font-mono">.zip</code> / <code class="font-mono">.wimsf.zip</code> originales sin modificar. Se rechazan archivos sueltos o alterados.
           </p>
         </div>
 
-        <input x-ref="settingsJsonFileInput" type="file" accept=".json,application/json" class="hidden"
-          @change="$store.characters.importJSON($event)" />
+        <input x-ref="settingsBackupZipInput" type="file"
+          data-backup-zip-input="true"
+          accept=".zip,.wimsf,.wimsf.zip,application/zip,application/x-zip-compressed"
+          class="hidden"
+          @change="$store.characters.importBackupZip($event)" />
 
         <!-- Dropzone interactivo visible -->
         <button type="button"
-          @click="$refs.settingsJsonFileInput.click()"
-          class="flex-1 min-h-[104px] w-full p-4 border border-dashed flex flex-col items-center justify-center gap-1.5 text-center transition-all cursor-pointer bg-transparent"
+          @click="$refs.settingsBackupZipInput.click()"
+          :disabled="$store.characters.isVerifyingBackup"
+          class="flex-1 min-h-[112px] w-full p-4 border border-dashed flex flex-col items-center justify-center gap-1.5 text-center transition-all cursor-pointer bg-transparent disabled:opacity-50"
           :style="isDragging
             ? 'border-color: var(--wiki-accent); background: var(--wiki-accent-dim); color: var(--wiki-text-main);'
             : 'border-color: var(--wiki-border-strong); color: var(--wiki-text-muted);'">
-          <i data-lucide="upload-cloud" class="w-6 h-6" :style="isDragging ? 'color: var(--wiki-accent);' : 'color: var(--wiki-accent); opacity: 0.85;'"></i>
+          <i data-lucide="shield-check" class="w-6 h-6" x-show="!$store.characters.isVerifyingBackup" :style="isDragging ? 'color: var(--wiki-accent);' : 'color: var(--wiki-accent); opacity: 0.85;'"></i>
+          <i data-lucide="loader-2" class="w-6 h-6 animate-spin" x-show="$store.characters.isVerifyingBackup" x-cloak style="color: var(--wiki-accent);"></i>
           <span class="text-xs font-semibold text-[var(--wiki-text-main)]"
-            x-text="isDragging ? 'Suelta el archivo .json aquí' : 'Arrastra tu archivo .json aquí'"></span>
-          <span class="text-[11px]" style="color: var(--wiki-text-muted);">o haz clic para elegir desde tu equipo</span>
+            x-text="$store.characters.isVerifyingBackup ? 'Verificando firma de integridad...' : (isDragging ? 'Suelta tu respaldo .zip aquí' : 'Arrastra tu archivo .zip / .wimsf.zip aquí')"></span>
+          <span class="text-[11px]" style="color: var(--wiki-text-muted);">o haz clic para elegir el paquete desde tu equipo</span>
         </button>
 
-        <!-- Opciones alternativas de pegado (centradas) -->
-        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-          <button type="button" @click="$store.characters.pasteJSONFromClipboard()"
-            class="wiki-flat-btn"
-            title="Leer JSON directamente desde el portapapeles">
-            <i data-lucide="clipboard" class="w-3.5 h-3.5 shrink-0"></i>
-            <span>Pegar portapapeles</span>
-          </button>
-          <span class="wiki-flat-divider"></span>
-          <button type="button"
-            @click="$store.characters.jsonPreview.manualInputOpen = !$store.characters.jsonPreview.manualInputOpen"
-            class="wiki-flat-btn"
-            :class="{ 'is-active': $store.characters.jsonPreview.manualInputOpen }"
-            title="Abrir cuadro de texto para pegar JSON manualmente">
-            <i data-lucide="code-2" class="w-3.5 h-3.5 shrink-0"></i>
-            <span x-text="$store.characters.jsonPreview.manualInputOpen ? 'Cerrar texto' : 'Pegar manual'"></span>
-          </button>
+        <!-- Aviso de protección de integridad -->
+        <div class="flex items-center justify-center gap-1.5 pt-1 text-[10.5px] font-mono text-center"
+          style="color: var(--wiki-text-dim);">
+          <i data-lucide="lock" class="w-3 h-3 shrink-0" style="color: var(--wiki-accent);"></i>
+          <span>Verificación SHA-256 + sello anti-manipulación activo</span>
         </div>
       </div>
-    </div>
-
-    <!-- Pegar JSON manual cuando el usuario lo abre -->
-    <div x-show="$store.characters.jsonPreview.manualInputOpen" x-cloak class="pt-3 border-t space-y-2.5" style="border-color: var(--wiki-border);">
-      <div class="flex items-center justify-between text-xs">
-        <span class="font-semibold">Pegar contenido JSON manualmente</span>
-        <button type="button" @click="$store.characters.jsonPreview.manualInputText = ''"
-          class="wiki-flat-btn is-danger !py-0">Limpiar</button>
-      </div>
-      <textarea x-model="$store.characters.jsonPreview.manualInputText" placeholder="{ ... }" rows="4"
-        class="souls-textarea text-xs font-mono resize-y"></textarea>
-      <button type="button" @click="$store.characters.processManualJSONInput()" class="wiki-flat-btn is-primary !px-0">
-        <i data-lucide="file-search" class="w-3.5 h-3.5"></i>
-        <span>Revisar e importar</span>
-      </button>
     </div>
   </section>
 

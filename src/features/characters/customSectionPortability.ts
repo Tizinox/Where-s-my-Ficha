@@ -12,6 +12,12 @@
  */
 
 import { flattenStudioFields } from './customStudioCatalog.ts';
+import {
+  isEmbeddedMediaImageUrl,
+  isMediaGifUrl,
+  collectReferencedBlobIds,
+  getMediaBlobMeta,
+} from '@core/db/mediaBlobStore.ts';
 
 export const PORTABLE_SECTION_FORMAT = 'wimsf-section-package' as const;
 export const PORTABLE_SECTION_VERSION = 1 as const;
@@ -79,11 +85,11 @@ export function isStudioFieldProtected(field: Record<string, any> | null | undef
 }
 
 export function isDataImageUrl(val: unknown): boolean {
-  return typeof val === 'string' && /^data:image\/[a-z0-9.+-]+;base64,/i.test(val.trim());
+  return isEmbeddedMediaImageUrl(val);
 }
 
 export function isGifDataUrl(val: unknown): boolean {
-  return typeof val === 'string' && /^data:image\/gif;base64,/i.test(val.trim());
+  return isMediaGifUrl(val);
 }
 
 export function formatBytesLabel(bytes: number): string {
@@ -282,7 +288,14 @@ export function buildPortableSectionPackage(options: {
   };
 
   const serialized = JSON.stringify(pkg);
-  pkg.meta.approximateSizeBytes = serialized.length;
+  let extraBlobBase64Bytes = 0;
+  for (const blobId of collectReferencedBlobIds(section)) {
+    const meta = getMediaBlobMeta(blobId);
+    if (meta && meta.size > 0) {
+      extraBlobBase64Bytes += Math.ceil((meta.size * 4) / 3);
+    }
+  }
+  pkg.meta.approximateSizeBytes = serialized.length + extraBlobBase64Bytes;
   return pkg;
 }
 

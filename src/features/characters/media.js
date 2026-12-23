@@ -4,6 +4,7 @@
  */
 
 import { compressImageWithStats } from '@core/media/imageCompressor.js';
+import { isMediaGifUrl } from '@core/db/mediaBlobStore.ts';
 import { convertHeight, convertWeight } from '@features/characters/data/unitConverter.js';
 
 export function createMediaMethods() {
@@ -66,7 +67,7 @@ export function createMediaMethods() {
       if (!current) return;
 
       const transformProp = assetType === 'banner' ? 'bannerTransform' : assetType === 'icon' ? 'iconTransform' : 'avatarTransform';
-      const isGif = current.startsWith('data:image/gif') || (char.basics[transformProp] && char.basics[transformProp].includes('scale'));
+      const isGif = isMediaGifUrl(current) || (char.basics[transformProp] && char.basics[transformProp].includes('scale'));
       if (isGif) {
         char.basics[transformProp] = this._rotateCssTransform(char.basics[transformProp] || '', 90);
         if (this.active && this.active.id === char.id) {
@@ -107,7 +108,7 @@ export function createMediaMethods() {
       if (!current) return;
 
       const transformProp = assetType === 'banner' ? 'bannerTransform' : assetType === 'icon' ? 'iconTransform' : 'avatarTransform';
-      const isGif = current.startsWith('data:image/gif') || (char.basics[transformProp] && char.basics[transformProp].includes('scale'));
+      const isGif = isMediaGifUrl(current) || (char.basics[transformProp] && char.basics[transformProp].includes('scale'));
       if (isGif) {
         char.basics[transformProp] = this._toggleCssFlipX(char.basics[transformProp] || '');
         if (this.active && this.active.id === char.id) {

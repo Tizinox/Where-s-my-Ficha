@@ -43,6 +43,13 @@ export function renderModalJsonPreview(): string {
 
         <!-- Origen y Botón Cerrar -->
         <div class="flex items-center gap-2">
+          <span x-show="$store.characters.jsonPreview.zipVerified" x-cloak
+            data-backup-zip-verified-badge="true"
+            class="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-[10px] font-mono text-emerald-300"
+            title="Sello criptográfico HMAC-SHA256 e integridad de archivos verificados">
+            <i data-lucide="shield-check" class="w-3 h-3 shrink-0"></i>
+            <span>ZIP Verificado</span>
+          </span>
           <span
             class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/15 text-[10px] font-mono text-parchment-peach max-w-[200px] truncate"
             :title="$store.characters.jsonPreview.sourceName">

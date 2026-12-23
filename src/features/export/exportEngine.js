@@ -4,6 +4,15 @@
  */
 
 import { stripPrototypePollution } from '@core/security/sanitize.ts';
+import { rehydrateBlobsToDataUrls } from '@core/db/mediaBlobStore.ts';
+import {
+  packFullBackupZip,
+  unpackAndVerifyBackupZip,
+  isAllowedBackupArchiveName,
+  BACKUP_ZIP_FORMAT,
+  ZIP_MEDIA_REF_PREFIX,
+  BackupIntegrityError,
+} from './backupZipEngine.ts';
 
 // ═══════════════════════════════════════════════════════════════════
 // Backup JSON — exportar / importar
@@ -13,7 +22,7 @@ import { stripPrototypePollution } from '@core/security/sanitize.ts';
  * Descarga el personaje activo como archivo .json.
  * @param {object} char  El objeto de personaje activo
  */
-export function exportCharacterJSON(char) {
+export async function exportCharacterJSON(char) {
   if (!char) return;
 
   // Desenvolver el Proxy de Alpine.js si está presente para obtener el objeto JavaScript puro
@@ -30,6 +39,9 @@ export function exportCharacterJSON(char) {
       : char.powerScaling;
     data.powerScaling = JSON.parse(JSON.stringify(rawPS));
   }
+
+  // Rehidratar cualquier Blob / ObjectURL a Data URL Base64 autocontenida
+  await rehydrateBlobsToDataUrls(data);
 
   const json = JSON.stringify(data, null, 2);
   const blob = new Blob([json], { type: 'application/json' });
@@ -48,15 +60,12 @@ export function exportCharacterJSON(char) {
 }
 
 /**
- * Descarga una copia de seguridad completa (v3) con todos los personajes, carpetas
- * y opcionalmente ajustes, temas personalizados, fondos, favicon, Tier Lists y emojis.
- * @param {Array<object>} charactersList Lista de personajes
- * @param {object|null} [appBundle] Datos adicionales del programa a respaldar
+ * Construye el payload canónico de copia de seguridad completa (v3) con todos los
+ * personajes, carpetas, ajustes, kits, fondos, favicon, Tier Lists, emojis y plantillas.
  */
-export function exportAllCharactersJSON(charactersList, appBundle = null) {
+export async function buildFullBackupPayload(charactersList, appBundle = null) {
   const safeChars = Array.isArray(charactersList) ? charactersList : [];
   const hasBundle = Boolean(appBundle && typeof appBundle === 'object');
-  if (safeChars.length === 0 && !hasBundle) return;
 
   const rawList = safeChars.map(char => {
     const rawChar = (typeof window !== 'undefined' && window.Alpine && window.Alpine.raw)
@@ -72,7 +81,10 @@ export function exportAllCharactersJSON(charactersList, appBundle = null) {
     return data;
   });
 
-  const folders = (typeof window !== 'undefined' && window.Alpine?.store('characters')?.folders) || [];
+  const shouldIncludeFolders = !hasBundle || appBundle.includeFolders !== false;
+  const folders = shouldIncludeFolders
+    ? ((typeof window !== 'undefined' && window.Alpine?.store('characters')?.folders) || [])
+    : [];
   const payload = {
     type: 'superficha_roster_backup',
     version: hasBundle ? 3 : 2,
@@ -104,7 +116,51 @@ export function exportAllCharactersJSON(charactersList, appBundle = null) {
     if (Array.isArray(appBundle.customEmojis) && appBundle.customEmojis.length > 0) {
       payload.customEmojis = JSON.parse(JSON.stringify(appBundle.customEmojis));
     }
+    if (Array.isArray(appBundle.customSectionTemplates) && appBundle.customSectionTemplates.length > 0) {
+      payload.customSectionTemplates = JSON.parse(JSON.stringify(appBundle.customSectionTemplates));
+    }
   }
+
+  // Rehidratar cualquier Blob / ObjectURL antes de empaquetar
+  await rehydrateBlobsToDataUrls(payload);
+  return payload;
+}
+
+/**
+ * Descarga una copia de seguridad completa empaquetada en `.wimsf.zip` real
+ * usando un Web Worker con compresión binaria deduplicada y sello criptográfico HMAC-SHA256.
+ * @param {Array<object>} charactersList Lista de personajes
+ * @param {object|null} [appBundle] Datos adicionales del programa a respaldar
+ */
+export async function exportAllCharactersZip(charactersList, appBundle = null) {
+  const safeChars = Array.isArray(charactersList) ? charactersList : [];
+  const hasBundle = Boolean(appBundle && typeof appBundle === 'object');
+  if (safeChars.length === 0 && !hasBundle) return null;
+
+  const payload = await buildFullBackupPayload(safeChars, appBundle);
+  const packed = await packFullBackupZip(payload);
+
+  const url = URL.createObjectURL(packed.blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = packed.filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  return packed;
+}
+
+/**
+ * Descarga una copia de seguridad completa (v3) en formato JSON (compatibilidad / selección de fichas).
+ * @param {Array<object>} charactersList Lista de personajes
+ * @param {object|null} [appBundle] Datos adicionales del programa a respaldar
+ */
+export async function exportAllCharactersJSON(charactersList, appBundle = null) {
+  const safeChars = Array.isArray(charactersList) ? charactersList : [];
+  const hasBundle = Boolean(appBundle && typeof appBundle === 'object');
+  if (safeChars.length === 0 && !hasBundle) return;
+
+  const payload = await buildFullBackupPayload(safeChars, appBundle);
 
   const json = JSON.stringify(payload, null, 2);
   const blob = new Blob([json], { type: 'application/json' });
@@ -126,7 +182,7 @@ export function exportAllCharactersJSON(charactersList, appBundle = null) {
  * @param {Array<object>} charactersList Lista de personajes
  * @param {Array<object>} foldersList Lista de carpetas
  */
-export function exportFolderCharactersJSON(folderId, charactersList, foldersList = []) {
+export async function exportFolderCharactersJSON(folderId, charactersList, foldersList = []) {
   if (!Array.isArray(charactersList) || charactersList.length === 0) return;
 
   const targetFolder = foldersList.find(f => f.id === folderId) || null;
@@ -167,6 +223,8 @@ export function exportFolderCharactersJSON(folderId, charactersList, foldersList
     folders: payloadFolders
   };
 
+  await rehydrateBlobsToDataUrls(payload);
+
   const json = JSON.stringify(payload, null, 2);
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -189,7 +247,7 @@ export function exportFolderCharactersJSON(folderId, charactersList, foldersList
  * @param {Array<object>} foldersList
  * @returns {string|null}
  */
-export function buildFolderJSONString(folderId, charactersList, foldersList = []) {
+export async function buildFolderJSONString(folderId, charactersList, foldersList = []) {
   if (!Array.isArray(charactersList)) return null;
 
   const targetFolder = foldersList.find(f => f.id === folderId) || null;
@@ -227,6 +285,7 @@ export function buildFolderJSONString(folderId, charactersList, foldersList = []
     folders: payloadFolders
   };
 
+  await rehydrateBlobsToDataUrls(payload);
   return JSON.stringify(payload, null, 2);
 }
 
@@ -235,9 +294,11 @@ export function buildFolderJSONString(folderId, charactersList, foldersList = []
  * @param {string|object} content
  * @returns {object}
  */
-export function parseAndValidateJSON(content) {
+export function parseAndValidateJSON(content, options = {}) {
+  let rawText = '';
   let parsed;
   if (typeof content === 'string') {
+    rawText = content;
     try {
       parsed = JSON.parse(content);
     } catch (e) {
@@ -254,6 +315,22 @@ export function parseAndValidateJSON(content) {
   }
 
   parsed = stripPrototypePollution(parsed);
+
+  // Rechazar archivos sueltos extraídos de un .wimsf.zip (manifest.json o backup.json con zip-media://)
+  if (!options?.fromVerifiedZip) {
+    if (parsed.format === BACKUP_ZIP_FORMAT) {
+      throw new BackupIntegrityError(
+        'LOOSE_MANIFEST_REJECTED',
+        'Archivo rechazado: manifest.json no puede importarse suelto. Sube el archivo .zip original sin modificar.'
+      );
+    }
+    if (rawText && rawText.includes(ZIP_MEDIA_REF_PREFIX)) {
+      throw new BackupIntegrityError(
+        'LOOSE_BACKUP_REJECTED',
+        'Archivo rechazado: backup.json extraído no se admite suelto. Restaura el paquete .zip original completo.'
+      );
+    }
+  }
 
   const sanitizeChar = (data) => {
     if (!data || typeof data !== 'object') return null;
@@ -285,6 +362,7 @@ export function parseAndValidateJSON(content) {
       favicon: parsed.favicon && typeof parsed.favicon === 'object' ? parsed.favicon : null,
       tierlistState: parsed.tierlistState && typeof parsed.tierlistState === 'object' ? parsed.tierlistState : null,
       customEmojis: Array.isArray(parsed.customEmojis) ? parsed.customEmojis : [],
+      customSectionTemplates: Array.isArray(parsed.customSectionTemplates) ? parsed.customSectionTemplates : [],
     };
     const hasAppBundle = Boolean(
       appBundle.settings ||
@@ -293,15 +371,17 @@ export function parseAndValidateJSON(content) {
       appBundle.tierlistBg ||
       appBundle.favicon ||
       appBundle.tierlistState ||
-      appBundle.customEmojis.length > 0
+      appBundle.customEmojis.length > 0 ||
+      appBundle.customSectionTemplates.length > 0
     );
 
-    if (validChars.length === 0 && !hasAppBundle) {
-      throw new Error('El paquete de respaldo no contiene personajes ni ajustes válidos.');
-    }
     const folders = Array.isArray(parsed.folders) && parsed.folders.length > 0
       ? parsed.folders
       : (parsed.folder ? [parsed.folder] : []);
+
+    if (validChars.length === 0 && folders.length === 0 && !hasAppBundle) {
+      throw new Error('El paquete de respaldo no contiene personajes, carpetas ni ajustes válidos.');
+    }
     return {
       isRosterBackup: true,
       version: parsed.version || 2,
@@ -313,6 +393,8 @@ export function parseAndValidateJSON(content) {
       exportedAt: parsed.exportedAt || null,
       appBundle: hasAppBundle ? appBundle : null,
       hasAppBundle,
+      zipVerified: Boolean(options?.fromVerifiedZip),
+      zipMediaCount: Number(options?.zipManifest?.mediaCount || 0),
     };
   }
 
@@ -340,8 +422,24 @@ export function parseAndValidateJSON(content) {
 }
 
 /**
- * Lee un archivo JSON o string directo y devuelve el objeto parseado (individual o paquete masivo).
- * Valida que tenga al menos los campos mínimos del schema.
+ * Importa y verifica estrictamente un archivo de copia de seguridad sellado `.zip` / `.wimsf.zip`.
+ * Rechaza archivos sueltos o manipulados antes de devolver el objeto validado.
+ * @param {File|Blob|ArrayBuffer|Uint8Array} archiveFile
+ * @returns {Promise<object>}
+ */
+export async function importBackupZipArchive(archiveFile) {
+  if (!archiveFile) {
+    throw new BackupIntegrityError('NO_FILE', 'No se seleccionó ningún archivo de copia de seguridad .zip.');
+  }
+  const verified = await unpackAndVerifyBackupZip(archiveFile);
+  return parseAndValidateJSON(verified.payload, {
+    fromVerifiedZip: true,
+    zipManifest: verified.manifest,
+  });
+}
+
+/**
+ * Lee un archivo (.wimsf.zip o .json) o string directo y devuelve el objeto parseado.
  * @param {File|string} fileOrText
  * @returns {Promise<object>}
  */
@@ -352,6 +450,11 @@ export async function importCharacterJSON(fileOrText) {
 
   if (typeof fileOrText === 'string') {
     return parseAndValidateJSON(fileOrText);
+  }
+
+  // Si es un archivo .zip / .wimsf.zip / .wimsf, verificar integridad criptográfica estricta
+  if (typeof File !== 'undefined' && fileOrText instanceof File && isAllowedBackupArchiveName(fileOrText.name)) {
+    return await importBackupZipArchive(fileOrText);
   }
 
   return new Promise((resolve, reject) => {

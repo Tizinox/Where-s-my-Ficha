@@ -1,40 +1,94 @@
 /**
  * utils/imageCompressor.js
- * Helper reutilizable para comprimir imagenes usando la Canvas API.
- * Redimensiona a max 1080px, convierte a WebP.
+ * Motor de compresión de imágenes con pool de Web Workers (OffscreenCanvas + createImageBitmap)
+ * para procesar lotes masivos sin bloquear la interfaz, con fallback transparente a Canvas 2D.
  */
 
 const MAX_SIZE = 1080;
 const WEBP_QUALITY = 0.88;
+const MAX_WORKERS = 2;
 
-/**
- * Comprime una imagen a WebP con maximo maxSize px en cualquier dimension.
- * Para GIFs animados, captura el primer frame como imagen estatica WebP.
- * @param {File} file
- * @param {{ maxSize?: number, quality?: number }} [options]
- * @returns {Promise<string>} DataURL en formato WebP
- */
-export async function compressImage(file, options = {}) {
-  const maxSize = Number(options?.maxSize) > 0 ? Number(options.maxSize) : MAX_SIZE;
-  const quality = Number(options?.quality) > 0 && Number(options?.quality) <= 1
-    ? Number(options.quality)
-    : WEBP_QUALITY;
+let _workerPool = [];
+let _workerDisabled = false;
+let _nextWorkerIdx = 0;
+let _jobSeq = 0;
 
+function canUseImageWorker() {
+  if (_workerDisabled) return false;
+  if (typeof window === 'undefined' || typeof Worker === 'undefined') return false;
+  if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap !== 'function') return false;
+  return true;
+}
+
+function getWorkerSlot() {
+  if (!canUseImageWorker()) return null;
+  try {
+    if (_workerPool.length < MAX_WORKERS) {
+      const worker = new Worker(new URL('./imageCompressor.worker.ts', import.meta.url), { type: 'module' });
+      const slot = { worker, pending: new Map() };
+      worker.onmessage = (event) => {
+        const msg = event.data;
+        const job = slot.pending.get(msg?.id);
+        if (!job) return;
+        slot.pending.delete(msg.id);
+        if (msg.ok && msg.dataUrl) {
+          job.resolve(msg.dataUrl);
+        } else {
+          job.reject(new Error(msg?.error || 'Worker compression failed'));
+        }
+      };
+      worker.onerror = (err) => {
+        // Si el worker falla al arrancar (CSP/entorno), deshabilitar y resolver vía fallback Canvas
+        _workerDisabled = true;
+        for (const job of slot.pending.values()) {
+          job.reject(err);
+        }
+        slot.pending.clear();
+        try { worker.terminate(); } catch { /* ignorar */ }
+        _workerPool = _workerPool.filter((s) => s !== slot);
+      };
+      _workerPool.push(slot);
+      return slot;
+    }
+    const slot = _workerPool[_nextWorkerIdx % _workerPool.length];
+    _nextWorkerIdx = (_nextWorkerIdx + 1) % _workerPool.length;
+    return slot;
+  } catch {
+    _workerDisabled = true;
+    return null;
+  }
+}
+
+function compressInWorker(file, maxWidth, maxHeight, quality) {
+  const slot = getWorkerSlot();
+  if (!slot) return null;
+  const id = ++_jobSeq;
+  return new Promise((resolve, reject) => {
+    slot.pending.set(id, { resolve, reject });
+    try {
+      slot.worker.postMessage({ id, blob: file, maxWidth, maxHeight, quality });
+    } catch (err) {
+      slot.pending.delete(id);
+      reject(err);
+    }
+  });
+}
+
+function compressOnMainThread(file, maxWidth, maxHeight, quality) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const objectUrl = URL.createObjectURL(file);
 
     img.onload = () => {
       let { width, height } = img;
-      if (width > maxSize || height > maxSize) {
-        if (width >= height) {
-          height = Math.round((height / width) * maxSize);
-          width = maxSize;
-        } else {
-          width = Math.round((width / height) * maxSize);
-          height = maxSize;
-        }
+      const scaleW = maxWidth > 0 && width > maxWidth ? maxWidth / width : 1;
+      const scaleH = maxHeight > 0 && height > maxHeight ? maxHeight / height : 1;
+      const scale = Math.min(scaleW, scaleH, 1);
+      if (scale < 1) {
+        width = Math.max(1, Math.round(width * scale));
+        height = Math.max(1, Math.round(height * scale));
       }
+
       const canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = height;
@@ -47,33 +101,72 @@ export async function compressImage(file, options = {}) {
       if (!dataUrl || !dataUrl.startsWith('data:image/webp')) {
         dataUrl = canvas.toDataURL('image/png');
       }
-      
+
       // Cleanup for Garbage Collection
       URL.revokeObjectURL(objectUrl);
       canvas.width = 0;
       canvas.height = 0;
       img.src = '';
-      
+
       resolve(dataUrl);
     };
-    
+
     img.onerror = (err) => {
       URL.revokeObjectURL(objectUrl);
       reject(err);
     };
-    
+
     img.src = objectUrl;
   });
 }
 
 /**
- * Comprime una imagen y retorna el DataURL junto con estadisticas de tamanio.
- * @param {File} file
+ * Comprime una imagen a WebP fuera del hilo principal (Web Worker) con fallback automático a Canvas 2D.
+ * Para GIFs animados, captura el primer frame como imagen estática WebP.
+ * @param {File|Blob} file
+ * @param {{ maxSize?: number, maxWidth?: number, maxHeight?: number, quality?: number }} [options]
+ * @returns {Promise<string>} DataURL en formato WebP
+ */
+export async function compressImage(file, options = {}) {
+  const defaultMax = Number(options?.maxSize) > 0 ? Number(options.maxSize) : MAX_SIZE;
+  const maxWidth = Number(options?.maxWidth) > 0 ? Number(options.maxWidth) : defaultMax;
+  const maxHeight = Number(options?.maxHeight) > 0 ? Number(options.maxHeight) : defaultMax;
+  const quality = Number(options?.quality) > 0 && Number(options?.quality) <= 1
+    ? Number(options.quality)
+    : WEBP_QUALITY;
+
+  const workerPromise = compressInWorker(file, maxWidth, maxHeight, quality);
+  if (workerPromise) {
+    try {
+      return await workerPromise;
+    } catch {
+      // Fallback silencioso a Canvas en el hilo principal si un formato concreto falla en createImageBitmap
+    }
+  }
+
+  return await compressOnMainThread(file, maxWidth, maxHeight, quality);
+}
+
+/**
+ * Comprime una imagen y retorna el DataURL junto con estadísticas de tamaño.
+ * Admite tanto `(file)` como `(file, maxWidth, maxHeight)` o `(file, options)`.
+ * @param {File|Blob} file
+ * @param {number|{ maxSize?: number, maxWidth?: number, maxHeight?: number, quality?: number }} [maxWidthOrOptions]
+ * @param {number} [maxHeight]
  * @returns {Promise<{dataUrl: string, originalKB: number, compressedKB: number}>}
  */
-export async function compressImageWithStats(file) {
-  const dataUrl = await compressImage(file);
-  const originalKB = Math.round(file.size / 1024);
+export async function compressImageWithStats(file, maxWidthOrOptions, maxHeight) {
+  let options = {};
+  if (typeof maxWidthOrOptions === 'object' && maxWidthOrOptions !== null) {
+    options = maxWidthOrOptions;
+  } else if (Number(maxWidthOrOptions) > 0) {
+    options = {
+      maxWidth: Number(maxWidthOrOptions),
+      maxHeight: Number(maxHeight) > 0 ? Number(maxHeight) : Number(maxWidthOrOptions),
+    };
+  }
+  const dataUrl = await compressImage(file, options);
+  const originalKB = Math.round((file?.size || 0) / 1024);
   const base64Data = dataUrl.split(',')[1] || '';
   const compressedKB = Math.round((base64Data.length * 3 / 4) / 1024);
   return { dataUrl, originalKB, compressedKB };
@@ -81,7 +174,7 @@ export async function compressImageWithStats(file) {
 
 /**
  * Lee un archivo como DataURL sin modificar sus bytes (ideal para GIFs animados, WebP animados o SVGs)
- * @param {File|Blob} file 
+ * @param {File|Blob} file
  * @returns {Promise<string>}
  */
 export function readFileAsDataUrl(file) {

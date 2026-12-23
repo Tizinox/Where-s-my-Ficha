@@ -12,10 +12,28 @@
  */
 
 import { db, runMigrationIfNecessary } from '@core/db/dexie.ts';
+import {
+  dehydrateMediaBlobs,
+  hydrateMediaBlobs,
+  applyObjectUrlSwapsInPlace,
+  replaceObjectUrlsWithRefsSync,
+  rehydrateBlobsToDataUrls,
+  migrateInlineMediaToBlobs,
+  clearAllMediaBlobs
+} from '@core/db/mediaBlobStore.ts';
 import { ls } from '@core/db/storage.ts';
 import { DEFAULT_TIERS, STORAGE_KEY as TIERLIST_STORAGE_KEY } from '@features/tierlist/constants.js';
 import { sanitizeCharacterData } from '@core/rich-text/textFormatterEngine.js';
-import { exportCharacterJSON, exportAllCharactersJSON, exportFolderCharactersJSON, buildFolderJSONString, importCharacterJSON } from '@features/export/exportEngine.js';
+import {
+  exportCharacterJSON,
+  exportAllCharactersJSON,
+  exportAllCharactersZip,
+  exportFolderCharactersJSON,
+  buildFolderJSONString,
+  importCharacterJSON,
+  importBackupZipArchive,
+} from '@features/export/exportEngine.js';
+import { isAllowedBackupArchiveName } from '@features/export/backupZipEngine.ts';
 import {
   getDefaultPersonalityAxes,
   getDefaultStyle,
@@ -95,7 +113,69 @@ export function registerCharactersStore(Alpine) {
       includeAppBundle: true,
       confirmingReplace: false,
       manualInputOpen: false,
-      manualInputText: ''
+      manualInputText: '',
+      zipVerified: false,
+      zipMediaCount: 0,
+    },
+    isExportingBackup: false,
+    isVerifyingBackup: false,
+    backupExportModal: {
+      isOpen: false,
+      includeCharacters: true,
+      includeFolders: true,
+      includeConfig: true,
+      includeKits: true,
+      includeTierLists: true,
+      includeEmojis: true,
+    },
+
+    openBackupExportModal() {
+      this.backupExportModal = {
+        isOpen: true,
+        includeCharacters: true,
+        includeFolders: true,
+        includeConfig: true,
+        includeKits: true,
+        includeTierLists: true,
+        includeEmojis: true,
+      };
+      if (typeof window !== 'undefined' && window.lucide) {
+        setTimeout(() => window.lucide.createIcons(), 40);
+      }
+    },
+
+    closeBackupExportModal() {
+      this.backupExportModal.isOpen = false;
+    },
+
+    setBackupExportAll(checked) {
+      const val = Boolean(checked);
+      this.backupExportModal.includeCharacters = val;
+      this.backupExportModal.includeFolders = val;
+      this.backupExportModal.includeConfig = val;
+      this.backupExportModal.includeKits = val;
+      this.backupExportModal.includeTierLists = val;
+      this.backupExportModal.includeEmojis = val;
+    },
+
+    async confirmBackupZipExport() {
+      const opts = {
+        includeCharacters: Boolean(this.backupExportModal.includeCharacters),
+        includeFolders: Boolean(this.backupExportModal.includeFolders),
+        includeConfig: Boolean(this.backupExportModal.includeConfig),
+        includeKits: Boolean(this.backupExportModal.includeKits),
+        includeTierLists: Boolean(this.backupExportModal.includeTierLists),
+        includeEmojis: Boolean(this.backupExportModal.includeEmojis),
+      };
+      const anySelected = Object.values(opts).some(Boolean);
+      if (!anySelected) {
+        Alpine.store('app')?.toast?.('Marca al menos una categoría para exportar.', 'warning');
+        return;
+      }
+      const ok = await this.exportAllJSON(opts);
+      if (ok) {
+        this.closeBackupExportModal();
+      }
     },
 
     // ── Estado de Auto-Guardado Inteligente y Persistencia Reactiva ─────────
@@ -213,14 +293,25 @@ export function registerCharactersStore(Alpine) {
     itemsPerPage: 9,
     currentPage: 1,
     searchQuery: '',
-    filterFavorite: false,
+    filterFavorite: ls.get('superficha_filter_favorite', 'false') === 'true',
     tierFilter: 'all',
     classFilter: 'all',
     sortBy: 'updatedAt',
 
+    setFilterFavorite(val) {
+      this.filterFavorite = Boolean(val);
+      ls.set('superficha_filter_favorite', this.filterFavorite ? 'true' : 'false');
+      this.currentPage = 1;
+    },
+
+    toggleFilterFavorite() {
+      this.setFilterFavorite(!this.filterFavorite);
+    },
+
     clearDashboardFilters() {
       this.searchQuery = '';
       this.filterFavorite = false;
+      ls.set('superficha_filter_favorite', 'false');
       this.tierFilter = 'all';
       this.classFilter = 'all';
       this.sortBy = 'updatedAt';
@@ -774,9 +865,9 @@ export function registerCharactersStore(Alpine) {
       );
     },
 
-    exportSelectedJSON() {
+    async exportSelectedJSON() {
       if (!this.selectedCount) return;
-      exportAllCharactersJSON(this.selectedCharacters);
+      await exportAllCharactersJSON(this.selectedCharacters);
       Alpine.store('app')?.toast(`Exportadas ${this.selectedCount} fichas en JSON ✓`, 'success');
     },
 
@@ -872,12 +963,23 @@ export function registerCharactersStore(Alpine) {
       return customColor;
     },
 
-    // ── Inicialización (carga desde Dexie.js / IndexedDB) ────────────
+    // ── Inicialización (carga desde Dexie.js / IndexedDB, idempotente contra doble disparo) ──
+    _initPromise: null,
+
     async init() {
+      if (this._initPromise) {
+        return this._initPromise;
+      }
+      this._initPromise = this._runInit();
+      return this._initPromise;
+    },
+
+    async _runInit() {
       try {
         if (window.__NEEDS_FACTORY_RESET__) {
           await db.characters.clear();
           await db.meta.clear();
+          await clearAllMediaBlobs();
           try {
             if (typeof indexedDB !== 'undefined') {
               await indexedDB.deleteDatabase('keyval-store');
@@ -886,22 +988,28 @@ export function registerCharactersStore(Alpine) {
           window.__NEEDS_FACTORY_RESET__ = false;
         } else {
           await runMigrationIfNecessary();
+          await migrateInlineMediaToBlobs();
         }
 
         const chars = await db.characters.toArray();
         let anyCorruptedRepaired = false;
-        this.list = [];
+        const loadedChars = [];
+        const seenIds = new Set();
 
         for (const rawChar of chars.filter(Boolean)) {
+          if (rawChar.id && seenIds.has(rawChar.id)) continue;
           const hadCorruptedTokens = sanitizeCharacterData(rawChar);
+          await hydrateMediaBlobs(rawChar);
           const c = this._ensureDefaults(rawChar);
-          this.list.push(c);
+          if (c.id) seenIds.add(c.id);
+          loadedChars.push(c);
           if (hadCorruptedTokens) {
             anyCorruptedRepaired = true;
             await this._persist(c);
           }
         }
-        this.list.sort((a, b) => a.createdAt - b.createdAt);
+        loadedChars.sort((a, b) => a.createdAt - b.createdAt);
+        this.list = loadedChars;
 
         if (anyCorruptedRepaired) {
           console.info('[characters] Auto-reparación completada: Base de datos purgada de tokens residuales.');
@@ -911,6 +1019,7 @@ export function registerCharactersStore(Alpine) {
           const parsedBackup = ls.getJSON('superficha_active_char_backup');
           if (parsedBackup && parsedBackup.id && parsedBackup.data) {
             sanitizeCharacterData(parsedBackup.data);
+            await hydrateMediaBlobs(parsedBackup.data);
             const exIdx = this.list.findIndex(c => c.id === parsedBackup.id);
             if (exIdx !== -1) {
               if (!this.list[exIdx].updatedAt || (parsedBackup.updatedAt || 0) >= (this.list[exIdx].updatedAt || 0)) {
@@ -939,6 +1048,29 @@ export function registerCharactersStore(Alpine) {
         } catch (errFolders) {
           console.warn('[characters] Error cargando carpetas:', errFolders);
           this.folders = [];
+        }
+
+        // Restaurar la última carpeta / vista del menú principal validando que siga existiendo
+        try {
+          const savedFolderId = ls.get('superficha_active_folder_id', 'all') || 'all';
+          if (
+            savedFolderId === 'all' ||
+            savedFolderId === 'unassigned' ||
+            this.folders.some(f => f && f.id === savedFolderId)
+          ) {
+            this.activeFolderId = savedFolderId;
+          } else {
+            this.activeFolderId = 'all';
+            ls.set('superficha_active_folder_id', 'all');
+          }
+          const savedFav = ls.get('superficha_filter_favorite', 'false') === 'true';
+          this.filterFavorite = savedFav && this.list.some(c => c.isFavorite);
+          if (!this.filterFavorite && savedFav) {
+            ls.set('superficha_filter_favorite', 'false');
+          }
+        } catch {
+          this.activeFolderId = 'all';
+          this.filterFavorite = false;
         }
 
         await this.loadCustomSectionTemplates();
@@ -983,6 +1115,7 @@ export function registerCharactersStore(Alpine) {
         if (typeof indexedDB !== 'undefined') {
           await db.characters.clear();
           await db.meta.clear();
+          await clearAllMediaBlobs();
           try {
             await indexedDB.deleteDatabase('keyval-store');
           } catch { }
@@ -1012,6 +1145,8 @@ export function registerCharactersStore(Alpine) {
         this.folders = [];
         this.customSectionTemplates = [];
         this.activeFolderId = 'all';
+        this.filterFavorite = false;
+        this._initPromise = null;
         await this._persist(freshChar);
         await db.meta.put({ key: 'activeId', value: freshChar.id });
         await db.meta.delete('folders');
@@ -1477,14 +1612,14 @@ export function registerCharactersStore(Alpine) {
     },
 
     // ── Exportación y Respaldo ───────────────────────────────────────
-    exportJSONForChar(charId = null) {
+    async exportJSONForChar(charId = null) {
       const idToFind = charId || this.activeId;
       const char = this.list.find(c => c.id === idToFind) || (this.active?.id === idToFind ? this.active : null);
       if (!char) {
         Alpine.store('app').toast('No se encontró el personaje para exportar.', 'warning');
         return;
       }
-      exportCharacterJSON(char);
+      await exportCharacterJSON(char);
       this.lastJsonExportTimestamp = Date.now();
       ls.set('superficha_last_export_timestamp', this.lastJsonExportTimestamp);
       Alpine.store('app').toast(`Backup de "${char.name}" descargado.`, 'success');
@@ -1737,13 +1872,13 @@ export function registerCharactersStore(Alpine) {
 
 
     // ── Exportacion JSON (backup individual y masivo) ──────────────────
-    exportJSON() {
+    async exportJSON() {
       if (!this.active) {
         Alpine.store('app').toast('No hay personaje activo para exportar.', 'warning');
         return;
       }
-      this._saveActive();
-      exportCharacterJSON(this.active);
+      await this._saveActive();
+      await exportCharacterJSON(this.active);
       this.lastJsonExportTimestamp = Date.now();
       ls.set('superficha_last_export_timestamp', this.lastJsonExportTimestamp);
       Alpine.store('app').toast(`Backup de "${this.active.name}" descargado.`, 'success');
@@ -1824,7 +1959,7 @@ export function registerCharactersStore(Alpine) {
         }
       } catch { /* ignorar */ }
 
-      return {
+      const bundle = {
         settings: settingsData,
         customThemeKits,
         dashboardBg,
@@ -1834,6 +1969,8 @@ export function registerCharactersStore(Alpine) {
         customEmojis,
         customSectionTemplates,
       };
+      // Rehidratar cualquier idb-blob:// o ObjectURL a Base64 portable para el archivo de copia completa
+      return await rehydrateBlobsToDataUrls(bundle);
     },
 
     async restoreFullBackupBundle(bundle, mode = 'merge') {
@@ -1881,6 +2018,7 @@ export function registerCharactersStore(Alpine) {
       // 3. Fondos personalizados (Dashboard y Tier List)
       if (bundle.dashboardBg && typeof bundle.dashboardBg === 'object') {
         const cleanBg = JSON.parse(JSON.stringify(bundle.dashboardBg));
+        await dehydrateMediaBlobs(cleanBg);
         try {
           if (db?.meta?.put) {
             await db.meta.put({ key: 'superficha_dashboard_bg_settings', value: cleanBg, updatedAt: Date.now() });
@@ -1890,6 +2028,7 @@ export function registerCharactersStore(Alpine) {
       }
       if (bundle.tierlistBg && typeof bundle.tierlistBg === 'object') {
         const cleanTlBg = JSON.parse(JSON.stringify(bundle.tierlistBg));
+        await dehydrateMediaBlobs(cleanTlBg);
         try {
           if (db?.meta?.put) {
             await db.meta.put({ key: 'superficha_tierlist_bg_settings', value: cleanTlBg, updatedAt: Date.now() });
@@ -1928,27 +2067,33 @@ export function registerCharactersStore(Alpine) {
         const finalList = mode === 'replace'
           ? incoming
           : [...current, ...incoming.filter((em) => !current.some((c) => c.id === em.id))];
+        const dehydratedEmojis = JSON.parse(JSON.stringify(finalList));
+        const emojiSwaps = new Map();
+        await dehydrateMediaBlobs(dehydratedEmojis, { collectSwaps: emojiSwaps });
+        applyObjectUrlSwapsInPlace(finalList, emojiSwaps);
         if (emojisStore) {
           emojisStore.list = finalList;
+          emojisStore._rebuildLookup?.();
         }
         try {
           if (db?.meta?.put) {
-            await db.meta.put({ key: 'custom_emojis', data: finalList, updatedAt: Date.now() });
+            await db.meta.put({ key: 'custom_emojis', data: dehydratedEmojis, updatedAt: Date.now() });
           }
         } catch { /* ignorar */ }
       }
 
-      // 6. Tier Lists guardadas (sin modificar tierlist.store.js)
+      // 6. Tier Lists guardadas (deshidratadas a Blobs binarios en IndexedDB)
       if (bundle.tierlistState && typeof bundle.tierlistState === 'object') {
         const cleanTl = JSON.parse(JSON.stringify(bundle.tierlistState));
+        const dehydratedTl = JSON.parse(JSON.stringify(cleanTl));
+        const tlSwaps = new Map();
+        await dehydrateMediaBlobs(dehydratedTl, { collectSwaps: tlSwaps });
+        applyObjectUrlSwapsInPlace(cleanTl, tlSwaps);
         try {
           if (db?.meta?.put) {
-            await db.meta.put({ key: 'wimsf_tierlist_state_v1', data: cleanTl, updatedAt: Date.now() });
+            await db.meta.put({ key: 'wimsf_tierlist_state_v1', data: dehydratedTl, updatedAt: Date.now() });
           }
         } catch { /* ignorar */ }
-        try {
-          ls.setJSON('wimsf_tierlist_state_v1', cleanTl);
-        } catch { /* fallback si supera cuota localStorage */ }
         if (tierlistStore) {
           if (typeof tierlistStore._applyParsedState === 'function') {
             tierlistStore._applyParsedState(cleanTl, true);
@@ -1975,30 +2120,89 @@ export function registerCharactersStore(Alpine) {
       }
     },
 
-    async exportAllJSON() {
-      if (this.hasPendingChanges && this.active) {
-        await this._saveActive(false);
+    async exportAllJSON(options = null) {
+      if (this.isExportingBackup) return false;
+      this.isExportingBackup = true;
+      try {
+        const opts = {
+          includeCharacters: options?.includeCharacters !== false,
+          includeFolders: options?.includeFolders !== false,
+          includeConfig: options?.includeConfig !== false,
+          includeKits: options?.includeKits !== false,
+          includeTierLists: options?.includeTierLists !== false,
+          includeEmojis: options?.includeEmojis !== false,
+        };
+
+        if (this.hasPendingChanges && this.active) {
+          await this._saveActive(false);
+        }
+
+        const fullBundle = await this.collectFullBackupBundle();
+        const filteredBundle = {
+          includeFolders: opts.includeFolders,
+          settings: opts.includeConfig ? fullBundle.settings : null,
+          dashboardBg: opts.includeConfig ? fullBundle.dashboardBg : null,
+          tierlistBg: opts.includeConfig ? fullBundle.tierlistBg : null,
+          favicon: opts.includeConfig ? fullBundle.favicon : null,
+          customSectionTemplates: opts.includeConfig ? (fullBundle.customSectionTemplates || []) : [],
+          customThemeKits: opts.includeKits ? (fullBundle.customThemeKits || []) : [],
+          tierlistState: opts.includeTierLists ? fullBundle.tierlistState : null,
+          customEmojis: opts.includeEmojis ? (fullBundle.customEmojis || []) : [],
+        };
+
+        const charsToExport = opts.includeCharacters ? (this.list || []) : [];
+        const foldersCount = opts.includeFolders && Array.isArray(this.folders) ? this.folders.length : 0;
+
+        const hasAnyData = charsToExport.length > 0
+          || foldersCount > 0
+          || (filteredBundle.customThemeKits && filteredBundle.customThemeKits.length > 0)
+          || (filteredBundle.customEmojis && filteredBundle.customEmojis.length > 0)
+          || (filteredBundle.customSectionTemplates && filteredBundle.customSectionTemplates.length > 0)
+          || Boolean(filteredBundle.tierlistState)
+          || Boolean(filteredBundle.settings)
+          || Boolean(filteredBundle.dashboardBg)
+          || Boolean(filteredBundle.tierlistBg)
+          || Boolean(filteredBundle.favicon);
+
+        if (!hasAnyData) {
+          Alpine.store('app').toast('No hay datos en las categorías seleccionadas para exportar.', 'warning');
+          return false;
+        }
+
+        const packed = await exportAllCharactersZip(charsToExport, filteredBundle);
+        const now = Date.now();
+        this.lastJsonExportTimestamp = now;
+        this.lastManualBackupTimestamp = now;
+        ls.set('superficha_last_export_timestamp', now);
+        ls.set('superficha_last_manual_backup_ts', now);
+        const sizeLabel = packed?.zipBytes
+          ? (packed.zipBytes >= 1024 * 1024
+            ? `${(packed.zipBytes / (1024 * 1024)).toFixed(2)} MB`
+            : `${Math.max(1, Math.round(packed.zipBytes / 1024))} KB`)
+          : '';
+        const parts = [];
+        if (opts.includeCharacters && charsToExport.length > 0) parts.push(`${charsToExport.length} fichas`);
+        if (opts.includeFolders && foldersCount > 0) parts.push(`${foldersCount} carpetas`);
+        if (opts.includeConfig) parts.push('configuración');
+        if (opts.includeKits && filteredBundle.customThemeKits.length > 0) parts.push(`${filteredBundle.customThemeKits.length} kits`);
+        if (opts.includeTierLists && filteredBundle.tierlistState) parts.push('Tier Lists');
+        if (opts.includeEmojis && filteredBundle.customEmojis.length > 0) parts.push(`${filteredBundle.customEmojis.length} emojis`);
+        const detail = parts.length > 0 ? `: ${parts.join(', ')}` : '';
+        Alpine.store('app').toast(
+          `Copia sellada (.wimsf.zip) descargada${detail}${sizeLabel ? ' · ' + sizeLabel : ''}.`,
+          'success'
+        );
+        return true;
+      } catch (err) {
+        console.error('[characters] Error generando copia de seguridad .zip:', err);
+        Alpine.store('app')?.toast?.('Error al generar la copia de seguridad .zip.', 'error');
+        return false;
+      } finally {
+        this.isExportingBackup = false;
       }
-      const bundle = await this.collectFullBackupBundle();
-      const hasAnyData = (this.list && this.list.length > 0)
-        || (bundle.customThemeKits && bundle.customThemeKits.length > 0)
-        || (bundle.customEmojis && bundle.customEmojis.length > 0)
-        || Boolean(bundle.tierlistState)
-        || Boolean(bundle.settings);
-      if (!hasAnyData) {
-        Alpine.store('app').toast('No hay datos para exportar todavía.', 'warning');
-        return;
-      }
-      exportAllCharactersJSON(this.list || [], bundle);
-      const now = Date.now();
-      this.lastJsonExportTimestamp = now;
-      this.lastManualBackupTimestamp = now;
-      ls.set('superficha_last_export_timestamp', now);
-      ls.set('superficha_last_manual_backup_ts', now);
-      Alpine.store('app').toast(`Copia completa descargada (${this.list.length} fichas + ajustes y extras).`, 'success');
     },
 
-    exportFolderJSON(folderId) {
+    async exportFolderJSON(folderId) {
       if (!folderId) return;
       const count = this.getFolderCharCount(folderId);
       const folderName = this.getFolderName(folderId);
@@ -2006,8 +2210,8 @@ export function registerCharactersStore(Alpine) {
         Alpine.store('app')?.toast(`La carpeta «${folderName}» no contiene personajes para exportar.`, 'warning');
         return;
       }
-      this._saveActive();
-      exportFolderCharactersJSON(folderId, this.list, this.folders);
+      await this._saveActive();
+      await exportFolderCharactersJSON(folderId, this.list, this.folders);
       Alpine.store('app')?.toast(`Copia de la carpeta «${folderName}» (${count} fichas) descargada.`, 'success');
     },
 
@@ -2019,8 +2223,8 @@ export function registerCharactersStore(Alpine) {
         Alpine.store('app')?.toast(`La carpeta «${folderName}» no contiene personajes para copiar.`, 'warning');
         return;
       }
-      this._saveActive();
-      const jsonStr = buildFolderJSONString(folderId, this.list, this.folders);
+      await this._saveActive();
+      const jsonStr = await buildFolderJSONString(folderId, this.list, this.folders);
       if (!jsonStr) return;
 
       try {
@@ -2062,6 +2266,8 @@ export function registerCharactersStore(Alpine) {
         this.jsonPreview.hasAppBundle = Boolean(result.hasAppBundle);
         this.jsonPreview.includeAppBundle = Boolean(result.hasAppBundle);
         this.jsonPreview.confirmingReplace = false;
+        this.jsonPreview.zipVerified = Boolean(result.zipVerified);
+        this.jsonPreview.zipMediaCount = Number(result.zipMediaCount || 0);
         this.jsonPreview.rawJSON = JSON.stringify(result, null, 2);
       } else {
         this.jsonPreview.isRoster = false;
@@ -2073,6 +2279,8 @@ export function registerCharactersStore(Alpine) {
         this.jsonPreview.hasAppBundle = false;
         this.jsonPreview.includeAppBundle = false;
         this.jsonPreview.confirmingReplace = false;
+        this.jsonPreview.zipVerified = false;
+        this.jsonPreview.zipMediaCount = 0;
         this.jsonPreview.char = result;
         this.jsonPreview.rawJSON = JSON.stringify(result, null, 2);
 
@@ -2104,6 +2312,8 @@ export function registerCharactersStore(Alpine) {
       this.jsonPreview.hasAppBundle = false;
       this.jsonPreview.includeAppBundle = false;
       this.jsonPreview.confirmingReplace = false;
+      this.jsonPreview.zipVerified = false;
+      this.jsonPreview.zipMediaCount = 0;
       this.jsonPreview.existingMatch = null;
       this.jsonPreview.rawJSON = '';
       this.jsonPreview.showRaw = false;
@@ -2246,7 +2456,7 @@ export function registerCharactersStore(Alpine) {
         Alpine.store('app')?.toast('No hay personaje activo para copiar.', 'warning');
         return;
       }
-      this._saveActive();
+      await this._saveActive();
       const rawChar = (typeof window !== 'undefined' && window.Alpine?.raw)
         ? window.Alpine.raw(this.active)
         : this.active;
@@ -2257,6 +2467,7 @@ export function registerCharactersStore(Alpine) {
           : this.active.powerScaling;
         data.powerScaling = JSON.parse(JSON.stringify(rawPS));
       }
+      await rehydrateBlobsToDataUrls(data);
       const jsonStr = JSON.stringify(data, null, 2);
       try {
         if (navigator.clipboard?.writeText) {
@@ -2312,10 +2523,67 @@ export function registerCharactersStore(Alpine) {
       }
     },
 
+    async handleBackupZipDrop(event) {
+      event.preventDefault();
+      const rawFiles = event.dataTransfer?.files;
+      if (!rawFiles || rawFiles.length === 0) {
+        Alpine.store('app')?.toast?.('Solo se aceptan archivos .zip / .wimsf.zip de copia de seguridad (no texto ni archivos sueltos).', 'warning');
+        return;
+      }
+      if (rawFiles.length > 1) {
+        Alpine.store('app')?.toast?.('Arrastra un único archivo .zip / .wimsf.zip de copia de seguridad. No se admiten archivos sueltos.', 'error');
+        return;
+      }
+      await this.importBackupZip(rawFiles[0]);
+    },
+
+    async importBackupZip(eventOrFile) {
+      let file = null;
+      if (eventOrFile instanceof File) {
+        file = eventOrFile;
+      } else if (eventOrFile?.target?.files?.[0]) {
+        file = eventOrFile.target.files[0];
+      }
+      if (!file) return;
+
+      if (!isAllowedBackupArchiveName(file.name)) {
+        Alpine.store('app')?.toast?.(
+          'Archivo rechazado: solo se admiten copias de seguridad en formato .zip / .wimsf.zip (no archivos sueltos).',
+          'error'
+        );
+        if (eventOrFile?.target && 'value' in eventOrFile.target) {
+          eventOrFile.target.value = '';
+        }
+        return;
+      }
+
+      this.isVerifyingBackup = true;
+      try {
+        const result = await importBackupZipArchive(file);
+        this.openImportPreview(result, file.name);
+      } catch (err) {
+        console.warn('[characters] Copia de seguridad .zip rechazada:', err);
+        Alpine.store('app')?.toast?.(
+          err?.message || 'Copia de seguridad rechazada: el archivo está corrupto o fue modificado.',
+          'error'
+        );
+      } finally {
+        this.isVerifyingBackup = false;
+        if (eventOrFile?.target && 'value' in eventOrFile.target) {
+          eventOrFile.target.value = '';
+        }
+      }
+    },
+
     async handleJSONDrop(event) {
       event.preventDefault();
       const rawFiles = event.dataTransfer?.files;
       if (rawFiles && rawFiles.length > 0) {
+        // Si el usuario arrastra un respaldo .zip / .wimsf.zip al tablero, verificarlo estrictamente
+        if (rawFiles.length === 1 && isAllowedBackupArchiveName(rawFiles[0].name)) {
+          await this.importBackupZip(rawFiles[0]);
+          return;
+        }
         // Filtrar archivos con extensión .json o MIME application/json
         const jsonFiles = Array.from(rawFiles).filter(f => {
           const name = (f.name || '').toLowerCase();
@@ -2495,13 +2763,14 @@ export function registerCharactersStore(Alpine) {
         try {
           this.active.updatedAt = Date.now();
           const raw = window.Alpine?.raw ? window.Alpine.raw(this.active) : this.active;
-          const str = JSON.stringify(raw);
+          const safeClone = replaceObjectUrlsWithRefsSync(JSON.parse(JSON.stringify(raw)));
+          const str = JSON.stringify(safeClone);
           // Solo respaldar en localStorage si el payload es liviano (<1MB) para prevenir QuotaExceededError
           if (str.length < 1000000) {
             ls.setJSON('superficha_active_char_backup', {
               id: this.active.id,
               updatedAt: this.active.updatedAt,
-              data: raw
+              data: safeClone
             });
           }
         } catch (_) {
@@ -2574,7 +2843,13 @@ export function registerCharactersStore(Alpine) {
           throw cloneErr;
         }
       }
+      // Externalizar imágenes/medios Base64 a Blobs binarios en IndexedDB y liberar RAM en vivo
+      const swaps = new Map();
+      await dehydrateMediaBlobs(clone, { collectSwaps: swaps });
       await db.characters.put(clone);
+      if (swaps.size > 0) {
+        applyObjectUrlSwapsInPlace(char, swaps);
+      }
     }
   });
 }

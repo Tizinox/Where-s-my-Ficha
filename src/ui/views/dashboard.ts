@@ -84,7 +84,7 @@ function renderCommunityBanner(): string {
             x-show="$store.characters.list.some(c => c.isFavorite) || $store.characters.filterFavorite"
             x-cloak
             :class="{ 'is-active': $store.characters.filterFavorite }"
-            @click="$store.characters.filterFavorite = !$store.characters.filterFavorite; $store.characters.currentPage = 1">
+            @click="$store.characters.toggleFilterFavorite()">
             <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400"></i>
             <span>Favoritas</span>
             <span class="opacity-60 text-xs" x-text="\`(\${$store.characters.list.filter(c => c.isFavorite).length})\`"></span>
