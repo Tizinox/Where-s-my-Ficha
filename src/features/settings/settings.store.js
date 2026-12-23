@@ -1061,7 +1061,7 @@ export function registerSettingsStore(Alpine) {
     },
 
     setWikiCoverOpacity(val) {
-      const n = Math.max(20, Math.min(100, Math.round(Number(val) || 65)));
+      const n = Math.max(10, Math.min(100, Math.round(Number(val) || 65)));
       this.wikiCoverOpacity = n;
       this.saveGlobalSettingsDebounced();
     },

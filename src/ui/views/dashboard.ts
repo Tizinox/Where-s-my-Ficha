@@ -264,28 +264,20 @@ function renderCommunityBanner(): string {
               </button>
             </div>
 
-            <div x-show="Boolean($store.settings.wikiCoverUrl)" x-cloak class="flex items-center justify-between gap-2 pt-0.5">
-              <span class="text-[11px] text-[var(--wiki-text-muted)]">Intensidad</span>
-              <div class="inline-flex items-center gap-2.5 text-[11px]">
-                <button type="button"
-                  @click="$store.settings.setWikiCoverOpacity(40); $store.settings.saveGlobalSettings()"
-                  class="wiki-flat-btn transition-colors"
-                  :class="($store.settings.wikiCoverOpacity ?? 65) <= 50 ? 'text-[var(--wiki-accent)] font-semibold' : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text-main)]'">
-                  Sutil
-                </button>
-                <button type="button"
-                  @click="$store.settings.setWikiCoverOpacity(70); $store.settings.saveGlobalSettings()"
-                  class="wiki-flat-btn transition-colors"
-                  :class="($store.settings.wikiCoverOpacity ?? 65) > 50 && ($store.settings.wikiCoverOpacity ?? 65) < 90 ? 'text-[var(--wiki-accent)] font-semibold' : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text-main)]'">
-                  Media
-                </button>
-                <button type="button"
-                  @click="$store.settings.setWikiCoverOpacity(100); $store.settings.saveGlobalSettings()"
-                  class="wiki-flat-btn transition-colors"
-                  :class="($store.settings.wikiCoverOpacity ?? 65) >= 90 ? 'text-[var(--wiki-accent)] font-semibold' : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text-main)]'">
-                  Nítida
-                </button>
+            <div x-show="Boolean($store.settings.wikiCoverUrl)" x-cloak class="space-y-1.5 pt-0.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="text-[var(--wiki-text-muted)]">Intensidad</span>
+                <span class="font-mono text-[10.5px] font-semibold tabular-nums text-[var(--wiki-accent)]"
+                  x-text="\`\${$store.settings.wikiCoverOpacity ?? 65}%\`">65%</span>
               </div>
+              <input type="range" min="10" max="100" step="1"
+                data-masthead-opacity-range="true"
+                :value="$store.settings.wikiCoverOpacity ?? 65"
+                @input="$store.settings.setWikiCoverOpacity($event.target.value)"
+                @change="$store.settings.saveGlobalSettings()"
+                class="wiki-range rounded-full"
+                :style="(() => { const p = Math.round((($store.settings.wikiCoverOpacity ?? 65) - 10) / 90 * 100); return \`background: linear-gradient(to right, var(--wiki-accent) 0%, var(--wiki-accent) \${p}%, var(--wiki-border-strong) \${p}%, var(--wiki-border-strong) 100%);\`; })()"
+                aria-label="Intensidad de la portada en porcentaje" />
             </div>
           </div>
 

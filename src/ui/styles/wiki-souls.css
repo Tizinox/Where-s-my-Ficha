@@ -1661,8 +1661,9 @@ body.sheet-mode-classic {
   font-size: 1.48rem;
   font-weight: var(--font-weight-display, 600);
   color: var(--wiki-text-main);
-  margin: 0;
-  line-height: 1.15;
+  margin: -0.12em -0.18em -0.18em -0.08em;
+  padding: 0.12em 0.18em 0.18em 0.08em;
+  line-height: 1.32;
   letter-spacing: -0.015em;
 }
 
@@ -1680,9 +1681,9 @@ body.sheet-mode-classic {
   border: none;
   border-bottom: 1.5px solid var(--wiki-accent);
   outline: none;
-  padding: 0 2px 1px;
+  padding: 0.08em 0.14em 0.12em 0.06em;
   margin: 0;
-  line-height: 1.15;
+  line-height: 1.32;
   letter-spacing: -0.015em;
   width: min(360px, 60vw);
 }
