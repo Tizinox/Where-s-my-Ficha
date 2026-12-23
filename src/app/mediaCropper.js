@@ -227,6 +227,8 @@ export function createCropperMethods() {
             } else if (imgProbe.naturalHeight > imgProbe.naturalWidth * 1.15) {
               initialOrientation = 'vertical';
             }
+          } else if (targetType === 'wiki_cover') {
+            initialOrientation = 'header';
           } else if (targetType === 'tierlist_guest') {
             const tierlistStore = window.Alpine?.store('tierlist');
             const activeRatio = tierlistStore?.tokenAspectRatio || 'square';
@@ -250,8 +252,15 @@ export function createCropperMethods() {
               let aspectRatio = NaN;
               if (targetType === 'avatar') {
                 aspectRatio = 3 / 4; // 3:4 Vertical Retrato para Avatar
-              } else if (targetType === 'icon' || targetType === 'tierlist_icon' || targetType === 'folder_icon' || targetType === 'custom_emoji' || targetType === 'favicon' || targetType === 'custom_tab_icon') {
+              } else if (targetType === 'icon' || targetType === 'tierlist_icon' || targetType === 'folder_icon' || targetType === 'custom_emoji' || targetType === 'favicon' || targetType === 'custom_tab_icon' || targetType === 'wiki_emblem') {
                 aspectRatio = 1; // 1:1 Cuadrado para Ícono, Emblema, Carpetas, Emoticonos, Favicon e Ícono de Sección
+              } else if (targetType === 'wiki_cover') {
+                if (this.cropperAspectRatioMode === 'banner') aspectRatio = 16 / 5;
+                else if (this.cropperAspectRatioMode === 'free') aspectRatio = NaN;
+                else {
+                  aspectRatio = 5 / 1;
+                  this.cropperAspectRatioMode = 'header';
+                }
               } else if (targetType === 'tierlist_guest') {
                 if (this.cropperAspectRatioMode === 'standard') aspectRatio = 4 / 3;
                 else if (this.cropperAspectRatioMode === 'vertical') aspectRatio = 3 / 4;
@@ -323,6 +332,8 @@ export function createCropperMethods() {
       if (!this.cropperInstance) return;
       let ratio = NaN;
       if (mode === 'horizontal') ratio = 16 / 9;
+      else if (mode === 'header') ratio = 5 / 1;
+      else if (mode === 'banner') ratio = 16 / 5;
       else if (mode === 'ultrawide') ratio = 21 / 9;
       else if (mode === 'standard') ratio = 4 / 3;
       else if (mode === 'vertical') ratio = 3 / 4;
@@ -450,6 +461,16 @@ export function createCropperMethods() {
           if (settingsStore) {
             await settingsStore.processCroppedFaviconGif(this.cropperRawDataUrl, cssTransform);
           }
+        } else if (this.cropperTargetType === 'wiki_cover') {
+          const settingsStore = window.Alpine?.store('settings');
+          if (settingsStore) {
+            await settingsStore.processCroppedWikiCoverGif(this.cropperRawDataUrl, cssTransform);
+          }
+        } else if (this.cropperTargetType === 'wiki_emblem') {
+          const settingsStore = window.Alpine?.store('settings');
+          if (settingsStore) {
+            await settingsStore.processCroppedWikiEmblemGif(this.cropperRawDataUrl, cssTransform);
+          }
         }
 
         this.cancelCropper();
@@ -526,6 +547,16 @@ export function createCropperMethods() {
           const settingsStore = window.Alpine?.store('settings');
           if (settingsStore) {
             await settingsStore.processCroppedFavicon(file);
+          }
+        } else if (this.cropperTargetType === 'wiki_cover') {
+          const settingsStore = window.Alpine?.store('settings');
+          if (settingsStore) {
+            await settingsStore.processCroppedWikiCover(file);
+          }
+        } else if (this.cropperTargetType === 'wiki_emblem') {
+          const settingsStore = window.Alpine?.store('settings');
+          if (settingsStore) {
+            await settingsStore.processCroppedWikiEmblem(file);
           }
         }
         

@@ -4,6 +4,14 @@
  */
 
 export const DEFAULT_SETTINGS = {
+  wikiTitle: '',
+  wikiSubtitle: '',
+  wikiHideEmblem: false,
+  wikiShowLiveQuote: false,
+  wikiHeaderCollapsed: false,
+  wikiCoverPosY: 50,
+  wikiCoverOpacity: 65,
+  wikiShowAccentBar: false,
   accentColor: '#C8AA6E',
   secondaryColor: '#8B7355',
   tertiaryColor: '#94A3B8',

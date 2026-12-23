@@ -104,6 +104,9 @@ export async function buildFullBackupPayload(charactersList, appBundle = null) {
     if (appBundle.dashboardBg && typeof appBundle.dashboardBg === 'object') {
       payload.dashboardBg = JSON.parse(JSON.stringify(appBundle.dashboardBg));
     }
+    if (appBundle.dashboardHeaderMedia && typeof appBundle.dashboardHeaderMedia === 'object') {
+      payload.dashboardHeaderMedia = JSON.parse(JSON.stringify(appBundle.dashboardHeaderMedia));
+    }
     if (appBundle.tierlistBg && typeof appBundle.tierlistBg === 'object') {
       payload.tierlistBg = JSON.parse(JSON.stringify(appBundle.tierlistBg));
     }
@@ -358,6 +361,7 @@ export function parseAndValidateJSON(content, options = {}) {
       settings: parsed.appSettings && typeof parsed.appSettings === 'object' ? parsed.appSettings : null,
       customThemeKits: Array.isArray(parsed.customThemeKits) ? parsed.customThemeKits : [],
       dashboardBg: parsed.dashboardBg && typeof parsed.dashboardBg === 'object' ? parsed.dashboardBg : null,
+      dashboardHeaderMedia: parsed.dashboardHeaderMedia && typeof parsed.dashboardHeaderMedia === 'object' ? parsed.dashboardHeaderMedia : null,
       tierlistBg: parsed.tierlistBg && typeof parsed.tierlistBg === 'object' ? parsed.tierlistBg : null,
       favicon: parsed.favicon && typeof parsed.favicon === 'object' ? parsed.favicon : null,
       tierlistState: parsed.tierlistState && typeof parsed.tierlistState === 'object' ? parsed.tierlistState : null,
@@ -368,6 +372,7 @@ export function parseAndValidateJSON(content, options = {}) {
       appBundle.settings ||
       appBundle.customThemeKits.length > 0 ||
       appBundle.dashboardBg ||
+      appBundle.dashboardHeaderMedia ||
       appBundle.tierlistBg ||
       appBundle.favicon ||
       appBundle.tierlistState ||

@@ -81,6 +81,34 @@ export function createSubmodelMethods() {
       return String(quotes[0] || '').trim();
     },
 
+    getLiveArchiveQuote() {
+      const pool = Array.isArray(this.filteredList) && this.filteredList.length > 0
+        ? this.filteredList
+        : (Array.isArray(this.list) ? this.list : []);
+      const candidates = [];
+      for (const c of pool) {
+        if (!c || !c.basics) continue;
+        const quotes = Array.isArray(c.basics.quotes)
+          ? c.basics.quotes.map(q => String(q || '').trim()).filter(Boolean)
+          : [];
+        if (quotes.length === 0) continue;
+        candidates.push({
+          charId: c.id,
+          charName: c.name || c.basics.fullName || 'Sin Nombre',
+          quotes,
+        });
+      }
+      if (candidates.length === 0) return null;
+      const idx = Math.abs(Number(this.quoteRotationIndex) || 0) % candidates.length;
+      const picked = candidates[idx];
+      const qIdx = Math.floor((Math.abs(Number(this.quoteRotationIndex) || 0)) / candidates.length) % picked.quotes.length;
+      return {
+        charId: picked.charId,
+        charName: picked.charName,
+        quote: picked.quotes[qIdx] || picked.quotes[0],
+      };
+    },
+
     // ── Integración con API de Colores (TheColorAPI) ────────
     async fetchColorName(field, hex) {
       if (!this.active || !hex) return;

@@ -500,6 +500,8 @@ export function createStorageHealthMethods() {
           emojisStore?.list,
           this.dashboardBgUrl,
           this.tierlistBgUrl,
+          this.wikiCoverUrl,
+          this.wikiEmblemUrl,
         ]);
         cleanedItemsCount += gcResult.removedCount || 0;
 

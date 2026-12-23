@@ -150,28 +150,9 @@ export function renderStudioBlockTemplates(
       ? `$store.characters.removeStudioColumnField(${colBlockExpr}, ${colIdxExpr}, ${fieldIdxExpr})`
       : `$store.characters.removeStudioField(${fieldIdxExpr})`);
 
-  const headingActions = isStudio
+  const headingActions = isStudio && insideCollection
     ? `
-      <div class="flex items-center gap-1 opacity-0 group-hover/${hoverGroup}:opacity-100 group-focus-within/${hoverGroup}:opacity-100 transition-opacity shrink-0"
-        :class="$store.characters.isStudioFieldLocked(field) ? '!opacity-100' : ''">
-        ${
-          insideCollection
-            ? ''
-            : `<button type="button" x-show="field?.type === 'callout'"
-                data-toggle-block-lock="true"
-                @click.stop="$store.characters.toggleStudioFieldLocked(field)"
-                class="p-1 rounded hover:bg-white/10 cursor-pointer transition-colors"
-                :class="$store.characters.isStudioFieldLocked(field) ? 'text-amber-300' : 'text-slate-400 hover:text-white'"
-                :title="$store.characters.isStudioFieldLocked(field) ? 'Nota protegida: fija y solo lectura en ficha' : 'Proteger esta nota contra edición en ficha'">
-                <span class="inline-flex items-center"
-                  x-effect="(() => { const lk = $store.characters.isStudioFieldLocked(field); $el.innerHTML = '<i data-lucide=&quot;' + (lk ? 'lock' : 'unlock') + '&quot; class=&quot;w-3.5 h-3.5&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
-              </button>
-              <button type="button" @click.stop="${openSidebarExpr}"
-                class="${isNested ? '' : 'sm:hidden '}p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
-                title="Insertar bloque debajo">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              </button>`
-        }
+      <div class="flex items-center gap-1 opacity-0 group-hover/${hoverGroup}:opacity-100 group-focus-within/${hoverGroup}:opacity-100 transition-opacity shrink-0">
         <button type="button" @click="${duplicateExpr}"
           class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
           title="Duplicar">
@@ -211,7 +192,7 @@ export function renderStudioBlockTemplates(
     : `$nextTick(() => window.lucide?.createIcons?.())`;
 
   return `
-    <!-- 1. ENCABEZADOS (H1 / H2 / H3) -->
+    <!-- 1. ENCABEZADOS (H1 / H2 / H3 — controles de nivel, alineación y color en la cinta superior Inicio) -->
     <template x-if="field?.type === 'heading'">
       <div class="group/heading relative w-full"
         ${isStudio ? '' : `x-show="(field.label || '').trim().length > 0"`}
@@ -222,82 +203,19 @@ export function renderStudioBlockTemplates(
         :style="{ borderColor: field.barColor ? ('color-mix(in srgb, ' + field.barColor + ' 35%, transparent)') : 'var(--wiki-border, rgba(255,255,255,0.1))' }">
         ${
           isStudio
-            ? `<!-- Barra flotante superior: nunca comprime ni tapa el texto del encabezado -->
-              <div x-show="!$store.characters.studioReadOnly"
-                data-studio-heading-toolbar="true"
-                class="absolute bottom-full right-0 pb-1 z-40 opacity-0 pointer-events-none group-hover/heading:opacity-100 group-hover/heading:pointer-events-auto group-focus-within/heading:opacity-100 group-focus-within/heading:pointer-events-auto transition-opacity">
-                <div class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border shadow-lg backdrop-blur-md whitespace-nowrap"
-                  style="background: var(--wiki-bg-elevated, #181a20); border-color: var(--wiki-border, rgba(255,255,255,0.14));">
-                  <!-- Cambio rápido H1 / H2 / H3 -->
-                  <span class="inline-flex items-center gap-0.5 text-[9.5px] font-mono">
-                    <button type="button" @click.stop="field.level = 1; $store.characters.scheduleAutoSave()"
-                      class="px-1 py-0.5 rounded cursor-pointer hover:bg-white/10"
-                      :style="(field.level || 1) === 1 ? { color: field.barColor || ${accentExpr}, fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
-                      title="Título H1">H1</button>
-                    <button type="button" @click.stop="field.level = 2; $store.characters.scheduleAutoSave()"
-                      class="px-1 py-0.5 rounded cursor-pointer hover:bg-white/10"
-                      :style="field.level === 2 ? { color: field.barColor || ${accentExpr}, fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
-                      title="Subtítulo H2">H2</button>
-                    <button type="button" @click.stop="field.level = 3; $store.characters.scheduleAutoSave()"
-                      class="px-1 py-0.5 rounded cursor-pointer hover:bg-white/10"
-                      :style="field.level === 3 ? { color: field.barColor || ${accentExpr}, fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
-                      title="Encabezado H3">H3</button>
-                  </span>
-                  <span class="w-px h-3 bg-white/15 shrink-0"></span>
-                  <!-- Alineación rápida del encabezado -->
-                  <span class="inline-flex items-center gap-0.5">
-                    <button type="button" @click.stop="field.textAlign = 'left'; $store.characters.scheduleAutoSave()"
-                      class="p-0.5 rounded hover:bg-white/10 cursor-pointer"
-                      :style="(!field.textAlign || field.textAlign === 'left') ? { color: field.barColor || ${accentExpr} } : { color: 'var(--wiki-text-muted)' }"
-                      title="Alinear a la izquierda">
-                      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" y1="6" x2="3" y2="6"/><line x1="15" y1="12" x2="3" y2="12"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
-                    </button>
-                    <button type="button" @click.stop="field.textAlign = 'center'; $store.characters.scheduleAutoSave()"
-                      class="p-0.5 rounded hover:bg-white/10 cursor-pointer"
-                      :style="field.textAlign === 'center' ? { color: field.barColor || ${accentExpr} } : { color: 'var(--wiki-text-muted)' }"
-                      title="Centrar encabezado">
-                      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" y1="6" x2="3" y2="6"/><line x1="17" y1="12" x2="7" y2="12"/><line x1="19" y1="18" x2="5" y2="18"/></svg>
-                    </button>
-                    <button type="button" @click.stop="field.textAlign = 'right'; $store.characters.scheduleAutoSave()"
-                      class="p-0.5 rounded hover:bg-white/10 cursor-pointer"
-                      :style="field.textAlign === 'right' ? { color: field.barColor || ${accentExpr} } : { color: 'var(--wiki-text-muted)' }"
-                      title="Alinear a la derecha">
-                      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="12" x2="9" y2="12"/><line x1="21" y1="18" x2="7" y2="18"/></svg>
-                    </button>
-                  </span>
-                  <span class="w-px h-3 bg-white/15 shrink-0"></span>
-                  <!-- Color del encabezado -->
-                  <button type="button"
-                    data-studio-heading-color-btn="true"
-                    data-protect-circle="true"
-                    data-protect-radius="true"
-                    @click.stop="openStudioColorPicker($el, { channelKey: 'heading_' + field.id, label: 'Color de H' + (field.level || 1), defaultColor: ${tabExpr}?.accentColor || '#C8AA6E', getHex: () => field.barColor || '', setHex: (c) => $store.characters.setStudioBarColor(field, c) })"
-                    class="w-3.5 h-3.5 rounded-full border border-white/30 hover:scale-110 transition-transform cursor-pointer shrink-0"
-                    :style="{ backgroundColor: field.barColor || ${accentExpr} }"
-                    :title="'Cambiar color de este encabezado H' + (field.level || 1)"></button>
-                  <button type="button"
-                    x-show="!!field.barColor" x-cloak
-                    @click.stop="$store.characters.setStudioBarColor(field, '')"
-                    class="p-0.5 text-[10px] opacity-70 hover:opacity-100 cursor-pointer"
-                    style="color: var(--wiki-text-muted, #94a3b8);"
-                    title="Volver al color de la sección">↺</button>
-                  <span class="w-px h-3 bg-white/15 shrink-0"></span>
-                  ${headingActions}
-                </div>
-              </div>
-              <input type="text"
+            ? `<input type="text"
                 x-model="field.label"
                 :data-studio-focus="field.id"
                 data-studio-custom-color="true"
                 @input="$store.characters.scheduleAutoSave()"
                 placeholder="Título de encabezado..."
                 class="no-multiline block w-full min-w-0 bg-transparent border-none font-bold focus:outline-none placeholder-white/25"
-                :class="(field.level || 1) === 1 ? 'text-lg sm:text-xl tracking-tight' : (field.level === 2 ? 'text-base sm:text-lg' : 'text-xs uppercase tracking-wider font-mono')"
-                :style="{ color: field.barColor || ${accentExpr}, textAlign: field.textAlign || 'left' }" />`
+                :class="field.fontSizePx ? '' : ((field.level || 1) === 1 ? 'text-lg sm:text-xl tracking-tight' : (field.level === 2 ? 'text-base sm:text-lg' : 'text-xs uppercase tracking-wider font-mono'))"
+                :style="{ color: field.barColor || ${accentExpr}, textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '800' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }" />`
             : `<h4 data-studio-custom-color="true"
                 class="font-bold m-0 w-full min-w-0"
-                :class="(field.level || 1) === 1 ? 'text-lg sm:text-xl tracking-tight' : (field.level === 2 ? 'text-base sm:text-lg' : 'text-xs uppercase tracking-wider font-mono')"
-                :style="{ color: field.barColor || ${accentExpr}, textAlign: field.textAlign || 'left' }"
+                :class="field.fontSizePx ? '' : ((field.level || 1) === 1 ? 'text-lg sm:text-xl tracking-tight' : (field.level === 2 ? 'text-base sm:text-lg' : 'text-xs uppercase tracking-wider font-mono'))"
+                :style="{ color: field.barColor || ${accentExpr}, textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '800' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"
                 x-html="$store.characters.formatStudioRichText(field.label || '')"></h4>`
         }
       </div>
@@ -312,6 +230,7 @@ export function renderStudioBlockTemplates(
                 :data-studio-focus="field.id"
                 rows="1"
                 x-init="(() => { const syncH = () => { $el.style.height = 'auto'; $el.style.height = Math.max(24, $el.scrollHeight) + 'px'; }; $nextTick(syncH); if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(() => syncH()); ro.observe($el); } })()"
+                x-effect="void field.fontSizePx; void field.lineHeight; $nextTick(() => { $el.style.height = 'auto'; $el.style.height = Math.max(24, $el.scrollHeight) + 'px'; })"
                 @input="
                   $el.style.height = 'auto';
                   $el.style.height = Math.max(24, $el.scrollHeight) + 'px';
@@ -334,11 +253,13 @@ export function renderStudioBlockTemplates(
                   }
                 "
                 placeholder="Escribe libremente o '/' para insertar un bloque..."
-                class="no-rich flex-1 text-sm leading-relaxed focus:outline-none placeholder-white/25 resize-none overflow-hidden"
-                :style="{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '2px 0', color: 'var(--wiki-text-main, #e2e8f0)', textAlign: field.textAlign || 'left' }"></textarea>`
+                class="no-rich flex-1 leading-relaxed focus:outline-none placeholder-white/25 resize-none overflow-hidden"
+                :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
+                :style="{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '2px 0', color: field.textColor || 'var(--wiki-text-main, #e2e8f0)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"></textarea>`
             : `<div x-show="(field.value || '').trim().length > 0"
-                class="rich-formatted text-sm leading-relaxed m-0 whitespace-pre-line flex-1"
-                :style="{ color: 'var(--wiki-text-main, #e2e8f0)', textAlign: field.textAlign || 'left' }"
+                class="rich-formatted leading-relaxed m-0 whitespace-pre-line flex-1"
+                :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
+                :style="{ color: field.textColor || 'var(--wiki-text-main, #e2e8f0)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"
                 x-html="$store.characters.formatStudioRichText(field.value)"></div>`
         }
         ${headingActions}
@@ -377,7 +298,7 @@ export function renderStudioBlockTemplates(
                     placeholder="Escribe aquí el texto placeholder de esta nota..."
                     title="Lo que escribas aquí se mostrará como texto placeholder en la ficha (arrastra la esquina inferior derecha para definir su altura)"
                     class="no-rich w-full text-xs leading-relaxed focus:outline-none placeholder-white/25 resize-y"
-                    style="background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; color: var(--wiki-text-muted, #94a3b8);"></textarea>
+                    :style="{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '0', color: 'var(--wiki-text-muted, #94a3b8)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"></textarea>
                 </template>
                 <template x-if="$store.characters.isStudioFieldLocked(field)">
                   <div class="space-y-1">
@@ -388,13 +309,13 @@ export function renderStudioBlockTemplates(
                       @input="$store.characters.scheduleAutoSave()" rows="2"
                       placeholder="Escribe el texto fijo que verán en la ficha (solo lectura)..."
                       class="no-rich w-full text-xs leading-relaxed focus:outline-none placeholder-amber-200/35 resize-y"
-                      style="background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; color: var(--wiki-text-main, #f1f5f9);"></textarea>
+                      :style="{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '0', color: 'var(--wiki-text-main, #f1f5f9)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"></textarea>
                   </div>
                 </template>`
               : `<div x-show="(field.label || '').trim().length > 0" class="text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);" x-html="$store.characters.formatStudioRichText(field.label)"></div>
                 <template x-if="$store.characters.isStudioFieldLocked(field)">
                   <div data-sheet-locked-readonly="callout" class="rich-formatted text-xs leading-relaxed whitespace-pre-line"
-                    :style="field.customHeight ? { color: 'var(--wiki-text-main, #e2e8f0)', minHeight: field.customHeight + 'px' } : { color: 'var(--wiki-text-main, #e2e8f0)' }"
+                    :style="{ color: 'var(--wiki-text-main, #e2e8f0)', minHeight: field.customHeight ? (field.customHeight + 'px') : null, textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"
                     x-html="$store.characters.formatStudioRichText(field.value || field.placeholder || '')"></div>
                 </template>
                 <template x-if="!$store.characters.isStudioFieldLocked(field)">
@@ -412,7 +333,7 @@ export function renderStudioBlockTemplates(
                     rows="2"
                     :placeholder="field.placeholder || 'Nota...'"
                     class="no-rich w-full text-xs leading-relaxed focus:outline-none resize-y"
-                    style="background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; color: var(--wiki-text-muted, #cbd5e1);"></textarea>
+                    :style="{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '0', color: 'var(--wiki-text-muted, #cbd5e1)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"></textarea>
                 </template>`
           }
           ${renderInlineCharLinksFooter(isStudio, accentExpr)}
@@ -434,8 +355,9 @@ export function renderStudioBlockTemplates(
                   @input="$store.characters.scheduleAutoSave()"
                   placeholder="Escribe aquí..."
                   title="Lo que escribas aquí se mostrará como texto placeholder en la ficha (arrastra la esquina inferior derecha para fijar su altura en la ficha)"
-                  class="no-rich souls-textarea text-sm leading-relaxed w-full resize-y"
-                  style="color: var(--wiki-text-muted, #94a3b8);"
+                  class="no-rich souls-textarea leading-relaxed w-full resize-y"
+                  :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
+                  :style="{ color: field.textColor || 'var(--wiki-text-muted, #94a3b8)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"
                   :rows="field?.width === 'full' ? 4 : 3"></textarea>
               </template>
               <template x-if="$store.characters.isStudioFieldLocked(field)">
@@ -446,14 +368,16 @@ export function renderStudioBlockTemplates(
                   @input="$store.characters.scheduleAutoSave()"
                   placeholder="Escribe aquí el texto fijo que se mostrará protegido (solo lectura) en la ficha..."
                   title="Bloque protegido: este texto viajará fijo al exportar y no podrá editarse en la ficha"
-                  class="no-rich souls-textarea text-sm leading-relaxed w-full resize-y"
-                  style="color: var(--wiki-text-main, #f1f5f9); border-color: rgba(245, 158, 11, 0.4);"
+                  class="no-rich souls-textarea leading-relaxed w-full resize-y"
+                  :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
+                  :style="{ color: field.textColor || 'var(--wiki-text-main, #f1f5f9)', borderColor: 'rgba(245, 158, 11, 0.4)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"
                   :rows="field?.width === 'full' ? 4 : 3"></textarea>
               </template>`
             : `<template x-if="$store.characters.isStudioFieldLocked(field)">
                 <div data-sheet-locked-readonly="textarea"
-                  class="p-3 rounded-xl border text-sm leading-relaxed whitespace-pre-line"
-                  style="background: rgba(0,0,0,0.2); border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-main, #e2e8f0);"
+                  class="p-3 rounded-xl border leading-relaxed whitespace-pre-line"
+                  :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
+                  :style="{ background: 'rgba(0,0,0,0.2)', borderColor: 'var(--wiki-border, rgba(255,255,255,0.1))', color: field.textColor || 'var(--wiki-text-main, #e2e8f0)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"
                   x-html="$store.characters.formatStudioRichText(field.value || field.placeholder || '')"></div>
               </template>
               <template x-if="!$store.characters.isStudioFieldLocked(field)">
@@ -469,7 +393,9 @@ export function renderStudioBlockTemplates(
                     }
                   "
                   :placeholder="field.placeholder || 'Escribe aquí...'"
-                  class="form-textarea text-sm leading-relaxed w-full"
+                  class="form-textarea leading-relaxed w-full"
+                  :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
+                  :style="{ color: field.textColor || null, textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"
                   :rows="field?.width === 'full' ? 4 : 3"></textarea>
               </template>`
         }
@@ -488,8 +414,9 @@ export function renderStudioBlockTemplates(
                   @input="$store.characters.scheduleAutoSave()"
                   placeholder="Valor breve..."
                   title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
-                  class="no-multiline souls-input text-sm w-full"
-                  style="color: var(--wiki-text-muted, #94a3b8);" />
+                  class="no-multiline souls-input w-full"
+                  :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
+                  :style="{ color: field.textColor || 'var(--wiki-text-muted, #94a3b8)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }" />
               </template>
               <template x-if="$store.characters.isStudioFieldLocked(field)">
                 <input type="text" x-model="field.value"
@@ -497,13 +424,15 @@ export function renderStudioBlockTemplates(
                   @input="$store.characters.scheduleAutoSave()"
                   placeholder="Valor fijo (solo lectura en ficha)..."
                   title="Bloque protegido: este valor viajará fijo al exportar y no podrá editarse en la ficha"
-                  class="no-multiline souls-input text-sm w-full"
-                  style="color: var(--wiki-text-main, #f1f5f9); border-color: rgba(245, 158, 11, 0.4);" />
+                  class="no-multiline souls-input w-full"
+                  :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
+                  :style="{ color: field.textColor || 'var(--wiki-text-main, #f1f5f9)', borderColor: 'rgba(245, 158, 11, 0.4)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }" />
               </template>`
             : `<template x-if="$store.characters.isStudioFieldLocked(field)">
                 <div data-sheet-locked-readonly="input"
-                  class="px-3 py-2 rounded-xl border text-sm"
-                  style="background: rgba(0,0,0,0.2); border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-main, #e2e8f0);"
+                  class="px-3 py-2 rounded-xl border"
+                  :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
+                  :style="{ background: 'rgba(0,0,0,0.2)', borderColor: 'var(--wiki-border, rgba(255,255,255,0.1))', color: field.textColor || 'var(--wiki-text-main, #e2e8f0)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"
                   x-html="$store.characters.formatStudioRichText(field.value || field.placeholder || '—')"></div>
               </template>
               <template x-if="!$store.characters.isStudioFieldLocked(field)">
@@ -517,7 +446,9 @@ export function renderStudioBlockTemplates(
                     }
                   "
                   :placeholder="field.placeholder || 'Valor breve...'"
-                  class="no-multiline form-input text-sm w-full" />
+                  class="no-multiline form-input w-full"
+                  :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
+                  :style="{ color: field.textColor || null, textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }" />
               </template>`
         }
         ${renderInlineCharLinksFooter(isStudio, accentExpr)}
@@ -1187,7 +1118,8 @@ export function renderStudioBlockTemplates(
           @dragover.prevent="if (${isStudio ? 'true' : '!$store.characters.isStudioFieldLocked(field)'}) ${imgDragVar} = field.id"
           @dragleave.prevent="if (${imgDragVar} === field.id) ${imgDragVar} = null"
           @drop.prevent="${imgDragVar} = null; if (${isStudio ? 'true' : '!$store.characters.isStudioFieldLocked(field)'}) { const f = $event.dataTransfer?.files?.[0]; if (f && f.type.startsWith('image/')) { $store.app.openCropper(f, 'custom_field', \`\${${tabExpr}.id}:\${field.id}\`); } }"
-          @click="if (field.value) { $store.app.openLightbox(field.value); } else if (${isStudio ? 'true' : '!$store.characters.isStudioFieldLocked(field)'}) { $el.parentElement.querySelector('input[type=file]')?.click(); }">
+          @click="${isStudio ? "if (!field.value) { $el.parentElement.querySelector('input[type=file]')?.click(); }" : "if (field.value) { $store.app.openLightbox(field.value); } else if (!$store.characters.isStudioFieldLocked(field)) { $el.parentElement.querySelector('input[type=file]')?.click(); }"}"
+          @dblclick="if (field.value) { $store.app.openLightbox(field.value); }">
           <template x-if="field.value">
             <img :src="field.value" :alt="field.label || 'Imagen'"
               class="w-full h-full object-center"
@@ -1202,52 +1134,31 @@ export function renderStudioBlockTemplates(
             </div>
           </template>
         </div>
-        <div x-show="${isStudio ? 'true' : '!$store.characters.isStudioFieldLocked(field)'}"
-          data-image-edit-toolbar="true"
-          class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <label class="souls-btn !py-1 !px-2.5 text-xs cursor-pointer">
-              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-              <span x-text="field.value ? 'Cambiar' : 'Subir archivo'"></span>
-              <input type="file" accept="image/*,image/gif" class="hidden"
-                @change="$store.characters.uploadCustomFieldImage($event, ${tabExpr}.id, field.id)" />
-            </label>
-            ${
-              isStudio
-                ? `<div class="inline-flex items-center gap-0.5 text-[10px] font-mono"
-                    title="Proporción del marco de imagen">
-                    <template x-for="ar in $store.characters.getStudioImageAspects()" :key="ar.id">
-                      <button type="button" @click="$store.characters.setStudioImageAspect(field, ar.id)"
-                        class="px-1.5 py-0.5 rounded-md cursor-pointer transition-colors hover:bg-white/[0.07]"
-                        :style="(field.aspectRatio || '16/9') === ar.id
-                          ? { background: 'color-mix(in srgb, ' + ${accentExpr} + ' 18%, transparent)', color: ${accentExpr}, fontWeight: '700' }
-                          : { color: 'var(--wiki-text-muted)' }"
-                        x-text="ar.label"></button>
-                    </template>
-                  </div>
-                  <button type="button"
-                    data-media-lock-toggle="image"
-                    @click="$store.characters.toggleStudioFieldLocked(field)"
-                    class="inline-flex items-center gap-1 text-[10.5px] font-mono px-2 py-0.5 rounded-md transition-colors cursor-pointer hover:bg-white/[0.07]"
-                    :style="$store.characters.isStudioFieldLocked(field)
-                      ? { background: 'rgba(245, 158, 11, 0.16)', color: '#fbbf24', fontWeight: '600' }
-                      : { color: 'var(--wiki-text-muted)' }"
-                    :title="$store.characters.isStudioFieldLocked(field) ? 'Protegida: esta imagen/GIF viajará fija al exportar y no podrá cambiarse en la ficha' : 'Editable: quien reciba la sección podrá cambiar esta imagen'">
-                    <span class="inline-flex items-center"
-                      x-effect="(() => { const lk = $store.characters.isStudioFieldLocked(field); $el.innerHTML = '<i data-lucide=&quot;' + (lk ? 'lock' : 'unlock') + '&quot; class=&quot;w-3 h-3&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
-                    <span x-text="$store.characters.isStudioFieldLocked(field) ? 'Protegida' : 'Editable'"></span>
-                  </button>`
-                : ''
-            }
-          </div>
-          <div x-show="field.value" class="flex items-center gap-1 flex-wrap">
-            <button type="button" @click="$store.characters.reCropCustomFieldImage(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs" title="Recortar"><i data-lucide="crop" class="w-3.5 h-3.5"></i></button>
-            <button type="button" @click="$store.characters.rotateCustomFieldImage(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs" title="Rotar 90°"><i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i></button>
-            <button type="button" @click="$store.characters.flipCustomFieldImage(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs" title="Espejo"><i data-lucide="flip-horizontal" class="w-3.5 h-3.5"></i></button>
-            <button type="button" @click="$store.characters.toggleCustomFieldImageFit(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs" x-text="(field.imageFit || 'cover') === 'cover' ? 'Encajar' : 'Rellenar'"></button>
-            <button type="button" @click="$store.characters.removeCustomFieldImage(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs text-rose-400" title="Quitar"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-          </div>
-        </div>
+        ${
+          isStudio
+            ? `<input type="file" accept="image/*,image/gif" class="hidden"
+                :data-studio-img-input="field.id"
+                @change="$store.characters.uploadCustomFieldImage($event, ${tabExpr}.id, field.id)" />`
+            : `<div x-show="!$store.characters.isStudioFieldLocked(field)"
+                data-image-edit-toolbar="true"
+                class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <label class="souls-btn !py-1 !px-2.5 text-xs cursor-pointer">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                    <span x-text="field.value ? 'Cambiar' : 'Subir archivo'"></span>
+                    <input type="file" accept="image/*,image/gif" class="hidden"
+                      @change="$store.characters.uploadCustomFieldImage($event, ${tabExpr}.id, field.id)" />
+                  </label>
+                </div>
+                <div x-show="field.value" class="flex items-center gap-1 flex-wrap">
+                  <button type="button" @click="$store.characters.reCropCustomFieldImage(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs" title="Recortar"><i data-lucide="crop" class="w-3.5 h-3.5"></i></button>
+                  <button type="button" @click="$store.characters.rotateCustomFieldImage(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs" title="Rotar 90°"><i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i></button>
+                  <button type="button" @click="$store.characters.flipCustomFieldImage(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs" title="Espejo"><i data-lucide="flip-horizontal" class="w-3.5 h-3.5"></i></button>
+                  <button type="button" @click="$store.characters.toggleCustomFieldImageFit(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs" x-text="(field.imageFit || 'cover') === 'cover' ? 'Encajar' : 'Rellenar'"></button>
+                  <button type="button" @click="$store.characters.removeCustomFieldImage(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs text-rose-400" title="Quitar"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>`
+        }
       </div>
     </template>
 

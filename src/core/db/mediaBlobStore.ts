@@ -789,6 +789,7 @@ const META_KEYS_WITH_MEDIA = [
   'wimsf_tierlist_state_v1',
   'custom_emojis',
   'superficha_dashboard_bg_settings',
+  'superficha_dashboard_header_media',
   'superficha_tierlist_bg_settings',
   'wimsf_custom_section_templates_v1',
 ];

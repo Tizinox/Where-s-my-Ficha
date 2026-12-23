@@ -18,7 +18,7 @@ import {
   containsMediaBlobRefs
 } from '@core/db/mediaBlobStore.ts';
 import { ls } from '@core/db/storage.ts';
-import { compressImageWithStats } from '@core/media/imageCompressor.js';
+import { compressImageWithStats, isAnimatedImageFile, readFileAsDataUrl } from '@core/media/imageCompressor.js';
 import {
   DEFAULT_SETTINGS,
   POPULAR_ACCENT_SWATCHES,
@@ -643,6 +643,7 @@ export function registerSettingsStore(Alpine) {
       this.loadGlobalSettings();
       this.loadCustomThemeKits();
       this.loadDashboardBgSettings();
+      this.loadDashboardHeaderMedia();
       this.loadTierlistBgSettings();
       this.loadRecentCustomFonts();
       this.initFaviconEngine();
@@ -842,6 +843,18 @@ export function registerSettingsStore(Alpine) {
       if (saved.fontWeightTierlist) this.fontWeightTierlist = saved.fontWeightTierlist;
 
       if (saved.density) this.density = saved.density;
+      if (saved.wikiTitle !== undefined) this.wikiTitle = typeof saved.wikiTitle === 'string' ? saved.wikiTitle : '';
+      if (saved.wikiSubtitle !== undefined) this.wikiSubtitle = typeof saved.wikiSubtitle === 'string' ? saved.wikiSubtitle : '';
+      if (saved.wikiHideEmblem !== undefined) this.wikiHideEmblem = Boolean(saved.wikiHideEmblem);
+      if (saved.wikiShowLiveQuote !== undefined) this.wikiShowLiveQuote = Boolean(saved.wikiShowLiveQuote);
+      if (saved.wikiHeaderCollapsed !== undefined) this.wikiHeaderCollapsed = Boolean(saved.wikiHeaderCollapsed);
+      if (saved.wikiCoverPosY !== undefined && Number.isFinite(Number(saved.wikiCoverPosY))) {
+        this.wikiCoverPosY = Math.max(0, Math.min(100, Math.round(Number(saved.wikiCoverPosY))));
+      }
+      if (saved.wikiCoverOpacity !== undefined && Number.isFinite(Number(saved.wikiCoverOpacity))) {
+        this.wikiCoverOpacity = Math.max(20, Math.min(100, Math.round(Number(saved.wikiCoverOpacity))));
+      }
+      if (saved.wikiShowAccentBar !== undefined) this.wikiShowAccentBar = Boolean(saved.wikiShowAccentBar);
       if (saved.cornerStyle !== undefined) this.cornerStyle = saved.cornerStyle;
       if (saved.kitId !== undefined) this.kitId = saved.kitId;
 
@@ -926,6 +939,14 @@ export function registerSettingsStore(Alpine) {
     async saveGlobalSettings() {
       try {
         const toSave = {
+          wikiTitle: typeof this.wikiTitle === 'string' ? this.wikiTitle : '',
+          wikiSubtitle: typeof this.wikiSubtitle === 'string' ? this.wikiSubtitle : '',
+          wikiHideEmblem: Boolean(this.wikiHideEmblem),
+          wikiShowLiveQuote: Boolean(this.wikiShowLiveQuote),
+          wikiHeaderCollapsed: Boolean(this.wikiHeaderCollapsed),
+          wikiCoverPosY: Number.isFinite(Number(this.wikiCoverPosY)) ? Number(this.wikiCoverPosY) : 50,
+          wikiCoverOpacity: Number.isFinite(Number(this.wikiCoverOpacity)) ? Number(this.wikiCoverOpacity) : 65,
+          wikiShowAccentBar: Boolean(this.wikiShowAccentBar),
           accentColor: this.accentColor,
           secondaryColor: this.secondaryColor,
           tertiaryColor: this.tertiaryColor,
@@ -993,6 +1014,243 @@ export function registerSettingsStore(Alpine) {
     },
 
 
+
+    // ── Personalización de la Cabecera del Panel Principal ───────────────
+    wikiCoverUrl: '',
+    wikiCoverCropStyle: '',
+    wikiEmblemUrl: '',
+    wikiEmblemCropStyle: '',
+
+    setWikiTitle(val) {
+      const clean = typeof val === 'string' ? val.replace(/[\r\n]+/g, ' ').trim().slice(0, 60) : '';
+      this.wikiTitle = clean;
+      this.saveGlobalSettings();
+    },
+
+    setWikiSubtitle(val) {
+      const clean = typeof val === 'string' ? val.replace(/[\r\n]+/g, ' ').trim().slice(0, 140) : '';
+      this.wikiSubtitle = clean;
+      this.saveGlobalSettings();
+    },
+
+    toggleWikiHideEmblem() {
+      this.wikiHideEmblem = !this.wikiHideEmblem;
+      this.saveGlobalSettings();
+    },
+
+    toggleWikiShowLiveQuote() {
+      this.wikiShowLiveQuote = !this.wikiShowLiveQuote;
+      this.saveGlobalSettings();
+    },
+
+    toggleWikiHeaderCollapsed() {
+      this.wikiHeaderCollapsed = !this.wikiHeaderCollapsed;
+      this.saveGlobalSettings();
+      setTimeout(() => window.lucide?.createIcons?.(), 40);
+    },
+
+    toggleWikiShowAccentBar() {
+      this.wikiShowAccentBar = !this.wikiShowAccentBar;
+      this.saveGlobalSettings();
+    },
+
+    setWikiCoverPosY(val) {
+      const n = Math.max(0, Math.min(100, Math.round(Number(val) || 0)));
+      this.wikiCoverPosY = n;
+      this.saveGlobalSettingsDebounced();
+    },
+
+    setWikiCoverOpacity(val) {
+      const n = Math.max(20, Math.min(100, Math.round(Number(val) || 65)));
+      this.wikiCoverOpacity = n;
+      this.saveGlobalSettingsDebounced();
+    },
+
+    async loadDashboardHeaderMedia() {
+      try {
+        if (db && db.meta) {
+          const entry = await db.meta.get('superficha_dashboard_header_media');
+          if (entry && entry.value && typeof entry.value === 'object') {
+            const hydrated = JSON.parse(JSON.stringify(entry.value));
+            await hydrateMediaBlobs(hydrated);
+            if (typeof hydrated.wikiCoverUrl === 'string') this.wikiCoverUrl = hydrated.wikiCoverUrl;
+            if (typeof hydrated.wikiCoverCropStyle === 'string') this.wikiCoverCropStyle = hydrated.wikiCoverCropStyle;
+            if (typeof hydrated.wikiEmblemUrl === 'string') this.wikiEmblemUrl = hydrated.wikiEmblemUrl;
+            if (typeof hydrated.wikiEmblemCropStyle === 'string') this.wikiEmblemCropStyle = hydrated.wikiEmblemCropStyle;
+          }
+        }
+      } catch (e) {
+        console.warn('[settings] Error cargando portada/emblema de cabecera:', e);
+      }
+    },
+
+    async _saveDashboardHeaderMedia() {
+      const toSave = {
+        wikiCoverUrl: typeof this.wikiCoverUrl === 'string' ? this.wikiCoverUrl : '',
+        wikiCoverCropStyle: typeof this.wikiCoverCropStyle === 'string' ? this.wikiCoverCropStyle : '',
+        wikiEmblemUrl: typeof this.wikiEmblemUrl === 'string' ? this.wikiEmblemUrl : '',
+        wikiEmblemCropStyle: typeof this.wikiEmblemCropStyle === 'string' ? this.wikiEmblemCropStyle : '',
+      };
+      try {
+        if (db && db.meta) {
+          const dehydrated = JSON.parse(JSON.stringify(toSave));
+          const swaps = new Map();
+          await dehydrateMediaBlobs(dehydrated, { collectSwaps: swaps });
+          await db.meta.put({
+            key: 'superficha_dashboard_header_media',
+            value: dehydrated,
+            updatedAt: Date.now()
+          });
+          if (swaps.size > 0) {
+            if (this.wikiCoverUrl && swaps.has(this.wikiCoverUrl)) {
+              this.wikiCoverUrl = swaps.get(this.wikiCoverUrl);
+            }
+            if (this.wikiEmblemUrl && swaps.has(this.wikiEmblemUrl)) {
+              this.wikiEmblemUrl = swaps.get(this.wikiEmblemUrl);
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('[settings] Error guardando portada/emblema de cabecera:', e);
+      }
+    },
+
+    openCropperForWikiCover() {
+      if (!this.wikiCoverUrl) return;
+      Alpine.store('app')?.openCropper?.(this.wikiCoverUrl, 'wiki_cover');
+    },
+
+    openCropperForWikiEmblem() {
+      const src = this.wikiEmblemUrl || this.activeFavicon;
+      if (!src) return;
+      Alpine.store('app')?.openCropper?.(src, 'wiki_emblem');
+    },
+
+    async uploadWikiCoverImage(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        Alpine.store('app')?.toast?.('Selecciona un archivo de imagen o GIF válido.', 'warning');
+        if (event?.target) event.target.value = '';
+        return;
+      }
+      const appStore = Alpine.store('app');
+      if (typeof appStore?.openCropper === 'function') {
+        appStore.openCropper(file, 'wiki_cover');
+        if (event?.target) event.target.value = '';
+        return;
+      }
+      try {
+        const animated = await isAnimatedImageFile(file);
+        if (animated) {
+          this.wikiCoverUrl = await readFileAsDataUrl(file);
+          this.wikiCoverCropStyle = '';
+        } else {
+          await this.processCroppedWikiCover(file);
+          return;
+        }
+        await this._saveDashboardHeaderMedia();
+        Alpine.store('app')?.toast?.('Portada de cabecera actualizada ✓', 'success');
+      } catch (err) {
+        console.error('[settings] Error subiendo portada de cabecera:', err);
+        Alpine.store('app')?.toast?.('No se pudo procesar la portada.', 'error');
+      } finally {
+        if (event?.target) event.target.value = '';
+      }
+    },
+
+    async processCroppedWikiCover(file) {
+      try {
+        const { dataUrl } = await compressImageWithStats(file, 1600, 560);
+        this.wikiCoverUrl = dataUrl;
+        this.wikiCoverCropStyle = '';
+        await this._saveDashboardHeaderMedia();
+        Alpine.store('app')?.toast?.('Portada de cabecera aplicada ✓', 'success');
+      } catch (err) {
+        console.error('[settings] Error procesando portada de cabecera:', err);
+        Alpine.store('app')?.toast?.('No se pudo procesar la portada.', 'error');
+      }
+    },
+
+    async processCroppedWikiCoverGif(dataUrl, cssTransform) {
+      this.wikiCoverUrl = dataUrl;
+      this.wikiCoverCropStyle = cssTransform || '';
+      await this._saveDashboardHeaderMedia();
+      Alpine.store('app')?.toast?.('Portada GIF encuadrada y aplicada ✓', 'success');
+    },
+
+    async removeWikiCoverImage() {
+      this.wikiCoverUrl = '';
+      this.wikiCoverCropStyle = '';
+      await this._saveDashboardHeaderMedia();
+      Alpine.store('app')?.toast?.('Portada de cabecera eliminada.', 'info');
+    },
+
+    async uploadWikiEmblemImage(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        Alpine.store('app')?.toast?.('Selecciona una imagen o GIF válido para el emblema.', 'warning');
+        if (event?.target) event.target.value = '';
+        return;
+      }
+      const appStore = Alpine.store('app');
+      if (typeof appStore?.openCropper === 'function') {
+        appStore.openCropper(file, 'wiki_emblem');
+        if (event?.target) event.target.value = '';
+        return;
+      }
+      try {
+        const animated = await isAnimatedImageFile(file);
+        if (animated) {
+          this.wikiEmblemUrl = await readFileAsDataUrl(file);
+          this.wikiEmblemCropStyle = '';
+        } else {
+          await this.processCroppedWikiEmblem(file);
+          return;
+        }
+        this.wikiHideEmblem = false;
+        await this._saveDashboardHeaderMedia();
+        this.saveGlobalSettings();
+        Alpine.store('app')?.toast?.('Emblema del panel actualizado ✓', 'success');
+      } catch (err) {
+        console.error('[settings] Error subiendo emblema de cabecera:', err);
+        Alpine.store('app')?.toast?.('No se pudo procesar el emblema.', 'error');
+      } finally {
+        if (event?.target) event.target.value = '';
+      }
+    },
+
+    async processCroppedWikiEmblem(file) {
+      try {
+        const { dataUrl } = await compressImageWithStats(file, 256, 256);
+        this.wikiEmblemUrl = dataUrl;
+        this.wikiEmblemCropStyle = '';
+        this.wikiHideEmblem = false;
+        await this._saveDashboardHeaderMedia();
+        this.saveGlobalSettings();
+        Alpine.store('app')?.toast?.('Emblema de cabecera aplicado ✓', 'success');
+      } catch (err) {
+        console.error('[settings] Error procesando emblema de cabecera:', err);
+        Alpine.store('app')?.toast?.('No se pudo procesar el emblema.', 'error');
+      }
+    },
+
+    async processCroppedWikiEmblemGif(dataUrl, cssTransform) {
+      this.wikiEmblemUrl = dataUrl;
+      this.wikiEmblemCropStyle = cssTransform || '';
+      this.wikiHideEmblem = false;
+      await this._saveDashboardHeaderMedia();
+      this.saveGlobalSettings();
+      Alpine.store('app')?.toast?.('Emblema GIF encuadrado y aplicado ✓', 'success');
+    },
+
+    async removeWikiEmblemImage() {
+      this.wikiEmblemUrl = '';
+      this.wikiEmblemCropStyle = '';
+      await this._saveDashboardHeaderMedia();
+      Alpine.store('app')?.toast?.('Emblema restablecido al favicon del programa.', 'info');
+    },
 
     syncFromCharacter(char) {},
     syncToCharacter() {},

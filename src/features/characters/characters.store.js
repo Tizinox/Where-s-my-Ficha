@@ -1896,21 +1896,24 @@ export function registerCharactersStore(Alpine) {
 
       let settingsData = ls.getJSON('superficha_settings', null);
       let dashboardBg = ls.getJSON('superficha_dashboard_bg_settings', null);
+      let dashboardHeaderMedia = null;
       let tierlistBg = ls.getJSON('superficha_tierlist_bg_settings', null);
       let tierlistState = ls.getJSON('wimsf_tierlist_state_v1', null);
       let customEmojis = Array.isArray(emojisStore?.list) ? unwrap(emojisStore.list) : [];
 
       try {
         if (db?.meta?.get) {
-          const [gEntry, dBgEntry, tBgEntry, tlEntry, emEntry] = await Promise.all([
+          const [gEntry, dBgEntry, dHeadEntry, tBgEntry, tlEntry, emEntry] = await Promise.all([
             db.meta.get('global_settings').catch(() => null),
             db.meta.get('superficha_dashboard_bg_settings').catch(() => null),
+            db.meta.get('superficha_dashboard_header_media').catch(() => null),
             db.meta.get('superficha_tierlist_bg_settings').catch(() => null),
             db.meta.get('wimsf_tierlist_state_v1').catch(() => null),
             db.meta.get('custom_emojis').catch(() => null),
           ]);
           if (gEntry?.value && typeof gEntry.value === 'object') settingsData = unwrap(gEntry.value);
           if (dBgEntry?.value && typeof dBgEntry.value === 'object') dashboardBg = unwrap(dBgEntry.value);
+          if (dHeadEntry?.value && typeof dHeadEntry.value === 'object') dashboardHeaderMedia = unwrap(dHeadEntry.value);
           if (tBgEntry?.value && typeof tBgEntry.value === 'object') tierlistBg = unwrap(tBgEntry.value);
           if (tlEntry?.data && typeof tlEntry.data === 'object') tierlistState = unwrap(tlEntry.data);
           if (Array.isArray(emEntry?.data) && emEntry.data.length > 0) customEmojis = unwrap(emEntry.data);
@@ -1963,6 +1966,7 @@ export function registerCharactersStore(Alpine) {
         settings: settingsData,
         customThemeKits,
         dashboardBg,
+        dashboardHeaderMedia,
         tierlistBg,
         favicon,
         tierlistState,
@@ -2025,6 +2029,16 @@ export function registerCharactersStore(Alpine) {
           }
         } catch { /* ignorar */ }
         await settingsStore?.loadDashboardBgSettings?.();
+      }
+      if (bundle.dashboardHeaderMedia && typeof bundle.dashboardHeaderMedia === 'object') {
+        const cleanHeadMedia = JSON.parse(JSON.stringify(bundle.dashboardHeaderMedia));
+        await dehydrateMediaBlobs(cleanHeadMedia);
+        try {
+          if (db?.meta?.put) {
+            await db.meta.put({ key: 'superficha_dashboard_header_media', value: cleanHeadMedia, updatedAt: Date.now() });
+          }
+        } catch { /* ignorar */ }
+        await settingsStore?.loadDashboardHeaderMedia?.();
       }
       if (bundle.tierlistBg && typeof bundle.tierlistBg === 'object') {
         const cleanTlBg = JSON.parse(JSON.stringify(bundle.tierlistBg));
@@ -2142,6 +2156,7 @@ export function registerCharactersStore(Alpine) {
           includeFolders: opts.includeFolders,
           settings: opts.includeConfig ? fullBundle.settings : null,
           dashboardBg: opts.includeConfig ? fullBundle.dashboardBg : null,
+          dashboardHeaderMedia: opts.includeConfig ? fullBundle.dashboardHeaderMedia : null,
           tierlistBg: opts.includeConfig ? fullBundle.tierlistBg : null,
           favicon: opts.includeConfig ? fullBundle.favicon : null,
           customSectionTemplates: opts.includeConfig ? (fullBundle.customSectionTemplates || []) : [],

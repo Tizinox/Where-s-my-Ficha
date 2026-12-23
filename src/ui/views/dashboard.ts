@@ -26,45 +26,343 @@ function renderDropOverlay(): string {
 
 function renderCommunityBanner(): string {
   return `
-    <!-- 1. BANNER DE CABECERA DE COMUNIDAD ESTILO FANDOM WIKI -->
-    <div class="fandom-community-banner">
-      <div class="fandom-community-banner-content">
+    <!-- 1. CABECERA EDITORIAL DEL PANEL PRINCIPAL (Portada, emblema, lema, cita viva opcional y modo compacto) -->
+    <div class="fandom-community-banner group/masthead"
+      x-data="{
+        customizeOpen: false,
+        editingTitle: false,
+        draftTitle: '',
+        editingSubtitle: false,
+        draftSubtitle: '',
+        startEditTitle() {
+          this.draftTitle = ($store.settings.wikiTitle || '').trim();
+          this.editingTitle = true;
+          this.$nextTick(() => {
+            this.$refs.wikiTitleInput?.focus();
+            this.$refs.wikiTitleInput?.select();
+          });
+        },
+        commitEditTitle() {
+          if (!this.editingTitle) return;
+          this.editingTitle = false;
+          $store.settings.setWikiTitle(this.draftTitle);
+        },
+        cancelEditTitle() {
+          this.editingTitle = false;
+        },
+        startEditSubtitle() {
+          this.draftSubtitle = ($store.settings.wikiSubtitle || '').trim();
+          this.editingSubtitle = true;
+          this.$nextTick(() => {
+            this.$refs.wikiSubtitleInput?.focus();
+            this.$refs.wikiSubtitleInput?.select();
+          });
+        },
+        commitEditSubtitle() {
+          if (!this.editingSubtitle) return;
+          this.editingSubtitle = false;
+          $store.settings.setWikiSubtitle(this.draftSubtitle);
+        },
+        cancelEditSubtitle() {
+          this.editingSubtitle = false;
+        }
+      }"
+      :class="{
+        'has-cover': Boolean($store.settings.wikiCoverUrl) && !$store.settings.wikiHeaderCollapsed,
+        'is-collapsed': $store.settings.wikiHeaderCollapsed,
+        'has-accent-bar': $store.settings.wikiShowAccentBar && !$store.settings.wikiHeaderCollapsed,
+        'z-40': customizeOpen
+      }">
 
-        <!-- Blasón y Título de la Wiki -->
+      <!-- Inputs ocultos para subir portada (Imagen/GIF) y emblema propio -->
+      <input type="file" x-ref="wikiCoverInput" class="hidden"
+        accept="image/*,image/gif,.webp,.gif"
+        @change="$store.settings.uploadWikiCoverImage($event)" />
+      <input type="file" x-ref="wikiEmblemInput" class="hidden"
+        accept="image/*,image/gif,.webp,.gif"
+        @change="$store.settings.uploadWikiEmblemImage($event)" />
+
+      <!-- Capa de Portada + Franja de acento (recortada internamente para no recortar el popover) -->
+      <div class="fandom-masthead-cover-wrap" x-show="!$store.settings.wikiHeaderCollapsed">
+        <div class="fandom-masthead-accent-bar" x-show="$store.settings.wikiShowAccentBar" x-cloak></div>
+        <img x-show="Boolean($store.settings.wikiCoverUrl)" x-cloak
+          :src="$store.settings.wikiCoverUrl"
+          class="fandom-masthead-cover-img"
+          :style="($store.settings.wikiCoverCropStyle ? $store.settings.wikiCoverCropStyle + ' ' : '') + \`opacity: \${($store.settings.wikiCoverOpacity ?? 65) / 100};\`"
+          alt="" />
+        <div class="fandom-masthead-cover-scrim" x-show="Boolean($store.settings.wikiCoverUrl)" x-cloak></div>
+      </div>
+
+      <!-- Cuerpo principal de la cabecera (se oculta en modo compacto) -->
+      <div class="fandom-community-banner-content" x-show="!$store.settings.wikiHeaderCollapsed">
+
+        <!-- Blasón propio, Título y Lema editable del Proyecto / Universo -->
         <div class="fandom-community-brand-block">
-          <div class="fandom-community-avatar">
-            <img :src="$store.settings.activeFavicon || '/favicon.png'" src="/favicon.png"
+          <button type="button"
+            x-show="!$store.settings.wikiHideEmblem"
+            @click="$refs.wikiEmblemInput.click()"
+            class="fandom-community-avatar group/emblem"
+            title="Haz clic para cambiar o encuadrar el emblema de cabecera">
+            <img :src="$store.settings.wikiEmblemUrl || $store.settings.activeFavicon || '/favicon.png'" src="/favicon.png"
+              :style="$store.settings.wikiEmblemUrl && $store.settings.wikiEmblemCropStyle ? $store.settings.wikiEmblemCropStyle : ''"
               @error="$event.target.src = '/favicon.png'"
-              alt="Wiki Crest" />
-          </div>
-          <div class="fandom-community-meta">
-            <span class="fandom-community-badge">
-              <i data-lucide="compass" class="w-3 h-3"></i>
-              <span>Compendio &amp; Archivo Central</span>
-            </span>
-            <h1 class="fandom-community-title">Where's my Ficha Wiki</h1>
+              alt="Emblema del archivo" />
+          </button>
+
+          <div class="fandom-community-meta min-w-0">
+            <!-- Título editable -->
+            <button type="button"
+              x-show="!editingTitle"
+              data-dashboard-title-trigger="true"
+              @click="startEditTitle()"
+              class="group/wtitle inline-flex items-center gap-2 text-left bg-transparent border-0 p-0 cursor-text min-w-0 max-w-full"
+              title="Haz clic para renombrar tu proyecto o universo">
+              <h1 class="fandom-community-title truncate"
+                x-text="($store.settings.wikiTitle || '').trim() || &quot;Where's my Ficha&quot;">Where's my Ficha</h1>
+              <i data-lucide="pencil" class="w-3.5 h-3.5 shrink-0 opacity-0 group-hover/wtitle:opacity-65 transition-opacity"
+                style="color: var(--wiki-text-muted);"></i>
+            </button>
+            <input type="text"
+              x-ref="wikiTitleInput"
+              x-show="editingTitle"
+              x-cloak
+              data-dashboard-title-input="true"
+              maxlength="60"
+              x-model="draftTitle"
+              @keydown.shift.enter.prevent
+              @keydown.enter.prevent="commitEditTitle()"
+              @keydown.escape.prevent="cancelEditTitle()"
+              @blur="commitEditTitle()"
+              placeholder="Where's my Ficha"
+              class="no-multiline fandom-community-title-input" />
+
+            <!-- Subtítulo / Lema editable -->
+            <div class="mt-0.5 min-w-0">
+              <button type="button"
+                x-show="!editingSubtitle && Boolean(($store.settings.wikiSubtitle || '').trim())"
+                x-cloak
+                data-dashboard-subtitle-trigger="true"
+                @click="startEditSubtitle()"
+                class="group/wsub inline-flex items-center gap-1.5 text-left bg-transparent border-0 p-0 cursor-text min-w-0 max-w-full"
+                title="Haz clic para editar el lema o descripción breve">
+                <span class="fandom-community-subtitle truncate"
+                  x-text="($store.settings.wikiSubtitle || '').trim()"></span>
+                <i data-lucide="pencil" class="w-3 h-3 shrink-0 opacity-0 group-hover/wsub:opacity-60 transition-opacity"
+                  style="color: var(--wiki-text-muted);"></i>
+              </button>
+              <button type="button"
+                x-show="!editingSubtitle && !($store.settings.wikiSubtitle || '').trim()"
+                data-dashboard-subtitle-add="true"
+                @click="startEditSubtitle()"
+                class="fandom-community-subtitle-ghost"
+                title="Añadir un subtítulo o lema breve debajo del título">
+                + Añadir lema...
+              </button>
+              <input type="text"
+                x-ref="wikiSubtitleInput"
+                x-show="editingSubtitle"
+                x-cloak
+                data-dashboard-subtitle-input="true"
+                maxlength="120"
+                x-model="draftSubtitle"
+                @keydown.shift.enter.prevent
+                @keydown.enter.prevent="commitEditSubtitle()"
+                @keydown.escape.prevent="cancelEditSubtitle()"
+                @blur="commitEditSubtitle()"
+                placeholder="Ej. Crónicas de Paradiso · Archivo del mundo"
+                class="no-multiline fandom-community-subtitle-input" />
+            </div>
           </div>
         </div>
 
-        <!-- Métricas y Acción Principal -->
+        <!-- Cita viva del archivo (opcional, desactivada por defecto) + Controles discretos + Acción Principal -->
         <div class="fandom-community-actions">
-          <div class="fandom-community-stats">
-            <div class="fandom-stat-item">
-              <span class="fandom-stat-val" x-text="$store.characters.list.length">0</span>
-              <span class="fandom-stat-lbl">Fichas</span>
-            </div>
-            <div class="fandom-stat-divider"></div>
-            <div class="fandom-stat-item">
-              <span class="fandom-stat-val" x-text="$store.characters.folders.length">0</span>
-              <span class="fandom-stat-lbl">Categorías</span>
-            </div>
+          <button type="button"
+            x-show="$store.settings.wikiShowLiveQuote && Boolean($store.characters.getLiveArchiveQuote())"
+            x-cloak
+            data-masthead-live-quote="true"
+            @click="const q = $store.characters.getLiveArchiveQuote(); if (q) $store.characters.openCharacterSheet(q.charId)"
+            class="fandom-masthead-live-quote"
+            title="Abrir la ficha de este personaje">
+            <span class="fandom-masthead-live-quote-text"
+              x-text="\`«\${$store.characters.getLiveArchiveQuote()?.quote || ''}»\`"></span>
+            <span class="fandom-masthead-live-quote-author"
+              x-text="\`— \${$store.characters.getLiveArchiveQuote()?.charName || ''}\`"></span>
+          </button>
+
+          <!-- Controles discretos: inline junto al botón sin portada, o arriba a la derecha con portada -->
+          <div class="fandom-masthead-corner-controls"
+            :class="customizeOpen ? 'is-pinned' : ''">
+            <button type="button"
+              data-masthead-customize-trigger="true"
+              @click.stop="customizeOpen = !customizeOpen"
+              class="fandom-masthead-micro-btn"
+              :class="customizeOpen ? 'is-active' : ''"
+              title="Personalizar cabecera (portada, emblema, cita viva)">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Personalizar</span>
+            </button>
+            <button type="button"
+              data-masthead-collapse-trigger="true"
+              @click.stop="customizeOpen = false; $store.settings.toggleWikiHeaderCollapsed()"
+              class="fandom-masthead-micro-btn"
+              title="Colapsar cabecera (modo compacto)">
+              <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+            </button>
           </div>
 
-          <button type="button" class="souls-btn souls-btn-primary py-2 px-4 text-xs font-semibold"
+          <button type="button" class="souls-btn souls-btn-primary py-2 px-4 text-xs font-semibold shrink-0"
             @click="$store.characters.createNew()" title="Crear nueva ficha de personaje">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Crear Ficha</span>
           </button>
+        </div>
+
+        <!-- Popover flotante de personalización de cabecera (abre justo debajo para ver el cambio de portada en vivo) -->
+        <div x-show="customizeOpen" x-cloak
+          data-masthead-customize-popover="true"
+          @click.outside="customizeOpen = false"
+          @keydown.escape.window="customizeOpen = false"
+          class="fandom-masthead-popover">
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--wiki-border)]">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--wiki-text-main)]">
+              Personalizar cabecera
+            </span>
+            <button type="button" @click="customizeOpen = false"
+              class="wiki-flat-btn p-1 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text-main)]"
+              title="Cerrar">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <!-- 1. Portada (Imagen o GIF) -->
+          <div class="space-y-2.5 pt-3">
+            <span class="block text-[10px] font-semibold uppercase tracking-wider text-[var(--wiki-text-muted)]">
+              Portada (Imagen / GIF)
+            </span>
+            <div class="flex items-center justify-between gap-2 flex-nowrap">
+              <button type="button"
+                @click="customizeOpen = false; $refs.wikiCoverInput.click()"
+                class="wiki-flat-btn inline-flex items-center gap-1 text-[11px] font-medium whitespace-nowrap text-[var(--wiki-accent)] hover:underline">
+                <i data-lucide="image-plus" class="w-3.5 h-3.5 shrink-0"></i>
+                <span x-text="$store.settings.wikiCoverUrl ? 'Cambiar' : 'Subir portada'">Subir portada</span>
+              </button>
+              <button type="button"
+                x-show="Boolean($store.settings.wikiCoverUrl)" x-cloak
+                data-masthead-crop-cover="true"
+                @click="customizeOpen = false; $store.settings.openCropperForWikiCover()"
+                class="wiki-flat-btn inline-flex items-center gap-1 text-[11px] whitespace-nowrap text-[var(--wiki-text-main)] hover:text-[var(--wiki-accent)]">
+                <i data-lucide="crop" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Encuadrar</span>
+              </button>
+              <button type="button"
+                x-show="Boolean($store.settings.wikiCoverUrl)" x-cloak
+                @click="$store.settings.removeWikiCoverImage()"
+                class="wiki-flat-btn inline-flex items-center gap-1 text-[11px] whitespace-nowrap text-red-400 hover:text-red-300">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Quitar</span>
+              </button>
+            </div>
+
+            <div x-show="Boolean($store.settings.wikiCoverUrl)" x-cloak class="flex items-center justify-between gap-2 pt-0.5">
+              <span class="text-[11px] text-[var(--wiki-text-muted)]">Intensidad</span>
+              <div class="inline-flex items-center gap-2.5 text-[11px]">
+                <button type="button"
+                  @click="$store.settings.setWikiCoverOpacity(40); $store.settings.saveGlobalSettings()"
+                  class="wiki-flat-btn transition-colors"
+                  :class="($store.settings.wikiCoverOpacity ?? 65) <= 50 ? 'text-[var(--wiki-accent)] font-semibold' : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text-main)]'">
+                  Sutil
+                </button>
+                <button type="button"
+                  @click="$store.settings.setWikiCoverOpacity(70); $store.settings.saveGlobalSettings()"
+                  class="wiki-flat-btn transition-colors"
+                  :class="($store.settings.wikiCoverOpacity ?? 65) > 50 && ($store.settings.wikiCoverOpacity ?? 65) < 90 ? 'text-[var(--wiki-accent)] font-semibold' : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text-main)]'">
+                  Media
+                </button>
+                <button type="button"
+                  @click="$store.settings.setWikiCoverOpacity(100); $store.settings.saveGlobalSettings()"
+                  class="wiki-flat-btn transition-colors"
+                  :class="($store.settings.wikiCoverOpacity ?? 65) >= 90 ? 'text-[var(--wiki-accent)] font-semibold' : 'text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text-main)]'">
+                  Nítida
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Emblema independiente -->
+          <div class="space-y-2.5 pt-3 border-t border-[var(--wiki-border)]">
+            <span class="block text-[10px] font-semibold uppercase tracking-wider text-[var(--wiki-text-muted)]">
+              Emblema de cabecera
+            </span>
+            <div class="flex items-center justify-between gap-2 flex-nowrap">
+              <button type="button"
+                @click="customizeOpen = false; $refs.wikiEmblemInput.click()"
+                class="wiki-flat-btn inline-flex items-center gap-1 text-[11px] font-medium whitespace-nowrap text-[var(--wiki-accent)] hover:underline">
+                <i data-lucide="upload" class="w-3.5 h-3.5 shrink-0"></i>
+                <span x-text="$store.settings.wikiEmblemUrl ? 'Cambiar' : 'Subir emblema'">Subir emblema</span>
+              </button>
+              <button type="button"
+                x-show="Boolean($store.settings.wikiEmblemUrl)" x-cloak
+                data-masthead-crop-emblem="true"
+                @click="customizeOpen = false; $store.settings.openCropperForWikiEmblem()"
+                class="wiki-flat-btn inline-flex items-center gap-1 text-[11px] whitespace-nowrap text-[var(--wiki-text-main)] hover:text-[var(--wiki-accent)]">
+                <i data-lucide="crop" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Encuadrar</span>
+              </button>
+              <button type="button"
+                x-show="Boolean($store.settings.wikiEmblemUrl)" x-cloak
+                @click="$store.settings.removeWikiEmblemImage()"
+                class="wiki-flat-btn inline-flex items-center gap-1 text-[11px] whitespace-nowrap text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text-main)]">
+                <i data-lucide="rotate-ccw" class="w-3 h-3 shrink-0"></i>
+                <span>Favicon</span>
+              </button>
+            </div>
+            <label class="flex items-center justify-between gap-3 cursor-pointer pt-0.5 select-none">
+              <span class="text-xs text-[var(--wiki-text-main)]">Ocultar emblema</span>
+              <button type="button" role="switch"
+                :aria-checked="String(Boolean($store.settings.wikiHideEmblem))"
+                @click="$store.settings.toggleWikiHideEmblem()"
+                class="fandom-masthead-switch"
+                :class="$store.settings.wikiHideEmblem ? 'is-on' : ''"
+                data-protect-radius="true">
+                <span class="fandom-masthead-switch-knob" data-protect-circle="true" data-protect-radius="true"></span>
+              </button>
+            </label>
+          </div>
+
+          <!-- 3. Detalles opcionales -->
+          <div class="space-y-2.5 pt-3 border-t border-[var(--wiki-border)]">
+            <span class="block text-[10px] font-semibold uppercase tracking-wider text-[var(--wiki-text-muted)]">
+              Detalles visuales
+            </span>
+            <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+              <div class="min-w-0">
+                <span class="block text-xs text-[var(--wiki-text-main)]">Cita viva del archivo</span>
+                <span class="block text-[10px] text-[var(--wiki-text-muted)]">Frase rotativa de tus fichas</span>
+              </div>
+              <button type="button" role="switch"
+                data-masthead-toggle-quote="true"
+                :aria-checked="String(Boolean($store.settings.wikiShowLiveQuote))"
+                @click="$store.settings.toggleWikiShowLiveQuote()"
+                class="fandom-masthead-switch shrink-0"
+                :class="$store.settings.wikiShowLiveQuote ? 'is-on' : ''"
+                data-protect-radius="true">
+                <span class="fandom-masthead-switch-knob" data-protect-circle="true" data-protect-radius="true"></span>
+              </button>
+            </label>
+
+            <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+              <span class="text-xs text-[var(--wiki-text-main)]">Franja superior de acento</span>
+              <button type="button" role="switch"
+                :aria-checked="String(Boolean($store.settings.wikiShowAccentBar))"
+                @click="$store.settings.toggleWikiShowAccentBar()"
+                class="fandom-masthead-switch shrink-0"
+                :class="$store.settings.wikiShowAccentBar ? 'is-on' : ''"
+                data-protect-radius="true">
+                <span class="fandom-masthead-switch-knob" data-protect-circle="true" data-protect-radius="true"></span>
+              </button>
+            </label>
+          </div>
         </div>
 
       </div>
@@ -77,7 +375,7 @@ function renderCommunityBanner(): string {
             @click="$store.characters.filterFavorite = false; $store.characters.setActiveFolder('all')">
             <i data-lucide="layers" class="w-3.5 h-3.5"></i>
             <span>Todas las Fichas</span>
-            <span class="opacity-60 text-xs" x-text="\`(\${$store.characters.list.length})\`"></span>
+            <span class="opacity-45 text-[11px] font-mono tabular-nums" x-text="$store.characters.list.length"></span>
           </button>
 
           <button type="button" class="fandom-subnav-tab"
@@ -87,7 +385,7 @@ function renderCommunityBanner(): string {
             @click="$store.characters.toggleFilterFavorite()">
             <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400"></i>
             <span>Favoritas</span>
-            <span class="opacity-60 text-xs" x-text="\`(\${$store.characters.list.filter(c => c.isFavorite).length})\`"></span>
+            <span class="opacity-45 text-[11px] font-mono tabular-nums" x-text="$store.characters.list.filter(c => c.isFavorite).length"></span>
           </button>
 
           <button type="button" class="fandom-subnav-tab is-folder-tab"
@@ -105,7 +403,7 @@ function renderCommunityBanner(): string {
             title="Fichas sin carpeta (suelta una ficha aquí para sacarla de su carpeta)">
             <i data-lucide="folder" class="w-3.5 h-3.5 opacity-70"></i>
             <span>Sin Carpeta</span>
-            <span class="opacity-60 text-xs" x-text="\`(\${$store.characters.unassignedCharCount})\`"></span>
+            <span class="opacity-45 text-[11px] font-mono tabular-nums" x-text="$store.characters.unassignedCharCount"></span>
           </button>
 
           <!-- Carpetas y Universos Dinámicos (con Logo/Ícono real y Drag-to-Reorder) -->
@@ -139,7 +437,7 @@ function renderCommunityBanner(): string {
                   x-html="$store.characters.renderFolderIconSvg(folder.icon, 'w-3.5 h-3.5', folder.color || 'var(--wiki-accent)')"></span>
               </template>
               <span x-text="folder.name"></span>
-              <span class="opacity-60 text-xs" x-text="\`(\${$store.characters.getFolderCharCount(folder.id)})\`"></span>
+              <span class="opacity-45 text-[11px] font-mono tabular-nums" x-text="$store.characters.getFolderCharCount(folder.id)"></span>
             </button>
           </template>
 
@@ -148,6 +446,25 @@ function renderCommunityBanner(): string {
             @click="$store.characters.openCreateFolderModal()" title="Crear nueva carpeta o categoría de universo">
             <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
             <span>+ Categoría</span>
+          </button>
+        </div>
+
+        <!-- Acciones compactas en modo colapsado -->
+        <div class="fandom-subnav-compact-actions"
+          x-show="$store.settings.wikiHeaderCollapsed" x-cloak>
+          <button type="button"
+            class="fandom-subnav-compact-btn text-[var(--wiki-accent)] font-semibold"
+            @click="$store.characters.createNew()"
+            title="Crear nueva ficha de personaje">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Ficha</span>
+          </button>
+          <button type="button"
+            data-masthead-expand-trigger="true"
+            class="fandom-subnav-compact-btn"
+            @click="$store.settings.toggleWikiHeaderCollapsed()"
+            title="Expandir cabecera">
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
           </button>
         </div>
       </div>
@@ -263,7 +580,7 @@ function renderSearchAndSortBar(): string {
           :title="$store.characters.showFolderDeck ? 'Ocultar vista rápida de colecciones' : 'Mostrar vista rápida de colecciones'">
           <i data-lucide="folder" class="w-3.5 h-3.5 shrink-0"></i>
           <span>Colecciones</span>
-          <span class="font-mono text-[10.5px] opacity-75" x-text="\`(\${$store.characters.folders.length})\`"></span>
+          <span class="font-mono text-[10.5px] opacity-60 tabular-nums" x-text="$store.characters.folders.length"></span>
         </button>
 
         <!-- Selector de Modo de Vista (Cuadrícula vs Panorámica) -->
@@ -370,7 +687,7 @@ function renderFolderCollectionDeck(): string {
         <div class="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider" style="color: var(--wiki-text-muted);">
           <i data-lucide="folder" class="w-3.5 h-3.5 text-[var(--wiki-accent)]"></i>
           <span>Colecciones</span>
-          <span class="opacity-60" x-text="\`(\${$store.characters.folders.length})\`"></span>
+          <span class="opacity-50 tabular-nums" x-text="$store.characters.folders.length"></span>
         </div>
         <button type="button"
           class="text-[11px] font-mono flex items-center gap-1 px-2 py-0.5 rounded hover:bg-white/10 transition-colors cursor-pointer"
@@ -488,6 +805,7 @@ function renderBannerCharacterCards(): string {
             draggable="true"
             :class="{
               'has-banner': Boolean(char.basics?.bannerDataUrl || char.visualSettings?.backgroundUrl),
+              'is-active-char': char.id === $store.characters.activeId,
               'is-menu-open': isMenuOpen,
               'is-card-dragging': $store.characters.draggingCharId === char.id,
               'is-card-stack-target': $store.characters.dragOverCharId === char.id
@@ -533,12 +851,13 @@ function renderBannerCharacterCards(): string {
               <div class="fandom-banner-fallback-tint"></div>
             </template>
 
-            <!-- Botones Flotantes Superiores (Favorita + Menú Contextual) -->
-            <div class="absolute top-3 right-3 z-30 flex items-center gap-1.5" @click.stop>
+            <!-- Botones Flotantes Superiores (aparecen suavemente al pasar el cursor para dejar lucir el arte) -->
+            <div class="absolute top-3 right-3 z-30 flex items-center gap-1" @click.stop>
               <button
                 type="button"
                 @click.stop="$store.characters.toggleFavorite(char.id)"
-                class="fandom-card-action-btn w-7 h-7 rounded-lg flex items-center justify-center border-0 transition-all cursor-pointer backdrop-blur-sm"
+                class="fandom-card-action-btn w-7 h-7 rounded-lg flex items-center justify-center border-0 transition-all cursor-pointer"
+                :class="char.isFavorite ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'"
                 :style="char.isFavorite
                   ? { color: 'var(--wiki-accent)' }
                   : {}"
@@ -553,7 +872,8 @@ function renderBannerCharacterCards(): string {
                 <button
                   type="button"
                   @click.stop="isMenuOpen = !isMenuOpen"
-                  class="fandom-card-action-btn w-7 h-7 rounded-lg flex items-center justify-center border-0 cursor-pointer transition-all backdrop-blur-sm"
+                  class="fandom-card-action-btn w-7 h-7 rounded-lg flex items-center justify-center border-0 cursor-pointer transition-all"
+                  :class="isMenuOpen ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'"
                   title="Opciones de ficha"
                 >
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -750,22 +1070,27 @@ function renderBannerCharacterCards(): string {
                 </div>
 
                 <div class="min-w-0 flex-1 space-y-1">
-                  <!-- Nombre + estado puntual (sin apilar 5 cajas) -->
+                  <!-- Nombre firme (sin cajas extra encima del arte) -->
                   <div class="flex items-center gap-2 min-w-0">
                     <h3 class="fandom-card-title !mb-0 truncate" x-text="char.name || 'Sin Nombre'"></h3>
                     <span
                       x-show="char.id === $store.characters.activeId"
-                      class="fandom-banner-meta-pill font-mono uppercase text-[9.5px] shrink-0"
-                      style="border-color: var(--wiki-accent); color: var(--wiki-accent);"
-                    >
-                      Activo
-                    </span>
+                      data-protect-circle="true"
+                      data-protect-radius="true"
+                      class="w-2 h-2 rounded-full shrink-0"
+                      style="background-color: var(--wiki-accent); box-shadow: 0 0 8px var(--wiki-accent);"
+                      title="Ficha abierta actualmente"
+                    ></span>
                     <span
                       x-show="char.isLocked"
-                      class="fandom-banner-meta-pill font-mono uppercase text-[9.5px] shrink-0"
+                      class="inline-flex items-center shrink-0 opacity-75"
+                      style="color: var(--wiki-accent);"
                       title="Ficha protegida contra edición"
                     >
-                      Protegida
+                      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                      </svg>
                     </span>
                   </div>
 
@@ -778,23 +1103,24 @@ function renderBannerCharacterCards(): string {
                       (char.basics?.alias?.trim() && char.basics.alias.trim().toLowerCase() !== (char.name || '').trim().toLowerCase()) ? ('«' + char.basics.alias.trim() + '»') : ''
                     ].filter(Boolean).join(' · ')"></p>
 
-                  <!-- Solo insignias clave de alto contraste: Carpeta y Tier de Poder -->
-                  <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+                  <!-- Metadatos limpios sin cajas pesadas: Carpeta inline + Tier de Poder -->
+                  <div class="flex items-center gap-2.5 flex-wrap pt-0.5 text-[11px] font-mono">
                     <template x-if="char.folderId && $store.characters.getFolderById(char.folderId)">
                       <button
                         type="button"
                         @click.stop="$store.characters.filterFavorite = false; $store.characters.setActiveFolder(char.folderId)"
-                        class="fandom-banner-meta-pill fandom-folder-chip font-mono inline-flex items-center gap-1.5 hover:brightness-110 transition-all cursor-pointer"
+                        class="fandom-folder-inline inline-flex items-center gap-1.5 bg-transparent border-0 p-0 cursor-pointer transition-opacity opacity-85 hover:opacity-100"
                         :title="\`Abrir carpeta «\${$store.characters.getFolderName(char.folderId)}»\`"
                       >
-                        <span class="w-2 h-2 rounded-full shrink-0" :style="\`background-color: \${$store.characters.getFolderById(char.folderId)?.color || 'var(--wiki-accent)'};\`"></span>
-                        <span class="truncate max-w-[140px]" x-text="$store.characters.getFolderName(char.folderId)"></span>
+                        <span class="w-2 h-2 rounded-full shrink-0" data-protect-circle="true" data-protect-radius="true"
+                          :style="\`background-color: \${$store.characters.getFolderById(char.folderId)?.color || 'var(--wiki-accent)'};\`"></span>
+                        <span class="truncate max-w-[150px]" x-text="$store.characters.getFolderName(char.folderId)"></span>
                       </button>
                     </template>
                     <template x-if="!$store.settings.hidePowerScalingTierBadge && char.powerScaling?.tier && char.powerScaling.tier.trim()">
                       <span
-                        class="fandom-banner-meta-pill tier-badge font-mono"
-                        style="border-color: var(--wiki-accent); color: var(--wiki-accent);"
+                        class="tier-badge font-mono text-[10.5px] opacity-90"
+                        style="color: var(--wiki-accent);"
                         x-text="char.powerScaling.tier.trim()"
                       ></span>
                     </template>
@@ -827,10 +1153,10 @@ function renderBannerCharacterCards(): string {
                 </div>
               </template>
 
-              <!-- Pie Panorámico limpio: Fecha, Insignias Steam y Tipo de Ficha (toda la tarjeta abre la ficha) -->
+              <!-- Pie Panorámico limpio: Fecha discreta, Insignias Steam y tipo de ficha sin cajas -->
               <div class="fandom-banner-footer">
                 <div class="flex items-center gap-2.5 min-w-0">
-                  <span class="fandom-banner-date text-[11px] font-mono truncate" x-text="\`Editado: \${$store.characters.formatDate(char.updatedAt)}\`"></span>
+                  <span class="fandom-banner-date text-[10.5px] font-mono truncate" x-text="$store.characters.formatDate(char.updatedAt)"></span>
                   <template x-if="char.basics?.steamBadges && char.basics.steamBadges.filter(Boolean).length > 0">
                     <div class="flex items-center gap-1 pl-2 border-l border-white/15" @click.stop>
                       <template x-for="(b, bIdx) in char.basics.steamBadges.filter(Boolean).slice(0, 3)" :key="b.id || bIdx">
@@ -840,15 +1166,9 @@ function renderBannerCharacterCards(): string {
                   </template>
                 </div>
 
-                <div class="flex items-center gap-2 shrink-0">
-                  <span class="fandom-banner-sheet-tag font-mono text-[10px] uppercase tracking-wider"
-                    :title="char.sheetType === 'classic' ? 'Ficha B Compleja (Sidebar y 12 pestañas)' : 'Ficha A Simple (Vista unificada)'"
-                    x-text="char.sheetType === 'classic' ? 'Ficha B' : 'Ficha A'"></span>
-                  <span class="fandom-banner-open-cue font-mono text-[10.5px] uppercase tracking-wider font-semibold inline-flex items-center gap-1">
-                    <span>Abrir</span>
-                    <span aria-hidden="true">→</span>
-                  </span>
-                </div>
+                <span class="fandom-banner-sheet-tag font-mono text-[10px] uppercase tracking-widest shrink-0"
+                  :title="char.sheetType === 'classic' ? 'Ficha B Compleja (Sidebar y 12 pestañas)' : 'Ficha A Simple (Vista unificada)'"
+                  x-text="char.sheetType === 'classic' ? 'Ficha B' : 'Ficha A'"></span>
               </div>
             </div>
           </div>
@@ -963,19 +1283,21 @@ function renderCharacterCard(): string {
                 </div>
               </template>
 
-              <!-- Botón Favorito -->
+              <!-- Botón Favorito (visible al pasar cursor o si ya es favorita) -->
               <button type="button"
                 @click.stop="$store.characters.toggleFavorite(char.id)"
-                class="absolute top-2 left-2 z-20 p-1.5 rounded-lg bg-black/55 hover:bg-black/75 backdrop-blur-sm text-xs cursor-pointer transition-colors"
+                class="fandom-card-action-btn absolute top-2 left-2 z-20 p-1.5 rounded-lg text-xs cursor-pointer transition-all"
+                :class="char.isFavorite ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'"
                 :title="char.isFavorite ? 'Ficha Favorita ★' : 'Marcar como Favorita'">
                 <i data-lucide="star" class="w-3.5 h-3.5"
-                  :class="char.isFavorite ? 'fill-amber-400 text-amber-400' : 'text-slate-300 hover:text-amber-300'"></i>
+                  :class="char.isFavorite ? 'fill-amber-400 text-amber-400' : 'text-slate-200 hover:text-amber-300'"></i>
               </button>
 
-              <!-- Menú de Opciones -->
+              <!-- Menú de Opciones (visible al pasar cursor o cuando está abierto) -->
               <div class="absolute top-2 right-2 z-20" @click.stop>
                 <button type="button" @click.stop="isMenuOpen = !isMenuOpen"
-                  class="p-1.5 rounded-lg bg-black/55 hover:bg-black/75 backdrop-blur-sm text-slate-300 hover:text-white cursor-pointer transition-colors"
+                  class="fandom-card-action-btn p-1.5 rounded-lg text-slate-200 hover:text-white cursor-pointer transition-all"
+                  :class="isMenuOpen ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'"
                   title="Opciones de Ficha">
                   <i data-lucide="more-horizontal" class="w-3.5 h-3.5"></i>
                 </button>
@@ -1069,7 +1391,8 @@ function renderCharacterCard(): string {
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center justify-between gap-1.5">
                     <h3 class="fandom-card-title truncate" x-text="char.name || char.basics?.fullName || 'Sin Nombre'"></h3>
-                    <span class="text-[9px] font-mono uppercase px-1.5 py-0.5 border border-[var(--wiki-border-strong)] text-slate-300 shrink-0"
+                    <span class="text-[9.5px] font-mono uppercase tracking-wider opacity-60 shrink-0"
+                      style="color: var(--wiki-text-muted);"
                       x-text="char.sheetType === 'classic' ? 'Ficha B' : 'Ficha A'"
                       :title="char.sheetType === 'classic' ? 'Ficha B · Compleja' : 'Ficha A · Simple'"></span>
                   </div>
