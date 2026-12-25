@@ -92,7 +92,7 @@ function renderNestedContainerChildren(listExpr: string, emptyHint: string, allo
           :data-studio-child-col="colIdx ?? 'g'"
           :data-studio-child-idx="cFieldIdx"
           draggable="false"
-          @mousedown.stop="selectBlock(field)"
+          @mousedown.stop="selectBlock(field, $event)"
           @focusin.stop="selectBlock(field)"
           :class="[
             ${itemSpanExpr},
@@ -322,6 +322,8 @@ export function renderCustomSectionStudio(): string {
     ribbonLineHeightOpen: false,
     ribbonTip: { open: false, title: '', desc: '', hint: '', x: 0, y: 0 },
     selectedBlockRef: null,
+    selectedBlockIds: [],
+    bulkMoveMenuOpen: false,
     lastFocusedInputEl: null,
     sidebarQuery: '',
     sidebarInsertAfter: null,
@@ -363,8 +365,41 @@ export function renderCustomSectionStudio(): string {
       return Boolean(last && last.type === 'text_block' && !(last.value || '').trim());
     },
     get accentColor() { return this.studioTab?.accentColor || 'var(--wiki-accent, #C8AA6E)'; },
-    selectBlock(field) {
+    selectBlock(field, ev = null) {
       if (!field || !field.id) return;
+      const isMultiGesture = Boolean(ev && (ev.shiftKey || ev.ctrlKey || ev.metaKey));
+      if (isMultiGesture) {
+        const tag = ev?.target?.tagName;
+        if (ev?.shiftKey && tag !== 'INPUT' && tag !== 'TEXTAREA' && !ev?.target?.isContentEditable) {
+          ev.preventDefault();
+        }
+        const set = new Set(Array.isArray(this.selectedBlockIds) ? this.selectedBlockIds : []);
+        if (set.size === 0 && this.selectedBlockRef?.fieldId) {
+          set.add(this.selectedBlockRef.fieldId);
+        }
+        if (set.has(field.id)) {
+          set.delete(field.id);
+        } else {
+          set.add(field.id);
+        }
+        this.selectedBlockIds = Array.from(set);
+        const lastId = this.selectedBlockIds[this.selectedBlockIds.length - 1] || null;
+        this.selectedBlockRef = lastId ? { fieldId: lastId } : null;
+        this.bulkMoveMenuOpen = false;
+        this.$nextTick(() => {
+          const rib = document.getElementById('studio-ribbon');
+          if (rib) window.lucide?.createIcons?.({ root: rib });
+        });
+        return;
+      }
+
+      // Clic normal (sin Shift/Ctrl): si ya hay multi-selección activa y solo vino un focusin sin evento, no destruirla
+      if (!ev && Array.isArray(this.selectedBlockIds) && this.selectedBlockIds.length > 1 && this.selectedBlockIds.includes(field.id)) {
+        return;
+      }
+
+      this.selectedBlockIds = [];
+      this.bulkMoveMenuOpen = false;
       if (this.selectedBlockRef?.fieldId !== field.id) {
         this.selectedBlockRef = { fieldId: field.id };
         this.$nextTick(() => {
@@ -375,9 +410,44 @@ export function renderCustomSectionStudio(): string {
     },
     clearSelectedBlock() {
       this.selectedBlockRef = null;
+      this.selectedBlockIds = [];
+      this.bulkMoveMenuOpen = false;
     },
     isBlockSelected(fieldId) {
-      return Boolean(fieldId && this.selectedBlockRef?.fieldId === fieldId);
+      if (!fieldId) return false;
+      if (Array.isArray(this.selectedBlockIds) && this.selectedBlockIds.includes(fieldId)) return true;
+      return this.selectedBlockRef?.fieldId === fieldId;
+    },
+    get studioBulkSelectionCount() {
+      return Array.isArray(this.selectedBlockIds) ? this.selectedBlockIds.length : 0;
+    },
+    get studioBulkTargets() {
+      if (this.studioBulkSelectionCount < 1) return [];
+      return $store.characters.getStudioMoveTargets(this.selectedBlockIds) || [];
+    },
+    bulkWrapInNewCard() {
+      if (this.studioBulkSelectionCount < 1) return;
+      const newCardId = $store.characters.wrapStudioFieldsInNewCard(this.selectedBlockIds);
+      this.clearSelectedBlock();
+      if (newCardId) this.selectedBlockRef = { fieldId: newCardId };
+    },
+    bulkMoveToTarget(target) {
+      if (!target || this.studioBulkSelectionCount < 1) return;
+      const moved = $store.characters.moveStudioFieldsBulkToContainer(this.selectedBlockIds, target.id, target.colIdx ?? null);
+      if (moved > 0) this.clearSelectedBlock();
+    },
+    bulkDuplicateSelected() {
+      if (this.studioBulkSelectionCount < 1) return;
+      const newIds = $store.characters.duplicateStudioFieldsBulk(this.selectedBlockIds);
+      if (Array.isArray(newIds) && newIds.length > 0) {
+        this.selectedBlockIds = newIds;
+        this.selectedBlockRef = { fieldId: newIds[newIds.length - 1] };
+      }
+    },
+    bulkRemoveSelected() {
+      if (this.studioBulkSelectionCount < 1) return;
+      $store.characters.removeStudioFieldsBulk(this.selectedBlockIds);
+      this.clearSelectedBlock();
     },
     get selectedBlockMeta() {
       const fid = this.selectedBlockRef?.fieldId;
@@ -2500,7 +2570,7 @@ export function renderCustomSectionStudio(): string {
                   :data-flip-key="field?.id || ('r-' + fIndex)"
                   :data-studio-root-idx="fIndex"
                   draggable="false"
-                  @mousedown="selectBlock(field)"
+                  @mousedown="selectBlock(field, $event)"
                   @focusin="selectBlock(field)"
                   class="studio-bento-item group/sblock relative rounded-xl transition-all"
                   :class="[
@@ -3256,6 +3326,69 @@ export function renderCustomSectionStudio(): string {
           </div>
         </div>
 
+      </div>
+
+      <!-- Barra flotante de selección múltiple (Shift + Clic / Ctrl + Clic) -->
+      <div x-show="studioBulkSelectionCount > 1 && !$store.characters.studioPreviewMode"
+        x-cloak
+        data-studio-bulk-bar="true"
+        @keydown.escape.window="if (studioBulkSelectionCount > 0) clearSelectedBlock()"
+        class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] px-3.5 py-2 rounded-xl border shadow-2xl flex items-center gap-2 flex-wrap max-w-[94vw] backdrop-blur-md"
+        style="background: color-mix(in srgb, var(--wiki-bg-panel, #161822) 94%, transparent); border-color: var(--wiki-accent, #C8AA6E);">
+        <span class="text-xs font-mono font-bold whitespace-nowrap px-1"
+          style="color: var(--wiki-accent, #C8AA6E);"
+          x-text="studioBulkSelectionCount + ' seleccionados'"></span>
+        <span class="wiki-flat-divider"></span>
+
+        <button type="button" @click="bulkWrapInNewCard()"
+          class="wiki-flat-btn is-primary !py-1 !px-2 text-xs whitespace-nowrap"
+          title="Agrupar todos los bloques seleccionados en una nueva Tarjeta de Grupo">
+          <i data-lucide="box" class="w-3.5 h-3.5"></i>
+          <span>Agrupar en tarjeta</span>
+        </button>
+
+        <div class="relative" x-show="studioBulkTargets.length > 0">
+          <button type="button" @click.stop="bulkMoveMenuOpen = !bulkMoveMenuOpen"
+            class="wiki-flat-btn !py-1 !px-2 text-xs whitespace-nowrap"
+            title="Enviar todos los bloques seleccionados a un grupo, fase o columna existente">
+            <i data-lucide="folder" class="w-3.5 h-3.5"></i>
+            <span>Enviar a</span>
+            <i data-lucide="chevron-up" class="w-3 h-3 opacity-70 transition-transform" :class="bulkMoveMenuOpen ? 'rotate-180' : ''"></i>
+          </button>
+
+          <div x-show="bulkMoveMenuOpen" x-cloak
+            @click.outside="bulkMoveMenuOpen = false"
+            class="absolute bottom-full left-0 mb-2 w-60 max-h-60 overflow-y-auto rounded-xl border shadow-2xl p-1.5 space-y-0.5 z-50"
+            style="background: var(--wiki-bg-panel, #161822); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16));">
+            <template x-for="tgt in studioBulkTargets" :key="tgt.id + '_' + (tgt.colIdx ?? 'g')">
+              <button type="button"
+                @click="bulkMoveToTarget(tgt)"
+                class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs hover:bg-white/[0.08] flex items-center justify-between gap-2 cursor-pointer transition-colors"
+                style="color: var(--wiki-text-main, #f1f5f9);">
+                <span class="truncate" x-text="tgt.label"></span>
+                <span class="text-[9.5px] font-mono uppercase opacity-55 shrink-0"
+                  x-text="tgt.kind === 'card' ? 'Grupo' : (tgt.kind === 'tabs' ? 'Fase' : (tgt.kind === 'columns' ? 'Col' : 'Pleg.'))"></span>
+              </button>
+            </template>
+          </div>
+        </div>
+
+        <span class="wiki-flat-divider"></span>
+
+        <button type="button" @click="bulkDuplicateSelected()"
+          class="wiki-flat-btn !py-1 !px-1.5 text-xs" title="Duplicar seleccionados">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+        </button>
+
+        <button type="button" @click="bulkRemoveSelected()"
+          class="wiki-flat-btn is-danger !py-1 !px-1.5 text-xs" title="Eliminar seleccionados">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        </button>
+
+        <button type="button" @click="clearSelectedBlock()"
+          class="wiki-flat-btn !py-1 !px-1.5 text-xs opacity-70 hover:opacity-100" title="Limpiar selección (Esc)">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
       </div>
     </div>
   </template>

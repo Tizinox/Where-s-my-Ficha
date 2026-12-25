@@ -241,7 +241,7 @@ export function renderModalTierlistExportVisual(): string {
               @keydown.shift.enter.prevent
               @keydown.enter.prevent="$el.blur()"
               @input="const clean = String($event.target.value || '').replace(/[\r\n]+/g, ' '); if ($event.target.value !== clean) $event.target.value = clean; $store.tierlist.setSubtitle(clean, true)"
-              placeholder="RANKING MATRIX (o escribe tu descripción...)"
+              placeholder="Escribir posible descripción..."
               class="no-multiline w-full px-2.5 py-1.5 rounded-lg border text-xs font-mono focus:outline-none transition-colors"
               style="background: var(--bg-panel-elevated, rgba(0,0,0,0.35)); border-color: var(--border-subtle, rgba(255,255,255,0.12)); color: var(--text-primary, #eef0f6);" />
           </div>

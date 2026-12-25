@@ -1342,6 +1342,270 @@ export function createCustomTabContainerMethods(): Record<string, any> & ThisTyp
     },
 
 
+    // ── Acciones en Lote (Multi-selección con Shift + Clic) ──────────
+    getStudioMoveTargets(excludeIds: string[] = []) {
+      const fields = this.getStudioFields();
+      if (!Array.isArray(fields)) return [];
+      const blocked = new Set(Array.isArray(excludeIds) ? excludeIds : []);
+      const targets: Array<{ id: string; colIdx: number | null; label: string; kind: string }> = [];
+
+      const collect = (list: any[], prefix = '') => {
+        if (!Array.isArray(list)) return;
+        for (const f of list) {
+          if (!f || !f.id || blocked.has(f.id)) continue;
+          if (f.type === 'card') {
+            const name = String(f.label || 'Tarjeta de grupo').trim();
+            targets.push({ id: f.id, colIdx: null, label: prefix ? `${prefix} › ${name}` : name, kind: 'card' });
+            if (Array.isArray(f.fields)) collect(f.fields, name);
+          } else if (f.type === 'toggle') {
+            const name = String(f.label || 'Desplegable').trim();
+            targets.push({ id: f.id, colIdx: null, label: prefix ? `${prefix} › ${name}` : name, kind: 'toggle' });
+            if (Array.isArray(f.fields)) collect(f.fields, name);
+          } else if (f.type === 'tabs' && Array.isArray(f.tabs)) {
+            const groupName = String(f.label || 'Fases').trim();
+            f.tabs.forEach((pane: any, pIdx: number) => {
+              const pName = String(pane?.label || `Fase ${pIdx + 1}`).trim();
+              targets.push({ id: f.id, colIdx: pIdx, label: `${groupName} · ${pName}`, kind: 'tabs' });
+            });
+          } else if (f.type === 'columns' && Array.isArray(f.columns)) {
+            const colLabel = prefix ? `${prefix} · Columna` : 'Columna';
+            f.columns.forEach((_: any, cIdx: number) => {
+              targets.push({ id: f.id, colIdx: cIdx, label: `${colLabel} ${cIdx + 1}`, kind: 'columns' });
+            });
+          }
+        }
+      };
+
+      collect(fields);
+      return targets;
+    },
+
+    _extractStudioFieldsByIds(fieldIds: string[], skipContainerId: string | null = null) {
+      const rootFields = this.getStudioFields();
+      if (!Array.isArray(rootFields) || !Array.isArray(fieldIds) || fieldIds.length === 0) return [];
+      const wanted = new Set(fieldIds.filter(Boolean));
+      const extracted: any[] = [];
+
+      const walk = (list: any[]) => {
+        if (!Array.isArray(list)) return;
+        for (let i = 0; i < list.length; ) {
+          const item = list[i];
+          if (!item) {
+            i++;
+            continue;
+          }
+          if (wanted.has(item.id) && item.id !== skipContainerId) {
+            const [removed] = list.splice(i, 1);
+            if (removed) {
+              removed.breakAfter = false;
+              extracted.push(removed);
+            }
+            continue;
+          }
+          if (item.type === 'columns' && Array.isArray(item.columns)) {
+            for (const col of item.columns) {
+              if (Array.isArray(col?.fields)) walk(col.fields);
+            }
+          } else if ((item.type === 'card' || item.type === 'toggle') && Array.isArray(item.fields)) {
+            walk(item.fields);
+          } else if (item.type === 'tabs' && Array.isArray(item.tabs)) {
+            for (const pane of item.tabs) {
+              if (Array.isArray(pane?.fields)) walk(pane.fields);
+            }
+          }
+          i++;
+        }
+      };
+
+      walk(rootFields);
+      return extracted;
+    },
+
+    moveStudioFieldsBulkToContainer(fieldIds: string[], targetContainerId: string, targetColIdx: number | null = null) {
+      if (!Array.isArray(fieldIds) || fieldIds.length === 0 || !targetContainerId) return 0;
+      const resolved = this._resolveStudioContainerList(targetContainerId, targetColIdx);
+      if (!resolved) return 0;
+
+      const rootFields = this.getStudioFields();
+      const canAccept = (f: any) =>
+        Boolean(f && f.id !== resolved.container.id && this._canContainerAcceptBlock(resolved.container.type, f.type));
+
+      const eligibleIds: string[] = [];
+      const scanEligible = (list: any[]) => {
+        if (!Array.isArray(list)) return;
+        for (const f of list) {
+          if (!f) continue;
+          if (fieldIds.includes(f.id) && canAccept(f)) {
+            eligibleIds.push(f.id);
+            continue;
+          }
+          if (f.type === 'columns' && Array.isArray(f.columns)) {
+            f.columns.forEach((c: any) => scanEligible(c?.fields));
+          } else if ((f.type === 'card' || f.type === 'toggle') && Array.isArray(f.fields)) {
+            scanEligible(f.fields);
+          } else if (f.type === 'tabs' && Array.isArray(f.tabs)) {
+            f.tabs.forEach((p: any) => scanEligible(p?.fields));
+          }
+        }
+      };
+      scanEligible(rootFields);
+
+      if (eligibleIds.length === 0) {
+        window.Alpine?.store('app')?.toast?.('Ninguno de los bloques seleccionados es compatible con ese contenedor.', 'warning');
+        return 0;
+      }
+
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Mover bloques en grupo');
+      }
+
+      const extracted = this._extractStudioFieldsByIds(eligibleIds, resolved.container.id);
+      if (extracted.length === 0) return 0;
+
+      if (resolved.container.type === 'toggle' && resolved.container.collapsed) {
+        resolved.container.collapsed = false;
+      }
+      if (resolved.isTabs && resolved.container.tabs?.[resolved.paneIdx]) {
+        resolved.container.activeTabId = resolved.container.tabs[resolved.paneIdx].id;
+      }
+
+      for (const item of extracted) {
+        resolved.list.push(item);
+      }
+
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+      window.Alpine?.store('app')?.toast?.(
+        `${extracted.length} ${extracted.length === 1 ? 'bloque movido' : 'bloques movidos'} al contenedor.`,
+        'success'
+      );
+      return extracted.length;
+    },
+
+    wrapStudioFieldsInNewCard(fieldIds: string[], cardTitle = '') {
+      const tab = this.getStudioTab();
+      const rootFields = this.getStudioFields();
+      if (!tab || !Array.isArray(rootFields) || !Array.isArray(fieldIds) || fieldIds.length === 0) return null;
+
+      const eligibleIds: string[] = [];
+      let firstRootIdx = -1;
+      const scan = (list: any[], isRoot = false) => {
+        if (!Array.isArray(list)) return;
+        list.forEach((f: any, idx: number) => {
+          if (!f) return;
+          if (fieldIds.includes(f.id) && this._canContainerAcceptBlock('card', f.type)) {
+            eligibleIds.push(f.id);
+            if (isRoot && firstRootIdx === -1) firstRootIdx = idx;
+            return;
+          }
+          if (f.type === 'columns' && Array.isArray(f.columns)) {
+            f.columns.forEach((c: any) => scan(c?.fields, false));
+          } else if ((f.type === 'card' || f.type === 'toggle') && Array.isArray(f.fields)) {
+            scan(f.fields, false);
+          } else if (f.type === 'tabs' && Array.isArray(f.tabs)) {
+            f.tabs.forEach((p: any) => scan(p?.fields, false));
+          }
+        });
+      };
+      scan(rootFields, true);
+
+      if (eligibleIds.length === 0) {
+        window.Alpine?.store('app')?.toast?.('Los bloques seleccionados no se pueden agrupar dentro de una tarjeta.', 'warning');
+        return null;
+      }
+
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Agrupar bloques en tarjeta');
+      }
+
+      const extracted = this._extractStudioFieldsByIds(eligibleIds);
+      if (extracted.length === 0) return null;
+
+      const newCard = createStudioField('card', tab.accentColor || '');
+      if (cardTitle && cardTitle.trim()) newCard.label = cardTitle.trim();
+      newCard.fields = extracted;
+
+      const insertAt = firstRootIdx >= 0 ? Math.min(firstRootIdx, rootFields.length) : rootFields.length;
+      rootFields.splice(insertAt, 0, newCard);
+
+      this.scheduleAutoSave();
+      setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+      window.Alpine?.store('app')?.toast?.(
+        `${extracted.length} ${extracted.length === 1 ? 'bloque agrupado' : 'bloques agrupados'} en una nueva Tarjeta de Grupo.`,
+        'success'
+      );
+      return newCard.id;
+    },
+
+    duplicateStudioFieldsBulk(fieldIds: string[]) {
+      const rootFields = this.getStudioFields();
+      if (!Array.isArray(rootFields) || !Array.isArray(fieldIds) || fieldIds.length === 0) return [];
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Duplicar bloques en grupo');
+      }
+
+      const wanted = new Set(fieldIds);
+      const newIds: string[] = [];
+
+      const cloneWithFreshIds = (node: any): any => {
+        const copy = JSON.parse(JSON.stringify(node));
+        const refresh = (n: any) => {
+          if (!n || typeof n !== 'object') return;
+          if (n.id) n.id = `f_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+          if (Array.isArray(n.fields)) n.fields.forEach(refresh);
+          if (Array.isArray(n.columns)) n.columns.forEach((c: any) => { if (Array.isArray(c?.fields)) c.fields.forEach(refresh); });
+          if (Array.isArray(n.tabs)) n.tabs.forEach((p: any) => { if (Array.isArray(p?.fields)) p.fields.forEach(refresh); });
+        };
+        refresh(copy);
+        return copy;
+      };
+
+      const walk = (list: any[]) => {
+        if (!Array.isArray(list)) return;
+        for (let i = 0; i < list.length; i++) {
+          const item = list[i];
+          if (!item) continue;
+          if (wanted.has(item.id)) {
+            const dup = cloneWithFreshIds(item);
+            list.splice(i + 1, 0, dup);
+            if (dup.id) newIds.push(dup.id);
+            i++;
+            continue;
+          }
+          if (item.type === 'columns' && Array.isArray(item.columns)) {
+            item.columns.forEach((c: any) => walk(c?.fields));
+          } else if ((item.type === 'card' || item.type === 'toggle') && Array.isArray(item.fields)) {
+            walk(item.fields);
+          } else if (item.type === 'tabs' && Array.isArray(item.tabs)) {
+            item.tabs.forEach((p: any) => walk(p?.fields));
+          }
+        }
+      };
+
+      walk(rootFields);
+      if (newIds.length > 0) {
+        this.scheduleAutoSave();
+        setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
+      }
+      return newIds;
+    },
+
+    removeStudioFieldsBulk(fieldIds: string[]) {
+      if (!Array.isArray(fieldIds) || fieldIds.length === 0) return 0;
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot('Eliminar bloques seleccionados');
+      }
+      const removed = this._extractStudioFieldsByIds(fieldIds);
+      if (removed.length > 0) {
+        this.scheduleAutoSave();
+        window.Alpine?.store('app')?.toast?.(
+          `${removed.length} ${removed.length === 1 ? 'bloque eliminado' : 'bloques eliminados'}.`,
+          'info'
+        );
+      }
+      return removed.length;
+    },
+
     // Agrupa los bloques raíz de Ficha B para que cada Tarjeta de grupo (card)
     // se renderice como una .form-card independiente con separación real de fondo (igual a las secciones del sistema).
     getSheetRenderGroups(block: any) {

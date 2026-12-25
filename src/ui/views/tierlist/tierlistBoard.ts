@@ -35,22 +35,27 @@ export function renderTierlistBoard(): string {
       <div class="min-w-0" x-data="{ editingSubtitle: false, draftSubtitle: '' }">
         <h2 class="font-title text-base sm:text-lg font-black uppercase tracking-wider text-white leading-tight"
           x-text="$store.tierlist.title"></h2>
-        <div class="flex items-center gap-1.5 text-[9.5px] font-mono tracking-widest text-slate-400 mt-0.5 flex-wrap">
-          <span class="uppercase shrink-0">WHERE'S MY FICHA //</span>
+        <div class="flex items-center gap-1.5 text-[9.5px] font-mono tracking-widest text-slate-400 mt-0.5 flex-nowrap whitespace-nowrap">
+          <span class="uppercase shrink-0">WHERE'S MY FICHA</span>
+          <span x-show="Boolean(($store.tierlist.subtitle || '').trim())" class="uppercase shrink-0">//</span>
+          <span x-show="!($store.tierlist.subtitle || '').trim()" data-export-ignore="true" class="uppercase shrink-0 opacity-60">//</span>
           <button type="button"
             x-show="!editingSubtitle"
+            :data-export-ignore="($store.tierlist.subtitle || '').trim() ? null : 'true'"
             data-tierlist-subtitle-trigger="true"
             @click="editingSubtitle = true; draftSubtitle = $store.tierlist.subtitle || ''; $nextTick(() => { $refs.subtitleInput?.focus(); $refs.subtitleInput?.select(); })"
-            class="group/sub inline-flex items-center gap-1.5 text-left transition-colors hover:text-white cursor-text rounded px-1 -mx-1 py-0.5 hover:bg-white/[0.06]"
+            class="group/sub inline-flex items-center gap-1.5 text-left transition-colors hover:text-white cursor-text rounded px-1 -mx-1 py-0.5 hover:bg-white/[0.06] whitespace-nowrap shrink-0"
             title="Haz clic para escribir una descripción personalizada de tu Tier List">
             <span data-tierlist-subtitle-text="true"
-              :class="($store.tierlist.subtitle || '').trim() ? 'normal-case tracking-wide text-slate-300' : 'uppercase'"
-              x-text="($store.tierlist.subtitle || '').trim() || 'RANKING MATRIX'"></span>
+              class="whitespace-nowrap"
+              :class="($store.tierlist.subtitle || '').trim() ? 'normal-case tracking-wide text-slate-300' : 'normal-case tracking-normal text-slate-500 italic'"
+              x-text="($store.tierlist.subtitle || '').trim() || 'Escribir posible descripción...'"></span>
             <i data-export-ignore="true" data-lucide="pencil" class="w-2.5 h-2.5 opacity-0 group-hover/sub:opacity-75 transition-opacity shrink-0"></i>
           </button>
           <input type="text"
             x-ref="subtitleInput"
             x-show="editingSubtitle" x-cloak
+            data-export-ignore="true"
             data-tierlist-subtitle-input="true"
             maxlength="120"
             x-model="draftSubtitle"
@@ -59,7 +64,7 @@ export function renderTierlistBoard(): string {
             @keydown.enter.prevent="editingSubtitle = false; $store.tierlist.setSubtitle(draftSubtitle)"
             @keydown.escape.prevent="editingSubtitle = false"
             @blur="if (editingSubtitle) { editingSubtitle = false; $store.tierlist.setSubtitle(draftSubtitle); }"
-            placeholder="RANKING MATRIX (escribe tu descripción...)"
+            placeholder="Escribir posible descripción..."
             class="no-multiline bg-black/60 border border-white/20 focus:border-[var(--wiki-accent,#C8AA6E)] rounded px-1.5 py-0.5 text-[10px] font-mono text-white tracking-wide focus:outline-none min-w-[180px] sm:min-w-[240px]" />
         </div>
       </div>
