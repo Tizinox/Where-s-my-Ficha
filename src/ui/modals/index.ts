@@ -71,7 +71,9 @@ const GLOBAL_MODAL_ENTRIES: readonly GlobalModalEntry[] = [
 
 export function renderGlobalModals(): string {
   return GLOBAL_MODAL_ENTRIES.map(({ render, lazyCond }) =>
-    lazyCond ? `<template x-if="${lazyCond}">\n${render()}\n</template>` : render(),
+    lazyCond
+      ? `<div x-data class="contents"><template x-if="${lazyCond}"><div class="contents">\n${render()}\n</div></template></div>`
+      : render(),
   ).join('\n');
 }
 
