@@ -786,57 +786,76 @@ export function createNavigationMethods() {
     },
 
     openDashboardView() {
+      // 1. Cerrar overlays/modales livianos y cambiar la vista PRIMERO para que el navegador
+      // pinte el Panel Principal en el próximo frame sin congelarse al salir de Tier List.
       try {
         window.Alpine?.store('settings')?.forceCloseAllModals?.();
       } catch (e) { }
 
-      // 1. Sincronizar y limpiar editor activo y selecciones de texto
-      try {
-        window.globalTextFormatter?.syncActiveEditor?.();
-        if (document.activeElement && typeof document.activeElement.blur === 'function') {
-          const tag = document.activeElement.tagName;
-          if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement.isContentEditable) {
-            document.activeElement.blur();
-          }
-        }
-        const sel = window.getSelection?.();
-        if (sel && sel.rangeCount > 0) {
-          sel.removeAllRanges();
-        }
-      } catch (e) { }
-
-      // 2. Persistir cambios pendientes y podar pools de memoria
-      try {
-        const charStore = window.Alpine?.store('characters');
-        charStore?.saveIfPending?.();
-        if (typeof charStore?.pruneUndoImagePool === 'function') {
-          charStore.pruneUndoImagePool(charStore.undoStack, charStore.redoStack);
-        }
-      } catch (e) { }
-
-      // 3. Cancelar tareas de calentamiento de pestañas en segundo plano
       if (this._warmupTimer) {
         clearTimeout(this._warmupTimer);
         this._warmupTimer = null;
       }
       this._warmupRunning = false;
 
-      // Mantener visitedTabs intacto al cambiar de vista para evitar la destrucción masiva
-      // del DOM y los picos de congelamiento por Garbage Collection (>500ms).
+      const leavingTierlist = this.activeView === 'tierlist';
       this.mobileSidebarOpen = false;
       this.previousView = this.activeView === 'settings' ? this.previousView : this.activeView;
       this.activeView = 'dashboard';
-      this.saveNavigationState();
+
+      // 2. Diferir sincronización, persistencia y poda de memoria al frame posterior al pintado
+      const runDeferredCleanup = () => {
+        try {
+          window.globalTextFormatter?.syncActiveEditor?.();
+          if (document.activeElement && typeof document.activeElement.blur === 'function') {
+            const tag = document.activeElement.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement.isContentEditable) {
+              document.activeElement.blur();
+            }
+          }
+          const sel = window.getSelection?.();
+          if (sel && sel.rangeCount > 0) {
+            sel.removeAllRanges();
+          }
+        } catch (e) { }
+
+        try {
+          const charStore = window.Alpine?.store('characters');
+          charStore?.saveIfPending?.();
+          if (typeof charStore?.pruneUndoImagePool === 'function') {
+            charStore.pruneUndoImagePool(charStore.undoStack, charStore.redoStack);
+          }
+        } catch (e) { }
+
+        if (leavingTierlist) {
+          try {
+            window.Alpine?.store('tierlist')?.clearSelectedTool?.();
+          } catch (e) { }
+        }
+
+        this.saveNavigationState();
+      };
+
+      if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(() => {
+          setTimeout(runDeferredCleanup, 0);
+        });
+      } else {
+        runDeferredCleanup();
+      }
     },
 
     openTierListView() {
       try {
         window.Alpine?.store('settings')?.forceCloseAllModals?.();
       } catch (e) { }
+      try {
+        window.Alpine?.store('tierlist')?.init?.();
+      } catch (e) { }
       this.mobileSidebarOpen = false;
       this.previousView = this.activeView === 'settings' ? this.previousView : this.activeView;
       this.activeView = 'tierlist';
-      this.saveNavigationState();
+      this.scheduleSaveNavigationState();
     },
 
     closeTierListView() {
@@ -861,8 +880,8 @@ export function createNavigationMethods() {
       if (this._sheetLoadingTimer) clearTimeout(this._sheetLoadingTimer);
       this._sheetLoadingTimer = setTimeout(() => {
         this.isSheetLoading = false;
-      }, 240);
-      this.saveNavigationState();
+      }, 60);
+      this.scheduleSaveNavigationState();
     },
 
     openSettingsView(subTab = null) {

@@ -4528,3 +4528,15 @@ body.wimsf-is-dragging * {
     transition: none !important;
   }
 }
+
+/* ── Rendimiento del Panel Principal al volver desde vistas pesadas (pinta solo tarjetas visibles) ── */
+.dashboard-char-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 250px;
+}
+
+.dashboard-char-card.is-menu-open,
+.dashboard-char-card:hover,
+.dashboard-char-card:focus-within {
+  content-visibility: visible;
+}

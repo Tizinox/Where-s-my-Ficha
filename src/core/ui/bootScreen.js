@@ -11,11 +11,11 @@ import { GalleryTunnelController } from './galleryTunnel.ts';
 
 export const LOADING_TITLE = 'Where is my Ficha';
 
-const MIN_REVEAL_MS = 1200;
-const POST_READY_WINDOW_LOAD_CAP_MS = 1800;
-const HARD_SAFETY_TIMEOUT_MS = 8000;
+const MIN_REVEAL_MS = 700;
+const POST_READY_WINDOW_LOAD_CAP_MS = 850;
+const HARD_SAFETY_TIMEOUT_MS = 6500;
 const PREVIEW_DURATION_MS = 2800;
-const FADE_OUT_MS = 480;
+const FADE_OUT_MS = 320;
 const MAX_TUNNEL_PORTRAITS = 12;
 
 export function renderFocusRevealTitle(container, text = LOADING_TITLE, forceRebuild = false) {
@@ -76,8 +76,11 @@ function shouldUseRegisteredCharacters() {
 
 async function fetchUserPortraitUrls() {
   try {
-    if (!db?.characters?.toArray) return [];
-    const chars = await db.characters.toArray();
+    // Reutilizar personajes ya hidratados en memoria si existen (evita una doble lectura completa de IndexedDB en el arranque)
+    const storeList = window.Alpine?.store?.('characters')?.list;
+    const chars = Array.isArray(storeList) && storeList.length > 0
+      ? storeList
+      : (db?.characters?.toArray ? await db.characters.toArray() : []);
     if (!Array.isArray(chars) || chars.length === 0) return [];
 
     const seen = new Set();

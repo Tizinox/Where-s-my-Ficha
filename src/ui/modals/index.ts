@@ -28,34 +28,50 @@ import { renderModalCustomFonts } from './modalCustomFonts';
 import { renderModalTierlistExportJson } from '@ui/views/tierlist/modalTierlistExportJson';
 import { renderModalTierlistExportVisual } from '@ui/views/tierlist/modalTierlistExportVisual';
 
-const GLOBAL_MODAL_RENDERERS = [
-  renderModalCreateSheet,
-  renderModalSheetConverter,
-  renderModalDashboard,
-  renderModalExport,
-  renderModalCropper,
-  renderModalMultiImagePicker,
-  renderModalMediaNotices,
-  renderModalThemeDesigner,
-  renderModalDevConsole,
-  renderModalHotkeys,
-  renderModalFactoryReset,
-  renderModalFolders,
-  renderModalSteamCosmetics,
-  renderModalEmojiPicker,
-  renderModalSteamEmojis,
-  renderModalJsonPreview,
-  renderModalBackupExport,
-  renderModalCreateCustomTab,
-  renderModalReuseCustomTab,
-  renderModalCustomBlock,
-  renderModalTierlistAppearance,
-  renderModalCustomFonts,
-  renderModalTierlistExportJson,
-  renderModalTierlistExportVisual,
-] as const;
+interface GlobalModalEntry {
+  render: () => string;
+  lazyCond?: string;
+}
+
+const GLOBAL_MODAL_ENTRIES: readonly GlobalModalEntry[] = [
+  // Modales livianos / núcleo de arranque (eager para disponibilidad inmediata y contratos de DOM)
+  { render: renderModalCreateSheet },
+  { render: renderModalSheetConverter },
+  { render: renderModalDashboard },
+  { render: renderModalCropper },
+  { render: renderModalMultiImagePicker },
+  { render: renderModalMediaNotices },
+  { render: renderModalFactoryReset },
+  { render: renderModalFolders },
+  { render: renderModalJsonPreview },
+  { render: renderModalTierlistAppearance }, // ya tiene <template x-if> interno
+
+  // Modales pesados montados bajo demanda (<template x-if>) para acelerar Alpine.start() y reducir RAM
+  { render: renderModalExport, lazyCond: '$store.app.showExportModal' },
+  {
+    render: renderModalThemeDesigner,
+    lazyCond: '$store.settings.showDesignerModal || $store.settings.showExportKitModal || $store.settings.showImportKitModal',
+  },
+  { render: renderModalDevConsole, lazyCond: '$store.devConsole.showModal' },
+  { render: renderModalHotkeys, lazyCond: '$store.app.showHotkeysModal' },
+  {
+    render: renderModalSteamCosmetics,
+    lazyCond: '$store.steamFrames.isOpen || $store.steamAvatars.isOpen || $store.steamAvatars.showConfirmModal',
+  },
+  { render: renderModalEmojiPicker, lazyCond: '$store.customEmojis.isPickerOpen' },
+  { render: renderModalSteamEmojis, lazyCond: '$store.steamEmojis.isOpen' },
+  { render: renderModalBackupExport, lazyCond: '$store.characters.backupExportModal?.isOpen' },
+  { render: renderModalCreateCustomTab, lazyCond: '$store.characters.customTabModalOpen' },
+  { render: renderModalReuseCustomTab, lazyCond: '$store.characters.sectionReuseModalOpen' },
+  { render: renderModalCustomBlock, lazyCond: '$store.characters.blockBuilderModalOpen' },
+  { render: renderModalCustomFonts, lazyCond: '$store.settings.showCustomFontsModal' },
+  { render: renderModalTierlistExportJson, lazyCond: '$store.tierlist.showExportJsonModal' },
+  { render: renderModalTierlistExportVisual, lazyCond: '$store.tierlist.showExportVisualModal' },
+];
 
 export function renderGlobalModals(): string {
-  return GLOBAL_MODAL_RENDERERS.map((renderModal) => renderModal()).join('\n');
+  return GLOBAL_MODAL_ENTRIES.map(({ render, lazyCond }) =>
+    lazyCond ? `<template x-if="${lazyCond}">\n${render()}\n</template>` : render(),
+  ).join('\n');
 }
 

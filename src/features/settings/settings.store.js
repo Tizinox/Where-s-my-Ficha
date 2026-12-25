@@ -366,7 +366,16 @@ export function registerSettingsStore(Alpine) {
 
     // Sub-pestaña activa en la pantalla de configuraciones ('presets' es el eje visual principal)
     activeSubTab: 'presets', // 'presets' | 'identity' | 'environment' | 'emojis' | 'data' | 'extras' | 'credits'
+    visitedSubTabs: ['presets'],
     activeEnvSurface: 'dashboard', // 'dashboard' | 'tierlist' | 'character'
+
+    isSubTabVisited(subTab) {
+      if (!Array.isArray(this.visitedSubTabs)) this.visitedSubTabs = ['presets'];
+      if (subTab === this.activeSubTab && !this.visitedSubTabs.includes(subTab)) {
+        this.visitedSubTabs.push(subTab);
+      }
+      return this.visitedSubTabs.includes(subTab);
+    },
     fontLoadVersion: 0,
 
     // Estado de Fondo del Panel Principal (Dashboard)
@@ -1265,6 +1274,8 @@ export function registerSettingsStore(Alpine) {
     openModal(subTab = null, envSurface = null) {
       if (subTab && ['identity', 'presets', 'environment', 'emojis', 'data', 'extras', 'credits'].includes(subTab)) {
         this.activeSubTab = subTab;
+        if (!Array.isArray(this.visitedSubTabs)) this.visitedSubTabs = [];
+        if (!this.visitedSubTabs.includes(subTab)) this.visitedSubTabs.push(subTab);
       }
       if (envSurface && ['dashboard', 'tierlist', 'character'].includes(envSurface)) {
         this.activeEnvSurface = envSurface;
@@ -1281,7 +1292,9 @@ export function registerSettingsStore(Alpine) {
     setSubTab(subTab) {
       if (['identity', 'presets', 'environment', 'emojis', 'data', 'extras', 'credits'].includes(subTab)) {
         this.activeSubTab = subTab;
-        Alpine.store('app')?.saveNavigationState?.();
+        if (!Array.isArray(this.visitedSubTabs)) this.visitedSubTabs = [];
+        if (!this.visitedSubTabs.includes(subTab)) this.visitedSubTabs.push(subTab);
+        Alpine.store('app')?.scheduleSaveNavigationState?.();
         setTimeout(() => {
           if (typeof window !== 'undefined' && window.lucide?.createIcons) {
             window.lucide.createIcons();

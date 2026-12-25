@@ -302,8 +302,9 @@ export function renderCustomSectionStudio(): string {
   const blockRowHtml = renderSidebarBlockRow();
 
   return `<!-- ==============================================================
-     ESTUDIO DE SECCIÓN ESTILO TALLY (PANTALLA COMPLETA)
+     ESTUDIO DE SECCIÓN ESTILO TALLY (PANTALLA COMPLETA · MONTAJE DIFERIDO)
      ============================================================== -->
+<template x-if="$store.characters.studioOpen">
 <div id="custom-section-studio"
   x-show="$store.characters.studioOpen"
   x-cloak
@@ -3430,5 +3431,6 @@ export function renderCustomSectionStudio(): string {
     </template>
   </div>
 </div>
+</template>
 `;
 }

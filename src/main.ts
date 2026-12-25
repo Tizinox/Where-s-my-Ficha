@@ -124,7 +124,20 @@ Alpine.start();
 // ── 4. Inicializar motores auxiliares ─────────────────────────────────────────
 Alpine.store('app')?.initHotkeys?.();
 Alpine.store('app')?.initSidebar?.();
-Alpine.store('tierlist')?.init?.();
+// Pre-calentamiento inteligente de Tier List: inmediato si se abrió directamente en Tier List,
+// o diferido en segundo plano (requestIdleCallback) para no bloquear el arranque del Panel Principal
+// y aun así tener los datos calientes en RAM antes de que el usuario haga clic.
+if (Alpine.store('app')?.activeView === 'tierlist') {
+  Alpine.store('tierlist')?.init?.();
+} else if (typeof window !== 'undefined') {
+  const scheduleIdle =
+    typeof window.requestIdleCallback === 'function'
+      ? (cb: () => void) => window.requestIdleCallback(cb, { timeout: 1400 })
+      : (cb: () => void) => window.setTimeout(cb, 350);
+  scheduleIdle(() => {
+    Alpine.store('tierlist')?.init?.();
+  });
+}
 globalTextFormatter.init();
 multilineInputEngine.init();
 emojiAutocompleteEngine.init();

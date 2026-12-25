@@ -1099,3 +1099,12 @@ body:not(.is-tier-dragging) .tier-drop-indicator-h-line {
   contain: none;
   z-index: 25;
 }
+
+/* ── Rendimiento en listas grandes de Tier List (contención de layout/estilo sin cortar tooltips ni menús) ── */
+.tier-pool-item-wrapper {
+  contain: layout style;
+}
+
+.tierlist-row-lane {
+  contain: layout style;
+}

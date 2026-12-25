@@ -11,6 +11,8 @@ import type { TierListStoreContext } from './types.ts';
 
 const DEFAULT_QUICK_TOOL_IDS = ['op_gt', 'op_eq', 'op_approx', 'sub_plus', 'sub_minus', 'op_pipe', 'ctx_combo', 'op_hr'];
 
+let _tierlistIconRafId: number | null = null;
+
 // Runtime ligero no-reactivo para el chip flotante del pincel (cero overhead de Alpine)
 const brushCursorRuntime: {
   el: HTMLElement | null;
@@ -263,9 +265,19 @@ export function createTierlistIconAndModifiersMethods(Alpine: any): Record<strin
 
 
     refreshIcons() {
-      if (window.lucide?.createIcons) {
-        window.lucide.createIcons();
+      if (typeof window === 'undefined' || !window.lucide?.createIcons) return;
+      if (typeof window.requestAnimationFrame !== 'function') {
+        const root = typeof document !== 'undefined' ? (document.getElementById('main-tierlist-view') || document) : undefined;
+        window.lucide.createIcons(root ? { root } : undefined);
+        return;
       }
+      if (_tierlistIconRafId !== null) return;
+      _tierlistIconRafId = window.requestAnimationFrame(() => {
+        _tierlistIconRafId = null;
+        if (!window.lucide?.createIcons) return;
+        const root = typeof document !== 'undefined' ? (document.getElementById('main-tierlist-view') || document) : undefined;
+        window.lucide.createIcons(root ? { root } : undefined);
+      });
     },
 
 

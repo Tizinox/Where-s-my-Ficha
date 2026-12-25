@@ -69,7 +69,11 @@ export function renderSettingsView(): string {
   const panelsHtml = SETTINGS_PANELS.map(
     (panel) => `
           <div x-show="$store.settings.activeSubTab === '${panel.subTab}'">
-            ${panel.render()}
+            <template x-if="$store.settings.isSubTabVisited('${panel.subTab}')">
+              <div>
+                ${panel.render()}
+              </div>
+            </template>
           </div>`,
   ).join('\n');
 

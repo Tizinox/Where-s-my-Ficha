@@ -17,20 +17,22 @@ import { renderModalTierlistConfirm } from './modalTierlistConfirm';
 import { renderModalTierlistDividerTitle } from './modalTierlistDividerTitle';
 import { renderModalTierlistCustomTool } from './modalTierlistCustomTool';
 
-const TIERLIST_MODALS = [
-  renderModalTierlistGuest,
-  renderModalTierlistBatchGuests,
-  renderModalTierlistLists,
-  renderModalTierlistIconPicker,
-  renderModalTierlistTierEditor,
-  renderModalTierlistTiermaker,
-  renderModalTierlistConfirm,
-  renderModalTierlistDividerTitle,
-  renderModalTierlistCustomTool,
+const TIERLIST_MODAL_ENTRIES = [
+  { cond: '$store.tierlist.showAddGuestModal', render: renderModalTierlistGuest },
+  { cond: '$store.tierlist.showBatchGuestsModal', render: renderModalTierlistBatchGuests },
+  { cond: '$store.tierlist.showListsModal', render: renderModalTierlistLists },
+  { cond: '$store.tierlist.showIconPickerModal', render: renderModalTierlistIconPicker },
+  { cond: 'Boolean($store.tierlist.colorPickerTierId)', render: renderModalTierlistTierEditor },
+  { cond: '$store.tierlist.showTierMakerModal', render: renderModalTierlistTiermaker },
+  { cond: '$store.tierlist.confirmDialog?.isOpen', render: renderModalTierlistConfirm },
+  { cond: '$store.tierlist.dividerTitleModal?.isOpen', render: renderModalTierlistDividerTitle },
+  { cond: '$store.tierlist.showCustomToolModal', render: renderModalTierlistCustomTool },
 ] as const;
 
 export function renderTierlistView(): string {
-  const modalsHtml = TIERLIST_MODALS.map((renderFn) => renderFn()).join('\n');
+  const modalsHtml = TIERLIST_MODAL_ENTRIES.map(
+    ({ cond, render }) => `<template x-if="${cond}">\n${render()}\n</template>`,
+  ).join('\n');
 
   return `<!-- ==============================================================
      PANTALLA PRINCIPAL: CREADOR DE TIER LIST [CYBER HUD REWORK]
@@ -54,9 +56,10 @@ export function renderTierlistView(): string {
   x-show="$store.app.activeView === 'tierlist'" x-cloak>
   <template x-if="$store.app.isViewVisited('tierlist')">
   <div class="w-full flex flex-col items-center">
-  <!-- Pinned Viewport Wallpaper / Fondo HUD de la Tier List -->
+  <!-- Pinned Viewport Wallpaper / Fondo HUD de la Tier List (solo montado mientras la vista está activa para liberar memoria GPU al volver al Panel Principal) -->
+  <template x-if="$store.app.activeView === 'tierlist'">
   <div class="fixed inset-0 z-0 pointer-events-none overflow-hidden w-screen h-screen"
-    style="transform: translateZ(0); will-change: transform, filter;">
+    style="transform: translateZ(0);">
     <div class="absolute inset-0" style="background-color: var(--wiki-bg-outer, #07090d);"></div>
 
     <template x-if="$store.settings.tierlistBgMode === 'pattern'">
@@ -106,6 +109,7 @@ export function renderTierlistView(): string {
       </div>
     </template>
   </div>
+  </template>
 
   <!-- Contenedor Principal (Centrado y Max Width) -->
   <div class="w-full mx-auto flex flex-col relative z-10 transition-all duration-300"
@@ -125,7 +129,7 @@ export function renderTierlistView(): string {
               x-text="$store.tierlist.activeListName || 'Clasificación General'"></h2>
             <span class="px-2 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-wider font-extrabold flex items-center gap-1"
               :style="'background: ' + ($store.settings.accentColor || '#00f0ff') + '20; color: ' + ($store.settings.accentColor || '#00f0ff') + '; border: 1px solid ' + ($store.settings.accentColor || '#00f0ff') + '50;'">
-              <span class="w-1.5 h-1.5 rounded-full animate-ping" :style="'background-color: ' + ($store.settings.accentColor || '#00f0ff')"></span>
+              <span class="w-1.5 h-1.5 rounded-full" :class="$store.tierlist.isZenMode ? 'animate-ping' : ''" :style="'background-color: ' + ($store.settings.accentColor || '#00f0ff')"></span>
               <span>Modo Zen</span>
             </span>
           </div>
