@@ -1021,7 +1021,7 @@ function renderBannerCharacterCards(): string {
                       <circle cx="8.5" cy="8.5" r="1.5" />
                       <polyline points="21 15 16 10 5 21" />
                     </svg>
-                    <span x-text="char.sheetType === 'classic' ? 'Exportar .JSON' : 'Exportar Imagen'"></span>
+                    <span x-text="char.sheetType === 'classic' ? 'Exportar Dossier' : 'Exportar Imagen'"></span>
                   </button>
 
                   <!-- Submenú desplegable: Mover a Carpeta (evita scroll innecesario) -->
@@ -1387,7 +1387,7 @@ function renderCharacterCard(): string {
                       <circle cx="8.5" cy="8.5" r="1.5" />
                       <polyline points="21 15 16 10 5 21" />
                     </svg>
-                    <span x-text="char.sheetType === 'classic' ? 'Exportar .JSON' : 'Exportar Imagen'"></span>
+                    <span x-text="char.sheetType === 'classic' ? 'Exportar Dossier' : 'Exportar Imagen'"></span>
                   </button>
 
                   <!-- Mover a Carpeta (desplegable compacto) -->

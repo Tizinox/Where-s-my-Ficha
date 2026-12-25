@@ -392,11 +392,16 @@ export function createMediaMethods() {
     uploadBackgroundImage(event) {
       const file = event.target.files?.[0];
       if (!file) return;
-      if (!file.type.startsWith('image/')) {
-        window.Alpine?.store('app')?.toast('Selecciona una imagen o GIF válido.', 'warning');
-        return;
+      const settings = window.Alpine?.store('settings');
+      if (settings && typeof settings.handleEnvBgFile === 'function') {
+        settings.handleEnvBgFile('character', file);
+      } else {
+        if (!file.type.startsWith('image/')) {
+          window.Alpine?.store('app')?.toast('Selecciona una imagen o GIF válido.', 'warning');
+          return;
+        }
+        window.Alpine?.store('app')?.openCropper(file, 'bg_character');
       }
-      window.Alpine?.store('app')?.openCropper(file, 'bg_character');
       event.target.value = '';
     },
 

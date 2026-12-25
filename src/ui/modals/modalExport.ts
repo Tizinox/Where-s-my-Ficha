@@ -78,6 +78,23 @@ export function renderModalExport(): string {
       <!-- Pestañas limpias con línea inferior (sin cajas) -->
       <div class="flex items-center gap-4 overflow-x-auto" role="tablist" aria-label="Formato de exportación">
         <button type="button"
+          x-show="$store.app.exportTargetChar?.sheetType === 'classic'"
+          role="tab"
+          :aria-selected="$store.app.exportModalTab === 'classic-dossier'"
+          @click="$store.app.setExportModalTab('classic-dossier')"
+          class="py-2 text-xs font-semibold border-b-2 -mb-[1px] flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+          :style="$store.app.exportModalTab === 'classic-dossier'
+            ? { borderBottomColor: 'var(--wiki-accent, var(--accent, #C8AA6E))', color: 'var(--wiki-accent, var(--accent, #C8AA6E))' }
+            : { borderBottomColor: 'transparent', color: 'var(--wiki-text-muted, var(--text-secondary))' }">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <polyline points="21 15 16 10 5 21" />
+          </svg>
+          <span>Dossier Visual (ZIP / PDF)</span>
+        </button>
+
+        <button type="button"
           x-show="$store.app.exportTargetChar?.sheetType !== 'classic'"
           role="tab"
           :aria-selected="$store.app.exportModalTab === 'image'"
@@ -128,6 +145,206 @@ export function renderModalExport(): string {
           </svg>
           <span>Archivo JSON</span>
         </button>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         PESTAÑA 0: ESTUDIO VISUAL FICHA B (DOSSIER MULTIPÁGINA ZIP / PDF / PNG)
+         ============================================================ -->
+    <div x-show="$store.app.exportModalTab === 'classic-dossier'"
+      data-classic-export-studio="true"
+      class="flex-1 min-h-0 flex flex-col overflow-hidden">
+
+      <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_330px] overflow-hidden">
+
+        <!-- Izquierda: Vista previa navegable en vivo -->
+        <div class="min-h-0 flex flex-col overflow-hidden border-b lg:border-b-0 lg:border-r"
+          style="border-color: var(--wiki-border, rgba(255,255,255,0.08)); background-color: rgba(5,7,11,0.55);">
+          <div class="px-4 py-2 border-b flex items-center justify-between gap-2 shrink-0"
+            style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+            <div class="flex items-center gap-2 min-w-0">
+              <button type="button" @click="$store.app.stepClassicExportPreview(-1)"
+                class="wiki-flat-btn !px-1.5 !py-0.5 text-xs" title="Sección anterior">‹</button>
+              <span class="text-xs font-semibold truncate"
+                style="color: var(--wiki-text-main);"
+                x-text="($store.app.classicExportSections.find(s => s.id === $store.app.classicExportActiveSectionId)?.label) || 'Vista previa'"></span>
+              <button type="button" @click="$store.app.stepClassicExportPreview(1)"
+                class="wiki-flat-btn !px-1.5 !py-0.5 text-xs" title="Sección siguiente">›</button>
+            </div>
+            <span class="text-[11px] font-mono shrink-0" style="color: var(--wiki-text-muted);"
+              x-text="$store.app.classicExportSelectedIds.length + ' de ' + $store.app.classicExportSections.length + ' seleccionadas'"></span>
+          </div>
+
+          <div class="flex-1 min-h-0 overflow-auto p-4 flex justify-center items-start">
+            <div class="origin-top transition-transform duration-150 shadow-2xl border overflow-hidden"
+              style="width: 920px; transform: scale(0.62); transform-origin: top center; margin-bottom: -34%; border-color: var(--wiki-border, rgba(255,255,255,0.12));"
+              x-html="$store.app.classicExportPreviewHtml"></div>
+          </div>
+        </div>
+
+        <!-- Derecha: Checklist de secciones y opciones de salida -->
+        <div class="min-h-0 overflow-y-auto p-4 space-y-4">
+          <!-- Checklist de secciones -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wider" style="color: var(--wiki-text-muted);">Secciones</span>
+              <div class="flex items-center gap-1.5 text-[11px]">
+                <button type="button" @click="$store.app.selectClassicExportSections('filled')" class="wiki-flat-btn !px-1 !py-0">Con datos</button>
+                <span class="wiki-flat-divider"></span>
+                <button type="button" @click="$store.app.selectClassicExportSections('all')" class="wiki-flat-btn !px-1 !py-0">Todas</button>
+                <span class="wiki-flat-divider"></span>
+                <button type="button" @click="$store.app.selectClassicExportSections('none')" class="wiki-flat-btn !px-1 !py-0">Ninguna</button>
+              </div>
+            </div>
+
+            <div class="max-h-52 overflow-y-auto space-y-1 pr-1">
+              <template x-for="sec in $store.app.classicExportSections" :key="'classic-sec-' + sec.id">
+                <div class="flex items-center justify-between gap-2 px-2 py-1.5 rounded transition-colors cursor-pointer"
+                  :style="$store.app.classicExportActiveSectionId === sec.id ? 'background: rgba(255,255,255,0.07);' : ''"
+                  @click="$store.app.setClassicExportPreviewSection(sec.id)">
+                  <label class="flex items-center gap-2 min-w-0 cursor-pointer flex-1" @click.stop>
+                    <input type="checkbox"
+                      :checked="$store.app.isClassicSectionSelected(sec.id)"
+                      @change="$store.app.toggleClassicExportSection(sec.id)"
+                      class="accent-[var(--wiki-accent)] cursor-pointer shrink-0">
+                    <span class="text-xs font-medium truncate"
+                      :style="sec.hasContent ? 'color: var(--wiki-text-main);' : 'color: var(--wiki-text-dim);'"
+                      x-text="sec.label"></span>
+                  </label>
+                  <span class="text-[10.5px] font-mono shrink-0"
+                    style="color: var(--wiki-text-dim);"
+                    x-text="sec.summary"></span>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- Formato -->
+          <div class="space-y-1.5 pt-2 border-t" style="border-color: var(--wiki-border);">
+            <span class="text-[11px] font-semibold uppercase tracking-wider block" style="color: var(--wiki-text-muted);">Formato de salida</span>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" @click="$store.app.setClassicExportOption('format', 'zip-png')"
+                class="wiki-segmented-btn justify-center !py-1.5 text-xs"
+                :class="{ 'is-active': $store.app.classicExportFormat === 'zip-png' }">ZIP (PNG)</button>
+              <button type="button" @click="$store.app.setClassicExportOption('format', 'zip-webp')"
+                class="wiki-segmented-btn justify-center !py-1.5 text-xs"
+                :class="{ 'is-active': $store.app.classicExportFormat === 'zip-webp' }">ZIP (WebP)</button>
+              <button type="button" @click="$store.app.setClassicExportOption('format', 'pdf')"
+                class="wiki-segmented-btn justify-center !py-1.5 text-xs"
+                :class="{ 'is-active': $store.app.classicExportFormat === 'pdf' }">PDF Multipágina</button>
+              <button type="button" @click="$store.app.setClassicExportOption('format', 'png-single')"
+                class="wiki-segmented-btn justify-center !py-1.5 text-xs"
+                :class="{ 'is-active': $store.app.classicExportFormat === 'png-single' }">PNG Actual</button>
+            </div>
+          </div>
+
+          <!-- Estilo y Fondo -->
+          <div class="space-y-2.5 pt-2 border-t" style="border-color: var(--wiki-border);">
+            <div class="space-y-1.5">
+              <span class="text-[11px] font-semibold uppercase tracking-wider block" style="color: var(--wiki-text-muted);">Estilo</span>
+              <div class="wiki-segmented w-full">
+                <button type="button" @click="$store.app.setClassicExportOption('theme', 'theme')"
+                  :class="{ 'is-active': $store.app.classicExportTheme === 'theme' }"
+                  class="wiki-segmented-btn flex-1 justify-center !py-1 text-xs">Mi Tema</button>
+                <button type="button" @click="$store.app.setClassicExportOption('theme', 'dark')"
+                  :class="{ 'is-active': $store.app.classicExportTheme === 'dark' }"
+                  class="wiki-segmented-btn flex-1 justify-center !py-1 text-xs">Oscuro</button>
+                <button type="button" @click="$store.app.setClassicExportOption('theme', 'light')"
+                  :class="{ 'is-active': $store.app.classicExportTheme === 'light' }"
+                  class="wiki-segmented-btn flex-1 justify-center !py-1 text-xs">Claro</button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <span class="text-[11px] font-semibold uppercase tracking-wider block" style="color: var(--wiki-text-muted);">Fondo</span>
+              <div class="wiki-segmented w-full">
+                <button type="button" @click="$store.app.setClassicExportOption('background', 'sheet')"
+                  :class="{ 'is-active': $store.app.classicExportBackground === 'sheet' }"
+                  class="wiki-segmented-btn flex-1 justify-center !py-1 text-xs">De la ficha</button>
+                <button type="button" @click="$store.app.setClassicExportOption('background', 'solid')"
+                  :class="{ 'is-active': $store.app.classicExportBackground === 'solid' }"
+                  class="wiki-segmented-btn flex-1 justify-center !py-1 text-xs">Sólido</button>
+                <button type="button" @click="$store.app.setClassicExportOption('background', 'transparent')"
+                  :class="{ 'is-active': $store.app.classicExportBackground === 'transparent' }"
+                  class="wiki-segmented-btn flex-1 justify-center !py-1 text-xs">Sin fondo</button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <span class="text-[11px] font-semibold uppercase tracking-wider block" style="color: var(--wiki-text-muted);">Nitidez</span>
+              <div class="wiki-segmented w-full">
+                <button type="button" @click="$store.app.setClassicExportOption('scale', 1)"
+                  :class="{ 'is-active': $store.app.classicExportScale === 1 }"
+                  class="wiki-segmented-btn flex-1 justify-center !py-1 text-xs">1x Rápido</button>
+                <button type="button" @click="$store.app.setClassicExportOption('scale', 2)"
+                  :class="{ 'is-active': $store.app.classicExportScale === 2 }"
+                  class="wiki-segmented-btn flex-1 justify-center !py-1 text-xs">2x HD</button>
+                <button type="button" @click="$store.app.setClassicExportOption('scale', 3)"
+                  :class="{ 'is-active': $store.app.classicExportScale === 3 }"
+                  class="wiki-segmented-btn flex-1 justify-center !py-1 text-xs">3x Ultra</button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 pt-1 text-xs">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" :checked="$store.app.classicExportIncludeImages"
+                  @change="$store.app.setClassicExportOption('includeImages', $el.checked)"
+                  class="accent-[var(--wiki-accent)]">
+                <span>Incluir imágenes</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" :checked="$store.app.classicExportShowPageNumbers"
+                  @change="$store.app.setClassicExportOption('showPageNumbers', $el.checked)"
+                  class="accent-[var(--wiki-accent)]">
+                <span>Numeración</span>
+              </label>
+            </div>
+          </div>
+
+          <div x-show="$store.app.classicExportError" class="text-xs text-rose-400" x-text="$store.app.classicExportError"></div>
+        </div>
+      </div>
+
+      <!-- Pie con progreso en vivo y acción de descarga -->
+      <div class="px-5 py-3 border-t flex items-center justify-between gap-3 shrink-0 flex-wrap"
+        style="border-color: var(--wiki-border, rgba(255,255,255,0.08)); background-color: var(--wiki-bg-elevated, var(--bg-panel-elevated));">
+        <div class="flex-1 min-w-[200px]">
+          <template x-if="$store.app.classicExportRunning">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span style="color: var(--wiki-text-main);"
+                  x-text="$store.app.classicExportProgress.phase === 'packaging' ? 'Empaquetando archivo final...' : ('Renderizando ' + $store.app.classicExportProgress.current + ' / ' + $store.app.classicExportProgress.total + ($store.app.classicExportProgress.sectionLabel ? ' · ' + $store.app.classicExportProgress.sectionLabel : ''))"></span>
+                <span class="font-mono text-[11px]" style="color: var(--wiki-accent);"
+                  x-text="Math.round(($store.app.classicExportProgress.current / Math.max(1, $store.app.classicExportProgress.total)) * 100) + '%'"></span>
+              </div>
+              <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                <div class="h-full transition-all duration-200"
+                  style="background-color: var(--wiki-accent);"
+                  :style="{ width: Math.round(($store.app.classicExportProgress.current / Math.max(1, $store.app.classicExportProgress.total)) * 100) + '%' }"></div>
+              </div>
+            </div>
+          </template>
+          <template x-if="!$store.app.classicExportRunning">
+            <span class="text-xs" style="color: var(--wiki-text-muted);"
+              x-text="$store.app.classicExportFormat === 'png-single'
+                ? 'Exportará solo la sección visible en vista previa como PNG.'
+                : ($store.app.classicExportSelectedIds.length + ' ' + ($store.app.classicExportSelectedIds.length === 1 ? 'sección lista' : 'secciones listas') + ' · Captura fiel con emojis y colores')"></span>
+          </template>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" x-show="$store.app.classicExportRunning"
+            @click="$store.app.cancelClassicExport()"
+            class="wiki-flat-btn is-danger text-xs">Cancelar</button>
+          <button type="button"
+            @click="$store.app.runClassicExportDownload()"
+            :disabled="$store.app.classicExportRunning || ($store.app.classicExportFormat !== 'png-single' && $store.app.classicExportSelectedIds.length === 0)"
+            class="souls-btn souls-btn-primary text-xs">
+            <span x-text="$store.app.classicExportRunning
+              ? 'Exportando...'
+              : ($store.app.classicExportFormat === 'pdf' ? 'Descargar PDF' : ($store.app.classicExportFormat === 'png-single' ? 'Descargar PNG' : 'Descargar .ZIP'))"></span>
+          </button>
+        </div>
       </div>
     </div>
 

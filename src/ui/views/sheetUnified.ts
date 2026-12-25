@@ -152,56 +152,60 @@ function renderEditModeBar(): string {
     </div>
 
     <div class="flex items-center gap-1.5 flex-wrap shrink-0">
-      <!-- Botón + Añadir caja con menú compacto de 6 bloques ligeros -->
-      <div class="relative" @click.outside="addBoxMenuOpen = false">
+      <!-- Botón + Añadir caja con menú compacto posicionado junto al disparador -->
+      <div class="relative">
         <button type="button"
           data-unified-add-box-trigger="true"
-          @click="addBoxMenuOpen = !addBoxMenuOpen; $nextTick(() => window.lucide?.createIcons?.())"
+          @click.stop="openAddBoxMenu($el)"
           class="wiki-flat-btn is-primary !py-1 !px-2 text-xs">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
           <span>Añadir caja</span>
         </button>
 
-        <div x-show="addBoxMenuOpen" x-cloak
-          data-unified-add-box-menu="true"
-          class="absolute right-0 top-full mt-1.5 w-72 rounded-xl border shadow-2xl p-2 z-50 space-y-1.5"
-          style="background: var(--wiki-bg-elevated, #1c1f28); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16));">
-          <div class="flex items-center justify-between gap-2 px-1.5 pb-1.5 border-b"
-            style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
-            <span class="text-[10px] font-mono uppercase tracking-wider opacity-75" style="color: var(--wiki-text-muted);">Insertar en:</span>
-            <div class="inline-flex items-center gap-1 font-mono text-[10px]">
-              <button type="button" @click="addBoxTargetCol = 0"
-                class="px-1.5 py-0.5 rounded cursor-pointer"
-                :style="addBoxTargetCol === 0 ? { background: 'var(--wiki-accent, #C8AA6E)', color: '#111', fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }">Col 1</button>
-              <button type="button" @click="addBoxTargetCol = 1"
-                class="px-1.5 py-0.5 rounded cursor-pointer"
-                :style="addBoxTargetCol === 1 ? { background: 'var(--wiki-accent, #C8AA6E)', color: '#111', fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }">Col 2</button>
-              <button type="button" @click="addBoxTargetCol = 2"
-                class="px-1.5 py-0.5 rounded cursor-pointer"
-                :style="addBoxTargetCol === 2 ? { background: 'var(--wiki-accent, #C8AA6E)', color: '#111', fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }">Col 3</button>
+        <template x-teleport="body">
+          <div x-show="addBoxMenuOpen" x-cloak
+            @click.outside="closeAddBoxMenu()"
+            @keydown.escape.window="addBoxMenuOpen && closeAddBoxMenu()"
+            data-unified-add-box-menu="true"
+            class="w-72 rounded-xl border shadow-2xl p-2 space-y-1.5"
+            :style="addBoxMenuStyle + ' background: var(--wiki-bg-elevated, #1c1f28); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16));'">
+            <div class="flex items-center justify-between gap-2 px-1.5 pb-1.5 border-b"
+              style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+              <span class="text-[10px] font-mono uppercase tracking-wider opacity-75" style="color: var(--wiki-text-muted);">Insertar en:</span>
+              <div class="inline-flex items-center gap-1 font-mono text-[10px]">
+                <button type="button" @click="addBoxTargetCol = 0"
+                  class="px-1.5 py-0.5 rounded cursor-pointer"
+                  :style="addBoxTargetCol === 0 ? { background: 'var(--wiki-accent, #C8AA6E)', color: '#111', fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }">Col 1</button>
+                <button type="button" @click="addBoxTargetCol = 1"
+                  class="px-1.5 py-0.5 rounded cursor-pointer"
+                  :style="addBoxTargetCol === 1 ? { background: 'var(--wiki-accent, #C8AA6E)', color: '#111', fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }">Col 2</button>
+                <button type="button" @click="addBoxTargetCol = 2"
+                  class="px-1.5 py-0.5 rounded cursor-pointer"
+                  :style="addBoxTargetCol === 2 ? { background: 'var(--wiki-accent, #C8AA6E)', color: '#111', fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }">Col 3</button>
+              </div>
             </div>
-          </div>
 
-          <template x-for="item in $store.characters.getUnifiedCustomBoxCatalog()" :key="item.kind">
-            <button type="button"
-              :data-unified-add-kind="item.kind"
-              @click="$store.characters.addCustomUnifiedBox(item.kind, addBoxTargetCol); addBoxMenuOpen = false;"
-              class="w-full px-2 py-1.5 rounded-lg text-left flex items-start gap-2.5 transition-colors hover:bg-white/[0.07] cursor-pointer">
-              <span class="w-4 h-4 mt-0.5 shrink-0 flex items-center justify-center" style="color: var(--wiki-accent, #C8AA6E);">
-                <svg x-show="item.kind === 'text'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="3" y2="6"/><line x1="15" y1="12" x2="3" y2="12"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
-                <svg x-show="item.kind === 'fields'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-                <svg x-show="item.kind === 'tags'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H2v7l6.29 6.29c.94.94 2.48.94 3.42 0l3.58-3.58c.94-.94.94-2.48 0-3.42L9 5Z"/><path d="M6 9.01V9"/><path d="m15 5 6.3 6.3a2.4 2.4 0 0 1 0 3.4L17 19"/></svg>
-                <svg x-show="item.kind === 'stats'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-                <svg x-show="item.kind === 'checklist'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/></svg>
-                <svg x-show="item.kind === 'image'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-              </span>
-              <span class="min-w-0">
-                <span class="block text-xs font-semibold leading-tight" style="color: var(--wiki-text-main);" x-text="item.label"></span>
-                <span class="block text-[10.5px] opacity-75 leading-tight mt-0.5" style="color: var(--wiki-text-muted);" x-text="item.desc"></span>
-              </span>
-            </button>
-          </template>
-        </div>
+            <template x-for="item in $store.characters.getUnifiedCustomBoxCatalog()" :key="item.kind">
+              <button type="button"
+                :data-unified-add-kind="item.kind"
+                @click="$store.characters.addCustomUnifiedBox(item.kind, addBoxTargetCol); closeAddBoxMenu();"
+                class="w-full px-2 py-1.5 rounded-lg text-left flex items-start gap-2.5 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                <span class="w-4 h-4 mt-0.5 shrink-0 flex items-center justify-center" style="color: var(--wiki-accent, #C8AA6E);">
+                  <svg x-show="item.kind === 'text'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="3" y2="6"/><line x1="15" y1="12" x2="3" y2="12"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
+                  <svg x-show="item.kind === 'fields'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                  <svg x-show="item.kind === 'tags'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H2v7l6.29 6.29c.94.94 2.48.94 3.42 0l3.58-3.58c.94-.94.94-2.48 0-3.42L9 5Z"/><path d="M6 9.01V9"/><path d="m15 5 6.3 6.3a2.4 2.4 0 0 1 0 3.4L17 19"/></svg>
+                  <svg x-show="item.kind === 'stats'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+                  <svg x-show="item.kind === 'checklist'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/></svg>
+                  <svg x-show="item.kind === 'image'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                </span>
+                <span class="min-w-0">
+                  <span class="block text-xs font-semibold leading-tight" style="color: var(--wiki-text-main);" x-text="item.label"></span>
+                  <span class="block text-[10.5px] opacity-75 leading-tight mt-0.5" style="color: var(--wiki-text-muted);" x-text="item.desc"></span>
+                </span>
+              </button>
+            </template>
+          </div>
+        </template>
       </div>
 
       <!-- Mostrar elementos ocultos si existe alguno -->
@@ -1116,7 +1120,7 @@ function renderDynamicThreeColumns(): string {
           <span x-text="colIdx === 0 ? 'Columna 1 · Izquierda' : (colIdx === 1 ? 'Columna 2 · Centro' : 'Columna 3 · Derecha')"></span>
           <button type="button"
             data-unified-col-add-btn="true"
-            @click.stop="addBoxTargetCol = colIdx; addBoxMenuOpen = true; $nextTick(() => window.lucide?.createIcons?.())"
+            @click.stop="openAddBoxMenu($el, colIdx)"
             class="wiki-flat-btn !py-0.5 !px-1.5 text-[10px]"
             title="Añadir nueva caja en esta columna">
             <i data-lucide="plus" class="w-3 h-3"></i>

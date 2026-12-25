@@ -70,10 +70,22 @@ export function renderTierlistView(): string {
 
     <template x-if="$store.settings.tierlistBgMode === 'custom' && $store.settings.tierlistBgUrl">
       <div class="relative w-full h-full overflow-hidden">
-        <img :src="$store.app.getOptimizedImageUrl($store.settings.tierlistBgUrl)"
-          class="w-full h-full object-cover transition-opacity duration-300 pointer-events-none" fetchpriority="high" decoding="async"
-          :style="$store.settings.getTierlistBgStyle()"
-          alt="Fondo Tier List" />
+        <template x-if="$store.settings.isAnimatedBg($store.settings.tierlistBgUrl)">
+          <canvas x-animated-bg="$store.settings.tierlistBgUrl"
+            class="w-full h-full block pointer-events-none"
+            :style="$store.settings.getTierlistBgStyle()"></canvas>
+        </template>
+        <template x-if="$store.settings.isVideoBg($store.settings.tierlistBgUrl)">
+          <video x-bg-video="$store.settings.tierlistBgUrl"
+            class="w-full h-full object-cover pointer-events-none"
+            :style="$store.settings.getTierlistBgStyle()"></video>
+        </template>
+        <template x-if="!$store.settings.isSpecialBg($store.settings.tierlistBgUrl)">
+          <img :src="$store.app.getOptimizedImageUrl($store.settings.tierlistBgUrl)"
+            class="w-full h-full object-cover transition-opacity duration-300 pointer-events-none" fetchpriority="high" decoding="async"
+            :style="$store.settings.getTierlistBgStyle()"
+            alt="Fondo Tier List" />
+        </template>
         <div class="absolute inset-0 pointer-events-none"
           :style="\`background-color: var(--wiki-bg-outer, #07090d); opacity: \${($store.settings.tierlistBgOpacity ?? 65) / 100};\`"></div>
       </div>
@@ -83,10 +95,22 @@ export function renderTierlistView(): string {
       <div class="relative w-full h-full overflow-hidden">
         <template x-if="$store.settings.dashboardBgMode === 'custom' && $store.settings.dashboardBgUrl">
           <div class="relative w-full h-full">
-            <img :src="$store.app.getOptimizedImageUrl($store.settings.dashboardBgUrl)"
-              class="w-full h-full object-cover transition-opacity duration-300 pointer-events-none" fetchpriority="high" decoding="async"
-              :style="$store.settings.getDashboardBgStyle()"
-              alt="Fondo Sincronizado Tier List" />
+            <template x-if="$store.settings.isAnimatedBg($store.settings.dashboardBgUrl)">
+              <canvas x-animated-bg="$store.settings.dashboardBgUrl"
+                class="w-full h-full block pointer-events-none"
+                :style="$store.settings.getDashboardBgStyle()"></canvas>
+            </template>
+            <template x-if="$store.settings.isVideoBg($store.settings.dashboardBgUrl)">
+              <video x-bg-video="$store.settings.dashboardBgUrl"
+                class="w-full h-full object-cover pointer-events-none"
+                :style="$store.settings.getDashboardBgStyle()"></video>
+            </template>
+            <template x-if="!$store.settings.isSpecialBg($store.settings.dashboardBgUrl)">
+              <img :src="$store.app.getOptimizedImageUrl($store.settings.dashboardBgUrl)"
+                class="w-full h-full object-cover transition-opacity duration-300 pointer-events-none" fetchpriority="high" decoding="async"
+                :style="$store.settings.getDashboardBgStyle()"
+                alt="Fondo Sincronizado Tier List" />
+            </template>
             <div class="absolute inset-0 pointer-events-none"
               :style="\`background-color: var(--wiki-bg-outer, #07090d); opacity: \${($store.settings.dashboardBgOpacity ?? 60) / 100};\`"></div>
           </div>

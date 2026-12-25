@@ -230,9 +230,13 @@ function readCurrentBackgroundConfig(): BackgroundRenderConfig {
     posY = Number(settings?.dashboardBgPosY ?? 50);
   }
 
+  const isNonImageBg =
+    typeof rawUrl === 'string' &&
+    (rawUrl.startsWith('anim:') || Boolean(settings?.isVideoBg?.(rawUrl)));
+  const safeRawUrl = isNonImageBg ? '' : rawUrl;
   const resolvedUrl =
-    rawUrl && typeof app?.getOptimizedImageUrl === 'function'
-      ? app.getOptimizedImageUrl(rawUrl)
+    safeRawUrl && typeof app?.getOptimizedImageUrl === 'function'
+      ? app.getOptimizedImageUrl(safeRawUrl)
       : rawUrl;
 
   return {

@@ -32,6 +32,22 @@ function loadPdfExporter() {
   return _pdfExporterPromise;
 }
 
+let _classicVisualExporterPromise = null;
+function loadClassicVisualExporter() {
+  if (!_classicVisualExporterPromise) {
+    _classicVisualExporterPromise = import('@features/export/classicSheetVisualExporter.ts');
+  }
+  return _classicVisualExporterPromise;
+}
+
+let _classicExportModelPromise = null;
+function loadClassicExportModel() {
+  if (!_classicExportModelPromise) {
+    _classicExportModelPromise = import('@features/export/classicSheetExportModel.ts');
+  }
+  return _classicExportModelPromise;
+}
+
 export function createExportMethods() {
   return {
     // ── Modal unificado de Exportación (PDF + Imagen PNG/WebP + JSON) ──
@@ -58,6 +74,22 @@ export function createExportMethods() {
     exportPdfLoading: false,
     exportPdfError: '',
     _exportPdfSeq: 0,
+
+    // ── Estado de Estudio de Exportación Visual de Ficha B (Dossier ZIP / PDF / PNG) ──
+    classicExportSections: [],
+    classicExportSelectedIds: [],
+    classicExportActiveSectionId: '',
+    classicExportFormat: 'zip-png', // 'zip-png' | 'zip-webp' | 'pdf' | 'png-single'
+    classicExportTheme: 'theme', // 'theme' | 'dark' | 'light'
+    classicExportBackground: 'sheet', // 'sheet' | 'solid' | 'transparent'
+    classicExportScale: 2, // 1 | 2 | 3
+    classicExportIncludeImages: true,
+    classicExportShowPageNumbers: true,
+    classicExportPreviewHtml: '',
+    classicExportRunning: false,
+    classicExportProgress: { phase: 'preparing', current: 0, total: 0, sectionLabel: '' },
+    classicExportError: '',
+    _classicExportAbort: null,
 
     get exportTargetChar() {
       return this.resolveExportTargetChar();
@@ -89,9 +121,8 @@ export function createExportMethods() {
       this.exportTargetCharId = targetId;
       const targetChar = this.resolveExportTargetChar();
       const isClassicSheet = targetChar?.sheetType === 'classic';
-      // En Ficha B (classic) se deshabilitan temporalmente PDF e Imagen PNG: solo queda disponible .JSON
       if (isClassicSheet) {
-        this.exportModalTab = 'json';
+        this.exportModalTab = initialTab === 'json' ? 'json' : 'classic-dossier';
       } else {
         const autoTab = 'image';
         this.exportModalTab = ['pdf', 'image', 'json'].includes(initialTab) ? initialTab : autoTab;
@@ -99,6 +130,7 @@ export function createExportMethods() {
 
       this.exportImageError = '';
       this.exportPdfError = '';
+      this.classicExportError = '';
       this.revokeExportImagePreview();
       this.revokeExportPdfPreviews();
       this.exportPdfPageCount = 0;
@@ -137,7 +169,9 @@ export function createExportMethods() {
 
       this.showExportModal = true;
 
-      if (this.exportModalTab === 'pdf') {
+      if (this.exportModalTab === 'classic-dossier') {
+        void this.initClassicExportStudio();
+      } else if (this.exportModalTab === 'pdf') {
         void this.refreshExportPdfPreview();
       } else if (this.exportModalTab === 'image') {
         void this.refreshExportImagePreview();
@@ -145,6 +179,7 @@ export function createExportMethods() {
     },
 
     closeExportModal() {
+      this.cancelClassicExport();
       this.showExportModal = false;
       this._exportPreviewSeq++;
       this._exportPdfSeq++;
@@ -223,16 +258,209 @@ export function createExportMethods() {
     },
 
     setExportModalTab(tab) {
-      if (!['pdf', 'image', 'json'].includes(tab)) return;
-      if (this.resolveExportTargetChar()?.sheetType === 'classic' && tab !== 'json') {
-        this.exportModalTab = 'json';
+      if (!['pdf', 'image', 'json', 'classic-dossier'].includes(tab)) return;
+      const isClassic = this.resolveExportTargetChar()?.sheetType === 'classic';
+      if (isClassic && !['classic-dossier', 'json'].includes(tab)) {
+        this.exportModalTab = 'classic-dossier';
+        void this.initClassicExportStudio();
+        return;
+      }
+      if (!isClassic && tab === 'classic-dossier') {
+        this.exportModalTab = 'image';
         return;
       }
       this.exportModalTab = tab;
-      if (tab === 'pdf' && this.exportPdfPreviews.length === 0 && !this.exportPdfLoading) {
+      if (tab === 'classic-dossier') {
+        void this.initClassicExportStudio();
+      } else if (tab === 'pdf' && this.exportPdfPreviews.length === 0 && !this.exportPdfLoading) {
         void this.refreshExportPdfPreview();
       } else if (tab === 'image' && !this.exportImagePreviewUrl && !this.exportImageLoading) {
         void this.refreshExportImagePreview();
+      }
+    },
+
+    // ── Acciones del Estudio Visual de Ficha B ──────────────────────
+    async initClassicExportStudio() {
+      const targetChar = this.resolveExportTargetChar();
+      if (!targetChar) return;
+      this.classicExportError = '';
+      try {
+        const model = await loadClassicExportModel();
+        const inventory = model.buildClassicExportInventory(targetChar);
+        this.classicExportSections = inventory;
+        const defaults = inventory.filter((s) => s.defaultSelected).map((s) => s.id);
+        this.classicExportSelectedIds = defaults.length > 0 ? defaults : inventory.slice(0, 1).map((s) => s.id);
+        this.classicExportActiveSectionId = this.classicExportSelectedIds[0] || inventory[0]?.id || '';
+        await this.refreshClassicExportPreview();
+      } catch (err) {
+        console.error('[export] Error inicializando Estudio Ficha B:', err);
+        this.classicExportError = 'No se pudo cargar el inventario de secciones.';
+      }
+    },
+
+    isClassicSectionSelected(sectionId) {
+      return Array.isArray(this.classicExportSelectedIds) && this.classicExportSelectedIds.includes(sectionId);
+    },
+
+    toggleClassicExportSection(sectionId) {
+      if (!sectionId) return;
+      const current = Array.isArray(this.classicExportSelectedIds) ? [...this.classicExportSelectedIds] : [];
+      const idx = current.indexOf(sectionId);
+      if (idx >= 0) {
+        current.splice(idx, 1);
+      } else {
+        current.push(sectionId);
+        this.classicExportActiveSectionId = sectionId;
+      }
+      this.classicExportSelectedIds = current;
+      if (!current.includes(this.classicExportActiveSectionId) && current.length > 0) {
+        this.classicExportActiveSectionId = current[0];
+      }
+      void this.refreshClassicExportPreview();
+    },
+
+    selectClassicExportSections(mode = 'filled') {
+      const all = Array.isArray(this.classicExportSections) ? this.classicExportSections : [];
+      if (mode === 'all') {
+        this.classicExportSelectedIds = all.map((s) => s.id);
+      } else if (mode === 'none') {
+        this.classicExportSelectedIds = [];
+      } else {
+        const filled = all.filter((s) => s.defaultSelected).map((s) => s.id);
+        this.classicExportSelectedIds = filled.length > 0 ? filled : all.slice(0, 1).map((s) => s.id);
+      }
+      if (this.classicExportSelectedIds.length > 0 && !this.classicExportSelectedIds.includes(this.classicExportActiveSectionId)) {
+        this.classicExportActiveSectionId = this.classicExportSelectedIds[0];
+      }
+      void this.refreshClassicExportPreview();
+    },
+
+    setClassicExportPreviewSection(sectionId) {
+      if (!sectionId) return;
+      this.classicExportActiveSectionId = sectionId;
+      void this.refreshClassicExportPreview();
+    },
+
+    getClassicExportOrderedSelected() {
+      const selectedSet = new Set(this.classicExportSelectedIds || []);
+      return (this.classicExportSections || []).filter((s) => selectedSet.has(s.id));
+    },
+
+    stepClassicExportPreview(delta) {
+      const list = this.getClassicExportOrderedSelected();
+      const pool = list.length > 0 ? list : (this.classicExportSections || []);
+      if (pool.length === 0) return;
+      const curIdx = Math.max(0, pool.findIndex((s) => s.id === this.classicExportActiveSectionId));
+      const nextIdx = (curIdx + delta + pool.length) % pool.length;
+      this.classicExportActiveSectionId = pool[nextIdx].id;
+      void this.refreshClassicExportPreview();
+    },
+
+    setClassicExportOption(key, value) {
+      if (key === 'format') this.classicExportFormat = value;
+      else if (key === 'theme') this.classicExportTheme = value;
+      else if (key === 'background') this.classicExportBackground = value;
+      else if (key === 'scale') this.classicExportScale = Number(value) || 2;
+      else if (key === 'includeImages') this.classicExportIncludeImages = Boolean(value);
+      else if (key === 'showPageNumbers') this.classicExportShowPageNumbers = Boolean(value);
+      void this.refreshClassicExportPreview();
+    },
+
+    async refreshClassicExportPreview() {
+      const targetChar = this.resolveExportTargetChar();
+      if (!targetChar) return;
+      const all = this.classicExportSections || [];
+      const selected = this.getClassicExportOrderedSelected();
+      const active =
+        all.find((s) => s.id === this.classicExportActiveSectionId) ||
+        selected[0] ||
+        all[0];
+      if (!active) {
+        this.classicExportPreviewHtml = '';
+        return;
+      }
+      const pageList = selected.length > 0 ? selected : all;
+      const pageIdx = Math.max(0, pageList.findIndex((s) => s.id === active.id));
+      try {
+        const exporter = await loadClassicVisualExporter();
+        const { html } = exporter.buildClassicSectionStageHtml(targetChar, active, pageIdx, Math.max(1, pageList.length), {
+          theme: this.classicExportTheme,
+          background: this.classicExportBackground,
+          includeImages: this.classicExportIncludeImages,
+          showPageNumbers: this.classicExportShowPageNumbers,
+        });
+        this.classicExportPreviewHtml = html;
+      } catch (err) {
+        console.error('[export] Error generando vista previa Ficha B:', err);
+      }
+    },
+
+    cancelClassicExport() {
+      if (this._classicExportAbort) {
+        try {
+          this._classicExportAbort.abort();
+        } catch {
+          // ignore
+        }
+        this._classicExportAbort = null;
+      }
+      this.classicExportRunning = false;
+    },
+
+    async runClassicExportDownload() {
+      if (this.classicExportRunning) return;
+      const targetChar = this.resolveExportTargetChar();
+      if (!targetChar) return;
+
+      const selectedIds =
+        this.classicExportFormat === 'png-single'
+          ? [this.classicExportActiveSectionId || this.classicExportSelectedIds?.[0]].filter(Boolean)
+          : [...(this.classicExportSelectedIds || [])];
+
+      if (selectedIds.length === 0) {
+        this.toast?.('Selecciona al menos una sección para exportar.', 'warning');
+        return;
+      }
+
+      this.classicExportRunning = true;
+      this.classicExportError = '';
+      this.classicExportProgress = { phase: 'preparing', current: 0, total: selectedIds.length, sectionLabel: '' };
+      const controller = new AbortController();
+      this._classicExportAbort = controller;
+
+      try {
+        const exporter = await loadClassicVisualExporter();
+        const result = await exporter.exportClassicSheetVisual(targetChar, {
+          sectionIds: selectedIds,
+          format: this.classicExportFormat,
+          theme: this.classicExportTheme,
+          background: this.classicExportBackground,
+          scale: this.classicExportScale,
+          includeImages: this.classicExportIncludeImages,
+          showPageNumbers: this.classicExportShowPageNumbers,
+          signal: controller.signal,
+          onProgress: (p) => {
+            this.classicExportProgress = { ...p };
+          },
+        });
+        exporter.triggerBlobDownload(result.blob, result.filename);
+        this.toast?.(
+          result.format === 'png-single'
+            ? `Lámina exportada (${result.filename}).`
+            : `Dossier exportado: ${result.pageCount} ${result.pageCount === 1 ? 'sección' : 'secciones'} (${result.filename}).`,
+          'success'
+        );
+      } catch (err) {
+        if (controller.signal.aborted) {
+          this.toast?.('Exportación cancelada.', 'info');
+        } else {
+          console.error('[export] Error exportando Ficha B:', err);
+          this.classicExportError = err?.message || 'Error al exportar la Ficha B.';
+          this.toast?.(this.classicExportError, 'error');
+        }
+      } finally {
+        this._classicExportAbort = null;
+        this.classicExportRunning = false;
       }
     },
 

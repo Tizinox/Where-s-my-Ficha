@@ -11,11 +11,14 @@
  */
 
 import { checkHudContrast } from '@core/ui/contrast.ts';
+import { ANIMATED_BG_PRESETS, isAnimatedBgUrl } from '@core/ui/animatedBgEngine';
 import { db } from '@core/db/dexie.ts';
 import {
   dehydrateMediaBlobs,
   hydrateMediaBlobs,
-  containsMediaBlobRefs
+  containsMediaBlobRefs,
+  isMediaVideoUrl,
+  storeFileAsBlob
 } from '@core/db/mediaBlobStore.ts';
 import { ls } from '@core/db/storage.ts';
 import { compressImageWithStats, isAnimatedImageFile, readFileAsDataUrl } from '@core/media/imageCompressor.js';
@@ -368,6 +371,60 @@ export function registerSettingsStore(Alpine) {
     activeSubTab: 'presets', // 'presets' | 'identity' | 'environment' | 'emojis' | 'data' | 'extras' | 'credits'
     visitedSubTabs: ['presets'],
     activeEnvSurface: 'dashboard', // 'dashboard' | 'tierlist' | 'character'
+    unlockedAnimatedBgs: ls.get('superficha_secret_animated_bgs') === '1',
+    unlockedVideoBg: ls.get('superficha_secret_video_bg') === '1',
+    _videoDragAttempts: 0,
+    animatedBgPresets: ANIMATED_BG_PRESETS,
+    envBgPresets: [
+      {
+        key: 'nebula',
+        name: 'Nebula',
+        url: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?q=80&w=1920&auto=format&fit=crop',
+        thumb: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?q=70&w=360&auto=format&fit=crop',
+        fallbackBg: 'radial-gradient(circle at 30% 30%, #3b2d6b, #0d1021)',
+        blur: 0,
+        scrim: 60,
+        zoom: 110,
+        posX: 50,
+        posY: 50
+      },
+      {
+        key: 'cyberpunk',
+        name: 'Cyber',
+        url: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=1920&auto=format&fit=crop',
+        thumb: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=70&w=360&auto=format&fit=crop',
+        fallbackBg: 'linear-gradient(135deg, #1b1138, #0d3b4c)',
+        blur: 2,
+        scrim: 65,
+        zoom: 105,
+        posX: 50,
+        posY: 40
+      },
+      {
+        key: 'blueprint',
+        name: 'Blueprint',
+        url: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=1920&auto=format&fit=crop',
+        thumb: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=70&w=360&auto=format&fit=crop',
+        fallbackBg: 'linear-gradient(135deg, #0b2239, #10375c)',
+        blur: 0,
+        scrim: 70,
+        zoom: 100,
+        posX: 50,
+        posY: 50
+      },
+      {
+        key: 'voidDark',
+        name: 'Void',
+        url: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?q=80&w=1920&auto=format&fit=crop',
+        thumb: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?q=70&w=360&auto=format&fit=crop',
+        fallbackBg: 'radial-gradient(circle at 60% 40%, #1c2433, #07090e)',
+        blur: 3,
+        scrim: 75,
+        zoom: 115,
+        posX: 50,
+        posY: 50
+      }
+    ],
 
     isSubTabVisited(subTab) {
       if (!Array.isArray(this.visitedSubTabs)) this.visitedSubTabs = ['presets'];
@@ -2366,11 +2423,7 @@ export function registerSettingsStore(Alpine) {
     uploadDashboardBgImage(event) {
       const file = event.target.files?.[0];
       if (!file) return;
-      if (!file.type.startsWith('image/')) {
-        Alpine.store('app').toast('Selecciona un archivo de imagen o GIF válido.', 'warning');
-        return;
-      }
-      Alpine.store('app').openCropper(file, 'bg_dashboard');
+      this.handleEnvBgFile('dashboard', file);
       event.target.value = '';
     },
 
@@ -2529,11 +2582,7 @@ export function registerSettingsStore(Alpine) {
     uploadTierlistBgImage(event) {
       const file = event.target.files?.[0];
       if (!file) return;
-      if (!file.type.startsWith('image/')) {
-        Alpine.store('app')?.toast?.('Selecciona un archivo de imagen o GIF válido.', 'warning');
-        return;
-      }
-      Alpine.store('app').openCropper(file, 'bg_tierlist');
+      this.handleEnvBgFile('tierlist', file);
       event.target.value = '';
     },
 
@@ -2548,6 +2597,303 @@ export function registerSettingsStore(Alpine) {
     },
 
     // ── Acciones Globales de Entorno y Fondo ─────────────────────
+    isAnimatedBg(url) {
+      return isAnimatedBgUrl(url);
+    },
+
+    isVideoBg(url) {
+      return isMediaVideoUrl(url);
+    },
+
+    isSpecialBg(url) {
+      return isAnimatedBgUrl(url) || isMediaVideoUrl(url);
+    },
+
+    unlockAnimatedBgsSecret(surface = 'dashboard') {
+      const wasUnlocked = !!this.unlockedAnimatedBgs;
+      this.unlockedAnimatedBgs = true;
+      try {
+        ls.set('superficha_secret_animated_bgs', '1');
+      } catch (_) {}
+
+      // Devolver luz al visor para que pueda ver la galería recién descubierta
+      if (surface === 'dashboard') {
+        if (this.dashboardBgOpacity >= 95) this.dashboardBgOpacity = 40;
+        if (this.dashboardBgBlur >= 25) this.dashboardBgBlur = 0;
+        this.saveDashboardBgSettings(true);
+      } else if (surface === 'tierlist') {
+        if (this.tierlistBgOpacity >= 95) this.tierlistBgOpacity = 40;
+        if (this.tierlistBgBlur >= 25) this.tierlistBgBlur = 0;
+        this.saveTierlistBgSettings(true);
+      } else if (surface === 'character') {
+        const charStore = Alpine.store('characters');
+        if (charStore?.active) {
+          if ((charStore.active.presentation?.background?.scrim ?? 20) >= 95) {
+            charStore.updateBackgroundScrim(30);
+          }
+          if ((charStore.active.presentation?.background?.blur || 0) >= 25) {
+            charStore.updateBackgroundBlur(0);
+          }
+        }
+      }
+
+      if (!wasUnlocked) {
+        Alpine.store('app')?.toast?.('Señal sintonizada: Galería de Fondos Animados desbloqueada ✦', 'success');
+      }
+    },
+
+    applyAnimatedBgToPanel(panel, animKey) {
+      const preset = (this.animatedBgPresets || []).find((item) => item.key === animKey);
+      if (!preset) return;
+
+      if (panel === 'dashboard') {
+        this.dashboardBgMode = 'custom';
+        this.dashboardBgUrl = preset.id;
+        this.dashboardBgTransform = '';
+        this.dashboardBgBlur = preset.defaultBlur;
+        this.dashboardBgOpacity = preset.defaultOpacity;
+        this.dashboardBgZoom = 100;
+        this.dashboardBgPosX = 50;
+        this.dashboardBgPosY = 50;
+        this.saveDashboardBgSettings(true);
+      } else if (panel === 'tierlist') {
+        this.tierlistBgMode = 'custom';
+        this.tierlistBgUrl = preset.id;
+        this.tierlistBgTransform = '';
+        this.tierlistBgBlur = preset.defaultBlur;
+        this.tierlistBgOpacity = preset.defaultOpacity;
+        this.tierlistBgZoom = 100;
+        this.tierlistBgPosX = 50;
+        this.tierlistBgPosY = 50;
+        this.saveTierlistBgSettings(true);
+      } else if (panel === 'character') {
+        const charStore = Alpine.store('characters');
+        if (!charStore || !charStore.active) {
+          Alpine.store('app')?.toast?.('Primero selecciona un personaje para asignarle un fondo.', 'info');
+          return;
+        }
+        charStore.updateBackgroundMode('custom');
+        charStore.setBackgroundUrl(preset.id);
+        charStore.updateBackgroundBlur(preset.defaultBlur);
+        charStore.updateBackgroundScrim(preset.defaultOpacity);
+        charStore.updateBackgroundZoom(100);
+        charStore.updateBackgroundPosX(50);
+        charStore.updateBackgroundPosY(50);
+      }
+      Alpine.store('app')?.toast?.(`Fondo animado "${preset.name}" aplicado.`, 'info');
+    },
+
+    triggerEnvBgUpload(surface) {
+      if (surface === 'character' && !Alpine.store('characters')?.active) {
+        Alpine.store('app')?.toast?.('Primero selecciona un personaje para asignarle un fondo.', 'info');
+        return;
+      }
+      const idMap = {
+        dashboard: 'dashboard-bg-upload',
+        tierlist: 'tierlist-bg-upload',
+        character: 'char-bg-upload'
+      };
+      const input = document.getElementById(idMap[surface]);
+      if (input) input.click();
+    },
+
+    _probeVideoFileMetadata(file) {
+      return new Promise((resolve, reject) => {
+        if (typeof document === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+          reject(new Error('Entorno sin soporte de video.'));
+          return;
+        }
+        const tempUrl = URL.createObjectURL(file);
+        const v = document.createElement('video');
+        v.preload = 'metadata';
+        v.muted = true;
+        const cleanup = () => {
+          v.onloadedmetadata = null;
+          v.onerror = null;
+          try { v.removeAttribute('src'); v.load(); } catch (_) {}
+          try { URL.revokeObjectURL(tempUrl); } catch (_) {}
+        };
+        const timeoutId = setTimeout(() => {
+          cleanup();
+          reject(new Error('No se pudo leer el video a tiempo.'));
+        }, 6000);
+        v.onloadedmetadata = () => {
+          clearTimeout(timeoutId);
+          const meta = {
+            duration: Number.isFinite(v.duration) ? v.duration : 0,
+            width: v.videoWidth || 0,
+            height: v.videoHeight || 0
+          };
+          cleanup();
+          resolve(meta);
+        };
+        v.onerror = () => {
+          clearTimeout(timeoutId);
+          cleanup();
+          reject(new Error('Formato de video no reproducible por este navegador.'));
+        };
+        v.src = tempUrl;
+      });
+    },
+
+    async processVideoBgFile(surface, file) {
+      const app = Alpine.store('app');
+      const nameLower = (file?.name || '').toLowerCase();
+      const mimeLower = (file?.type || '').toLowerCase();
+      const isMp4OrWebm =
+        mimeLower === 'video/mp4' ||
+        mimeLower === 'video/webm' ||
+        nameLower.endsWith('.mp4') ||
+        nameLower.endsWith('.webm');
+
+      if (!isMp4OrWebm) {
+        app?.toast?.('Solo se permiten videos ligeros .mp4 o .webm.', 'warning');
+        return;
+      }
+
+      const MAX_BYTES = 12 * 1024 * 1024; // 12 MB
+      if (file.size > MAX_BYTES) {
+        const mb = (file.size / (1024 * 1024)).toFixed(1);
+        app?.toast?.(`Video demasiado pesado (${mb} MB). Máximo permitido: 12 MB.`, 'warning');
+        return;
+      }
+
+      if (surface === 'character' && !Alpine.store('characters')?.active) {
+        app?.toast?.('Primero selecciona un personaje para asignarle un fondo.', 'info');
+        return;
+      }
+
+      let meta;
+      try {
+        meta = await this._probeVideoFileMetadata(file);
+      } catch (err) {
+        app?.toast?.(err?.message || 'No se pudo cargar este video.', 'error');
+        return;
+      }
+
+      const MAX_SECONDS = 25;
+      if (meta.duration > MAX_SECONDS) {
+        app?.toast?.(`El video dura ${Math.ceil(meta.duration)}s (máx. ${MAX_SECONDS}s). Usa un bucle corto.`, 'warning');
+        return;
+      }
+
+      if (meta.width > 1920 || meta.height > 1080) {
+        app?.toast?.(`Resolución muy alta (${meta.width}×${meta.height}). Máximo: 1920×1080 (1080p).`, 'warning');
+        return;
+      }
+
+      const finalMime = mimeLower === 'video/webm' || nameLower.endsWith('.webm') ? 'video/webm' : 'video/mp4';
+      const stored = await storeFileAsBlob(file, finalMime);
+      if (!stored?.objectUrl) {
+        app?.toast?.('No se pudo guardar el video en almacenamiento local (IndexedDB).', 'error');
+        return;
+      }
+
+      if (surface === 'dashboard') {
+        this.dashboardBgMode = 'custom';
+        this.dashboardBgUrl = stored.objectUrl;
+        this.dashboardBgTransform = '';
+        this.dashboardBgZoom = 100;
+        this.dashboardBgPosX = 50;
+        this.dashboardBgPosY = 50;
+        this.saveDashboardBgSettings(true);
+      } else if (surface === 'tierlist') {
+        this.tierlistBgMode = 'custom';
+        this.tierlistBgUrl = stored.objectUrl;
+        this.tierlistBgTransform = '';
+        this.tierlistBgZoom = 100;
+        this.tierlistBgPosX = 50;
+        this.tierlistBgPosY = 50;
+        this.saveTierlistBgSettings(true);
+      } else if (surface === 'character') {
+        const charStore = Alpine.store('characters');
+        if (charStore?.active) {
+          charStore.updateBackgroundMode('custom');
+          charStore.setBackgroundUrl(stored.objectUrl);
+          if (charStore.active.presentation?.background) {
+            charStore.active.presentation.background.transform = '';
+          }
+          charStore.updateBackgroundZoom(100);
+          charStore.updateBackgroundPosX(50);
+          charStore.updateBackgroundPosY(50);
+        }
+      }
+
+      const mbOk = (stored.size / (1024 * 1024)).toFixed(1);
+      app?.toast?.(`Fondo en video aplicado (${mbOk} MB · ${Math.max(1, Math.round(meta.duration))}s).`, 'success');
+    },
+
+    handleEnvBgFile(surface, file) {
+      if (!file) return;
+      const mimeLower = (file.type || '').toLowerCase();
+      const nameLower = (file.name || '').toLowerCase();
+      const isVideoFile =
+        mimeLower.startsWith('video/') ||
+        nameLower.endsWith('.mp4') ||
+        nameLower.endsWith('.webm');
+
+      if (isVideoFile) {
+        if (!this.unlockedVideoBg) {
+          this._videoDragAttempts = (this._videoDragAttempts || 0) + 1;
+          if (this._videoDragAttempts === 1) {
+            Alpine.store('app')?.toast?.('Ey, esto es solo para imágenes o GIFs.', 'warning');
+            return;
+          }
+          if (this._videoDragAttempts === 2) {
+            Alpine.store('app')?.toast?.('En serio, no insistas, no reproduzco videos…', 'warning');
+            return;
+          }
+          this.unlockedVideoBg = true;
+          try {
+            ls.set('superficha_secret_video_bg', '1');
+          } catch (_) {}
+          Alpine.store('app')?.toast?.('Ok, tu ganas... ya deja de molestar!!', 'success');
+        }
+        this.processVideoBgFile(surface, file);
+        return;
+      }
+
+      if (!mimeLower.startsWith('image/')) {
+        Alpine.store('app')?.toast?.('Selecciona o arrastra un archivo de imagen o GIF válido.', 'warning');
+        return;
+      }
+      if (surface === 'character') {
+        if (!Alpine.store('characters')?.active) {
+          Alpine.store('app')?.toast?.('Primero selecciona un personaje para asignarle un fondo.', 'info');
+          return;
+        }
+        Alpine.store('app')?.openCropper?.(file, 'bg_character');
+        return;
+      }
+      if (surface === 'tierlist') {
+        Alpine.store('app')?.openCropper?.(file, 'bg_tierlist');
+        return;
+      }
+      Alpine.store('app')?.openCropper?.(file, 'bg_dashboard');
+    },
+
+    handleEnvBgDrop(surface, event) {
+      const file = event?.dataTransfer?.files?.[0];
+      if (!file) return;
+      this.handleEnvBgFile(surface, file);
+    },
+
+    handleEnvBgPaste(surface, event) {
+      const items = event?.clipboardData?.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item.kind === 'file' && item.type && item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            event.preventDefault();
+            this.handleEnvBgFile(surface, file);
+          }
+          return;
+        }
+      }
+    },
+
     cloneDashboardBgToAll() {
       // 1. Tier List
       this.tierlistBgMode = this.dashboardBgMode === 'dynamic' ? 'custom' : this.dashboardBgMode;
@@ -2578,51 +2924,13 @@ export function registerSettingsStore(Alpine) {
     },
 
     applyPresetToPanel(panel, presetKey) {
-      const presets = {
-        nebula: {
-          name: 'Nebula',
-          url: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?q=80&w=1920&auto=format&fit=crop',
-          blur: 0,
-          scrim: 60,
-          zoom: 110,
-          posX: 50,
-          posY: 50
-        },
-        cyberpunk: {
-          name: 'Cyber Grid',
-          url: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=1920&auto=format&fit=crop',
-          blur: 2,
-          scrim: 65,
-          zoom: 105,
-          posX: 50,
-          posY: 40
-        },
-        blueprint: {
-          name: 'Blueprint Tech',
-          url: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=1920&auto=format&fit=crop',
-          blur: 0,
-          scrim: 70,
-          zoom: 100,
-          posX: 50,
-          posY: 50
-        },
-        voidDark: {
-          name: 'Dark Void',
-          url: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?q=80&w=1920&auto=format&fit=crop',
-          blur: 3,
-          scrim: 75,
-          zoom: 115,
-          posX: 50,
-          posY: 50
-        }
-      };
-
-      const p = presets[presetKey];
+      const p = (this.envBgPresets || []).find((item) => item.key === presetKey);
       if (!p) return;
 
       if (panel === 'dashboard') {
         this.dashboardBgMode = 'custom';
         this.dashboardBgUrl = p.url;
+        this.dashboardBgTransform = '';
         this.dashboardBgBlur = p.blur;
         this.dashboardBgOpacity = p.scrim;
         this.dashboardBgZoom = p.zoom;
@@ -2632,6 +2940,7 @@ export function registerSettingsStore(Alpine) {
       } else if (panel === 'tierlist') {
         this.tierlistBgMode = 'custom';
         this.tierlistBgUrl = p.url;
+        this.tierlistBgTransform = '';
         this.tierlistBgBlur = p.blur;
         this.tierlistBgOpacity = p.scrim;
         this.tierlistBgZoom = p.zoom;
@@ -2640,15 +2949,17 @@ export function registerSettingsStore(Alpine) {
         this.saveTierlistBgSettings(true);
       } else if (panel === 'character') {
         const charStore = Alpine.store('characters');
-        if (charStore && charStore.active) {
-          charStore.updateBackgroundMode('custom');
-          charStore.setBackgroundUrl(p.url);
-          charStore.updateBackgroundBlur(p.blur);
-          charStore.updateBackgroundScrim(p.scrim);
-          charStore.updateBackgroundZoom(p.zoom);
-          charStore.updateBackgroundPosX(p.posX);
-          charStore.updateBackgroundPosY(p.posY);
+        if (!charStore || !charStore.active) {
+          Alpine.store('app')?.toast?.('Primero selecciona un personaje para asignarle un fondo.', 'info');
+          return;
         }
+        charStore.updateBackgroundMode('custom');
+        charStore.setBackgroundUrl(p.url);
+        charStore.updateBackgroundBlur(p.blur);
+        charStore.updateBackgroundScrim(p.scrim);
+        charStore.updateBackgroundZoom(p.zoom);
+        charStore.updateBackgroundPosX(p.posX);
+        charStore.updateBackgroundPosY(p.posY);
       }
       Alpine.store('app')?.toast?.(`Fondo "${p.name}" aplicado.`, 'info');
     },

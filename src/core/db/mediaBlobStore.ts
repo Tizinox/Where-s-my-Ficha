@@ -159,6 +159,18 @@ export function isMediaWebpUrl(val: unknown): boolean {
   return Boolean(meta && meta.mimeType.toLowerCase() === 'image/webp');
 }
 
+/**
+ * Detecta si una URL o referencia de MediaBlobStore corresponde a un video (MP4/WebM).
+ */
+export function isMediaVideoUrl(val: unknown): boolean {
+  if (typeof val !== 'string' || !val) return false;
+  const trimmed = val.trim();
+  if (/^data:video\/(mp4|webm)/i.test(trimmed)) return true;
+  if (/\.(mp4|webm)(\?|$|#)/i.test(trimmed)) return true;
+  const meta = getMediaBlobMeta(trimmed);
+  return Boolean(meta && meta.mimeType.toLowerCase().startsWith('video/'));
+}
+
 export function isMediaJpegUrl(val: unknown): boolean {
   if (typeof val !== 'string' || !val) return false;
   const trimmed = val.trim();
@@ -379,6 +391,72 @@ export async function storeDataUrlAsBlob(dataUrl: string): Promise<StoredMediaBl
     };
   } catch (err) {
     console.warn('[mediaBlobStore] Fallo guardando Blob en IndexedDB, manteniendo Data URL inline:', err);
+    return null;
+  }
+}
+
+/**
+ * Almacena directamente un File o Blob binario (ej. video MP4/WebM) en IndexedDB
+ * sin pasarlo nunca por Base64 en RAM, devolviendo su ref y ObjectURL cacheado.
+ */
+export async function storeFileAsBlob(
+  file: Blob,
+  explicitMime?: string
+): Promise<StoredMediaBlobResult | null> {
+  if (!file || typeof file.arrayBuffer !== 'function') return null;
+  const adapter = getDefaultAdapter();
+  if (!adapter) return null;
+
+  const mimeType = (explicitMime || file.type || 'application/octet-stream').toLowerCase();
+  const buffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  const id = computeBytesFingerprint(bytes, mimeType);
+  const ref = `${MEDIA_BLOB_REF_PREFIX}${id}`;
+
+  const cachedUrl = _idToObjectUrl.get(id);
+  if (cachedUrl) {
+    const meta = _idToMeta.get(id);
+    return {
+      id,
+      ref,
+      objectUrl: cachedUrl,
+      mimeType: meta?.mimeType || mimeType,
+      size: meta?.size || bytes.byteLength,
+    };
+  }
+
+  try {
+    const existing = await adapter.get(id);
+    if (existing && existing.blob) {
+      const objectUrl = registerCachedObjectUrl(id, existing.blob, adapter);
+      return {
+        id,
+        ref,
+        objectUrl,
+        mimeType: existing.mimeType || mimeType,
+        size: existing.size || existing.blob.size || bytes.byteLength,
+      };
+    }
+
+    const blob = new Blob([buffer], { type: mimeType });
+    const record: MediaBlobRecord = {
+      id,
+      blob,
+      mimeType,
+      size: blob.size,
+      createdAt: Date.now(),
+    };
+    await adapter.put(record);
+    const objectUrl = registerCachedObjectUrl(id, blob, adapter);
+    return {
+      id,
+      ref,
+      objectUrl,
+      mimeType,
+      size: blob.size,
+    };
+  } catch (err) {
+    console.warn('[mediaBlobStore] Fallo guardando File/Blob en IndexedDB:', err);
     return null;
   }
 }

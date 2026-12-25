@@ -192,7 +192,11 @@ export function renderTierlistBoard(): string {
           ($store.app.isResizingTierLabel || $store.app.isResizingTierHeight) ? '' : 'transition-all',
           ($store.app.tierRowMinHeight && $store.app.tierRowMinHeight < 76) ? 'p-1.5 sm:p-2' : 'p-2.5 sm:p-3.5'
         ]"
-        :style="\`background-color: rgba(0, 0, 0, \${(($store.tierlist.rowOpacity ?? 40) * 0.4) / 100}); min-height: \${$store.app.tierRowMinHeight ? $store.app.tierRowMinHeight : Math.max(90, ($store.tierlist.tokenSize || 72) + 32)}px; gap: \${$store.tierlist.itemGap ?? 10}px;\`"
+        :style="{
+          backgroundColor: \`rgba(0, 0, 0, \${(($store.tierlist.rowOpacity ?? 40) * 0.4) / 100})\`,
+          minHeight: \`\${$store.app.tierRowMinHeight ? $store.app.tierRowMinHeight : Math.max(90, ($store.tierlist.tokenSize || 72) + 32)}px\`,
+          gap: \`\${$store.tierlist.itemGap ?? 10}px\`
+        }"
         @dragover.prevent="$store.tierlist.handleTierDropzoneDragOver($event, tier.id)"
         @drop.prevent.stop="$store.tierlist.handleDropOnTier($event, tier.id)"
         @click="$store.tierlist.handleTierClick(tier.id)">
@@ -653,7 +657,10 @@ export function renderTierlistBoard(): string {
       <!-- Zona Central Alternativa: Modo Colapsado / Achicado (Resumen Compacto) -->
       <div x-show="$store.tierlist.isTierCollapsed(tier.id)"
         class="tier-collapsed-lane flex-1 px-3 sm:px-4 flex items-center justify-between gap-3 cursor-pointer select-none transition-all hover:bg-white/[0.03]"
-        :style="\`background-color: rgba(0, 0, 0, \${Math.min(0.6, (($store.tierlist.rowOpacity ?? 40) * 0.4) / 100)}); min-height: 48px;\`"
+        :style="{
+          backgroundColor: \`rgba(0, 0, 0, \${Math.min(0.6, (($store.tierlist.rowOpacity ?? 40) * 0.4) / 100)})\`,
+          minHeight: '48px'
+        }"
         @dragover.prevent="$store.tierlist.handleTierDropzoneDragOver($event, tier.id)"
         @drop.prevent.stop="$store.tierlist.handleDropOnTier($event, tier.id)"
         @click="$store.tierlist.toggleTierCollapse(tier.id)"
@@ -712,7 +719,9 @@ export function renderTierlistBoard(): string {
         :class="$store.app.tierRowMinHeight
           ? 'tier-dock-4col'
           : 'w-10 sm:w-12 flex flex-col items-center justify-center gap-1 sm:gap-1.5 p-1 sm:p-1.5'"
-        :style="\`background-color: rgba(6, 8, 11, \${Math.min(1, (($store.tierlist.rowOpacity ?? 40) * 0.7) / 100)});\`">
+        :style="{
+          backgroundColor: \`rgba(6, 8, 11, \${Math.min(1, (($store.tierlist.rowOpacity ?? 40) * 0.7) / 100)})\`
+        }">
 
         <!-- Subir Fila -->
         <button type="button" @click="$store.tierlist.moveTier(tier.id, -1)" :disabled="tierIndex === 0"

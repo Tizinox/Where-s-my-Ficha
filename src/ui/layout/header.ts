@@ -222,15 +222,12 @@ export function renderHeader(): string {
             <button id="btn-export-sheet" type="button" role="menuitem"
               @click="openUtilities = false; $store.app.openExportModal(null)"
               class="w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 hover:bg-white/[0.07] transition-colors cursor-pointer"
-              :title="$store.characters.active?.sheetType === 'classic' ? 'Exportar respaldo portable de Ficha B (.json)' : 'Exportar ficha como imagen legible, PDF o JSON'">
+              :title="$store.characters.active?.sheetType === 'classic' ? 'Exportar Dossier Visual (ZIP / PDF / PNG) o respaldo .JSON' : 'Exportar ficha como imagen legible, PDF o JSON'">
               <span class="flex items-center gap-2 min-w-0">
-                <span x-show="$store.characters.active?.sheetType === 'classic'" class="inline-flex items-center shrink-0 opacity-80">
-                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                </span>
-                <span x-show="$store.characters.active?.sheetType !== 'classic'" class="inline-flex items-center shrink-0 opacity-80">
+                <span class="inline-flex items-center shrink-0 opacity-80">
                   <i data-lucide="file-image" class="w-3.5 h-3.5"></i>
                 </span>
-                <span class="truncate font-medium" x-text="$store.characters.active?.sheetType === 'classic' ? 'Exportar .JSON' : 'Exportar ficha'"></span>
+                <span class="truncate font-medium">Exportar ficha</span>
               </span>
               <span class="text-[10px] font-mono opacity-50 shrink-0">Alt+E</span>
             </button>

@@ -24,7 +24,42 @@ export function registerUiControllers(Alpine: AlpineRegistry): void {
     // ── Estado de Modo Edición & Drag-and-Drop en 3 columnas (Ficha A) ──
     addBoxMenuOpen: false,
     addBoxTargetCol: 2 as 0 | 1 | 2,
+    addBoxMenuStyle: '',
+    addBoxMenuAnchorEl: null as HTMLElement | null,
     hiddenDrawerOpen: false,
+
+    openAddBoxMenu(triggerEl: HTMLElement | null, targetCol: 0 | 1 | 2 | null = null) {
+      if (this.addBoxMenuOpen && triggerEl && this.addBoxMenuAnchorEl === triggerEl && (targetCol === null || this.addBoxTargetCol === targetCol)) {
+        this.closeAddBoxMenu();
+        return;
+      }
+      if (targetCol === 0 || targetCol === 1 || targetCol === 2) {
+        this.addBoxTargetCol = targetCol;
+      }
+      this.addBoxMenuAnchorEl = triggerEl || null;
+      if (typeof window !== 'undefined' && triggerEl?.getBoundingClientRect) {
+        const rect = triggerEl.getBoundingClientRect();
+        const menuW = 288;
+        const menuH = 340;
+        const vw = window.innerWidth || 1280;
+        const vh = window.innerHeight || 800;
+        const preferredLeft = rect.right - menuW;
+        const left = Math.max(12, Math.min(vw - menuW - 12, preferredLeft < 12 ? rect.left : preferredLeft));
+        const openUp = rect.bottom + menuH > vh - 12 && rect.top > menuH + 12;
+        const top = openUp
+          ? Math.max(12, rect.top - menuH - 6)
+          : Math.max(12, Math.min(vh - menuH - 12, rect.bottom + 6));
+        this.addBoxMenuStyle = `position: fixed; z-index: 999960; left: ${Math.round(left)}px; top: ${Math.round(top)}px;`;
+      } else {
+        this.addBoxMenuStyle = 'position: fixed; z-index: 999960; left: 16px; top: 80px;';
+      }
+      this.addBoxMenuOpen = true;
+    },
+
+    closeAddBoxMenu() {
+      this.addBoxMenuOpen = false;
+      this.addBoxMenuAnchorEl = null;
+    },
     dragArmedBoxId: null as string | null,
     draggedBoxId: null as string | null,
     dropTargetCol: null as number | null,

@@ -27,6 +27,7 @@ import { settingsInteractiveGrid } from '@core/ui/interactiveGridHero.js';
 import { settingsMagneticRail } from '@core/ui/magneticTabs.js';
 import { registerBgPanController } from '@core/media/bgPanController.js';
 import { registerCyberColorPicker } from '@core/ui/cyberColorPicker.js';
+import { registerAnimatedBgDirective } from '@core/ui/animatedBgEngine';
 import { registerSmoothDragEngine } from '@core/ui/smoothDragEngine.ts';
 import { mountAppUi } from '@ui/mountAppUi';
 
@@ -112,6 +113,7 @@ registerCustomEmojisStore(Alpine);
 registerSteamEmojisStore(Alpine);
 registerBgPanController(Alpine);
 registerCyberColorPicker(Alpine);
+registerAnimatedBgDirective(Alpine);
 
 // ── 3. Montar UI modular y arrancar Alpine ────────────────────────────────────
 window.Alpine = Alpine;

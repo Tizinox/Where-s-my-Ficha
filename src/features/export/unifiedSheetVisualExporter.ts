@@ -331,7 +331,11 @@ export function resolveCharacterSheetBackground(rawChar: any): ResolvedCharacter
     return Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : fb;
   };
 
-  if (mode === 'custom' && bg.image) {
+  const settingsForCheck = typeof window !== 'undefined' ? (window as any)?.Alpine?.store?.('settings') : null;
+  const isSpecialBgUrl = (u: unknown) =>
+    typeof u === 'string' && (u.startsWith('anim:') || Boolean(settingsForCheck?.isVideoBg?.(u)));
+
+  if (mode === 'custom' && bg.image && !isSpecialBgUrl(bg.image)) {
     const resolved = resolveOptimizedAssetUrl(bg.image);
     if (resolved) {
       return {
@@ -355,7 +359,8 @@ export function resolveCharacterSheetBackground(rawChar: any): ResolvedCharacter
     } else if (dashMode === 'dynamic') {
       syncRaw = bg.image || char?.basics?.bannerDataUrl || '';
     }
-    const resolved = resolveOptimizedAssetUrl(syncRaw);
+    const safeSyncRaw = isSpecialBgUrl(syncRaw) ? '' : syncRaw;
+    const resolved = resolveOptimizedAssetUrl(safeSyncRaw);
     if (resolved) {
       return {
         kind: 'image',
