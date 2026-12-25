@@ -350,27 +350,30 @@ export function renderTierlistPool(): string {
     </div>
   </div>
 
-  <!-- Banner HUD: Modo Destino Rápido Activo (Click continuo) -->
-  <div x-show="$store.tierlist.activeTargetTierId" x-cloak
-    class="px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 text-xs font-mono shadow-lg animate-fade-in transition-all"
-    :style="\`background-color: rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.15); border: 1px solid \${$store.settings.accentColor || '#00f0ff'}66;\`">
-    <div class="flex items-center gap-2.5 flex-wrap">
-      <div class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0"
-        :style="\`background-color: rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.25); border: 1px solid \${$store.settings.accentColor || '#00f0ff'}80; color: \${$store.settings.accentColor || '#00f0ff'};\`">
-        <i data-lucide="arrow-down-to-line" class="w-3.5 h-3.5 animate-bounce"></i>
+  <!-- Banner HUD: Modo Destino Rápido Activo (montado con x-if para que :style nunca anule display:none) -->
+  <template x-if="$store.tierlist.activeTargetTierId">
+    <div
+      class="px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 text-xs font-mono shadow-lg animate-fade-in transition-all"
+      :style="{
+        backgroundColor: 'rgba(' + ($store.settings.rgbChannels || '0, 240, 255') + ', 0.14)',
+        border: '1px solid ' + ($store.settings.accentColor || '#00f0ff') + '66'
+      }">
+      <div class="flex items-center gap-2 flex-wrap">
+        <i data-lucide="arrow-down-to-line" class="w-4 h-4 shrink-0"
+          :style="{ color: $store.settings.accentColor || 'var(--wiki-accent, #C8AA6E)' }"></i>
+        <span class="text-slate-300">Modo Destino Rápido activo: Los clics en los personajes del banco los envían directamente a</span>
+        <span class="px-2.5 py-0.5 rounded-md font-title font-black uppercase text-white shadow-sm border border-white/30"
+          :style="{ background: $store.tierlist.getTierBackground($store.tierlist.tiers.find(t => t.id === $store.tierlist.activeTargetTierId)) }"
+          x-text="\`Rango \${$store.tierlist.tiers.find(t => t.id === $store.tierlist.activeTargetTierId)?.label || ''}\`"></span>
       </div>
-      <span class="text-slate-300">Modo Destino Rápido activo: Los clics en los personajes del banco los envían directamente a</span>
-      <span class="px-2.5 py-0.5 rounded-md font-title font-black uppercase text-white shadow-sm border border-white/30"
-        :style="\`background: \${$store.tierlist.getTierBackground($store.tierlist.tiers.find(t => t.id === $store.tierlist.activeTargetTierId))};\`"
-        x-text="\`Rango \${$store.tierlist.tiers.find(t => t.id === $store.tierlist.activeTargetTierId)?.label || ''}\`"></span>
+      <button type="button" @click.stop="$store.tierlist.clearActiveTargetTier()"
+        class="wiki-flat-btn !py-1 !px-2.5 text-xs font-bold shrink-0"
+        title="Desactivar modo destino (Esc)">
+        <i data-lucide="x" class="w-3 h-3"></i>
+        <span>Desactivar (Esc)</span>
+      </button>
     </div>
-    <button type="button" @click="$store.tierlist.clearActiveTargetTier()"
-      class="wiki-flat-btn !py-1 !px-2.5 text-xs font-bold shrink-0"
-      title="Desactivar modo destino (Esc)">
-      <i data-lucide="x" class="w-3 h-3"></i>
-      <span>Desactivar (Esc)</span>
-    </button>
-  </div>
+  </template>
 
   <!-- Cuadrícula de Fichas Disponibles -->
   <div id="tierlist-pool-scroll-grid"

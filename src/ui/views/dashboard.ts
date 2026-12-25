@@ -178,16 +178,76 @@ function renderCommunityBanner(): string {
         <!-- Cita viva del archivo (opcional, desactivada por defecto) + Controles discretos + Acción Principal -->
         <div class="fandom-community-actions">
           <button type="button"
+            x-data="{
+              typedText: '',
+              authorName: '',
+              authorVisible: false,
+              isTyping: false,
+              targetCharId: null,
+              _lastKey: '',
+              _typeTimer: null,
+              startTypewriter(entry) {
+                if (this._typeTimer) { clearTimeout(this._typeTimer); this._typeTimer = null; }
+                if (!entry || !entry.quote) {
+                  this.typedText = '';
+                  this.authorName = '';
+                  this.authorVisible = false;
+                  this.isTyping = false;
+                  this.targetCharId = null;
+                  this._lastKey = '';
+                  return;
+                }
+                const full = '«' + entry.quote + '»';
+                const key = (entry.charId || '') + '::' + full;
+                if (key === this._lastKey && this.typedText === full) return;
+                this._lastKey = key;
+                this.targetCharId = entry.charId || null;
+                this.authorName = entry.charName || '';
+                this.authorVisible = false;
+                this.typedText = '';
+                this.isTyping = true;
+                const stepMs = Math.max(16, Math.min(34, Math.round(1350 / Math.max(full.length, 1))));
+                let i = 0;
+                const tick = () => {
+                  i += 1;
+                  this.typedText = full.slice(0, i);
+                  if (i < full.length) {
+                    this._typeTimer = setTimeout(tick, stepMs);
+                  } else {
+                    this.isTyping = false;
+                    this.authorVisible = true;
+                    this._typeTimer = null;
+                  }
+                };
+                this._typeTimer = setTimeout(tick, 40);
+              },
+              destroy() {
+                if (this._typeTimer) { clearTimeout(this._typeTimer); this._typeTimer = null; }
+              }
+            }"
+            x-effect="
+              const enabled = Boolean($store.settings.wikiShowLiveQuote);
+              const q = enabled ? $store.characters.getLiveArchiveQuote() : null;
+              startTypewriter(q);
+            "
             x-show="$store.settings.wikiShowLiveQuote && Boolean($store.characters.getLiveArchiveQuote())"
+            x-transition:enter="transition ease-out duration-300"
+            x-transition:enter-start="opacity-0 translate-y-1"
+            x-transition:enter-end="opacity-100 translate-y-0"
+            x-transition:leave="transition ease-in duration-200"
+            x-transition:leave-start="opacity-100 translate-y-0"
+            x-transition:leave-end="opacity-0 -translate-y-1"
             x-cloak
             data-masthead-live-quote="true"
-            @click="const q = $store.characters.getLiveArchiveQuote(); if (q) $store.characters.openCharacterSheet(q.charId)"
+            @click="if (targetCharId) $store.characters.openCharacterSheet(targetCharId)"
             class="fandom-masthead-live-quote"
             title="Abrir la ficha de este personaje">
-            <span class="fandom-masthead-live-quote-text"
-              x-text="\`«\${$store.characters.getLiveArchiveQuote()?.quote || ''}»\`"></span>
-            <span class="fandom-masthead-live-quote-author"
-              x-text="\`— \${$store.characters.getLiveArchiveQuote()?.charName || ''}\`"></span>
+            <span class="fandom-masthead-live-quote-text">
+              <span x-text="typedText"></span><span x-show="isTyping" class="inline-block w-[1.5px] h-[0.9em] ml-0.5 align-middle animate-pulse" style="background-color: var(--wiki-accent, #C8AA6E);"></span>
+            </span>
+            <span class="fandom-masthead-live-quote-author transition-all duration-300"
+              :class="authorVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-0.5'"
+              x-text="authorName ? ('— ' + authorName) : ''"></span>
           </button>
 
           <!-- Controles discretos: inline junto al botón sin portada, o arriba a la derecha con portada -->

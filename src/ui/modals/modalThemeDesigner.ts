@@ -49,53 +49,26 @@ export function renderModalThemeDesigner(): string {
       :style="'border-color: ' + ($store.settings.designerForm.color || '#00F0FF') + '60; box-shadow: 0 0 50px rgba(0,0,0,0.95), 0 0 30px ' + ($store.settings.designerForm.glowColor || $store.settings.designerForm.color || '#00F0FF') + '30; max-width: min(1200px, 96vw) !important; width: 100%;'"
       @click.stop>
 
-      <!-- Topbar Header -->
+      <!-- Topbar Header (limpio, sin cajas ni botones redundantes) -->
       <div class="px-4 sm:px-6 py-3 sm:py-4 bg-[#050608] border-b border-white/10 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <!-- Izquierda: Icono + Título + Subtítulo -->
-        <div class="flex items-center gap-3.5 min-w-0 flex-1">
-          <div class="w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 shadow-lg transition-colors"
-            :style="'border-color: ' + ($store.settings.designerForm.color || '#00F0FF') + '60; background: ' + ($store.settings.designerForm.color || '#00F0FF') + '15; color: ' + ($store.settings.designerForm.color || '#00F0FF') + '; box-shadow: 0 0 15px ' + ($store.settings.designerForm.color || '#00F0FF') + '25;'">
-            <i data-lucide="palette" class="w-5 h-5"></i>
-          </div>
+        <!-- Izquierda: Icono libre + Título + Subtítulo -->
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <i data-lucide="palette" class="w-5 h-5 shrink-0 transition-colors"
+            :style="'color: ' + ($store.settings.designerForm.color || '#00F0FF')"></i>
           <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2.5 flex-wrap">
-              <h3 class="font-title text-base sm:text-lg font-bold uppercase tracking-wider whitespace-nowrap"
-                :style="'color: ' + ($store.settings.designerForm.color || '#00F0FF')"
-                x-text="$store.settings.designerMode === 'edit' ? 'Editar Kit Personalizado' : 'Diseñador de Kit de Tema'"></h3>
-              <span class="text-[10px] px-2.5 py-0.5 rounded-full font-mono font-extrabold uppercase tracking-wider border shadow-sm shrink-0 flex items-center gap-1.5"
-                :style="'background-color: ' + ($store.settings.designerForm.color || '#00F0FF') + '20; color: ' + ($store.settings.designerForm.color || '#00F0FF') + '; border-color: ' + ($store.settings.designerForm.color || '#00F0FF') + '50;'">
-                <span class="w-1.5 h-1.5 rounded-full animate-pulse" :style="'background-color: ' + ($store.settings.designerForm.color || '#00F0FF')"></span>
-                <span x-text="$store.settings.designerMode === 'edit' ? 'MODO EDICIÓN' : 'MODO CREACIÓN'"></span>
-              </span>
-            </div>
+            <h3 class="font-title text-base sm:text-lg font-bold uppercase tracking-wider whitespace-nowrap truncate"
+              :style="'color: ' + ($store.settings.designerForm.color || '#00F0FF')"
+              x-text="$store.settings.designerMode === 'edit' ? 'Editar Kit Personalizado' : 'Diseñador de Kit de Tema'"></h3>
             <p class="text-xs text-ink-slate font-mono mt-0.5">
               Paleta cromática de 6 canales, jerarquía tipográfica y geometría de bordes.
             </p>
           </div>
         </div>
 
-        <!-- Derecha: Vista previa en HUD + Cargar Ajustes + Cerrar -->
-        <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          <button type="button" @click="$store.settings.toggleDesignerLivePreview()"
-            class="px-3 py-2 rounded-xl border text-xs font-mono font-bold transition-all cursor-pointer whitespace-nowrap shadow-sm flex items-center gap-2 shrink-0"
-            :style="$store.settings.designerLivePreview
-              ? ('border-color: ' + ($store.settings.designerForm.color || '#00F0FF') + '80; background: ' + ($store.settings.designerForm.color || '#00F0FF') + '1c; color: ' + ($store.settings.designerForm.color || '#00F0FF'))
-              : 'border-color: rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.65);'"
-            title="Aplica temporalmente los colores al header y a la interfaz real mientras editas (si cancelas, todo vuelve a como estaba)">
-            <span class="w-2 h-2 rounded-full" data-protect-circle data-protect-radius
-              :style="'background-color: ' + ($store.settings.designerLivePreview ? ($store.settings.designerForm.color || '#00F0FF') : '#64748b')"></span>
-            <span x-text="$store.settings.designerLivePreview ? 'HUD en vivo: ON' : 'HUD en vivo: OFF'"></span>
-          </button>
-
-          <button type="button" @click="$store.settings.syncCurrentSettingsToDesigner()"
-            class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-parchment-cream/90 hover:text-white border border-white/10 hover:border-white/30 text-xs font-mono font-bold transition-all cursor-pointer whitespace-nowrap shadow-sm flex items-center gap-2 shrink-0 group"
-            title="Importar la configuración activa actual de la app a este formulario">
-            <i data-lucide="pipette" class="w-4 h-4 transition-transform group-hover:rotate-12" :style="'color: ' + ($store.settings.designerForm.color || '#00F0FF')"></i>
-            <span class="hidden sm:inline">Cargar Ajustes Actuales</span>
-          </button>
-
+        <!-- Derecha: Cerrar libre sin caja -->
+        <div class="flex items-center shrink-0">
           <button type="button" @click="$store.settings.closeDesigner()"
-            class="w-9 h-9 rounded-xl bg-white/5 hover:bg-rose-500/20 text-ink-slate hover:text-rose-400 border border-white/10 hover:border-rose-500/30 transition-all flex items-center justify-center cursor-pointer shrink-0"
+            class="wiki-flat-btn !p-1.5 text-ink-slate hover:!text-rose-400 shrink-0"
             title="Cerrar diseñador (Esc)">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
