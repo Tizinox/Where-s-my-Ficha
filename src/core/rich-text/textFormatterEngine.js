@@ -1247,16 +1247,56 @@ class TextFormatterEngine {
     editor.classList.add('rich-text-editor');
     editor.classList.remove('form-textarea-auto', 'form-textarea-expanded');
 
-    // Copiar atributos de accesibilidad y placeholder (y sincronizar cambios reactivos de :placeholder)
+    // Copiar atributos de accesibilidad, placeholder y tipografía visual (y sincronizar cambios reactivos)
     const syncPlaceholder = () => {
       const ph = textarea.getAttribute('placeholder') || '';
       if (ph) editor.setAttribute('data-placeholder', ph);
       else editor.removeAttribute('data-placeholder');
     };
+    const syncTypographyFromTextarea = () => {
+      const s = textarea.style;
+      // Propiedades de maquetación del bloque (tamaño, interlineado, alineación)
+      editor.style.fontSize = s.fontSize || '';
+      editor.style.lineHeight = s.lineHeight || '';
+      editor.style.textAlign = s.textAlign || '';
+      // Solo aplicamos estilo directo al texto escrito si el textarea lo especifica explícitamente;
+      // las variables --ph-* aíslan el formato del placeholder para no contaminar lo que escriba el usuario.
+      editor.style.fontWeight = s.fontWeight || '';
+      editor.style.fontStyle = s.fontStyle || '';
+      editor.style.textDecoration = s.textDecoration || '';
+      editor.style.color = s.color || '';
+
+      const phColor = s.getPropertyValue('--ph-color')?.trim() || s.color || '';
+      const phWeight = s.getPropertyValue('--ph-weight')?.trim() || '';
+      const phStyle = s.getPropertyValue('--ph-style')?.trim() || '';
+      const phDecoration = s.getPropertyValue('--ph-decoration')?.trim() || '';
+
+      if (phColor) editor.style.setProperty('--ph-color', phColor);
+      else editor.style.removeProperty('--ph-color');
+
+      if (phWeight) editor.style.setProperty('--ph-weight', phWeight);
+      else editor.style.removeProperty('--ph-weight');
+
+      if (phStyle) editor.style.setProperty('--ph-style', phStyle);
+      else editor.style.removeProperty('--ph-style');
+
+      if (phDecoration) editor.style.setProperty('--ph-decoration', phDecoration);
+      else editor.style.removeProperty('--ph-decoration');
+
+      if (s.color) {
+        editor.style.setProperty('--rich-ph-color', s.color);
+      } else {
+        editor.style.removeProperty('--rich-ph-color');
+      }
+    };
     syncPlaceholder();
+    syncTypographyFromTextarea();
     if (typeof MutationObserver !== 'undefined') {
-      const phObserver = new MutationObserver(syncPlaceholder);
-      phObserver.observe(textarea, { attributes: true, attributeFilter: ['placeholder'] });
+      const phObserver = new MutationObserver(() => {
+        syncPlaceholder();
+        syncTypographyFromTextarea();
+      });
+      phObserver.observe(textarea, { attributes: true, attributeFilter: ['placeholder', 'style'] });
     }
 
     // Copiar dimensiones inline si existen
@@ -1470,11 +1510,14 @@ class TextFormatterEngine {
     const text = node.textContent;
     const offset = sel.anchorOffset;
 
-    // Reglas de auto-conversión al cerrar con delimitador
+    // Reglas de auto-conversión en vivo tipo Discord (en orden de prioridad para evitar colisiones entre *, ** y ***)
     const patterns = [
-      { regex: /\*\*([^*]+?)\*\*$/, tag: 'strong' },
-      { regex: /__([^_]+?)__$/, tag: 'u' },
-      { regex: /~~([^~]+?)~~$/, tag: 's' }
+      { regex: /(?:^|[^*])(\*\*\*([^*\n]+?)\*\*\*)$/, tags: ['strong', 'em'], trimGuard: true },
+      { regex: /(?:^|[^*])(\*\*([^*\n]+?)\*\*)$/, tags: ['strong'], trimGuard: true },
+      { regex: /(?:^|[^_])(__([^_\n]+?)__)$/, tags: ['u'], trimGuard: true },
+      { regex: /(?:^|[^~])(~~([^~\n]+?)~~)$/, tags: ['s'], trimGuard: true },
+      { regex: /(?:^|[^*])(\*([^*\n]+?)\*)$/, tags: ['em'], trimGuard: true },
+      { regex: /(?:^|[^a-zA-Z0-9_])(_([^_\n]+?)_)$/, tags: ['em'], trimGuard: true }
     ];
 
     const textBeforeCaret = text.substring(0, offset);
@@ -1519,23 +1562,33 @@ class TextFormatterEngine {
     for (const p of patterns) {
       const match = textBeforeCaret.match(p.regex);
       if (match) {
-        const matchedStr = match[0];
-        const innerText = match[1];
+        const matchedStr = match[1];
+        const innerText = match[2];
+        if (!innerText || (p.trimGuard && (!innerText.trim() || /^\s|\s$/.test(innerText)))) {
+          continue;
+        }
         const startIdx = offset - matchedStr.length;
 
         const before = text.substring(0, startIdx);
         const after = text.substring(offset);
 
-        // Crear fragmento enriquecido
+        // Crear fragmento enriquecido (soporta etiquetas anidadas como <strong><em>...</em></strong>)
         const parent = node.parentNode;
-        const styledEl = document.createElement(p.tag);
-        styledEl.textContent = innerText;
+        let outerEl = null;
+        let leafEl = null;
+        for (const tagName of p.tags) {
+          const el = document.createElement(tagName);
+          if (!outerEl) outerEl = el;
+          else leafEl.appendChild(el);
+          leafEl = el;
+        }
+        leafEl.textContent = innerText;
 
         const textBeforeNode = document.createTextNode(before);
         const textAfterNode = document.createTextNode('\u200B' + after); // zero-width space para situar el cursor
 
         parent.insertBefore(textBeforeNode, node);
-        parent.insertBefore(styledEl, node);
+        parent.insertBefore(outerEl, node);
         parent.insertBefore(textAfterNode, node);
         parent.removeChild(node);
 

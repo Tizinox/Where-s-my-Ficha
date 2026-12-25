@@ -70,7 +70,7 @@ export function renderModalSteamEmojis(): string {
             :class="{ 'is-active': $store.steamEmojis.activeTab === 'packs' }">
             <i data-lucide="package" class="w-3.5 h-3.5"></i>
             <span>Packs Populares</span>
-            <span class="font-mono text-[10px] opacity-70" x-text="'(' + $store.steamEmojis.allPacks.length + ')'"></span>
+            <span class="font-mono text-[10px] opacity-65 tabular-nums" x-text="$store.steamEmojis.allPacks.length"></span>
           </button>
 
           <button type="button" @click="$store.steamEmojis.setTab('search')"
@@ -85,7 +85,7 @@ export function renderModalSteamEmojis(): string {
             :class="{ 'is-active': $store.steamEmojis.activeTab === 'installed' }">
             <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
             <span>Instalados</span>
-            <span class="font-mono text-[10px] opacity-70" x-text="'(' + $store.steamEmojis.installedSteamEmojis.length + ')'"></span>
+            <span class="font-mono text-[10px] opacity-65 tabular-nums" x-text="$store.steamEmojis.installedSteamEmojis.length"></span>
           </button>
         </div>
 
@@ -379,7 +379,7 @@ export function renderModalSteamEmojis(): string {
         <!-- SUB-TAB C: INSTALADOS -->
         <div x-show="$store.steamEmojis.activeTab === 'installed'" class="space-y-4">
           <div class="flex items-center justify-between border-b pb-2 text-xs font-mono" style="border-color: var(--wiki-border);">
-            <span>Emoticonos de Steam en tu librería (<span x-text="$store.steamEmojis.installedSteamEmojis.length"></span>)</span>
+            <span>Emoticonos de Steam en tu librería <span class="opacity-65 tabular-nums ml-1" x-text="$store.steamEmojis.installedSteamEmojis.length"></span></span>
             <span style="color: var(--wiki-text-muted);">Listos para usar con :codigo:</span>
           </div>
 

@@ -458,8 +458,8 @@ export function renderModalTierlistGuest(): string {
             class="souls-btn souls-btn-primary text-xs px-4 py-2 font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none cursor-pointer">
             <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
             <span x-text="$store.tierlist.guestForm.scope === 'global'
-              ? \`Añadir a todas (\${$store.tierlist.batchGuestsQueue.length})\`
-              : \`Añadir a esta lista (\${$store.tierlist.batchGuestsQueue.length})\`"></span>
+              ? \`Añadir a todas · \${$store.tierlist.batchGuestsQueue.length}\`
+              : \`Añadir a esta lista · \${$store.tierlist.batchGuestsQueue.length}\`"></span>
           </button>
         </template>
       </div>

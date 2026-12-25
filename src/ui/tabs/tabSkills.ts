@@ -175,6 +175,87 @@ export function renderTabSkills(): string {
                 return list.findIndex(s => s.id === skillId);
               },
 
+              startSkillPointerDrag(e, skill) {
+                if (!e || e.target?.closest?.('button, input, textarea, select, a, .skill-thumb-mini')) return;
+                const engine = window.SmoothDrag;
+                if (!engine || !skill) return;
+
+                const cardEl = e.currentTarget?.closest?.('.skill-card') || null;
+                const listContainer = cardEl?.parentElement || null;
+                let prevIdx = null;
+                let prevPos = null;
+
+                engine.beginPointerDrag({
+                  event: e,
+                  threshold: 7,
+                  sourceEl: cardEl,
+                  ghost: {
+                    label: (skill.title || '').trim() || 'Habilidad sin nombre',
+                    badge: 'Habilidad',
+                  },
+                  onStart: () => {
+                    this.draggedId = skill.id;
+                    this.isDraggingCard = true;
+                  },
+                  onMove: ({ clientX, clientY }) => {
+                    if (!listContainer) return { indicator: null, result: null };
+                    const cards = Array.from(listContainer.querySelectorAll(':scope > .skill-card[data-skill-id]'));
+                    const draggedIdx = cards.findIndex(c => c.getAttribute('data-skill-id') === String(skill.id));
+                    const match = engine.resolveLinearDrop(cards, clientX, clientY, {
+                      axis: 'vertical',
+                      hysteresisPx: 10,
+                      prevIndex: prevIdx,
+                      prevPos,
+                      draggedIndex: draggedIdx >= 0 ? draggedIdx : null,
+                      gapOffset: 8,
+                    });
+                    if (!match) return { indicator: null, result: null };
+                    prevIdx = match.index;
+                    prevPos = match.pos;
+                    return {
+                      indicator: {
+                        mode: 'horizontal',
+                        x: match.lineX,
+                        y: match.lineY,
+                        width: match.lineWidth,
+                        height: 3,
+                      },
+                      result: { targetId: match.el.getAttribute('data-skill-id'), pos: match.pos },
+                    };
+                  },
+                  onDrop: (res) => {
+                    if (res?.targetId && res.targetId !== String(skill.id)) {
+                      engine.runWithFlip(
+                        listContainer,
+                        ':scope > .skill-card[data-skill-id]',
+                        () => {
+                          const charStore = Alpine.store('characters');
+                          const list = charStore?.active?.skills;
+                          if (Array.isArray(list)) {
+                            const fromIdx = list.findIndex(s => String(s.id) === String(skill.id));
+                            let toIdx = list.findIndex(s => String(s.id) === String(res.targetId));
+                            if (fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
+                              if (typeof charStore.pushUndoSnapshot === 'function') charStore.pushUndoSnapshot('Reordenar habilidades');
+                              const [moved] = list.splice(fromIdx, 1);
+                              toIdx = list.findIndex(s => String(s.id) === String(res.targetId));
+                              const insertAt = res.pos === 'after' ? toIdx + 1 : toIdx;
+                              list.splice(insertAt, 0, moved);
+                              charStore.scheduleAutoSave?.();
+                            }
+                          }
+                        },
+                        'data-skill-id',
+                        240
+                      );
+                    }
+                    this.onDragEnd();
+                  },
+                  onCancel: () => {
+                    this.onDragEnd();
+                  },
+                });
+              },
+
               onDragStart(e, skillId) {
                 this.draggedId = skillId;
                 this.isDraggingCard = true;
@@ -273,15 +354,10 @@ export function renderTabSkills(): string {
               <div class="flex items-start gap-3 min-w-0">
                 <i data-lucide="zap" class="w-5 h-5 shrink-0 mt-0.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
                 <div class="min-w-0">
-                  <div class="flex items-center gap-2.5 flex-wrap">
-                    <h3 class="text-base sm:text-lg font-bold tracking-tight m-0 leading-snug"
-                      style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                      Habilidades del personaje
-                    </h3>
-                    <span class="text-[11px] font-mono px-2.5 py-0.5 rounded-full"
-                      style="background: rgba(255,255,255,0.05); color: var(--wiki-text-muted, #94a3b8);"
-                      x-text="\`\${$store.characters.active?.skills?.length || 0} \${($store.characters.active?.skills?.length === 1) ? 'habilidad' : 'habilidades'}\`"></span>
-                  </div>
+                  <h3 class="text-base sm:text-lg font-bold tracking-tight m-0 leading-snug"
+                    style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
+                    Habilidades del personaje
+                  </h3>
                   <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
                     Técnicas activas, rasgos pasivos, definitivas, reacciones y transformaciones.
                   </p>
@@ -291,16 +367,15 @@ export function renderTabSkills(): string {
               <!-- Botones de Acción Global -->
               <div class="flex items-center flex-wrap gap-2">
                 <div x-show="($store.characters.active?.skills?.length ?? 0) > 0"
-                  class="flex items-center gap-1 p-1 rounded-lg border no-print"
-                  style="background: var(--wiki-bg-canvas, rgba(0,0,0,0.35)); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+                  class="flex items-center gap-1 no-print">
                   <button type="button"
-                    class="text-xs py-1 px-2 gap-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10 font-mono transition-colors flex items-center cursor-pointer"
+                    class="wiki-flat-btn !py-1 !px-2 text-xs font-mono"
                     @click="expandAll()" title="Expandir todas las tarjetas">
                     <i data-lucide="chevrons-down-up" class="w-3.5 h-3.5"></i>
                     <span class="hidden sm:inline">Expandir</span>
                   </button>
                   <button type="button"
-                    class="text-xs py-1 px-2 gap-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10 font-mono transition-colors flex items-center cursor-pointer"
+                    class="wiki-flat-btn !py-1 !px-2 text-xs font-mono"
                     @click="collapseAll()" title="Colapsar todas las tarjetas">
                     <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
                     <span class="hidden sm:inline">Colapsar</span>
@@ -338,46 +413,53 @@ export function renderTabSkills(): string {
                   </button>
                 </div>
 
-                <!-- Filtro por Tipo -->
-                <div class="flex items-center flex-wrap gap-1">
+                <!-- Filtro por Tipo (sin cajas; solo muestra tipos con al menos 1 habilidad registrada) -->
+                <div class="flex items-center flex-wrap gap-1.5">
                   <button type="button" class="weapon-filter-chip"
                     :class="typeFilter === 'all' ? 'is-active' : ''"
                     @click="typeFilter = 'all'">
-                    Todas (<span x-text="($store.characters.active?.skills ?? []).length"></span>)
+                    Todas <span class="opacity-65 tabular-nums ml-0.5" x-text="($store.characters.active?.skills ?? []).length"></span>
                   </button>
-                  <button type="button" class="weapon-filter-chip inline-flex items-center gap-1.5"
-                    :class="typeFilter === 'active' ? 'is-active' : ''"
-                    @click="typeFilter = (typeFilter === 'active' ? 'all' : 'active')">
-                    <span class="w-1.5 h-1.5 rounded-full" data-protect-circle data-protect-radius style="background: var(--wiki-accent, #C8AA6E);"></span>
-                    <span>Activas (<span x-text="countSkillsByType('active')"></span>)</span>
-                  </button>
-                  <button type="button" class="weapon-filter-chip inline-flex items-center gap-1.5"
-                    :style="typeFilter === 'passive' ? 'background: rgba(16,185,129,0.18); border-color: #10b981; color: #34d399;' : ''"
-                    @click="typeFilter = (typeFilter === 'passive' ? 'all' : 'passive')">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400" data-protect-circle data-protect-radius></span>
-                    <span>Pasivas (<span x-text="countSkillsByType('passive')"></span>)</span>
-                  </button>
-                  <button type="button" x-show="countSkillsByType('ultimate') > 0" x-cloak
-                    class="weapon-filter-chip inline-flex items-center gap-1.5"
-                    :style="typeFilter === 'ultimate' ? 'background: rgba(244,63,94,0.18); border-color: #f43f5e; color: #fda4af;' : ''"
-                    @click="typeFilter = (typeFilter === 'ultimate' ? 'all' : 'ultimate')">
-                    <span class="w-1.5 h-1.5 rounded-full bg-rose-400" data-protect-circle data-protect-radius></span>
-                    <span>Definitivas (<span x-text="countSkillsByType('ultimate')"></span>)</span>
-                  </button>
-                  <button type="button" x-show="countSkillsByType('reaction') > 0" x-cloak
-                    class="weapon-filter-chip inline-flex items-center gap-1.5"
-                    :style="typeFilter === 'reaction' ? 'background: rgba(56,189,248,0.18); border-color: #38bdf8; color: #7dd3fc;' : ''"
-                    @click="typeFilter = (typeFilter === 'reaction' ? 'all' : 'reaction')">
-                    <span class="w-1.5 h-1.5 rounded-full bg-sky-400" data-protect-circle data-protect-radius></span>
-                    <span>Reacciones (<span x-text="countSkillsByType('reaction')"></span>)</span>
-                  </button>
-                  <button type="button" x-show="countSkillsByType('transformation') > 0" x-cloak
-                    class="weapon-filter-chip inline-flex items-center gap-1.5"
-                    :style="typeFilter === 'transformation' ? 'background: rgba(168,85,247,0.18); border-color: #a855f7; color: #d8b4fe;' : ''"
-                    @click="typeFilter = (typeFilter === 'transformation' ? 'all' : 'transformation')">
-                    <span class="w-1.5 h-1.5 rounded-full bg-purple-400" data-protect-circle data-protect-radius></span>
-                    <span>Transformaciones (<span x-text="countSkillsByType('transformation')"></span>)</span>
-                  </button>
+                  <template x-if="countSkillsByType('active') > 0">
+                    <button type="button" class="weapon-filter-chip inline-flex items-center gap-1.5"
+                      :class="typeFilter === 'active' ? 'is-active' : ''"
+                      @click="typeFilter = (typeFilter === 'active' ? 'all' : 'active')">
+                      <span class="w-1.5 h-1.5 rounded-full" data-protect-circle data-protect-radius style="background: var(--wiki-accent, #C8AA6E);"></span>
+                      <span>Activas <span class="opacity-65 tabular-nums ml-0.5" x-text="countSkillsByType('active')"></span></span>
+                    </button>
+                  </template>
+                  <template x-if="countSkillsByType('passive') > 0">
+                    <button type="button" class="weapon-filter-chip inline-flex items-center gap-1.5"
+                      :style="typeFilter === 'passive' ? { color: '#34d399', borderBottomColor: '#10b981' } : {}"
+                      @click="typeFilter = (typeFilter === 'passive' ? 'all' : 'passive')">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400" data-protect-circle data-protect-radius></span>
+                      <span>Pasivas <span class="opacity-65 tabular-nums ml-0.5" x-text="countSkillsByType('passive')"></span></span>
+                    </button>
+                  </template>
+                  <template x-if="countSkillsByType('ultimate') > 0">
+                    <button type="button" class="weapon-filter-chip inline-flex items-center gap-1.5"
+                      :style="typeFilter === 'ultimate' ? { color: '#fda4af', borderBottomColor: '#f43f5e' } : {}"
+                      @click="typeFilter = (typeFilter === 'ultimate' ? 'all' : 'ultimate')">
+                      <span class="w-1.5 h-1.5 rounded-full bg-rose-400" data-protect-circle data-protect-radius></span>
+                      <span>Definitivas <span class="opacity-65 tabular-nums ml-0.5" x-text="countSkillsByType('ultimate')"></span></span>
+                    </button>
+                  </template>
+                  <template x-if="countSkillsByType('reaction') > 0">
+                    <button type="button" class="weapon-filter-chip inline-flex items-center gap-1.5"
+                      :style="typeFilter === 'reaction' ? { color: '#7dd3fc', borderBottomColor: '#38bdf8' } : {}"
+                      @click="typeFilter = (typeFilter === 'reaction' ? 'all' : 'reaction')">
+                      <span class="w-1.5 h-1.5 rounded-full bg-sky-400" data-protect-circle data-protect-radius></span>
+                      <span>Reacciones <span class="opacity-65 tabular-nums ml-0.5" x-text="countSkillsByType('reaction')"></span></span>
+                    </button>
+                  </template>
+                  <template x-if="countSkillsByType('transformation') > 0">
+                    <button type="button" class="weapon-filter-chip inline-flex items-center gap-1.5"
+                      :style="typeFilter === 'transformation' ? { color: '#d8b4fe', borderBottomColor: '#a855f7' } : {}"
+                      @click="typeFilter = (typeFilter === 'transformation' ? 'all' : 'transformation')">
+                      <span class="w-1.5 h-1.5 rounded-full bg-purple-400" data-protect-circle data-protect-radius></span>
+                      <span>Transformaciones <span class="opacity-65 tabular-nums ml-0.5" x-text="countSkillsByType('transformation')"></span></span>
+                    </button>
+                  </template>
                 </div>
               </div>
 
@@ -432,19 +514,19 @@ export function renderTabSkills(): string {
               <template x-for="skill in filteredSkills" :key="skill.id">
                 <div class="skill-card group transition-all"
                   :id="'skill-card-' + skill.id"
+                  :data-skill-id="skill.id"
                   :class="[
                     'is-' + (skill.type || 'active'),
                     isSkillCollapsed(skill) ? 'is-collapsed' : 'is-expanded',
                     draggedId === skill.id ? 'is-dragging' : '',
                     dragOverId === skill.id ? 'is-drag-over' : '',
                     highlightedSkillId === skill.id ? 'card-focus-flash' : ''
-                  ]"
-                  @dragover="onDragOver($event, skill.id)" @drop="onDrop($event, skill.id)" @dragend="onDragEnd()">
+                  ]">
 
                   <!-- ════ CABECERA DE LA TARJETA (ZONA DE ARRASTRE) ════ -->
                   <div class="skill-card-header flex items-center justify-between gap-3 select-none cursor-pointer"
-                    draggable="true"
-                    @dragstart="onDragStart($event, skill.id)"
+                    draggable="false"
+                    @pointerdown="startSkillPointerDrag($event, skill)"
                     @click="toggleSkill(skill.id)">
 
                     <!-- Lado Izquierdo: Handle drag + Thumbnail o Emblema de Tipo + Título + Badges -->

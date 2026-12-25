@@ -397,6 +397,198 @@ export function createFolderMethods() {
     },
 
     // ── Drag y Drop Handlers (Fichas, Apilado entre Fichas y Reorden de Carpetas) ──
+    startCharPointerDrag(e, char) {
+      if (!e || !char) return;
+      if (e.target?.closest?.('button, a, input, select, textarea, [role="menu"], [data-no-drag]')) return;
+      const engine = window.SmoothDrag;
+      if (!engine) return;
+
+      const charId = char.id;
+      const isMulti = this.selectedIds && this.selectedIds.includes(charId) && this.selectedIds.length > 1;
+      const sourceEl = e.currentTarget || null;
+
+      engine.beginPointerDrag({
+        event: e,
+        threshold: 8,
+        sourceEl,
+        ghost: {
+          label: isMulti ? `${this.selectedIds.length} fichas seleccionadas` : ((char.name || '').trim() || 'Ficha sin nombre'),
+          badge: isMulti ? 'Lote' : 'Ficha',
+          accent: this.getCharAccentColor?.(char),
+        },
+        onStart: () => {
+          this.draggingFolderId = null;
+          this.dragOverFolderOrderId = null;
+          this.draggingCharId = charId;
+        },
+        onMove: ({ clientX, clientY }) => {
+          // 1. Comprobar carpetas destino (pestañas y tarjetas de colección)
+          const folderTargets = Array.from(document.querySelectorAll('[data-folder-drop-id]'));
+          for (const el of folderTargets) {
+            const r = el.getBoundingClientRect();
+            if (r.width <= 0 || r.height <= 0) continue;
+            if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+              const targetFolderId = el.getAttribute('data-folder-drop-id');
+              if (!targetFolderId) continue;
+              this.dragOverFolderId = targetFolderId;
+              this.dragOverCharId = null;
+              const folderObj = targetFolderId === 'unassigned' ? null : this.getFolderById(targetFolderId);
+              const label = targetFolderId === 'unassigned'
+                ? 'Sacar de carpeta'
+                : `Añadir a «${folderObj?.name || 'Carpeta'}»`;
+              return {
+                indicator: {
+                  mode: 'outline',
+                  x: r.left - 2,
+                  y: r.top - 2,
+                  width: r.width + 4,
+                  height: r.height + 4,
+                  accent: folderObj?.color || undefined,
+                  label,
+                },
+                result: { kind: 'folder', folderId: targetFolderId },
+              };
+            }
+          }
+
+          // 2. Comprobar otra ficha para agrupar/apilar en carpeta
+          const charTargets = Array.from(document.querySelectorAll('[data-char-drop-id]'));
+          for (const el of charTargets) {
+            const targetCharId = el.getAttribute('data-char-drop-id');
+            if (!targetCharId || targetCharId === charId) continue;
+            if (isMulti && this.selectedIds.includes(targetCharId)) continue;
+            const r = el.getBoundingClientRect();
+            if (r.width <= 0 || r.height <= 0) continue;
+            if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+              const targetChar = (this.list || []).find(c => c.id === targetCharId);
+              this.dragOverFolderId = null;
+              this.dragOverCharId = targetCharId;
+              return {
+                indicator: {
+                  mode: 'outline',
+                  x: r.left - 2,
+                  y: r.top - 2,
+                  width: r.width + 4,
+                  height: r.height + 4,
+                  label: this.getCharStackDropLabel(targetChar),
+                },
+                result: { kind: 'char', targetCharId },
+              };
+            }
+          }
+
+          this.dragOverFolderId = null;
+          this.dragOverCharId = null;
+          return { indicator: null, result: null };
+        },
+        onDrop: async (res) => {
+          if (res?.kind === 'folder' && res.folderId) {
+            await this.handleDropOnFolder(null, res.folderId);
+          } else if (res?.kind === 'char' && res.targetCharId) {
+            await this.handleDropOnChar(null, res.targetCharId);
+          } else {
+            this.endCharDrag();
+          }
+        },
+        onCancel: () => {
+          this.endCharDrag();
+        },
+      });
+    },
+
+    startFolderPointerDrag(e, folder) {
+      if (!e || !folder?.id) return;
+      if (e.target?.closest?.('button:not(.is-folder-tab), a, input, [data-no-drag]')) return;
+      const engine = window.SmoothDrag;
+      if (!engine) return;
+
+      const folderId = folder.id;
+      const sourceEl = e.currentTarget || null;
+      const isDeckCard = Boolean(sourceEl?.classList?.contains('folder-deck-card'));
+      const containerSelector = isDeckCard ? '.folder-deck-grid' : '.fandom-subnav-tabs';
+      const itemSelector = isDeckCard ? '.folder-deck-card[data-folder-drop-id]' : '.fandom-subnav-tab[data-folder-reorder-id]';
+
+      engine.beginPointerDrag({
+        event: e,
+        threshold: 8,
+        sourceEl,
+        ghost: {
+          label: folder.name || 'Carpeta',
+          badge: 'Carpeta',
+          accent: folder.color || undefined,
+        },
+        onStart: () => {
+          this.draggingCharId = null;
+          this.dragOverCharId = null;
+          this.draggingFolderId = folderId;
+        },
+        onMove: ({ clientX, clientY }) => {
+          const container = sourceEl?.closest?.(containerSelector) || document.querySelector(containerSelector);
+          if (!container) return { indicator: null, result: null };
+          const items = Array.from(container.querySelectorAll(itemSelector));
+          if (items.length < 2) return { indicator: null, result: null };
+
+          let bestEl = null;
+          let bestRect = null;
+          let bestDist = Infinity;
+          for (const el of items) {
+            const id = el.getAttribute('data-folder-reorder-id') || el.getAttribute('data-folder-drop-id');
+            if (!id || id === 'unassigned' || id === 'all' || id === folderId) continue;
+            const r = el.getBoundingClientRect();
+            if (r.width <= 0 || r.height <= 0) continue;
+            const dx = clientX < r.left ? r.left - clientX : (clientX > r.right ? clientX - r.right : 0);
+            const dy = clientY < r.top ? r.top - clientY : (clientY > r.bottom ? clientY - r.bottom : 0);
+            const dist = Math.hypot(dx, dy);
+            if (dist < 42 && dist < bestDist) {
+              bestDist = dist;
+              bestEl = el;
+              bestRect = r;
+            }
+          }
+
+          if (!bestEl || !bestRect) {
+            this.dragOverFolderOrderId = null;
+            return { indicator: null, result: null };
+          }
+
+          const targetId = bestEl.getAttribute('data-folder-reorder-id') || bestEl.getAttribute('data-folder-drop-id');
+          this.dragOverFolderOrderId = targetId;
+          const isLeft = clientX < (bestRect.left + bestRect.width / 2);
+
+          return {
+            indicator: {
+              mode: 'vertical',
+              x: isLeft ? (bestRect.left - 3) : (bestRect.right + 1),
+              y: bestRect.top + 2,
+              width: 3,
+              height: Math.max(18, bestRect.height - 4),
+              accent: folder.color || undefined,
+            },
+            result: { targetId, container },
+          };
+        },
+        onDrop: async (res) => {
+          const targetId = res?.targetId;
+          this.endFolderDrag();
+          if (targetId && targetId !== folderId) {
+            const attrName = isDeckCard ? 'data-folder-drop-id' : 'data-folder-reorder-id';
+            engine.runWithFlip(
+              res.container || document,
+              itemSelector,
+              () => {
+                void this.reorderFoldersById(folderId, targetId);
+              },
+              attrName,
+              220
+            );
+          }
+        },
+        onCancel: () => {
+          this.endFolderDrag();
+        },
+      });
+    },
+
     startCharDrag(e, charId) {
       this.draggingFolderId = null;
       this.dragOverFolderOrderId = null;

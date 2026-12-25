@@ -164,7 +164,7 @@ export function renderModalDevConsole(): string {
       <div x-show="$store.devConsole.isLivePaused && $store.devConsole.pendingCountWhilePaused > 0"
         @click="$store.devConsole.togglePauseLive()"
         class="px-3 py-1 bg-amber-500/15 border-b border-amber-500/35 text-amber-300 text-[10px] font-mono flex items-center justify-between cursor-pointer hover:bg-amber-500/25 transition-colors select-none">
-        <span>Transmisión en pausa (<strong x-text="$store.devConsole.pendingCountWhilePaused"></strong> eventos retenidos)</span>
+        <span>Transmisión en pausa · <strong x-text="$store.devConsole.pendingCountWhilePaused"></strong> eventos retenidos</span>
         <span class="underline font-bold text-amber-200">REANUDAR</span>
       </div>
 
@@ -275,7 +275,7 @@ export function renderModalDevConsole(): string {
                       <template x-if="log.count > 1">
                         <span
                           class="px-1.5 py-0.2 rounded-full bg-white/10 text-slate-200 border border-white/20 text-[9px] font-mono font-bold shrink-0"
-                          x-text="'(x' + log.count + ')'"
+                          x-text="'×' + log.count"
                           :title="'Este evento se disparó ' + log.count + ' veces'"></span>
                       </template>
 

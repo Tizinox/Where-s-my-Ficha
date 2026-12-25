@@ -33,14 +33,13 @@ function renderAttributeSelector(cfg: PowerAttrConfig): string {
 
   const dictBlock = cfg.showDict
     ? `<p x-show="${readExpr} && $store.app.powerScalingDict[${readExpr}]"
-          class="text-[11px] italic m-0 pt-1.5 border-t opacity-75 leading-snug"
-          style="border-color: var(--wiki-border, rgba(255,255,255,0.08)); color: var(--wiki-text-muted);"
+          class="text-[11px] italic m-0 pt-0.5 opacity-65 leading-snug"
+          style="color: var(--wiki-text-muted);"
           x-text="$store.app.powerScalingDict[${readExpr}]"></p>`
     : '';
 
   return `
-                  <div class="power-attribute-card p-3 rounded-lg border space-y-2 transition-colors relative"
-                    style="background: var(--wiki-bg-elevated, rgba(255,255,255,0.03)); border-color: var(--wiki-border, rgba(255,255,255,0.09));"
+                  <div class="power-attribute-card py-1 space-y-2 transition-colors relative"
                     :class="open ? 'is-open-card z-[99999] relative !overflow-visible' : ''"
                     x-data="{ open: false, q: '' }">
                     <label class="text-xs font-semibold flex items-center gap-1.5" style="color: var(--wiki-text-main, #f1f5f9);">
@@ -330,7 +329,7 @@ export function renderTabPower(): string {
               }
             }">
 
-            <!-- Header Editorial y Switch de Activación -->
+            <!-- Header Editorial de Power Scaling (se añade o quita libremente desde Añadir pestaña) -->
             <section class="form-card !p-5 sm:!p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               style="border-left: 3px solid var(--wiki-accent, #C8AA6E);">
               <div class="flex items-start gap-3 min-w-0">
@@ -345,20 +344,10 @@ export function renderTabPower(): string {
                   </p>
                 </div>
               </div>
-
-              <label class="flex items-center gap-2.5 cursor-pointer group select-none shrink-0">
-                <span class="text-xs font-mono font-semibold tracking-wide uppercase transition-colors"
-                  :style="ps.enabled ? 'color: var(--wiki-accent, #C8AA6E);' : 'color: var(--wiki-text-muted); opacity: 0.7;'"
-                  x-text="ps.enabled ? 'Módulo activo' : 'Módulo inactivo'"></span>
-                <div class="tactical-switch-track" :class="ps.enabled ? 'is-active' : 'is-inactive'"
-                  @click="ps.enabled = !ps.enabled; $store.characters.scheduleAutoSave()">
-                  <div class="tactical-switch-knob" :class="ps.enabled ? 'is-active' : 'is-inactive'"></div>
-                </div>
-              </label>
             </section>
 
             <!-- Contenido del Módulo -->
-            <div x-show="ps.enabled" x-transition.opacity class="space-y-5">
+            <div class="space-y-5">
 
               <!-- ──── HERO: NIVEL GLOBAL + RESUMEN DE 4 PILARES ──── -->
               <section class="form-card form-card-dropdown-host !p-5 sm:!p-6 space-y-5 relative !overflow-visible"
@@ -367,13 +356,16 @@ export function renderTabPower(): string {
                   <div class="flex items-start gap-3 min-w-0">
                     <i data-lucide="shield-check" class="w-6 h-6 shrink-0 mt-0.5" :style="\`color: \${getTierColor()};\`"></i>
                     <div class="min-w-0 space-y-1">
-                      <div class="flex items-center gap-2 flex-wrap">
+                      <div class="flex items-center gap-2.5 flex-wrap">
                         <template x-if="ps.overallTier">
-                          <span class="text-[10.5px] font-mono font-bold uppercase px-2 py-0.5 rounded border shrink-0"
-                            :style="\`color: \${getTierColor()}; border-color: color-mix(in srgb, \${getTierColor()} 45%, transparent); background: color-mix(in srgb, \${getTierColor()} 14%, transparent);\`"
-                            x-text="$store.characters.getPowerScalingRarity(ps.overallTier).badge"></span>
+                          <span class="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider shrink-0"
+                            :style="\`color: \${getTierColor()};\`">
+                            <span class="w-1.5 h-1.5 rounded-full shrink-0" data-protect-circle data-protect-radius
+                              :style="\`background: \${getTierColor()}; box-shadow: 0 0 6px \${getTierColor()};\`"></span>
+                            <span x-text="$store.characters.getPowerScalingRarity(ps.overallTier).badge"></span>
+                          </span>
                         </template>
-                        <span class="text-[11px] font-mono opacity-70" style="color: var(--wiki-text-muted);">
+                        <span class="text-[11px] font-mono opacity-65" style="color: var(--wiki-text-muted);">
                           Clasificación canónica general
                         </span>
                       </div>
@@ -447,38 +439,38 @@ export function renderTabPower(): string {
                   </div>
                 </div>
 
-                <!-- Tira viva de los 4 pilares clave de un vistazo -->
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-4 border-t"
-                  style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
-                  <div class="px-3 py-2 rounded-lg border" style="background: var(--wiki-bg-elevated, rgba(255,255,255,0.02)); border-color: var(--wiki-border, rgba(255,255,255,0.08));">
-                    <div class="text-[10px] font-mono uppercase tracking-wider flex items-center gap-1 opacity-75" style="color: var(--wiki-accent);">
-                      <i data-lucide="flame" class="w-3 h-3"></i> Potencia (AP)
+                <!-- Tira viva de los 4 pilares clave de un vistazo (abierta, sin cajas) -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-0 lg:divide-x pt-4 border-t"
+                  style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+                  <div class="lg:pr-4 min-w-0">
+                    <div class="text-[10px] font-mono uppercase tracking-wider flex items-center gap-1.5 opacity-80" style="color: var(--wiki-accent);">
+                      <i data-lucide="flame" class="w-3 h-3 shrink-0"></i> Potencia (AP)
                     </div>
-                    <div class="text-xs font-semibold truncate mt-0.5" style="color: var(--wiki-text-main);"
+                    <div class="text-xs font-semibold truncate mt-1" style="color: var(--wiki-text-main);"
                       x-text="ps.tier ? ($store.app.powerScalingLabels[ps.tier] || ps.tier) : (ps.tierCustom || '—')"></div>
                   </div>
 
-                  <div class="px-3 py-2 rounded-lg border" style="background: var(--wiki-bg-elevated, rgba(255,255,255,0.02)); border-color: var(--wiki-border, rgba(255,255,255,0.08));">
-                    <div class="text-[10px] font-mono uppercase tracking-wider flex items-center gap-1 text-emerald-400">
-                      <i data-lucide="zap" class="w-3 h-3"></i> Velocidad
+                  <div class="lg:px-4 min-w-0" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+                    <div class="text-[10px] font-mono uppercase tracking-wider flex items-center gap-1.5 text-emerald-400">
+                      <i data-lucide="zap" class="w-3 h-3 shrink-0"></i> Velocidad
                     </div>
-                    <div class="text-xs font-semibold truncate mt-0.5" style="color: var(--wiki-text-main);"
+                    <div class="text-xs font-semibold truncate mt-1" style="color: var(--wiki-text-main);"
                       x-text="getBestSpeed()"></div>
                   </div>
 
-                  <div class="px-3 py-2 rounded-lg border" style="background: var(--wiki-bg-elevated, rgba(255,255,255,0.02)); border-color: var(--wiki-border, rgba(255,255,255,0.08));">
-                    <div class="text-[10px] font-mono uppercase tracking-wider flex items-center gap-1 text-sky-400">
-                      <i data-lucide="shield" class="w-3 h-3"></i> Durabilidad
+                  <div class="lg:px-4 min-w-0" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+                    <div class="text-[10px] font-mono uppercase tracking-wider flex items-center gap-1.5 text-sky-400">
+                      <i data-lucide="shield" class="w-3 h-3 shrink-0"></i> Durabilidad
                     </div>
-                    <div class="text-xs font-semibold truncate mt-0.5" style="color: var(--wiki-text-main);"
+                    <div class="text-xs font-semibold truncate mt-1" style="color: var(--wiki-text-main);"
                       x-text="ps.durability ? ($store.app.powerScalingLabels[ps.durability] || ps.durability) : (ps.durabilityCustom || '—')"></div>
                   </div>
 
-                  <div class="px-3 py-2 rounded-lg border" style="background: var(--wiki-bg-elevated, rgba(255,255,255,0.02)); border-color: var(--wiki-border, rgba(255,255,255,0.08));">
-                    <div class="text-[10px] font-mono uppercase tracking-wider flex items-center gap-1 text-purple-400">
-                      <i data-lucide="brain" class="w-3 h-3"></i> IQ / BIQ
+                  <div class="lg:pl-4 min-w-0" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+                    <div class="text-[10px] font-mono uppercase tracking-wider flex items-center gap-1.5 text-purple-400">
+                      <i data-lucide="brain" class="w-3 h-3 shrink-0"></i> IQ / BIQ
                     </div>
-                    <div class="text-xs font-semibold truncate mt-0.5" style="color: var(--wiki-text-main);"
+                    <div class="text-xs font-semibold truncate mt-1" style="color: var(--wiki-text-main);"
                       x-text="(ps.biq ? ($store.app.powerScalingLabels[ps.biq] || ps.biq) : (ps.iq || ps.intelligence ? ($store.app.powerScalingLabels[ps.iq || ps.intelligence] || (ps.iq || ps.intelligence)) : '—'))"></div>
                   </div>
                 </div>
@@ -502,24 +494,24 @@ export function renderTabPower(): string {
                     </div>
                   </div>
 
-                  <div class="flex items-center gap-2 flex-wrap relative shrink-0" x-data="{ showProbModal: false }">
-                    <span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-0.5 rounded-full"
-                      style="background: rgba(255,255,255,0.04); color: var(--wiki-text-muted);">
+                  <div class="flex items-center gap-2.5 flex-wrap relative shrink-0" x-data="{ showProbModal: false }">
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-mono opacity-75"
+                      style="color: var(--wiki-text-muted);">
                       <span class="w-1.5 h-1.5 rounded-full" data-protect-circle data-protect-radius
                         :style="countFilled(['tier','dc','strikingStrength','durability','liftingStrength','range']) > 0 ? 'background: var(--wiki-accent, #C8AA6E);' : 'background: rgba(255,255,255,0.2);'"></span>
-                      <span x-text="countFilled(['tier','dc','strikingStrength','durability','liftingStrength','range']) + ' / 6'"></span>
+                      <span class="tabular-nums" x-text="countFilled(['tier','dc','strikingStrength','durability','liftingStrength','range']) + ' / 6'"></span>
                     </span>
 
                     <button type="button"
                       @click="showProbModal = !showProbModal; if (showProbModal) $nextTick(() => window.lucide?.createIcons?.())"
-                      class="souls-btn !py-1 !px-2.5 text-xs no-print"
+                      class="wiki-flat-btn !py-1 !px-2 text-xs no-print"
                       title="Ver probabilidades de rareza al randomizar">
                       <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
                       <span>Probabilidades</span>
                     </button>
 
                     <button type="button" @click="$store.characters.randomizePowerMatrix()"
-                      class="souls-btn souls-btn-primary !py-1 !px-2.5 text-xs no-print group"
+                      class="wiki-flat-btn is-primary !py-1 !px-2 text-xs no-print group"
                       title="Asignar valores aleatorios ponderados por rareza a toda la matriz">
                       <i data-lucide="dice-5" class="w-3.5 h-3.5 group-hover:rotate-180 transition-transform duration-300"></i>
                       <span>Randomizar</span>
@@ -550,9 +542,9 @@ export function renderTabPower(): string {
                         </button>
                       </div>
 
-                      <div class="space-y-2 max-h-72 overflow-y-auto custom-scrollbar pr-1">
+                      <div class="divide-y divide-white/10 max-h-72 overflow-y-auto custom-scrollbar pr-1">
                         <template x-for="r in $store.characters.getPowerRaritiesList()" :key="r.id">
-                          <div class="p-2 rounded-lg bg-white/[0.03] border border-white/10 space-y-1">
+                          <div class="py-2 first:pt-0.5 last:pb-0.5 space-y-1">
                             <div class="flex items-center justify-between text-xs">
                               <span class="font-bold flex items-center gap-1.5" :style="'color: ' + r.color + ';'">
                                 <span class="w-2 h-2 rounded-full shrink-0" data-protect-circle data-protect-radius
@@ -560,10 +552,10 @@ export function renderTabPower(): string {
                                 <span class="font-mono uppercase text-[11px] tracking-wider" x-text="r.badge"></span>
                                 <span class="text-white/80 font-mono text-[11px]" x-text="\`· \${r.label}\`"></span>
                               </span>
-                              <span class="font-mono font-bold text-white text-xs" x-text="\`\${r.chancePercent}%\`"></span>
+                              <span class="font-mono font-bold text-white text-xs tabular-nums" x-text="\`\${r.chancePercent}%\`"></span>
                             </div>
                             <div class="text-[10px] text-slate-400 font-mono" x-text="r.tierRangeLabel"></div>
-                            <div class="w-full h-1.5 bg-black/50 rounded-full overflow-hidden">
+                            <div class="w-full h-1 bg-white/10 rounded-full overflow-hidden">
                               <div class="h-full rounded-full transition-all duration-300"
                                 :style="'width: ' + r.chancePercent + '%; background-color: ' + r.color + ';'"></div>
                             </div>
@@ -584,7 +576,7 @@ export function renderTabPower(): string {
                   </div>
                 </header>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 overflow-visible">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5 overflow-visible">
                   ${PHYSICAL_ATTRS.map(renderAttributeSelector).join('\n')}
                 </div>
               </section>
@@ -606,15 +598,15 @@ export function renderTabPower(): string {
                       </p>
                     </div>
                   </div>
-                  <span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-0.5 rounded-full shrink-0"
-                    style="background: rgba(255,255,255,0.04); color: var(--wiki-text-muted);">
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-mono opacity-75 shrink-0"
+                    style="color: var(--wiki-text-muted);">
                     <span class="w-1.5 h-1.5 rounded-full" data-protect-circle data-protect-radius
                       :style="countFilled(['speedTravel','speedCombat','speedReaction','speedAttack']) > 0 ? 'background: #10b981;' : 'background: rgba(255,255,255,0.2);'"></span>
-                    <span x-text="countFilled(['speedTravel','speedCombat','speedReaction','speedAttack']) + ' / 4'"></span>
+                    <span class="tabular-nums" x-text="countFilled(['speedTravel','speedCombat','speedReaction','speedAttack']) + ' / 4'"></span>
                   </span>
                 </header>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 overflow-visible">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5 overflow-visible">
                   ${SPEED_ATTRS.map(renderAttributeSelector).join('\n')}
                 </div>
               </section>
@@ -636,15 +628,15 @@ export function renderTabPower(): string {
                       </p>
                     </div>
                   </div>
-                  <span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-0.5 rounded-full shrink-0"
-                    style="background: rgba(255,255,255,0.04); color: var(--wiki-text-muted);">
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-mono opacity-75 shrink-0"
+                    style="color: var(--wiki-text-muted);">
                     <span class="w-1.5 h-1.5 rounded-full" data-protect-circle data-protect-radius
                       :style="((ps.iq || ps.intelligence ? 1 : 0) + (ps.biq ? 1 : 0) + (ps.stamina ? 1 : 0)) > 0 ? 'background: #a855f7;' : 'background: rgba(255,255,255,0.2);'"></span>
-                    <span x-text="((ps.iq || ps.intelligence ? 1 : 0) + (ps.biq ? 1 : 0) + (ps.stamina ? 1 : 0)) + ' / 3'"></span>
+                    <span class="tabular-nums" x-text="((ps.iq || ps.intelligence ? 1 : 0) + (ps.biq ? 1 : 0) + (ps.stamina ? 1 : 0)) + ' / 3'"></span>
                   </span>
                 </header>
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 overflow-visible">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-5 overflow-visible">
                   ${COGNITION_ATTRS.map(renderAttributeSelector).join('\n')}
                 </div>
               </section>
@@ -666,8 +658,8 @@ export function renderTabPower(): string {
                       </p>
                     </div>
                   </div>
-                  <span class="text-[11px] font-mono px-2.5 py-0.5 rounded-full shrink-0"
-                    style="background: rgba(255,255,255,0.05); color: var(--wiki-text-muted);"
+                  <span class="text-[11px] font-mono opacity-75 shrink-0 tabular-nums"
+                    style="color: var(--wiki-text-muted);"
                     x-text="((ps.haxList || []).length) + ' hax · ' + ((ps.resistancesList || []).length) + ' resistencias'"></span>
                 </header>
 
@@ -678,22 +670,22 @@ export function renderTabPower(): string {
                       <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                       <span>Hax y ruptura de reglas</span>
                     </label>
-                    <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap">
+                    <div data-quick-chips="true" class="flex items-center gap-2 flex-wrap">
                       <template x-for="hx in haxPresets" :key="hx">
                         <button type="button" @click="toggleHaxPreset(hx)"
-                          class="px-2 py-0.5 rounded-full text-[10.5px] font-medium border transition-all cursor-pointer"
+                          class="px-1.5 py-0.5 rounded text-[11px] font-medium transition-all cursor-pointer"
                           :style="hasHax(hx)
-                            ? 'background: rgba(245,158,11,0.18); border-color: rgba(245,158,11,0.55); color: #fcd34d;'
-                            : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted, #94a3b8);'"
+                            ? 'background: rgba(245,158,11,0.16); color: #fcd34d;'
+                            : 'background: transparent; color: var(--wiki-text-muted, #94a3b8);'"
                           x-text="hx"></button>
                       </template>
                     </div>
                   </div>
 
-                  <div class="flex items-center gap-1.5 flex-wrap">
+                  <div class="flex items-center gap-2 flex-wrap">
                     <template x-for="(hx, idx) in (ps.haxList || [])" :key="hx + '-' + idx">
-                      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium"
-                        style="background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.4); color: #fcd34d;">
+                      <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium"
+                        style="background: rgba(245,158,11,0.14); color: #fcd34d;">
                         <span x-text="hx"></span>
                         <button type="button" @click="$store.characters.removeHaxTag(idx)"
                           class="opacity-65 hover:opacity-100 hover:text-rose-400 cursor-pointer leading-none"
@@ -701,8 +693,8 @@ export function renderTabPower(): string {
                       </span>
                     </template>
 
-                    <div class="inline-flex items-center gap-1 rounded-lg border border-dashed px-2.5 py-1"
-                      style="border-color: var(--wiki-border-strong, rgba(255,255,255,0.2));">
+                    <div class="inline-flex items-center gap-1 border-b pb-0.5"
+                      style="border-color: var(--wiki-border-strong, rgba(255,255,255,0.22));">
                       <input type="text" x-model="ps.haxInput"
                         @keydown.enter.prevent="$store.characters.addHaxTag()"
                         placeholder="+ Añadir hax (Enter)"
@@ -723,27 +715,27 @@ export function renderTabPower(): string {
                       <span>Resistencias e inmunidades</span>
                     </label>
                     <button type="button" @click="openPresets = !openPresets"
-                      class="souls-btn !py-1 !px-2.5 text-xs no-print">
+                      class="wiki-flat-btn !py-1 !px-2 text-xs no-print">
                       <i data-lucide="list-filter" class="w-3.5 h-3.5 text-sky-400"></i>
                       <span x-text="openPresets ? 'Ocultar catálogo' : 'Catálogo de presets'"></span>
                       <i data-lucide="chevron-down" class="w-3 h-3 transition-transform" :class="openPresets ? 'rotate-180' : ''"></i>
                     </button>
                   </div>
 
-                  <!-- Catálogo colapsable limpio (sin caja pesada) -->
-                  <div x-show="openPresets" x-collapse class="p-3.5 rounded-lg border space-y-3"
-                    style="background: var(--wiki-bg-elevated, rgba(255,255,255,0.02)); border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+                  <!-- Catálogo colapsable limpio (sin caja) -->
+                  <div x-show="openPresets" x-collapse class="pt-2.5 border-t space-y-3"
+                    style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
                     <template x-for="cat in $store.app.powerOptions.resistancePresets" :key="cat.category">
                       <div class="space-y-1.5">
                         <span class="text-[10.5px] font-mono font-bold tracking-wide block"
                           :style="\`color: \${cat.color}\`" x-text="cat.category"></span>
-                        <div class="flex flex-wrap gap-1.5">
+                        <div class="flex flex-wrap gap-2">
                           <template x-for="item in cat.items" :key="item">
                             <button type="button" @click="$store.characters.toggleResistancePreset(item)"
-                              class="text-[11px] px-2.5 py-0.5 rounded-lg border font-mono transition-all cursor-pointer inline-flex items-center gap-1"
+                              class="text-[11px] px-1.5 py-0.5 rounded font-mono transition-all cursor-pointer inline-flex items-center gap-1"
                               :class="(ps.resistancesList || []).includes(item)
-                                ? 'bg-sky-500/20 border-sky-400 text-sky-200 font-semibold'
-                                : 'bg-white/[0.03] border-white/10 text-slate-400 hover:border-white/30 hover:text-white'">
+                                ? 'bg-sky-500/20 text-sky-200 font-semibold'
+                                : 'text-slate-400 hover:bg-white/[0.05] hover:text-white'">
                               <span x-text="(ps.resistancesList || []).includes(item) ? '−' : '+'" class="text-[10px]"></span>
                               <span x-text="item"></span>
                             </button>
@@ -754,9 +746,9 @@ export function renderTabPower(): string {
                   </div>
 
                   <!-- Tags activos de resistencias + input inline -->
-                  <div class="flex items-center gap-1.5 flex-wrap">
+                  <div class="flex items-center gap-2 flex-wrap">
                     <template x-for="(res, index) in (ps.resistancesList || [])" :key="res + '-' + index">
-                      <span class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/40 text-sky-300 font-medium">
+                      <span class="inline-flex items-center gap-1.5 text-xs px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 font-medium">
                         <span x-text="res"></span>
                         <button type="button" @click="$store.characters.removeResistanceTag(index)"
                           class="opacity-65 hover:opacity-100 hover:text-rose-400 cursor-pointer leading-none"
@@ -764,8 +756,8 @@ export function renderTabPower(): string {
                       </span>
                     </template>
 
-                    <div class="inline-flex items-center gap-1 rounded-lg border border-dashed px-2.5 py-1"
-                      style="border-color: var(--wiki-border-strong, rgba(255,255,255,0.2));">
+                    <div class="inline-flex items-center gap-1 border-b pb-0.5"
+                      style="border-color: var(--wiki-border-strong, rgba(255,255,255,0.22));">
                       <input type="text" x-model="ps.resistancesInput"
                         @keydown.enter.prevent="$store.characters.addResistanceTag()"
                         placeholder="+ Añadir resistencia (Enter)"
@@ -802,8 +794,8 @@ export function renderTabPower(): string {
                       </p>
                     </div>
                   </div>
-                  <span class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-0.5 rounded-full shrink-0"
-                    style="background: rgba(255,255,255,0.04); color: var(--wiki-text-muted);">
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-mono opacity-75 shrink-0"
+                    style="color: var(--wiki-text-muted);">
                     <span class="w-1.5 h-1.5 rounded-full" data-protect-circle data-protect-radius
                       :style="countFilled(['weaknesses']) > 0 ? 'background: #f43f5e;' : 'background: rgba(255,255,255,0.2);'"></span>
                     <span x-text="countFilled(['weaknesses']) > 0 ? 'Definido' : 'Pendiente'"></span>
@@ -833,12 +825,12 @@ export function renderTabPower(): string {
                     </div>
                   </div>
 
-                  <div class="flex items-center gap-2 shrink-0">
+                  <div class="flex items-center gap-2.5 shrink-0">
                     <span x-show="(ps.feats || []).length > 0"
-                      class="text-[11px] font-mono px-2.5 py-0.5 rounded-full"
-                      style="background: rgba(255,255,255,0.05); color: var(--wiki-text-muted);"
+                      class="text-[11px] font-mono opacity-75 tabular-nums"
+                      style="color: var(--wiki-text-muted);"
                       x-text="(ps.feats || []).length + ' ' + ((ps.feats || []).length === 1 ? 'hazaña' : 'hazañas')"></span>
-                    <button type="button" class="souls-btn souls-btn-primary !py-1.5 !px-3 text-xs no-print"
+                    <button type="button" class="wiki-flat-btn is-primary !py-1 !px-2 text-xs no-print"
                       @click="$store.characters.addFeat(); $nextTick(() => window.lucide?.createIcons?.())">
                       <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                       <span>Añadir hazaña</span>
@@ -860,24 +852,24 @@ export function renderTabPower(): string {
                           <span class="text-sm font-semibold truncate" style="color: var(--wiki-text-main, #f1f5f9);"
                             x-text="feat.title?.trim() || ('Hazaña #' + (index + 1))"></span>
 
-                          <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full border shrink-0"
-                            :style="\`color: \${getAuditColor(feat.auditState)}; border-color: color-mix(in srgb, \${getAuditColor(feat.auditState)} 42%, transparent); background: color-mix(in srgb, \${getAuditColor(feat.auditState)} 14%, transparent);\`"
+                          <span class="text-[10.5px] font-mono font-semibold shrink-0"
+                            :style="\`color: \${getAuditColor(feat.auditState)};\`"
                             x-text="getAuditLabel(feat.auditState)"></span>
 
                           <span x-show="feat.targetStat"
-                            class="text-[10px] font-mono px-2 py-0.5 rounded border border-white/10 bg-white/[0.04] shrink-0"
+                            class="text-[10.5px] font-mono opacity-70 shrink-0"
                             style="color: var(--wiki-text-muted);"
-                            x-text="feat.targetStat"></span>
+                            x-text="'· ' + feat.targetStat"></span>
 
                           <span x-show="feat.tier && String(feat.tier).trim()"
-                            class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded shrink-0"
-                            style="background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 14%, transparent); color: var(--wiki-accent, #C8AA6E);"
-                            x-text="feat.tier"></span>
+                            class="text-[10.5px] font-mono font-semibold shrink-0"
+                            style="color: var(--wiki-accent, #C8AA6E);"
+                            x-text="'· ' + feat.tier"></span>
                         </div>
 
                         <div class="flex items-center gap-1.5 shrink-0" @click.stop>
                           <a x-show="isValidHttpUrl(feat.link)" :href="feat.link" target="_blank" rel="noopener noreferrer"
-                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono border border-sky-400/40 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 transition-colors"
+                            class="inline-flex items-center gap-1 text-[10.5px] font-mono text-sky-300 hover:text-sky-200 hover:underline transition-colors"
                             title="Abrir evidencia o referencia">
                             <span>Evidencia</span>
                             <i data-lucide="external-link" class="w-2.5 h-2.5"></i>
@@ -971,18 +963,6 @@ export function renderTabPower(): string {
                 </div>
               </section>
 
-            </div>
-
-            <!-- Estado desactivado -->
-            <div x-show="!ps.enabled"
-              class="form-card py-12 flex flex-col items-center justify-center text-center gap-2 opacity-65 select-none">
-              <i data-lucide="gauge" class="w-10 h-10 opacity-50" style="color: var(--wiki-text-muted);"></i>
-              <p class="text-base font-bold m-0 tracking-wide" style="color: var(--wiki-text-main); font-family: var(--font-wiki-heading, inherit);">
-                Módulo de Power Scaling desactivado
-              </p>
-              <p class="text-xs m-0 max-w-md" style="color: var(--wiki-text-muted);">
-                Activa el interruptor superior si deseas registrar tiers, telemetría de velocidad, hax, resistencias y hazañas para este personaje.
-              </p>
             </div>
           </div>
 `;

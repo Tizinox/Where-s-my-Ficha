@@ -355,7 +355,7 @@ export function renderModalTierlistTiermaker(): string {
             <div class="flex items-center justify-between text-xs">
               <span class="font-semibold flex items-center gap-1.5" style="color: var(--text-primary, #f1f5f9);">
                 <i data-lucide="layout-grid" class="w-3.5 h-3.5" style="color: var(--wiki-accent, var(--accent, #C8AA6E));"></i>
-                <span>Catálogo detectado (<span x-text="$store.tierlist.tierMakerPreview.totalCount"></span>)</span>
+                <span>Catálogo detectado <span class="opacity-65 tabular-nums ml-0.5" x-text="$store.tierlist.tierMakerPreview.totalCount"></span></span>
               </span>
               <span class="text-[11px]" style="color: var(--text-secondary, #94a3b8);"
                 x-text="$store.tierlist.tierMakerOptions.importTemplateGuests ? 'Se añadirán al banco' : 'Importación omitida'"></span>

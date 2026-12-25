@@ -51,7 +51,9 @@ export interface DragScrollRuntime {
 export interface PointerDragRuntime {
   active: boolean;
   started: boolean;
+  dragKind: 'item' | 'tool';
   charId: string | null;
+  toolId: string | null;
   source: any;
   startX: number;
   startY: number;

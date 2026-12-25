@@ -54,11 +54,9 @@ export function renderSidebar(): string {
             'is-dragging': $store.app.draggedTabIndex === tIndex,
             'drag-over-top': $store.app.dragOverTabIndex === tIndex && $store.app.dragOverPosition === 'before',
             'drag-over-bottom': $store.app.dragOverTabIndex === tIndex && $store.app.dragOverPosition === 'after'
-          }" :id="\`sidebar-tab-\${tab.id}\`" draggable="true"
-          @dragstart="$store.app.startTabDrag($event, tIndex)"
-          @dragover.prevent="$store.app.onTabDragOver($event, tIndex)"
-          @dragleave="$store.app.onTabDragLeave($event, tIndex)" @drop.prevent="$store.app.onTabDrop($event, tIndex)"
-          @dragend="$store.app.endTabDrag()" @click="$store.app.setTab(tab.id)"
+          }" :id="\`sidebar-tab-\${tab.id}\`" :data-sidebar-tab-id="tab.id" draggable="false"
+          @pointerdown="$store.app.startTabPointerDrag($event, tIndex, tab.label)"
+          @click="$store.app.setTab(tab.id)"
           @keydown.enter.prevent="$store.app.setTab(tab.id)"
           @keydown.space.prevent="$store.app.setTab(tab.id)"
           @keydown.alt.up.prevent="$store.app.moveTabUp(tIndex)"

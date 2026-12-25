@@ -42,24 +42,15 @@ export function renderTierlistPool(): string {
 
   <!-- Top del Banco: Identidad y Barra de Herramientas -->
   <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/10 pb-4">
-    <!-- Identidad del Banco -->
-    <div class="flex items-center gap-3">
-      <div
-        class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-        :style="\`background-color: rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.15); border: 1px solid \${$store.settings.accentColor || '#00f0ff'}66; color: \${$store.settings.accentColor || '#00f0ff'};\`">
-        <i data-lucide="users" class="w-5 h-5"></i>
-      </div>
+    <!-- Identidad del Banco (sin cajas ni contador redundante) -->
+    <div class="flex items-start gap-2.5">
+      <i data-lucide="users" class="w-5 h-5 shrink-0 mt-0.5"
+        :style="{ color: $store.settings.accentColor || 'var(--wiki-accent, #C8AA6E)' }"></i>
       <div>
-        <div class="flex items-center gap-2.5">
-          <h3 class="font-title text-lg text-white uppercase font-bold tracking-wider">
-            Banco de Operativos
-          </h3>
-          <span
-            class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full shadow-sm"
-            :style="\`background-color: rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.2); color: \${$store.settings.accentColor || '#00f0ff'}; border: 1px solid \${$store.settings.accentColor || '#00f0ff'}66;\`"
-            x-text="\`\${$store.tierlist.totalUnassignedCount} EN RESERVA\`"></span>
-        </div>
-        <p x-show="!$store.tierlist.isPoolDocked" class="text-[11px] font-mono text-slate-400">Arrastra los personajes a cualquier fila o haz clic para asignación rápida.</p>
+        <h3 class="font-title text-lg text-white uppercase font-bold tracking-wider leading-tight">
+          Banco de Operativos
+        </h3>
+        <p x-show="!$store.tierlist.isPoolDocked" class="text-[11px] font-mono text-slate-400 mt-0.5">Arrastra los personajes a cualquier fila o haz clic para asignación rápida.</p>
       </div>
     </div>
 
@@ -286,59 +277,65 @@ export function renderTierlistPool(): string {
     </div>
   </div>
 
-  <!-- Pestañas de Filtro del Banco -->
+  <!-- Pestañas de Filtro del Banco (planas, sin cajas ni marcos) -->
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-    <div class="inline-flex p-1 rounded-xl bg-black/60 border border-white/10 text-xs font-mono flex-wrap gap-1">
+    <div class="inline-flex items-center text-xs font-mono flex-wrap gap-1.5">
       <!-- Tab: Todos -->
       <button type="button" @click="$store.tierlist.setPoolTab('all')"
-        class="px-3.5 py-1.5 rounded-lg font-bold flex items-center gap-2 transition-all cursor-pointer"
-        :class="$store.tierlist.poolTab === 'all' ? 'shadow-sm' : 'text-slate-400 hover:text-white hover:bg-white/5'"
-        :style="$store.tierlist.poolTab === 'all' ? ('background-color: rgba(' + ($store.settings.rgbChannels || '0, 240, 255') + ', 0.25); color: ' + ($store.settings.accentColor || '#00f0ff') + '; border: 1px solid ' + ($store.settings.accentColor || '#00f0ff') + '80;') : ''">
+        class="px-2.5 py-1.5 font-semibold flex items-center gap-1.5 border-b-2 transition-colors cursor-pointer hover:text-white"
+        :style="$store.tierlist.poolTab === 'all'
+          ? { color: $store.settings.accentColor || 'var(--wiki-accent, #C8AA6E)', borderBottomColor: $store.settings.accentColor || 'var(--wiki-accent, #C8AA6E)' }
+          : { color: 'var(--wiki-text-muted, #94a3b8)', borderBottomColor: 'transparent' }">
         <span>Todos</span>
-        <span class="text-[10px] px-1.5 py-0.2 rounded-full bg-white/10"
+        <span class="text-[11px] opacity-70 tabular-nums"
           x-text="$store.tierlist.totalUnassignedCount"></span>
       </button>
       <!-- Tab: De Plantilla (Solo si la lista actual tiene personajes importados) -->
       <button type="button" x-show="$store.tierlist.currentTemplateCharacters.length > 0"
         @click="$store.tierlist.setPoolTab('template')"
-        class="px-3.5 py-1.5 rounded-lg font-bold flex items-center gap-2 transition-all cursor-pointer"
-        :class="$store.tierlist.poolTab === 'template' ? 'bg-amber-500/30 text-amber-300 border border-amber-400/60 shadow-sm' : 'text-slate-400 hover:text-white hover:bg-white/5'">
+        class="px-2.5 py-1.5 font-semibold flex items-center gap-1.5 border-b-2 transition-colors cursor-pointer hover:text-white"
+        :style="$store.tierlist.poolTab === 'template'
+          ? { color: '#fbbf24', borderBottomColor: '#fbbf24' }
+          : { color: 'var(--wiki-text-muted, #94a3b8)', borderBottomColor: 'transparent' }">
         <i data-lucide="globe" class="w-3.5 h-3.5 text-amber-400"></i>
         <span>De Plantilla</span>
-        <span class="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-500/40 text-amber-200"
+        <span class="text-[11px] opacity-70 tabular-nums"
           x-text="$store.tierlist.templateUnassignedCount"></span>
       </button>
       <!-- Tab: Con Ficha -->
       <button type="button" @click="$store.tierlist.setPoolTab('sheets')"
-        class="px-3.5 py-1.5 rounded-lg font-bold flex items-center gap-2 transition-all cursor-pointer"
-        :class="$store.tierlist.poolTab === 'sheets' ? 'shadow-sm' : 'text-slate-400 hover:text-white hover:bg-white/5'"
-        :style="$store.tierlist.poolTab === 'sheets' ? ('background-color: rgba(' + ($store.settings.rgbChannels || '0, 240, 255') + ', 0.25); color: ' + ($store.settings.accentColor || '#00f0ff') + '; border: 1px solid ' + ($store.settings.accentColor || '#00f0ff') + '80;') : ''">
+        class="px-2.5 py-1.5 font-semibold flex items-center gap-1.5 border-b-2 transition-colors cursor-pointer hover:text-white"
+        :style="$store.tierlist.poolTab === 'sheets'
+          ? { color: $store.settings.accentColor || 'var(--wiki-accent, #C8AA6E)', borderBottomColor: $store.settings.accentColor || 'var(--wiki-accent, #C8AA6E)' }
+          : { color: 'var(--wiki-text-muted, #94a3b8)', borderBottomColor: 'transparent' }">
         <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
         <span>Con Ficha</span>
-        <span class="text-[10px] px-1.5 py-0.2 rounded-full bg-white/10"
+        <span class="text-[11px] opacity-70 tabular-nums"
           x-text="$store.tierlist.registeredUnassignedCount"></span>
       </button>
       <!-- Tab: Mis Invitados (Creados manualmente) -->
       <button type="button" @click="$store.tierlist.setPoolTab('guests')"
-        class="px-3.5 py-1.5 rounded-lg font-bold flex items-center gap-2 transition-all cursor-pointer"
-        :class="$store.tierlist.poolTab === 'guests' ? 'bg-violet-500/30 text-violet-300 border border-violet-400/60 shadow-sm' : 'text-slate-400 hover:text-white hover:bg-white/5'">
+        class="px-2.5 py-1.5 font-semibold flex items-center gap-1.5 border-b-2 transition-colors cursor-pointer hover:text-white"
+        :style="$store.tierlist.poolTab === 'guests'
+          ? { color: '#c4b5fd', borderBottomColor: '#a78bfa' }
+          : { color: 'var(--wiki-text-muted, #94a3b8)', borderBottomColor: 'transparent' }">
         <i data-lucide="user-check" class="w-3.5 h-3.5 text-violet-400"></i>
         <span>Mis Invitados</span>
-        <span class="text-[10px] px-1.5 py-0.2 rounded-full bg-violet-500/40 text-violet-200"
+        <span class="text-[11px] opacity-70 tabular-nums"
           x-text="$store.tierlist.manualGuestUnassignedCount"></span>
       </button>
 
-      <!-- Botones Rápidos de Pack cuando se está en pestaña Invitados -->
+      <!-- Botones Rápidos de Pack cuando se está en pestaña Invitados (sin cajas) -->
       <template x-if="$store.tierlist.poolTab === 'guests' && $store.tierlist.currentManualGuestCharacters.length > 0">
-        <div class="flex items-center gap-1.5 pl-1.5 border-l border-white/10 shrink-0">
+        <div class="flex items-center gap-1 pl-2 ml-1 border-l border-white/10 shrink-0">
           <button type="button" @click="$store.tierlist.exportGuestsPack()"
-            class="px-2.5 py-1 rounded-md bg-emerald-600/20 hover:bg-emerald-600/40 border border-emerald-500/40 text-emerald-300 hover:text-white text-[10.5px] font-bold flex items-center gap-1 transition-all cursor-pointer shadow-sm"
+            class="wiki-flat-btn !py-1 !px-2 text-[11px] !text-emerald-300 hover:!text-white"
             title="Exportar todos tus invitados manuales a un archivo .guestpack.json">
             <i data-lucide="download" class="w-3 h-3 text-emerald-400"></i>
             <span>Exportar Pack</span>
           </button>
           <button type="button" @click="$store.tierlist.triggerGuestPackImport()"
-            class="px-2.5 py-1 rounded-md bg-fuchsia-600/20 hover:bg-fuchsia-600/40 border border-fuchsia-500/40 text-fuchsia-300 hover:text-white text-[10.5px] font-bold flex items-center gap-1 transition-all cursor-pointer shadow-sm"
+            class="wiki-flat-btn !py-1 !px-2 text-[11px] !text-fuchsia-300 hover:!text-white"
             title="Importar un paquete de invitados desde archivo .json">
             <i data-lucide="upload" class="w-3 h-3 text-fuchsia-400"></i>
             <span>Importar Pack</span>
@@ -654,7 +651,7 @@ export function renderTierlistPool(): string {
         </button>
         <button type="button" @click="$store.tierlist.loadAllPool()"
           class="souls-btn text-xs">
-          <span>Mostrar todos (<span x-text="$store.tierlist.unassignedCharacters.length"></span>)</span>
+          <span>Mostrar todos <span class="opacity-65 tabular-nums ml-0.5" x-text="$store.tierlist.unassignedCharacters.length"></span></span>
         </button>
       </div>
     </div>

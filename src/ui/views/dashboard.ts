@@ -381,6 +381,7 @@ function renderCommunityBanner(): string {
           </button>
 
           <button type="button" class="fandom-subnav-tab is-folder-tab"
+            data-folder-drop-id="unassigned"
             x-show="$store.characters.folders.length > 0 && ($store.characters.unassignedCharCount > 0 || $store.characters.activeFolderId === 'unassigned' || $store.characters.isDraggingAssignedChar())"
             x-cloak
             :class="{
@@ -401,7 +402,9 @@ function renderCommunityBanner(): string {
           <!-- Carpetas y Universos Dinámicos (con Logo/Ícono real y Drag-to-Reorder) -->
           <template x-for="folder in $store.characters.folders" :key="folder.id">
             <button type="button" class="fandom-subnav-tab is-folder-tab"
-              draggable="true"
+              :data-folder-drop-id="folder.id"
+              :data-folder-reorder-id="folder.id"
+              draggable="false"
               :style="\`--folder-color: \${folder.color || 'var(--wiki-accent)'};\`"
               :class="{
                 'is-active': $store.characters.activeFolderId === folder.id && !$store.characters.filterFavorite,
@@ -410,6 +413,7 @@ function renderCommunityBanner(): string {
                 'is-folder-dragging': $store.characters.draggingFolderId === folder.id,
                 'is-just-dropped': $store.characters.recentlyUpdatedFolderId === folder.id
               }"
+              @pointerdown="$store.characters.startFolderPointerDrag($event, folder)"
               @click="$store.characters.filterFavorite = false; $store.characters.setActiveFolder(folder.id)"
               @dragstart="$store.characters.startFolderDrag($event, folder.id)"
               @dragend="$store.characters.endFolderDrag()"
@@ -694,7 +698,8 @@ function renderFolderCollectionDeck(): string {
       <div class="folder-deck-grid pt-2">
         <template x-for="folder in $store.characters.folders" :key="\`deck-\${folder.id}\`">
           <div class="folder-deck-card group"
-            draggable="true"
+            :data-folder-drop-id="folder.id"
+            draggable="false"
             :style="\`--folder-color: \${folder.color || 'var(--wiki-accent)'};\`"
             :class="{
               'is-drop-ready': $store.characters.dragOverFolderId === folder.id,
@@ -702,6 +707,7 @@ function renderFolderCollectionDeck(): string {
               'is-folder-dragging': $store.characters.draggingFolderId === folder.id,
               'is-just-dropped': $store.characters.recentlyUpdatedFolderId === folder.id
             }"
+            @pointerdown="$store.characters.startFolderPointerDrag($event, folder)"
             @click="$store.characters.filterFavorite = false; $store.characters.setActiveFolder(folder.id)"
             @dragstart="$store.characters.startFolderDrag($event, folder.id)"
             @dragend="$store.characters.endFolderDrag()"
@@ -794,7 +800,8 @@ function renderBannerCharacterCards(): string {
         <template x-for="char in $store.characters.paginatedList" :key="\`banner-\${char.id}\`">
           <div class="fandom-card fandom-card-banner group"
             x-data="{ isMenuOpen: false }"
-            draggable="true"
+            :data-char-drop-id="char.id"
+            draggable="false"
             :class="{
               'has-banner': Boolean(char.basics?.bannerDataUrl || char.visualSettings?.backgroundUrl),
               'is-active-char': char.id === $store.characters.activeId,
@@ -803,6 +810,7 @@ function renderBannerCharacterCards(): string {
               'is-card-stack-target': $store.characters.dragOverCharId === char.id
             }"
             :style="\`--char-accent: \${$store.characters.getCharAccentColor(char)};\${isMenuOpen ? ' overflow: visible !important; z-index: 40 !important;' : ''}\`"
+            @pointerdown="$store.characters.startCharPointerDrag($event, char)"
             @dragstart="$store.characters.startCharDrag($event, char.id)"
             @dragend="$store.characters.endCharDrag()"
             @dragover="$store.characters.handleDragOverChar($event, char.id)"
@@ -1177,13 +1185,15 @@ function renderCharacterCard(): string {
         <template x-for="char in $store.characters.paginatedList" :key="char.id">
           <div class="fandom-card group"
             x-data="{ isMenuOpen: false }"
-            draggable="true"
+            :data-char-drop-id="char.id"
+            draggable="false"
             :class="{
               'is-menu-open': isMenuOpen,
               'is-card-dragging': $store.characters.draggingCharId === char.id,
               'is-card-stack-target': $store.characters.dragOverCharId === char.id
             }"
             :style="isMenuOpen ? 'overflow: visible !important; z-index: 40 !important;' : ''"
+            @pointerdown="$store.characters.startCharPointerDrag($event, char)"
             @dragstart="$store.characters.startCharDrag($event, char.id)"
             @dragend="$store.characters.endCharDrag()"
             @dragover="$store.characters.handleDragOverChar($event, char.id)"

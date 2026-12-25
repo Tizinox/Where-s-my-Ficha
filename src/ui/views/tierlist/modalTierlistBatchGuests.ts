@@ -209,7 +209,7 @@ export function renderModalTierlistBatchGuests(): string {
           class="px-5 py-2 rounded-xl text-black font-bold font-mono text-xs flex items-center gap-2 shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:pointer-events-none hover:scale-[1.02]"
           :style="\`background: \${$store.settings.accentColor || '#00f0ff'}; box-shadow: 0 0 20px \${$store.settings.accentColor || '#00f0ff'}60;\`">
           <i data-lucide="image-plus" class="w-4 h-4"></i>
-          <span x-text="\`Añadir a la Tier List (\${$store.tierlist.batchGuestsQueue.length})\`"></span>
+          <span x-text="\`Añadir a la Tier List · \${$store.tierlist.batchGuestsQueue.length}\`"></span>
         </button>
       </div>
     </div>

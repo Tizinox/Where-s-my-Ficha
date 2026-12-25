@@ -356,7 +356,7 @@ export function renderModalDashboard(): string {
           :disabled="$store.app.resetCountdown > 0" @click="$store.app.confirmResetCharacter()">
           <i :data-lucide="$store.app.resetCountdown > 0 ? 'lock' : 'rotate-ccw'" class="w-4 h-4"></i>
           <span
-            x-text="$store.app.resetCountdown > 0 ? \`Restablecer (\${$store.app.resetCountdown}s)\` : 'Restablecer Ficha'"></span>
+            x-text="$store.app.resetCountdown > 0 ? \`Restablecer · \${$store.app.resetCountdown}s\` : 'Restablecer Ficha'"></span>
         </button>
       </div>
 

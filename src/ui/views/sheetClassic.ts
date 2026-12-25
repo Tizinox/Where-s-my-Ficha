@@ -68,19 +68,12 @@ export function renderClassicSheet(): string {
                 <i data-lucide="panel-left" class="w-3.5 h-3.5"></i>
                 <span>Secciones</span>
               </button>
-              <button id="btn-classic-bg-settings" type="button"
-                @click="$store.settings.openModal('environment', 'character')"
-                class="wiki-flat-btn"
-                title="Cambiar fondo de pantalla de esta ficha">
-                <i data-lucide="image" class="w-3.5 h-3.5"></i>
-                <span>Fondo de ficha</span>
-              </button>
               <button id="btn-classic-convert-sheet" type="button"
                 @click="$store.characters.openSheetConverterModal($store.characters.active?.id, 'unified')"
                 class="wiki-flat-btn"
-                title="Convertir de Ficha B (Compleja) a Ficha A (Simple) conservando todos los detalles">
+                title="Convertir de Ficha B (Compleja) a Ficha A (Simple) conservando todos los detalles (Alt + M)">
                 <i data-lucide="arrow-right-left" class="w-3.5 h-3.5"></i>
-                <span class="hidden sm:inline">Pasar a Ficha A (Simple)</span>
+                <span class="hidden sm:inline">Pasar a Ficha A</span>
                 <span class="sm:hidden">Ficha A</span>
               </button>
             </div>

@@ -9,8 +9,8 @@ export function renderTierlistMultiselectBar(): string {
      BARRA FLOTANTE COMPACTA: SELECCIÓN DE OPERATIVOS
      ══════════════════════════════════════════════════════════════════════════ -->
 <div
-  x-data="{ moveMenuOpen: false, connectMenuOpen: false, scopeMenuOpen: false }"
-  x-effect="if ($store.tierlist.selectedCount === 0) { moveMenuOpen = false; connectMenuOpen = false; scopeMenuOpen = false; }"
+  x-data="{ moveMenuOpen: false, connectMenuOpen: false, badgesMenuOpen: false, scopeMenuOpen: false }"
+  x-effect="if ($store.tierlist.selectedCount === 0) { moveMenuOpen = false; connectMenuOpen = false; badgesMenuOpen = false; scopeMenuOpen = false; }"
   x-show="$store.tierlist.selectedCount > 0"
   x-cloak
   @keydown.escape.window="$store.tierlist.clearSelectedCharacters()"
@@ -64,7 +64,7 @@ export function renderTierlistMultiselectBar(): string {
   <template x-if="$store.tierlist.hasLongTierLabels || $store.tierlist.tiers.length > 7">
     <div class="relative shrink-0" @click.outside="moveMenuOpen = false">
       <button type="button"
-        @click="moveMenuOpen = !moveMenuOpen; connectMenuOpen = false; scopeMenuOpen = false; $nextTick(() => $store.tierlist.refreshIcons())"
+        @click="moveMenuOpen = !moveMenuOpen; connectMenuOpen = false; badgesMenuOpen = false; scopeMenuOpen = false; $nextTick(() => $store.tierlist.refreshIcons())"
         class="wiki-flat-btn h-8 !px-2 text-xs font-mono font-bold !text-white hover:brightness-110"
         title="Elegir a qué rango mover los seleccionados">
         <span>Mover a</span>
@@ -100,13 +100,58 @@ export function renderTierlistMultiselectBar(): string {
     </div>
   </template>
 
-  <!-- Conectores en bloque (desplegable compacto solo si hay 2+ seleccionados en el mismo tier) -->
+  <!-- Insignias en lote (aparece si hay 1+ personajes seleccionados en el tablero y las herramientas están habilitadas) -->
+  <template x-if="$store.settings.enableTierlistToolbox && $store.tierlist.getSelectedBoardCharacterIds().length > 0">
+    <div class="relative shrink-0" @click.outside="badgesMenuOpen = false">
+      <button type="button"
+        @click="badgesMenuOpen = !badgesMenuOpen; moveMenuOpen = false; connectMenuOpen = false; scopeMenuOpen = false; $nextTick(() => $store.tierlist.refreshIcons())"
+        class="wiki-flat-btn h-8 !px-2 text-xs font-mono font-bold !text-slate-200 hover:!text-white"
+        title="Asignar o quitar insignias a los seleccionados">
+        <span>Insignias</span>
+        <i data-lucide="chevron-up" class="w-3 h-3 opacity-70 transition-transform duration-150"
+          :class="badgesMenuOpen ? 'rotate-180' : ''"></i>
+      </button>
+
+      <div x-show="badgesMenuOpen" x-cloak
+        x-transition:enter="transition ease-out duration-150"
+        x-transition:enter-start="opacity-0 translate-y-2 scale-95"
+        x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+        class="tierlist-dropdown-surface absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-2 rounded-xl border shadow-2xl z-50 w-56 space-y-2"
+        style="background-color: var(--bg-panel, #14161d) !important; border-color: var(--border-custom, rgba(255,255,255,0.14));">
+        <div class="text-[10px] font-mono uppercase tracking-wider font-bold px-1"
+          style="color: var(--text-secondary, #94a3b8);">
+          Aplicar insignia
+        </div>
+        <div class="flex flex-wrap gap-1 max-h-40 overflow-y-auto custom-scrollbar">
+          <template x-for="b in $store.tierlist.getBatchBadgeTools()" :key="'batch-b-' + b.id">
+            <button type="button"
+              @click="$store.tierlist.toggleModifierForMultiple($store.tierlist.getSelectedBoardCharacterIds(), b.id, true); $store.tierlist.recordRecentTool(b.id)"
+              class="min-w-[34px] h-7 px-1.5 rounded-lg font-mono font-black text-xs cursor-pointer transition-colors hover:bg-white/10"
+              :style="{ color: b.color }"
+              :title="b.name"
+              x-text="b.symbol"></button>
+          </template>
+        </div>
+        <div class="pt-1.5 border-t flex items-center justify-between gap-1"
+          style="border-color: var(--border-subtle, rgba(255,255,255,0.08));">
+          <button type="button"
+            @click="$store.tierlist.clearModifiersForMultiple($store.tierlist.getSelectedBoardCharacterIds()); badgesMenuOpen = false"
+            class="wiki-flat-btn is-danger !py-1 !px-1.5 text-[11px] w-full justify-center">
+            <i data-lucide="badge-x" class="w-3.5 h-3.5"></i>
+            <span>Quitar insignias</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Conectores y Agrupación en bloque (2+ seleccionados en el mismo tier; incluye conectores propios y [ ] / ( )) -->
   <template x-if="$store.tierlist.getSelectedCharactersTierInfo()">
     <div class="relative shrink-0" @click.outside="connectMenuOpen = false">
       <button type="button"
-        @click="connectMenuOpen = !connectMenuOpen; moveMenuOpen = false; scopeMenuOpen = false"
+        @click="connectMenuOpen = !connectMenuOpen; moveMenuOpen = false; badgesMenuOpen = false; scopeMenuOpen = false"
         class="wiki-flat-btn h-8 !px-2 text-xs font-mono font-bold !text-slate-200 hover:!text-white"
-        title="Intercalar conectores entre los operativos seleccionados">
+        title="Intercalar conectores o englobar los operativos seleccionados">
         <span>Conectar</span>
         <i data-lucide="chevron-up" class="w-3 h-3 opacity-70 transition-transform duration-150"
           :class="connectMenuOpen ? 'rotate-180' : ''"></i>
@@ -116,37 +161,36 @@ export function renderTierlistMultiselectBar(): string {
         x-transition:enter="transition ease-out duration-150"
         x-transition:enter-start="opacity-0 translate-y-2 scale-95"
         x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-        class="tierlist-dropdown-surface absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-2 rounded-xl border shadow-2xl z-50 w-44 space-y-1.5"
+        class="tierlist-dropdown-surface absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-2 rounded-xl border shadow-2xl z-50 w-56 space-y-2"
         style="background-color: var(--bg-panel, #14161d) !important; border-color: var(--border-custom, rgba(255,255,255,0.14));">
         <div class="text-[10px] font-mono uppercase tracking-wider font-bold px-1"
           style="color: var(--text-secondary, #94a3b8);">
           Intercalar entre sí
         </div>
-        <div class="grid grid-cols-4 gap-1">
-          <button type="button" @click="$store.tierlist.interleaveOperatorBetweenSelected('op_gt'); connectMenuOpen = false"
-            class="h-7 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/35 text-emerald-300 font-mono font-black text-xs cursor-pointer transition-colors"
-            title="Mayor que (>)">&gt;</button>
-          <button type="button" @click="$store.tierlist.interleaveOperatorBetweenSelected('op_eq'); connectMenuOpen = false"
-            class="h-7 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/35 text-cyan-300 font-mono font-black text-xs cursor-pointer transition-colors"
-            title="Equivalente (=)">=</button>
-          <button type="button" @click="$store.tierlist.interleaveOperatorBetweenSelected('op_approx'); connectMenuOpen = false"
-            class="h-7 rounded-lg bg-sky-500/15 hover:bg-sky-500/35 text-sky-300 font-mono font-black text-xs cursor-pointer transition-colors"
-            title="Aproximado (≈)">≈</button>
-          <button type="button" @click="$store.tierlist.interleaveOperatorBetweenSelected('op_gte'); connectMenuOpen = false"
-            class="h-7 rounded-lg bg-sky-500/15 hover:bg-sky-500/35 text-sky-300 font-mono font-black text-xs cursor-pointer transition-colors"
-            title="Mayor o igual (≥)">≥</button>
-          <button type="button" @click="$store.tierlist.interleaveOperatorBetweenSelected('op_dash'); connectMenuOpen = false"
-            class="h-7 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 font-mono font-black text-xs cursor-pointer transition-colors"
-            title="Raya (—)">—</button>
-          <button type="button" @click="$store.tierlist.interleaveOperatorBetweenSelected('op_slash'); connectMenuOpen = false"
-            class="h-7 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 font-mono font-black text-xs cursor-pointer transition-colors"
-            title="Barra (/)">/</button>
-          <button type="button" @click="$store.tierlist.interleaveOperatorBetweenSelected('op_hr'); connectMenuOpen = false"
-            class="h-7 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/35 text-cyan-300 font-mono font-black text-[10px] cursor-pointer transition-colors"
-            title="Línea divisoria">───</button>
-          <button type="button" @click="$store.tierlist.interleaveOperatorBetweenSelected('op_matchup'); connectMenuOpen = false"
-            class="h-7 rounded-lg bg-amber-500/15 hover:bg-amber-500/35 text-amber-300 font-mono font-black text-xs cursor-pointer transition-colors"
-            title="Matchup dependiente (⇄)">⇄</button>
+        <div class="flex flex-wrap gap-1 max-h-36 overflow-y-auto custom-scrollbar">
+          <template x-for="op in $store.tierlist.getBatchRowTools()" :key="'batch-op-' + op.id">
+            <button type="button"
+              @click="$store.tierlist.interleaveOperatorBetweenSelected(op.id); $store.tierlist.recordRecentTool(op.id); connectMenuOpen = false"
+              class="min-w-[34px] h-7 px-1.5 rounded-lg font-mono font-black text-xs cursor-pointer transition-colors hover:bg-white/10"
+              :style="{ color: op.color }"
+              :title="op.name"
+              x-text="op.symbol"></button>
+          </template>
+        </div>
+
+        <div class="pt-1.5 border-t space-y-1" style="border-color: var(--border-subtle, rgba(255,255,255,0.08));">
+          <div class="text-[10px] font-mono uppercase tracking-wider font-bold px-1"
+            style="color: var(--text-secondary, #94a3b8);">
+            Englobar bloque
+          </div>
+          <div class="grid grid-cols-2 gap-1">
+            <button type="button" @click="$store.tierlist.wrapSelectedWithPair('bracket'); connectMenuOpen = false"
+              class="wiki-flat-btn !py-1 !px-2 text-[11px] justify-center font-mono font-bold text-sky-300"
+              title="Rodea los seleccionados con [ y ]">[ Paquete ]</button>
+            <button type="button" @click="$store.tierlist.wrapSelectedWithPair('paren'); connectMenuOpen = false"
+              class="wiki-flat-btn !py-1 !px-2 text-[11px] justify-center font-mono font-bold text-purple-300"
+              title="Rodea los seleccionados con ( y )">( Condición )</button>
+          </div>
         </div>
       </div>
     </div>
@@ -156,7 +200,7 @@ export function renderTierlistMultiselectBar(): string {
   <template x-if="$store.tierlist.selectedManualGuestCount > 0">
     <div class="relative shrink-0" @click.outside="scopeMenuOpen = false">
       <button type="button"
-        @click="scopeMenuOpen = !scopeMenuOpen; moveMenuOpen = false; connectMenuOpen = false; $nextTick(() => $store.tierlist.refreshIcons())"
+        @click="scopeMenuOpen = !scopeMenuOpen; moveMenuOpen = false; connectMenuOpen = false; badgesMenuOpen = false; $nextTick(() => $store.tierlist.refreshIcons())"
         class="wiki-flat-btn h-8 !px-2 text-xs font-mono font-bold !text-slate-200 hover:!text-white"
         title="Cambiar si los invitados seleccionados aparecen solo en esta Tier List o en todas">
         <span x-show="$store.tierlist.selectedManualGuestScopeSummary === 'global'" x-cloak class="inline-flex items-center justify-center shrink-0">
@@ -181,7 +225,7 @@ export function renderTierlistMultiselectBar(): string {
         style="background-color: var(--bg-panel, #14161d) !important; border-color: var(--border-custom, rgba(255,255,255,0.14));">
         <div class="px-2 py-1 text-[10px] uppercase tracking-wider font-bold border-b"
           style="color: var(--text-secondary, #94a3b8); border-color: var(--border-subtle, rgba(255,255,255,0.08));">
-          Alcance (<span x-text="$store.tierlist.selectedManualGuestCount"></span>)
+          Alcance <span class="opacity-65 tabular-nums ml-0.5" x-text="$store.tierlist.selectedManualGuestCount"></span>
         </div>
         <button type="button"
           @click="$store.tierlist.setSelectedGuestsScope('list'); scopeMenuOpen = false"

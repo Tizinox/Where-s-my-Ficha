@@ -4,9 +4,23 @@
  */
 
 import { compressImageWithStats, readFileAsDataUrl } from '@core/media/imageCompressor.js';
+import { ls } from '@core/db/storage.ts';
 import { TIER_RATING_TOOLS } from '../constants.js';
 import { pointerDragRuntime } from './dragAndPointer.ts';
 import type { TierListStoreContext } from './types.ts';
+
+const DEFAULT_QUICK_TOOL_IDS = ['op_gt', 'op_eq', 'op_approx', 'sub_plus', 'sub_minus', 'op_pipe', 'ctx_combo', 'op_hr'];
+
+// Runtime ligero no-reactivo para el chip flotante del pincel (cero overhead de Alpine)
+const brushCursorRuntime: {
+  el: HTMLElement | null;
+  boundMove: ((e: PointerEvent) => void) | null;
+  boundContext: ((e: MouseEvent) => void) | null;
+} = {
+  el: null,
+  boundMove: null,
+  boundContext: null
+};
 
 export function createTierlistIconAndModifiersMethods(Alpine: any): Record<string, any> & ThisType<TierListStoreContext> {
   return {
@@ -803,7 +817,7 @@ export function createTierlistIconAndModifiersMethods(Alpine: any): Record<strin
     },
 
 
-    addCharacterModifier(charId: any, toolId: any) {
+    addCharacterModifier(charId: any, toolId: any, silent = false) {
       this.pushUndoSnapshot('Añadir modificador');
       if (!charId || !toolId || !this.currentList) return;
       if (!this.isCharacterInTier(charId)) {
@@ -816,8 +830,10 @@ export function createTierlistIconAndModifiersMethods(Alpine: any): Record<strin
       if (!this.characterModifiers[charId].includes(toolId)) {
         this.characterModifiers[charId].push(toolId);
         this.saveState();
-        const tool = this.getRatingTool(toolId);
-        Alpine.store('app')?.toast?.(`Insignia "${tool?.symbol || toolId}" asignada a ${this.resolveCharacter(charId)?.name || 'operativo'}.`, 'success');
+        if (!silent) {
+          const tool = this.getRatingTool(toolId);
+          Alpine.store('app')?.toast?.(`Insignia "${tool?.symbol || toolId}" asignada a ${this.resolveCharacter(charId)?.name || 'operativo'}.`, 'success');
+        }
       }
     },
 
@@ -833,18 +849,20 @@ export function createTierlistIconAndModifiersMethods(Alpine: any): Record<strin
     },
 
 
-    toggleCharacterModifier(charId: any, toolId: any) {
+    toggleCharacterModifier(charId: any, toolId: any, silent = false) {
       if (!this.characterModifiers[charId]?.includes(toolId)) {
-        this.addCharacterModifier(charId, toolId);
+        this.addCharacterModifier(charId, toolId, silent);
       } else {
         this.removeCharacterModifier(charId, toolId);
-        const tool = this.getRatingTool(toolId);
-        Alpine.store('app')?.toast?.(`Insignia "${tool?.symbol || toolId}" retirada.`, 'info');
+        if (!silent) {
+          const tool = this.getRatingTool(toolId);
+          Alpine.store('app')?.toast?.(`Insignia "${tool?.symbol || toolId}" retirada.`, 'info');
+        }
       }
     },
 
 
-    toggleModifierForMultiple(charIds: any, toolId: any) {
+    toggleModifierForMultiple(charIds: any, toolId: any, silent = false) {
       if (!Array.isArray(charIds) || charIds.length === 0 || !toolId) return;
       const tool = this.getRatingTool(toolId);
       this.pushUndoSnapshot('Modificadores en lote');
@@ -859,7 +877,9 @@ export function createTierlistIconAndModifiersMethods(Alpine: any): Record<strin
           }
         });
         this.saveState();
-        Alpine.store('app')?.toast?.(`Insignia "${tool?.symbol || toolId}" retirada de ${charIds.length} operativos.`, 'info');
+        if (!silent) {
+          Alpine.store('app')?.toast?.(`Insignia "${tool?.symbol || toolId}" retirada de ${charIds.length} operativos.`, 'info');
+        }
       } else {
         charIds.forEach((id: any) => {
           if (!this.characterModifiers[id]) this.characterModifiers[id] = [];
@@ -868,8 +888,317 @@ export function createTierlistIconAndModifiersMethods(Alpine: any): Record<strin
           }
         });
         this.saveState();
-        Alpine.store('app')?.toast?.(`Insignia "${tool?.symbol || toolId}" asignada a ${charIds.length} operativos.`, 'success');
+        if (!silent) {
+          Alpine.store('app')?.toast?.(`Insignia "${tool?.symbol || toolId}" asignada a ${charIds.length} operativos.`, 'success');
+        }
       }
+    },
+
+
+    clearModifiersForMultiple(charIds: any) {
+      const targets = Array.isArray(charIds) ? charIds : this.getSelectedBoardCharacterIds();
+      if (!targets.length) return;
+      let cleared = 0;
+      targets.forEach((id: any) => {
+        if (this.characterModifiers[id]?.length) {
+          cleared++;
+        }
+      });
+      if (cleared === 0) return;
+      this.pushUndoSnapshot('Quitar insignias en lote');
+      targets.forEach((id: any) => {
+        if (this.characterModifiers[id]) delete this.characterModifiers[id];
+      });
+      this.saveState();
+    },
+
+
+    getSelectedBoardCharacterIds() {
+      return (this.selectedCharacterIds || []).filter((id: any) => this.isCharacterInTier(id) && !this.isOperatorItem(id));
+    },
+
+
+    getBatchBadgeTools() {
+      const builtIn = TIER_RATING_TOOLS.filter((t: any) => t.type === 'badge' && !t.isSubTool);
+      const custom = (this.customRatingTools || []).filter((t: any) => t.type === 'badge' || t.type === 'both');
+      return [...builtIn, ...custom];
+    },
+
+
+    getBatchRowTools() {
+      const coreIds = ['op_gt', 'op_eq', 'op_approx', 'op_gte', 'op_dgt', 'op_dash', 'op_slash', 'op_pipe', 'op_matchup', 'op_hr'];
+      const builtIn = coreIds.map((id) => this.getRatingTool(id)).filter(Boolean);
+      const custom = (this.customRatingTools || []).filter((t: any) => t.type === 'row_operator' || t.type === 'both');
+      return [...builtIn, ...custom];
+    },
+
+
+    wrapSelectedWithPair(kind: 'bracket' | 'paren' = 'bracket') {
+      const boardIds = this.getSelectedBoardCharacterIds();
+      if (boardIds.length === 0) return;
+
+      // Verificar que todos pertenezcan al mismo tier
+      let targetTier: any = null;
+      for (const id of boardIds) {
+        const t = this.tiers.find((row: any) => (row.characterIds || []).includes(id));
+        if (!t) return;
+        if (!targetTier) targetTier = t;
+        else if (targetTier.id !== t.id) {
+          Alpine.store('app')?.toast?.('Selecciona operativos dentro del mismo rango para englobarlos.', 'warning');
+          return;
+        }
+      }
+      if (!targetTier) return;
+
+      const indices = boardIds
+        .map((id: any) => targetTier.characterIds.indexOf(id))
+        .filter((i: number) => i !== -1);
+      if (indices.length === 0) return;
+
+      const minIdx = Math.min(...indices);
+      const maxIdx = Math.max(...indices);
+      const openId = kind === 'paren' ? 'ctx_paren_open' : 'ctx_bracket_open';
+      const closeId = kind === 'paren' ? 'ctx_paren_close' : 'ctx_bracket_close';
+
+      this.pushUndoSnapshot(kind === 'paren' ? 'Englobar condicional ( )' : 'Englobar paquete [ ]');
+      const ts = Date.now();
+      const r1 = Math.random().toString(36).slice(2, 6);
+      const r2 = Math.random().toString(36).slice(2, 6);
+      targetTier.characterIds.splice(maxIdx + 1, 0, `op:${closeId}:${ts}_${r2}`);
+      targetTier.characterIds.splice(minIdx, 0, `op:${openId}:${ts}_${r1}`);
+      this.recordRecentTool(kind === 'paren' ? 'ctx_cond' : 'ctx_combo');
+      this.saveState();
+      this.refreshIcons();
+    },
+
+
+    // ── Acceso Rápido: Fijados y Recientes ─────────────────────────
+    recordRecentTool(toolId: any) {
+      if (!toolId) return;
+      const canonical = (toolId === 'ctx_bracket_open' || toolId === 'ctx_bracket_close')
+        ? 'ctx_combo'
+        : ((toolId === 'ctx_paren_open' || toolId === 'ctx_paren_close') ? 'ctx_cond' : toolId);
+      if (!this.getRatingTool(canonical)) return;
+      const next = [canonical, ...(this.recentToolIds || []).filter((id: string) => id !== canonical)].slice(0, 8);
+      this.recentToolIds = next;
+      try { ls.set('superficha_tierlist_recent_tools', JSON.stringify(next)); } catch (_) {}
+    },
+
+
+    isToolPinned(toolId: any) {
+      return Array.isArray(this.pinnedToolIds) && this.pinnedToolIds.includes(toolId);
+    },
+
+
+    togglePinTool(toolId: any) {
+      if (!toolId || !this.getRatingTool(toolId)) return;
+      const current = Array.isArray(this.pinnedToolIds) ? [...this.pinnedToolIds] : [];
+      const idx = current.indexOf(toolId);
+      if (idx !== -1) {
+        current.splice(idx, 1);
+      } else {
+        current.unshift(toolId);
+      }
+      this.pinnedToolIds = current.slice(0, 12);
+      try { ls.set('superficha_tierlist_pinned_tools', JSON.stringify(this.pinnedToolIds)); } catch (_) {}
+      this.refreshIcons();
+    },
+
+
+    getQuickAccessTools() {
+      const seen = new Set<string>();
+      const out: any[] = [];
+      const pushId = (id: string) => {
+        if (!id || seen.has(id)) return;
+        const t = this.getRatingTool(id);
+        if (!t || t.isSubTool) return;
+        seen.add(id);
+        out.push(t);
+      };
+      (this.pinnedToolIds || []).forEach(pushId);
+      (this.recentToolIds || []).forEach(pushId);
+      if (out.length < 8) {
+        DEFAULT_QUICK_TOOL_IDS.forEach((id) => {
+          if (out.length < 8) pushId(id);
+        });
+      }
+      return out.slice(0, 10);
+    },
+
+
+    // ── Menú Rápido de Intercambio / Duplicado / Borrado en Operadores Colocados ────
+    openOperatorSwapMenu(event: any, tierId: any, index: any, rawId: any) {
+      if (Date.now() < pointerDragRuntime.suppressClickUntil) return;
+      event?.preventDefault?.();
+      event?.stopPropagation?.();
+      if (this.operatorSwapMenu?.isOpen && this.operatorSwapMenu.rawId === rawId) {
+        this.closeOperatorSwapMenu();
+        return;
+      }
+      const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+      const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+      const menuW = 244;
+      const menuH = 220;
+      const rect = event?.currentTarget?.getBoundingClientRect?.();
+      const anchorX = rect ? (rect.left + rect.width / 2 - menuW / 2) : ((event?.clientX || 200) - menuW / 2);
+      const anchorY = rect ? (rect.bottom + 8) : ((event?.clientY || 200) + 10);
+      const x = Math.max(10, Math.min(vw - menuW - 10, Math.round(anchorX)));
+      const y = anchorY + menuH > vh - 12 && rect && rect.top > menuH + 12
+        ? Math.max(10, Math.round(rect.top - menuH - 8))
+        : Math.max(10, Math.min(vh - menuH - 10, Math.round(anchorY)));
+
+      this.operatorSwapMenu = {
+        isOpen: true,
+        tierId,
+        index,
+        rawId,
+        x,
+        y
+      };
+      this.refreshIcons();
+    },
+
+
+    closeOperatorSwapMenu() {
+      if (this.operatorSwapMenu) {
+        this.operatorSwapMenu = {
+          isOpen: false,
+          tierId: null,
+          index: -1,
+          rawId: null,
+          x: 0,
+          y: 0
+        };
+      }
+    },
+
+
+    getSwappableRowTools() {
+      const builtIn = TIER_RATING_TOOLS.filter((t: any) =>
+        (t.category === 'relation' || t.id === 'ctx_bracket_open' || t.id === 'ctx_bracket_close' || t.id === 'ctx_paren_open' || t.id === 'ctx_paren_close')
+        && !t.isRowDivider && t.id !== 'op_hr'
+      );
+      const custom = (this.customRatingTools || []).filter((t: any) => t.type === 'row_operator' || t.type === 'both');
+      return [...builtIn, ...custom];
+    },
+
+
+    replaceOperatorAt(tierId: any, index: any, newToolId: any) {
+      const tier = this.tiers.find((t: any) => t.id === tierId);
+      if (!tier || !Array.isArray(tier.characterIds)) return;
+      if (index < 0 || index >= tier.characterIds.length) return;
+      this.pushUndoSnapshot('Cambiar operador');
+      const newOpId = `op:${newToolId}:${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      tier.characterIds.splice(index, 1, newOpId);
+      this.recordRecentTool(newToolId);
+      this.saveState();
+      this.closeOperatorSwapMenu();
+      this.refreshIcons();
+    },
+
+
+    duplicateOperatorAt(tierId: any, index: any) {
+      const tier = this.tiers.find((t: any) => t.id === tierId);
+      if (!tier || !Array.isArray(tier.characterIds)) return;
+      const existing = tier.characterIds[index];
+      if (!existing || !this.isOperatorItem(existing)) return;
+      const toolId = existing.split(':')[1];
+      this.pushUndoSnapshot('Duplicar operador');
+      const cloneId = `op:${toolId}:${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      tier.characterIds.splice(index + 1, 0, cloneId);
+      this.saveState();
+      this.closeOperatorSwapMenu();
+      this.refreshIcons();
+    },
+
+
+    // ── Indicador Visual Flotante del Pincel (sin overhead reactivo) ────
+    _teardownBrushCursor() {
+      if (typeof window !== 'undefined') {
+        if (brushCursorRuntime.boundMove) {
+          window.removeEventListener('pointermove', brushCursorRuntime.boundMove);
+        }
+        if (brushCursorRuntime.boundContext) {
+          window.removeEventListener('contextmenu', brushCursorRuntime.boundContext, { capture: true });
+        }
+      }
+      if (brushCursorRuntime.el && brushCursorRuntime.el.parentNode) {
+        brushCursorRuntime.el.parentNode.removeChild(brushCursorRuntime.el);
+      }
+      brushCursorRuntime.el = null;
+      brushCursorRuntime.boundMove = null;
+      brushCursorRuntime.boundContext = null;
+    },
+
+
+    _syncBrushCursor() {
+      if (typeof document === 'undefined' || typeof window === 'undefined') return;
+      if (!this.selectedToolId) {
+        this._teardownBrushCursor();
+        return;
+      }
+      const tool = this.getRatingTool(this.selectedToolId);
+      if (!tool) {
+        this._teardownBrushCursor();
+        return;
+      }
+      const color = tool.color || Alpine.store('settings')?.accentColor || '#C8AA6E';
+      let labelText = tool.symbol || '?';
+      if (this.selectedToolId === 'ctx_combo') {
+        labelText = this.bracketPairStep?.ctx_combo === 'close' ? ']' : '[';
+      } else if (this.selectedToolId === 'ctx_cond') {
+        labelText = this.bracketPairStep?.ctx_cond === 'close' ? ')' : '(';
+      }
+
+      if (!brushCursorRuntime.el) {
+        const pill = document.createElement('div');
+        pill.id = 'tierlist-brush-cursor';
+        pill.style.position = 'fixed';
+        pill.style.top = '0';
+        pill.style.left = '0';
+        pill.style.zIndex = '999990';
+        pill.style.pointerEvents = 'none';
+        pill.style.padding = '2px 7px';
+        pill.style.borderRadius = '8px';
+        pill.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+        pill.style.fontSize = '12px';
+        pill.style.fontWeight = '900';
+        pill.style.background = 'rgba(14, 16, 22, 0.92)';
+        pill.style.boxShadow = '0 6px 18px rgba(0,0,0,0.65)';
+        pill.style.willChange = 'transform';
+        pill.style.opacity = '0';
+        pill.style.transition = 'opacity 100ms ease';
+        document.body.appendChild(pill);
+        brushCursorRuntime.el = pill;
+
+        brushCursorRuntime.boundMove = (e: PointerEvent) => {
+          if (!brushCursorRuntime.el) return;
+          const overBoard = Boolean((e.target as HTMLElement | null)?.closest?.('#tierlist-board-capture-root'));
+          if (!overBoard || pointerDragRuntime.started) {
+            brushCursorRuntime.el.style.opacity = '0';
+            return;
+          }
+          brushCursorRuntime.el.style.opacity = '1';
+          brushCursorRuntime.el.style.transform = `translate3d(${Math.round(e.clientX + 14)}px, ${Math.round(e.clientY + 14)}px, 0)`;
+        };
+
+        brushCursorRuntime.boundContext = (e: MouseEvent) => {
+          if (!this.selectedToolId) return;
+          const targetEl = e.target as HTMLElement | null;
+          // Clic derecho en el tablero suelta el pincel limpiamente sin abrir menú nativo
+          if (targetEl?.closest?.('#tierlist-board-capture-root') && !targetEl.closest('.tier-operative-token') && !targetEl.closest('.tier-operator-chip')) {
+            e.preventDefault();
+            this.clearSelectedTool();
+          }
+        };
+
+        window.addEventListener('pointermove', brushCursorRuntime.boundMove, { passive: true });
+        window.addEventListener('contextmenu', brushCursorRuntime.boundContext, { capture: true });
+      }
+
+      brushCursorRuntime.el.textContent = labelText;
+      brushCursorRuntime.el.style.color = color;
+      brushCursorRuntime.el.style.border = `1px solid ${color}`;
     },
 
 
@@ -1087,46 +1416,46 @@ export function createTierlistIconAndModifiersMethods(Alpine: any): Record<strin
 
 
     toggleSelectTool(toolId: any) {
+      if (Date.now() < pointerDragRuntime.suppressClickUntil) return;
       const tool = this.getRatingTool(toolId);
       // Si la herramienta es de tipo badge (insignia) y el usuario tiene personajes seleccionados en el tablero:
       if (tool?.type === 'badge') {
-        const boardSelected = (this.selectedCharacterIds || []).filter((id: any) => this.isCharacterInTier(id) && !this.isOperatorItem(id));
+        const boardSelected = this.getSelectedBoardCharacterIds();
         if (boardSelected.length > 0) {
-          this.toggleModifierForMultiple(boardSelected, toolId);
+          this.toggleModifierForMultiple(boardSelected, toolId, true);
+          this.recordRecentTool(toolId);
           return;
         }
       }
 
       if (this.selectedToolId === toolId) {
-        this.selectedToolId = null;
-        this.bracketPairStep = { ctx_combo: 'open', ctx_cond: 'open' };
-        this.lastBracketTierId = null;
+        this.clearSelectedTool();
       } else {
         this.selectedToolId = toolId;
+        this.activeToolPlacementMode = 'auto';
         this.bracketPairStep = { ctx_combo: 'open', ctx_cond: 'open' };
         this.lastBracketTierId = null;
-        if (toolId === 'ctx_combo') {
-          Alpine.store('app')?.toast?.(`Modo Englobar [ ]: Clic 1 coloca apertura '[', Clic 2 coloca cierre ']'.`, 'info');
-        } else if (toolId === 'ctx_cond') {
-          Alpine.store('app')?.toast?.(`Modo Condicional ( ): Clic 1 coloca apertura '(', Clic 2 coloca cierre ')'.`, 'info');
-        } else {
-          Alpine.store('app')?.toast?.(`Herramienta "${tool?.symbol}" seleccionada. Haz clic en un personaje o en una fila para colocarla.`, 'info');
-        }
+        this.recordRecentTool(toolId);
+        this._syncBrushCursor();
       }
     },
 
 
     selectSubTool(toolId: any) {
+      if (Date.now() < pointerDragRuntime.suppressClickUntil) return;
       this.selectedToolId = toolId;
-      const tool = this.getRatingTool(toolId);
-      Alpine.store('app')?.toast?.(`Herramienta "${tool?.symbol}" seleccionada. Haz clic en la fila o sobre un personaje para posicionarla.`, 'info');
+      this.activeToolPlacementMode = 'auto';
+      this.recordRecentTool(toolId);
+      this._syncBrushCursor();
     },
 
 
     clearSelectedTool() {
       this.selectedToolId = null;
+      this.activeToolPlacementMode = 'auto';
       this.bracketPairStep = { ctx_combo: 'open', ctx_cond: 'open' };
       this.lastBracketTierId = null;
+      this._teardownBrushCursor();
     },
 
 
@@ -1150,11 +1479,20 @@ export function createTierlistIconAndModifiersMethods(Alpine: any): Record<strin
     },
 
 
-    handleCharacterClick(charId: any) {
+    handleCharacterClick(charId: any, event: any = null) {
       if (!this.selectedToolId) return false;
       if (!this.isCharacterInTier(charId)) {
         Alpine.store('app')?.toast?.('Solo puedes calificar operativos clasificados en el tablero.', 'warning');
         return true;
+      }
+
+      // Calcular posición horizontal relativa del clic dentro de la tarjeta (para elegir izquierda / centro / derecha)
+      let ratioX = 0.75; // fallback: derecha (compatibilidad con llamadas sin event)
+      if (event?.currentTarget?.getBoundingClientRect && typeof event.clientX === 'number') {
+        const rect = event.currentTarget.getBoundingClientRect();
+        if (rect.width > 0) {
+          ratioX = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+        }
       }
 
       // Caso A: Herramientas de englobar en 2 clics ([ ] o ( ))
@@ -1176,18 +1514,15 @@ export function createTierlistIconAndModifiersMethods(Alpine: any): Record<strin
         }
 
         if (targetTier && charIndex !== -1) {
-          const charObj = this.resolveCharacter(charId);
           if (currentStep === 'open') {
             const toolToInsert = isBracket ? 'ctx_bracket_open' : 'ctx_paren_open';
             this.insertOperatorInTier(targetTier.id, toolToInsert, charIndex, true);
             this.bracketPairStep[groupKey] = 'close';
             this.lastBracketTierId = targetTier.id;
-            const sym = isBracket ? '[' : '(';
-            const closeSym = isBracket ? ']' : ')';
-            Alpine.store('app')?.toast?.(`Apertura '${sym}' colocada antes de ${charObj?.name || 'operativo'}. Ahora haz clic en el personaje donde quieras cerrar con '${closeSym}'.`, 'info');
+            this.recordRecentTool(this.selectedToolId);
+            this._syncBrushCursor();
             return true;
           } else {
-            // Verificar si el usuario hace clic en el mismo tier
             if (this.lastBracketTierId && this.lastBracketTierId !== targetTier.id) {
               const prevTier = this.tiers.find((t: any) => t.id === this.lastBracketTierId);
               Alpine.store('app')?.toast?.(`Debes cerrar la agrupación dentro del mismo rango (${prevTier?.label || 'tier previo'}).`, 'warning');
@@ -1199,8 +1534,8 @@ export function createTierlistIconAndModifiersMethods(Alpine: any): Record<strin
             this.insertOperatorInTier(targetTier.id, toolToInsert, insertAt, true);
             this.bracketPairStep[groupKey] = 'open';
             this.lastBracketTierId = null;
-            const closeSym = isBracket ? ']' : ')';
-            Alpine.store('app')?.toast?.(`Cierre '${closeSym}' colocado tras ${charObj?.name || 'operativo'}. ¡Elementos englobados!`, 'success');
+            this.recordRecentTool(this.selectedToolId);
+            this._syncBrushCursor();
             return true;
           }
         }
@@ -1211,7 +1546,8 @@ export function createTierlistIconAndModifiersMethods(Alpine: any): Record<strin
         for (const t of this.tiers) {
           const idx = (t.characterIds || []).indexOf(charId);
           if (idx !== -1) {
-            this.insertOperatorInTier(t.id, this.selectedToolId, idx);
+            this.insertOperatorInTier(t.id, this.selectedToolId, idx, true);
+            this.recordRecentTool(this.selectedToolId);
             return true;
           }
         }
@@ -1220,32 +1556,61 @@ export function createTierlistIconAndModifiersMethods(Alpine: any): Record<strin
         for (const t of this.tiers) {
           const idx = (t.characterIds || []).indexOf(charId);
           if (idx !== -1) {
-            this.insertOperatorInTier(t.id, this.selectedToolId, idx + 1);
+            this.insertOperatorInTier(t.id, this.selectedToolId, idx + 1, true);
+            this.recordRecentTool(this.selectedToolId);
             return true;
           }
         }
       }
 
-      // Caso C: Si es un operador de fila (como op_hr, op_gt, op_dash, etc.), insertarlo junto al personaje en el tier
       const tool = this.getRatingTool(this.selectedToolId);
+
+      // Caso C: Operador de fila puro -> inserta a izquierda o derecha según mitad clickeada
       if (tool && tool.type === 'row_operator') {
         for (const t of this.tiers) {
           const idx = (t.characterIds || []).indexOf(charId);
           if (idx !== -1) {
-            this.insertOperatorInTier(t.id, this.selectedToolId, idx + 1);
+            const insertAt = ratioX < 0.5 ? idx : idx + 1;
+            this.insertOperatorInTier(t.id, this.selectedToolId, insertAt, true);
+            this.recordRecentTool(this.selectedToolId);
             return true;
           }
         }
       }
 
-      // Caso D: Modificador estándar (insignia en personaje)
-      this.toggleCharacterModifier(charId, this.selectedToolId);
+      // Caso D: Herramienta personalizada tipo 'both' -> respeta activeToolPlacementMode ('auto' | 'row' | 'badge')
+      if (tool && tool.type === 'both') {
+        const mode = this.activeToolPlacementMode || 'auto';
+        const placeAsRow = mode === 'row' || (mode === 'auto' && event && (ratioX < 0.22 || ratioX > 0.78));
+        if (placeAsRow) {
+          for (const t of this.tiers) {
+            const idx = (t.characterIds || []).indexOf(charId);
+            if (idx !== -1) {
+              const insertAt = ratioX < 0.5 ? idx : idx + 1;
+              this.insertOperatorInTier(t.id, this.selectedToolId, insertAt, true);
+              this.recordRecentTool(this.selectedToolId);
+              return true;
+            }
+          }
+        }
+        this.toggleCharacterModifier(charId, this.selectedToolId, true);
+        this.recordRecentTool(this.selectedToolId);
+        return true;
+      }
+
+      // Caso E: Modificador estándar (insignia en personaje, sin spam de toasts)
+      this.toggleCharacterModifier(charId, this.selectedToolId, true);
+      this.recordRecentTool(this.selectedToolId);
       return true;
     },
 
 
     handleTierClick(tierId: any) {
       if (Date.now() < pointerDragRuntime.suppressClickUntil) return false;
+      if (this.operatorSwapMenu?.isOpen) {
+        this.closeOperatorSwapMenu();
+        return true;
+      }
       // 1. Si hay personajes seleccionados, un clic en el fondo vacío del tier los deselecciona limpiamente sin alterar el orden
       if (this.selectedCharacterIds && this.selectedCharacterIds.length > 0) {
         this.clearSelectedCharacters();
@@ -1253,6 +1618,12 @@ export function createTierlistIconAndModifiersMethods(Alpine: any): Record<strin
       }
 
       if (!this.selectedToolId) return false;
+
+      // B1 Fix: Las insignias puras SOLO se aplican sobre personajes, jamás se insertan sueltas en una fila vacía
+      const activeTool = this.getRatingTool(this.selectedToolId);
+      if (activeTool?.type === 'badge' || (activeTool?.type === 'both' && this.activeToolPlacementMode === 'badge')) {
+        return false;
+      }
 
       // Si es una herramienta de englobar ([ ] o ( ))
       if (this.selectedToolId === 'ctx_combo' || this.selectedToolId === 'ctx_cond') {
@@ -1266,9 +1637,8 @@ export function createTierlistIconAndModifiersMethods(Alpine: any): Record<strin
           this.insertOperatorInTier(tierId, toolToInsert, null, true);
           this.bracketPairStep[groupKey] = 'close';
           this.lastBracketTierId = tierId;
-          const sym = isBracket ? '[' : '(';
-          const closeSym = isBracket ? ']' : ')';
-          Alpine.store('app')?.toast?.(`Apertura '${sym}' colocada en la fila. Ahora haz clic donde quieras cerrar con '${closeSym}'.`, 'info');
+          this.recordRecentTool(this.selectedToolId);
+          this._syncBrushCursor();
           return true;
         } else {
           if (this.lastBracketTierId && this.lastBracketTierId !== tierId) {
@@ -1280,13 +1650,14 @@ export function createTierlistIconAndModifiersMethods(Alpine: any): Record<strin
           this.insertOperatorInTier(tierId, toolToInsert, null, true);
           this.bracketPairStep[groupKey] = 'open';
           this.lastBracketTierId = null;
-          const closeSym = isBracket ? ']' : ')';
-          Alpine.store('app')?.toast?.(`Cierre '${closeSym}' colocado.`, 'success');
+          this.recordRecentTool(this.selectedToolId);
+          this._syncBrushCursor();
           return true;
         }
       }
 
-      this.insertOperatorInTier(tierId, this.selectedToolId);
+      this.insertOperatorInTier(tierId, this.selectedToolId, null, true);
+      this.recordRecentTool(this.selectedToolId);
       return true;
     },
   };

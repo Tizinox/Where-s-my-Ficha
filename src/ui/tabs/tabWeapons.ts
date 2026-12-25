@@ -215,6 +215,89 @@ export function renderTabWeapons(): string {
       return list.findIndex(w => w.id === weaponId);
     },
 
+    startWeaponPointerDrag(e, weapon) {
+      if (!e || e.target?.closest?.('button, input, textarea, select, a, .weapon-thumb-mini')) return;
+      const engine = window.SmoothDrag;
+      if (!engine || !weapon) return;
+
+      const cardEl = e.currentTarget?.closest?.('.weapon-dossier-card') || null;
+      const listContainer = cardEl?.parentElement || null;
+      let prevIdx = null;
+      let prevPos = null;
+
+      engine.beginPointerDrag({
+        event: e,
+        threshold: 7,
+        sourceEl: cardEl,
+        ghost: {
+          label: (weapon.name || '').trim() || 'Arma sin nombre',
+          badge: 'Arsenal',
+          accent: Alpine.store('app')?.getWeaponRarityColor?.(weapon),
+        },
+        onStart: () => {
+          this.draggedId = weapon.id;
+          this.isDraggingCard = true;
+        },
+        onMove: ({ clientX, clientY }) => {
+          if (!listContainer) return { indicator: null, result: null };
+          const cards = Array.from(listContainer.querySelectorAll(':scope > .weapon-dossier-card[data-weapon-id]'));
+          const draggedIdx = cards.findIndex(c => c.getAttribute('data-weapon-id') === String(weapon.id));
+          const match = engine.resolveLinearDrop(cards, clientX, clientY, {
+            axis: 'vertical',
+            hysteresisPx: 10,
+            prevIndex: prevIdx,
+            prevPos,
+            draggedIndex: draggedIdx >= 0 ? draggedIdx : null,
+            gapOffset: 8,
+          });
+          if (!match) return { indicator: null, result: null };
+          prevIdx = match.index;
+          prevPos = match.pos;
+          return {
+            indicator: {
+              mode: 'horizontal',
+              x: match.lineX,
+              y: match.lineY,
+              width: match.lineWidth,
+              height: 3,
+              accent: Alpine.store('app')?.getWeaponRarityColor?.(weapon),
+            },
+            result: { targetId: match.el.getAttribute('data-weapon-id'), pos: match.pos },
+          };
+        },
+        onDrop: (res) => {
+          if (res?.targetId && res.targetId !== String(weapon.id)) {
+            engine.runWithFlip(
+              listContainer,
+              ':scope > .weapon-dossier-card[data-weapon-id]',
+              () => {
+                const charStore = Alpine.store('characters');
+                const list = charStore?.active?.weapons;
+                if (Array.isArray(list)) {
+                  const fromIdx = list.findIndex(w => String(w.id) === String(weapon.id));
+                  let toIdx = list.findIndex(w => String(w.id) === String(res.targetId));
+                  if (fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
+                    if (typeof charStore.pushUndoSnapshot === 'function') charStore.pushUndoSnapshot('Reordenar arsenal');
+                    const [moved] = list.splice(fromIdx, 1);
+                    toIdx = list.findIndex(w => String(w.id) === String(res.targetId));
+                    const insertAt = res.pos === 'after' ? toIdx + 1 : toIdx;
+                    list.splice(insertAt, 0, moved);
+                    charStore.scheduleAutoSave?.();
+                  }
+                }
+              },
+              'data-weapon-id',
+              240
+            );
+          }
+          this.onDragEnd();
+        },
+        onCancel: () => {
+          this.onDragEnd();
+        },
+      });
+    },
+
     onDragStart(e, weaponId) {
       this.draggedId = weaponId;
       this.isDraggingCard = true;
@@ -360,14 +443,13 @@ export function renderTabWeapons(): string {
     <!-- Botones de Acción Global -->
     <div class="flex items-center flex-wrap gap-2">
       <div x-show="($store.characters.active?.weapons?.length || 0) > 0"
-        class="flex items-center gap-1 p-1 rounded-lg border no-print"
-        style="background: var(--wiki-bg-canvas, rgba(0,0,0,0.35)); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
-        <button type="button" class="text-xs py-1 px-2 gap-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10 font-mono transition-colors flex items-center cursor-pointer"
+        class="flex items-center gap-1 no-print">
+        <button type="button" class="wiki-flat-btn !py-1 !px-2 text-xs font-mono"
           @click="expandAll()" title="Expandir todas las tarjetas">
           <i data-lucide="chevrons-down-up" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Expandir</span>
         </button>
-        <button type="button" class="text-xs py-1 px-2 gap-1.5 rounded text-slate-400 hover:text-white hover:bg-white/10 font-mono transition-colors flex items-center cursor-pointer"
+        <button type="button" class="wiki-flat-btn !py-1 !px-2 text-xs font-mono"
           @click="collapseAll()" title="Colapsar todas las tarjetas">
           <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Colapsar</span>
@@ -407,7 +489,7 @@ export function renderTabWeapons(): string {
         <button type="button" class="weapon-filter-chip"
           :class="rarityFilter === 'all' ? 'is-active' : ''"
           @click="rarityFilter = 'all'">
-          Todas (<span x-text="($store.characters.active?.weapons || []).length"></span>)
+          Todas <span class="opacity-65 tabular-nums ml-0.5" x-text="($store.characters.active?.weapons || []).length"></span>
         </button>
         <template x-for="r in availableRarities" :key="r">
           <button type="button" class="weapon-filter-chip shrink-0 inline-flex items-center gap-1.5"
@@ -420,14 +502,16 @@ export function renderTabWeapons(): string {
       </div>
 
       <!-- Filtro rápido: Equipadas -->
-      <button type="button" x-show="equippedCount > 0" x-cloak
-        class="weapon-filter-chip inline-flex items-center gap-1.5 shrink-0"
-        :style="equipFilter === 'equipped' ? 'background: rgba(16,185,129,0.18); border-color: #10b981; color: #34d399;' : ''"
-        @click="equipFilter = (equipFilter === 'equipped' ? 'all' : 'equipped')"
-        title="Mostrar solo armas y artefactos equipados (principal o secundario)">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400" data-protect-circle data-protect-radius></span>
-        <span>Equipadas (<span x-text="equippedCount"></span>)</span>
-      </button>
+      <template x-if="equippedCount > 0">
+        <button type="button"
+          class="weapon-filter-chip inline-flex items-center gap-1.5 shrink-0"
+          :style="equipFilter === 'equipped' ? { color: '#34d399', borderBottomColor: '#10b981' } : {}"
+          @click="equipFilter = (equipFilter === 'equipped' ? 'all' : 'equipped')"
+          title="Mostrar solo armas y artefactos equipados (principal o secundario)">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400" data-protect-circle data-protect-radius></span>
+          <span>Equipadas <span class="opacity-65 tabular-nums ml-0.5" x-text="equippedCount"></span></span>
+        </button>
+      </template>
     </div>
 
     <!-- Nube de Tags -->
@@ -481,21 +565,19 @@ export function renderTabWeapons(): string {
     <template x-for="weapon in filteredWeapons" :key="weapon.id">
       <div class="weapon-dossier-card group transition-all"
         :id="'weapon-card-' + weapon.id"
+        :data-weapon-id="weapon.id"
         :class="[
           isWeaponCollapsed(weapon) ? 'is-collapsed' : 'is-expanded',
           draggedId === weapon.id ? 'is-dragging' : '',
           dragOverId === weapon.id ? 'is-drag-over' : '',
           highlightedWeaponId === weapon.id ? 'card-focus-flash' : ''
         ]"
-        :style="'--weapon-accent-color: ' + $store.app.getWeaponRarityColor(weapon) + '; --weapon-border-color: ' + $store.app.hexToRgba($store.app.getWeaponRarityColor(weapon), 0.42) + '; --weapon-border-hover-color: ' + $store.app.hexToRgba($store.app.getWeaponRarityColor(weapon), 0.85) + '; --weapon-glow-color: ' + $store.app.hexToRgba($store.app.getWeaponRarityColor(weapon), 0.38) + '; --weapon-inset-glow: ' + $store.app.hexToRgba($store.app.getWeaponRarityColor(weapon), 0.06) + ';'"
-        @dragover="onDragOver($event, weapon.id)"
-        @drop="onDrop($event, weapon.id)"
-        @dragend="onDragEnd()">
+        :style="'--weapon-accent-color: ' + $store.app.getWeaponRarityColor(weapon) + '; --weapon-border-color: ' + $store.app.hexToRgba($store.app.getWeaponRarityColor(weapon), 0.42) + '; --weapon-border-hover-color: ' + $store.app.hexToRgba($store.app.getWeaponRarityColor(weapon), 0.85) + '; --weapon-glow-color: ' + $store.app.hexToRgba($store.app.getWeaponRarityColor(weapon), 0.38) + '; --weapon-inset-glow: ' + $store.app.hexToRgba($store.app.getWeaponRarityColor(weapon), 0.06) + ';'">
 
         <!-- ════ CABECERA DE LA TARJETA (BARRA HORIZONTAL COMPACTA - ZONA EXCLUSIVA DE ARRASTRE) ════ -->
         <div class="weapon-card-header flex items-center justify-between gap-3 select-none cursor-pointer"
-          draggable="true"
-          @dragstart="onDragStart($event, weapon.id)"
+          draggable="false"
+          @pointerdown="startWeaponPointerDrag($event, weapon)"
           @click="toggleWeapon(weapon.id)">
 
           <!-- Lado Izquierdo: Handle Drag + Miniatura + Título + Badges + Resumen Stats -->

@@ -165,7 +165,7 @@ export const DEFAULT_UNIFIED_HEADER_FIELDS: readonly UnifiedHeaderFieldConfig[] 
 ] as const;
 
 export const DEFAULT_UNIFIED_BOXES: readonly UnifiedBoxItem[] = [
-  { id: 'power_stats', kind: 'builtin', col: 0, title: 'Atributos & Escala de Poder', hidden: false },
+  { id: 'power_stats', kind: 'builtin', col: 0, title: 'Atributos & Escala de Poder', hidden: true },
   { id: 'skills', kind: 'builtin', col: 0, title: 'Habilidades & Poderes', hidden: false },
   { id: 'weapons', kind: 'builtin', col: 0, title: 'Armas & Ataques', hidden: false },
   { id: 'inventory', kind: 'builtin', col: 0, title: 'Inventario & Objetos', hidden: false },
@@ -417,6 +417,21 @@ export function normalizeUnifiedLayout(raw: unknown): UnifiedLayoutConfig {
   };
 }
 
+function hasLegacyPowerScalingData(char: any): boolean {
+  const ps = char?.powerScaling;
+  if (!ps || typeof ps !== 'object') return false;
+  return Boolean(
+    ps.enabled ||
+    String(ps.tier || '').trim() ||
+    String(ps.overallTier || '').trim() ||
+    String(ps.strikingStrength || '').trim() ||
+    String(ps.speed || '').trim() ||
+    String(ps.durability || '').trim() ||
+    String(ps.range || '').trim() ||
+    String(ps.stamina || '').trim()
+  );
+}
+
 /**
  * Devuelve el layout efectivo de un personaje (sin mutarlo) para lectura o exportación.
  */
@@ -424,7 +439,12 @@ export function getEffectiveUnifiedLayout(char: any): UnifiedLayoutConfig {
   if (char && char.unifiedLayout && typeof char.unifiedLayout === 'object') {
     return normalizeUnifiedLayout(char.unifiedLayout);
   }
-  return createDefaultUnifiedLayout();
+  const def = createDefaultUnifiedLayout();
+  if (hasLegacyPowerScalingData(char)) {
+    const psBox = def.boxes.find((b) => b.id === 'power_stats');
+    if (psBox) psBox.hidden = false;
+  }
+  return def;
 }
 
 /**
@@ -433,7 +453,12 @@ export function getEffectiveUnifiedLayout(char: any): UnifiedLayoutConfig {
 export function ensureUnifiedLayout(char: any): UnifiedLayoutConfig | null {
   if (!char || typeof char !== 'object') return null;
   if (!char.unifiedLayout || typeof char.unifiedLayout !== 'object') {
-    char.unifiedLayout = createDefaultUnifiedLayout();
+    const def = createDefaultUnifiedLayout();
+    if (hasLegacyPowerScalingData(char)) {
+      const psBox = def.boxes.find((b) => b.id === 'power_stats');
+      if (psBox) psBox.hidden = false;
+    }
+    char.unifiedLayout = def;
   } else if (!Array.isArray(char.unifiedLayout.boxes) || !Array.isArray(char.unifiedLayout.headerFields)) {
     char.unifiedLayout = normalizeUnifiedLayout(char.unifiedLayout);
   }
@@ -940,6 +965,33 @@ export function createUnifiedLayoutMethods(): Record<string, any> {
         layout.traitSlots.splice(idx, 1);
       }
       this.scheduleAutoSave?.();
+    },
+
+    isUnifiedPowerScalingVisible() {
+      const layout = this.getUnifiedLayout();
+      const box = (layout.boxes || []).find((b: UnifiedBoxItem) => b.id === 'power_stats');
+      return Boolean(box && !box.hidden);
+    },
+
+    toggleUnifiedPowerScaling(forceState?: boolean) {
+      if (!this.active) return;
+      const layout = ensureUnifiedLayout(this.active);
+      if (!layout) return;
+      const box = layout.boxes.find((b) => b.id === 'power_stats');
+      if (!box) return;
+      const nextVisible = typeof forceState === 'boolean' ? forceState : Boolean(box.hidden);
+      if (typeof this.pushUndoSnapshot === 'function') {
+        this.pushUndoSnapshot(nextVisible ? 'Añadir Power-Scaling a Ficha A' : 'Ocultar Power-Scaling en Ficha A');
+      }
+      box.hidden = !nextVisible;
+      if (!this.active.powerScaling) this.active.powerScaling = {};
+      this.active.powerScaling.enabled = nextVisible;
+      this.scheduleAutoSave?.();
+      setTimeout(() => { if (typeof window !== 'undefined') (window as any).lucide?.createIcons?.(); }, 40);
+      (window as any).Alpine?.store?.('app')?.toast?.(
+        nextVisible ? 'Sección «Power-Scaling» añadida a la ficha.' : 'Sección «Power-Scaling» oculta.',
+        nextVisible ? 'success' : 'info',
+      );
     },
 
     resetUnifiedLayoutPositions() {

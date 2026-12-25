@@ -157,9 +157,9 @@ export function renderSettingsData(): string {
     <div x-show="showFolders" x-collapse class="wiki-accordion-body space-y-3">
       <div class="flex flex-wrap items-center gap-3">
         <select x-model="selectedFolderId" class="wiki-flat-select text-xs flex-1 min-w-[200px]">
-          <option value="unassigned" x-text="\`Sin carpeta (\${$store.characters.getFolderCharCount('unassigned')} fichas)\`"></option>
+          <option value="unassigned" x-text="\`Sin carpeta · \${$store.characters.getFolderCharCount('unassigned')} fichas\`"></option>
           <template x-for="f in $store.characters.folders" :key="f.id">
-            <option :value="f.id" x-text="\`\${f.name} (\${$store.characters.getFolderCharCount(f.id)} fichas)\`"></option>
+            <option :value="f.id" x-text="\`\${f.name} · \${$store.characters.getFolderCharCount(f.id)} fichas\`"></option>
           </template>
         </select>
 
@@ -220,11 +220,11 @@ export function renderSettingsData(): string {
 
       <div class="wiki-settings-card divide-y text-xs" style="border-color: var(--wiki-border);">
         <div class="flex items-center justify-between py-1.5">
-          <span style="color: var(--wiki-text-muted);">Fichas (<span x-text="$store.settings.storageBreakdown.rosterCount"></span>)</span>
+          <span style="color: var(--wiki-text-muted);">Fichas <span class="opacity-65 tabular-nums ml-1" x-text="$store.settings.storageBreakdown.rosterCount"></span></span>
           <strong class="font-mono" x-text="\`\${($store.settings.storageBreakdown.rosterBytes / (1024 * 1024)).toFixed(1)} MB\`"></strong>
         </div>
         <div class="flex items-center justify-between py-1.5" style="border-color: var(--wiki-border);">
-          <span style="color: var(--wiki-text-muted);">Tier List (<span x-text="($store.settings.storageBreakdown.tierlistGuestsCount || 0) + ($store.settings.storageBreakdown.tierlistTemplatesCount || 0)"></span>)</span>
+          <span style="color: var(--wiki-text-muted);">Tier List <span class="opacity-65 tabular-nums ml-1" x-text="($store.settings.storageBreakdown.tierlistGuestsCount || 0) + ($store.settings.storageBreakdown.tierlistTemplatesCount || 0)"></span></span>
           <strong class="font-mono" x-text="\`\${($store.settings.storageBreakdown.tierlistBytes / (1024 * 1024)).toFixed(1)} MB\`"></strong>
         </div>
         <div class="flex items-center justify-between py-1.5" style="border-color: var(--wiki-border);">

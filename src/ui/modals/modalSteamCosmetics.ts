@@ -98,7 +98,7 @@ export function renderModalSteamCosmetics(): string {
               :class="$store.steamFrames.category === 'all' 
                 ? 'bg-accent-cyan text-black font-bold shadow-[0_0_10px_rgba(0,240,255,0.4)]' 
                 : 'bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10'">
-              Todos (<span x-text="$store.steamFrames.allFrames.length || 0"></span>)
+              Todos <span class="opacity-65 tabular-nums ml-0.5" x-text="$store.steamFrames.allFrames.length || 0"></span>
             </button>
 
             <button type="button" @click="$store.steamFrames.setCategory('fire')"
@@ -379,7 +379,7 @@ export function renderModalSteamCosmetics(): string {
             :class="$store.steamAvatars.category === 'all'
               ? 'bg-accent-cyan text-black font-bold shadow-[0_0_12px_rgba(0,240,255,0.4)]'
               : 'bg-white/5 hover:bg-white/10 text-parchment-cream/70 hover:text-white border border-white/10'">
-            Todos (<span x-text="$store.steamAvatars.allAvatars.length || 0"></span>)
+            Todos <span class="opacity-65 tabular-nums ml-0.5" x-text="$store.steamAvatars.allAvatars.length || 0"></span>
           </button>
 
           <button type="button" @click="$store.steamAvatars.setCategory('anime')"

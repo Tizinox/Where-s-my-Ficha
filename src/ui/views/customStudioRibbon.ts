@@ -9,9 +9,8 @@
 function renderRibbonBlockTile(): string {
   return `
     <button type="button"
-      draggable="true"
-      @dragstart="hideRibbonTip(); draggingCatalogBlockId = blk.id; draggedIdx = null; dragOverIdx = null; dragOverPos = null; canvasDropActive = false; $event.dataTransfer.effectAllowed = 'copy'; $event.dataTransfer.setData('text/plain', blk.id);"
-      @dragend="resetDragState()"
+      draggable="false"
+      @pointerdown="hideRibbonTip(); startStudioPointerDrag($event, { kind: 'catalog', blockId: blk.id, label: blk.label })"
       @click="hideRibbonTip(); insertFromSidebar(blk.id)"
       @mouseenter="showRibbonTip($el, blk.label, blk.desc, 'Clic para insertar · Arrastra al lienzo')"
       @mouseleave="hideRibbonTip()"
@@ -103,7 +102,16 @@ export function renderStudioWordRibbon(): string {
               data-ribbon-selected-indicator="true"
               class="studio-ribbon-pill">
               <span class="opacity-75" x-text="selectedBlockTypeLabel"></span>
-              <button type="button" @click="clearSelectedBlock()" class="opacity-60 hover:opacity-100 cursor-pointer ml-1" aria-label="Deseleccionar bloque">×</button>
+              <button type="button"
+                data-ribbon-quick-delete="true"
+                @click="hideRibbonTip(); removeSelectedBlock()"
+                @mouseenter="showRibbonTip($el, 'Eliminar bloque', 'Elimina el bloque seleccionado (atajo: Supr).')"
+                @mouseleave="hideRibbonTip()"
+                class="opacity-70 hover:opacity-100 hover:text-rose-400 cursor-pointer ml-1 inline-flex items-center"
+                aria-label="Eliminar bloque seleccionado">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" @click="clearSelectedBlock()" class="opacity-60 hover:opacity-100 cursor-pointer ml-0.5" aria-label="Deseleccionar bloque">×</button>
             </span>
 
             <button type="button"

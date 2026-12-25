@@ -31,6 +31,142 @@ export function registerUiControllers(Alpine: AlpineRegistry): void {
     dropTargetBoxId: null as string | null,
     dropTargetPos: null as 'before' | 'after' | null,
 
+    startUnifiedBoxPointerDrag(boxId: string, boxTitle: string, event: PointerEvent) {
+      const charStore = Alpine.store('characters');
+      if (!charStore?.unifiedEditMode) return;
+      const engine = (window as any).SmoothDrag;
+      if (!engine || !event) return;
+
+      const sourceEl = (event.currentTarget as HTMLElement | null)?.closest?.('[data-unified-box-id]') as HTMLElement | null;
+      let prevCol: number | null = null;
+      let prevIdx: number | null = null;
+      let prevPos: 'before' | 'after' | null = null;
+
+      engine.beginPointerDrag({
+        event,
+        threshold: 5,
+        sourceEl,
+        ghost: {
+          label: boxTitle || 'Caja de ficha',
+          badge: 'Ficha A',
+        },
+        onStart: () => {
+          this.draggedBoxId = boxId;
+        },
+        onMove: ({ clientX, clientY }: { clientX: number; clientY: number }) => {
+          const sheetEl = document.getElementById('unified-character-sheet');
+          if (!sheetEl) return { indicator: null, result: null };
+          const colEls = Array.from(sheetEl.querySelectorAll('[data-unified-col]')) as HTMLElement[];
+
+          let targetColEl: HTMLElement | null = null;
+          let targetColIdx: 0 | 1 | 2 | null = null;
+          let bestColDist = Infinity;
+
+          for (const colEl of colEls) {
+            const cr = colEl.getBoundingClientRect();
+            if (cr.width <= 0 || cr.height <= 0) continue;
+            const dx = clientX < cr.left ? cr.left - clientX : (clientX > cr.right ? clientX - cr.right : 0);
+            const dy = clientY < cr.top ? cr.top - clientY : (clientY > cr.bottom ? clientY - cr.bottom : 0);
+            const dist = dx * 2 + dy * 0.4;
+            if (dx <= 48 && dy <= 80 && dist < bestColDist) {
+              bestColDist = dist;
+              targetColEl = colEl;
+              targetColIdx = Number(colEl.getAttribute('data-unified-col')) as 0 | 1 | 2;
+            }
+          }
+
+          if (!targetColEl || targetColIdx === null) {
+            return { indicator: null, result: null };
+          }
+
+          const boxEls = Array.from(targetColEl.querySelectorAll(':scope > [data-unified-box-id]')) as HTMLElement[];
+          if (boxEls.length === 0) {
+            const cr = targetColEl.getBoundingClientRect();
+            return {
+              indicator: {
+                mode: 'outline',
+                x: cr.left,
+                y: cr.top,
+                width: cr.width,
+                height: Math.max(120, cr.height),
+                label: `↓ Soltar en Columna ${targetColIdx + 1}`,
+              },
+              result: { colIdx: targetColIdx, targetBoxId: null, pos: 'after' as const },
+            };
+          }
+
+          const draggedIdxInCol = boxEls.findIndex(el => el.getAttribute('data-unified-box-id') === boxId);
+          if (prevCol !== targetColIdx) {
+            prevCol = targetColIdx;
+            prevIdx = null;
+            prevPos = null;
+          }
+
+          const match = engine.resolveLinearDrop(boxEls, clientX, clientY, {
+            axis: 'vertical',
+            hysteresisPx: 8,
+            prevIndex: prevIdx,
+            prevPos,
+            draggedIndex: draggedIdxInCol >= 0 ? draggedIdxInCol : null,
+            gapOffset: 6,
+          });
+
+          if (!match) {
+            return { indicator: null, result: null };
+          }
+
+          prevIdx = match.index;
+          prevPos = match.pos;
+          const targetBoxId = match.el.getAttribute('data-unified-box-id');
+          return {
+            indicator: {
+              mode: 'horizontal',
+              x: match.lineX,
+              y: match.lineY,
+              width: match.lineWidth,
+              height: 3,
+            },
+            result: { colIdx: targetColIdx, targetBoxId, pos: match.pos },
+          };
+        },
+        onDrop: (res: { colIdx: 0 | 1 | 2; targetBoxId: string | null; pos: 'before' | 'after' } | undefined) => {
+          this.resetUnifiedDrag();
+          if (!res) return;
+          const sheetEl = document.getElementById('unified-character-sheet');
+          const colBoxes = charStore?.getUnifiedColumnBoxes?.(res.colIdx, true) || [];
+          let insertIdx: number | null = null;
+          if (res.targetBoxId) {
+            const targetIdx = colBoxes.findIndex((b: any) => b.id === res.targetBoxId);
+            if (targetIdx !== -1) {
+              insertIdx = res.pos === 'before' ? targetIdx : targetIdx + 1;
+            }
+          }
+          engine.runWithFlip(
+            sheetEl,
+            '[data-unified-box-id]',
+            () => {
+              charStore?.moveUnifiedBoxTo?.(boxId, res.colIdx, insertIdx);
+            },
+            'data-unified-box-id',
+            240
+          );
+        },
+        onCancel: () => {
+          this.resetUnifiedDrag();
+        },
+      });
+    },
+
+    moveUnifiedBoxAnimated(fn: () => void) {
+      const engine = (window as any).SmoothDrag;
+      const sheetEl = document.getElementById('unified-character-sheet');
+      if (engine && sheetEl) {
+        engine.runWithFlip(sheetEl, '[data-unified-box-id]', fn, 'data-unified-box-id', 230);
+      } else {
+        fn();
+      }
+    },
+
     startUnifiedBoxDrag(boxId: string, event: DragEvent) {
       if (this.dragArmedBoxId !== boxId) {
         event.preventDefault();

@@ -513,45 +513,155 @@ body:not(.is-tier-dragging) .tier-drop-indicator-h-line {
 }
 
 /* ══════════════════════════════════════════════════════════
-   INSIGNIAS DE CALIFICACIÓN EN OPERATIVOS
+   INSIGNIAS DE CALIFICACIÓN EN OPERATIVOS (4 ESTILOS LIMPIOS)
    ══════════════════════════════════════════════════════════ */
 .tier-character-badges {
   position: absolute;
-  top: -8px;
-  left: -6px;
   z-index: 45 !important;
   display: flex;
   align-items: center;
   gap: 3px;
   flex-wrap: wrap;
-  max-width: 90px;
+  max-width: calc(100% + 14px);
   pointer-events: auto;
+  --badge-offset-y: -5px;
+  --badge-offset-x: -5px;
+}
+
+/* Encaje respecto al borde del avatar: Interior / Borde (sobresaliente suave) / Exterior */
+.tier-character-badges.is-place-inside {
+  --badge-offset-y: 3px;
+  --badge-offset-x: 3px;
+}
+
+.tier-character-badges.is-place-edge {
+  --badge-offset-y: -5px;
+  --badge-offset-x: -5px;
+}
+
+.tier-character-badges.is-place-outside {
+  --badge-offset-y: -10px;
+  --badge-offset-x: -8px;
+}
+
+.tier-character-badges.is-pos-top-left {
+  top: var(--badge-offset-y);
+  left: var(--badge-offset-x);
+  justify-content: flex-start;
+}
+
+.tier-character-badges.is-pos-top-right {
+  top: var(--badge-offset-y);
+  right: var(--badge-offset-x);
+  justify-content: flex-end;
+}
+
+.tier-character-badges.is-pos-bottom-right {
+  bottom: var(--badge-offset-y);
+  right: var(--badge-offset-x);
+  justify-content: flex-end;
 }
 
 .tier-modifier-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: #060911 !important;
-  border-width: var(--border-width, 2px) !important;
-  border-style: solid !important;
-  border-radius: var(--wiki-radius-xs, 7px) !important;
-  font-family: var(--font-mono, monospace), system-ui, sans-serif;
-  font-weight: 900;
-  font-size: 11px;
+  box-sizing: border-box;
+  font-family: var(--font-body, 'Inter', system-ui, -apple-system, sans-serif);
+  font-weight: 800;
   line-height: 1;
-  padding: 2.5px 5.5px;
-  min-width: 20px;
   text-align: center;
   user-select: none;
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.95);
+  max-width: 58px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.tier-modifier-badge > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
 }
 
 .tier-modifier-badge:hover {
-  transform: scale(1.2);
+  transform: scale(1.16);
   z-index: 50 !important;
+}
+
+/* Estilo 1: Limpio / Puro (Default — sin caja ni marco, solo glifo nítido con sombra de lectura) */
+.tier-character-badges.is-style-minimal .tier-modifier-badge {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  clip-path: none !important;
+  padding: 1px 2px;
+  min-width: auto;
+  height: auto;
+  box-shadow: none !important;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.96),
+    0 0 5px rgba(0, 0, 0, 0.92),
+    0 0 1px rgba(0, 0, 0, 1);
+}
+
+/* Estilo 2: Sello / Cápsula translúcida fina (respeta bordes del sistema) */
+.tier-character-badges.is-style-pill .tier-modifier-badge {
+  background-color: rgba(10, 12, 18, 0.84) !important;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border-width: 1px !important;
+  border-style: solid !important;
+  border-radius: 999px;
+  height: 18px;
+  padding: 0 6px;
+  min-width: 20px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+/* Estilo 3: Sólido / Etiqueta de alto contraste (respeta bordes del sistema) */
+.tier-character-badges.is-style-solid .tier-modifier-badge {
+  border: none !important;
+  border-radius: var(--wiki-radius-xs, 5px);
+  height: 18px;
+  padding: 0 5.5px;
+  min-width: 20px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+/* Estilo 4: Marco compacto refinado (respeta bordes del sistema) */
+.tier-character-badges.is-style-framed .tier-modifier-badge {
+  background-color: rgba(10, 13, 20, 0.92) !important;
+  border-width: 1.5px !important;
+  border-style: solid !important;
+  border-radius: var(--wiki-radius-xs, 5px);
+  height: 18px;
+  padding: 0 5px;
+  min-width: 20px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+/* Adaptación limpia al estilo de bordes elegido en el sistema (Recto / Biselado) */
+[data-corner-style="sharp"] .tier-character-badges:not(.is-style-minimal) .tier-modifier-badge {
+  border-radius: 0 !important;
+  clip-path: none !important;
+}
+
+[data-corner-style="chamfer"] .tier-character-badges:not(.is-style-minimal) .tier-modifier-badge {
+  border-radius: 0 !important;
+  clip-path: polygon(
+    3px 0,
+    calc(100% - 3px) 0,
+    100% 3px,
+    100% calc(100% - 3px),
+    calc(100% - 3px) 100%,
+    3px 100%,
+    0 calc(100% - 3px),
+    0 3px
+  ) !important;
 }
 
 /* ══════════════════════════════════════════════════════════

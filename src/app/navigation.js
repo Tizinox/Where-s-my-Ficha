@@ -419,6 +419,86 @@ export function createNavigationMethods() {
       }
     },
 
+    startTabPointerDrag(e, index, label) {
+      if (!e || e.target?.closest?.('.tab-remove, button')) return;
+      const engine = window.SmoothDrag;
+      if (!engine) return;
+
+      const sourceEl = e.currentTarget || null;
+      let prevIdx = null;
+      let prevPos = null;
+
+      engine.beginPointerDrag({
+        event: e,
+        threshold: 6,
+        sourceEl,
+        scrollContainer: () => document.getElementById('app-sidebar'),
+        ghost: {
+          label: label || 'Sección',
+          badge: 'Sección',
+        },
+        onStart: () => {
+          this.draggedTabIndex = index;
+          this._isDraggingTab = true;
+        },
+        onMove: ({ clientX, clientY }) => {
+          const sidebarEl = document.getElementById('app-sidebar');
+          if (!sidebarEl) return { indicator: null, result: null };
+          const sr = sidebarEl.getBoundingClientRect();
+          if (clientX < sr.left - 48 || clientX > sr.right + 48 || clientY < sr.top - 32 || clientY > sr.bottom + 32) {
+            return { indicator: null, result: null };
+          }
+          const tabEls = Array.from(sidebarEl.querySelectorAll('.tab-btn[data-sidebar-tab-id]'));
+          const match = engine.resolveLinearDrop(tabEls, clientX, clientY, {
+            axis: 'vertical',
+            hysteresisPx: 6,
+            prevIndex: prevIdx,
+            prevPos,
+            draggedIndex: index,
+            gapOffset: 2,
+          });
+          if (!match) return { indicator: null, result: null };
+          prevIdx = match.index;
+          prevPos = match.pos;
+          return {
+            indicator: {
+              mode: 'horizontal',
+              x: match.lineX + 4,
+              y: match.lineY,
+              width: Math.max(24, match.lineWidth - 8),
+              height: 3,
+            },
+            result: { targetIndex: match.index, pos: match.pos },
+          };
+        },
+        onDrop: (res) => {
+          if (res) {
+            let toIndex = res.targetIndex;
+            if (res.pos === 'after') {
+              toIndex = index < res.targetIndex ? res.targetIndex : res.targetIndex + 1;
+            } else {
+              toIndex = index < res.targetIndex ? res.targetIndex - 1 : res.targetIndex;
+            }
+            toIndex = Math.max(0, Math.min(toIndex, this.activeTabs.length - 1));
+            if (index !== toIndex) {
+              const sidebarEl = document.getElementById('app-sidebar');
+              engine.runWithFlip(
+                sidebarEl,
+                '.tab-btn[data-sidebar-tab-id]',
+                () => this.reorderTabs(index, toIndex),
+                'data-sidebar-tab-id',
+                220
+              );
+            }
+          }
+          this.endTabDrag();
+        },
+        onCancel: () => {
+          this.endTabDrag();
+        },
+      });
+    },
+
     startTabDrag(e, index) {
       this.draggedTabIndex = index;
       this._isDraggingTab = true;
@@ -501,6 +581,9 @@ export function createNavigationMethods() {
       this.activeTabs = [...newTabs];
       if (char) {
         char.activeTabs = [...newTabs];
+        if (id === 'power' && char.powerScaling) {
+          char.powerScaling.enabled = false;
+        }
       }
       this.tabsVersion++;
 
@@ -535,6 +618,10 @@ export function createNavigationMethods() {
         this.activeTabs = [...newTabs];
         if (char) {
           char.activeTabs = [...newTabs];
+          if (id === 'power') {
+            if (!char.powerScaling) char.powerScaling = {};
+            char.powerScaling.enabled = true;
+          }
         }
         this.tabsVersion++;
 

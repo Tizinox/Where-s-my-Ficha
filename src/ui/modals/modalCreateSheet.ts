@@ -65,18 +65,21 @@ export function renderModalCreateSheet(): string {
           </span>
         </div>
 
-        <!-- Mini Preview Esquemática: Hoja Centrada 3 Columnas sin Sidebar -->
+        <!-- Mini Preview Esquemática FIEL a Ficha A: Báner + Cabecera 5 campos + 3 Cols con Identidad Visual al CENTRO -->
         <div class="w-full h-44 sm:h-48 border p-2.5 flex items-stretch justify-center overflow-hidden select-none pointer-events-none"
           style="background-color: var(--bg-panel); border-color: var(--border-subtle);"
           aria-hidden="true">
-          <div class="w-[92%] h-full border p-2 flex flex-col gap-1.5"
+          <div class="w-[94%] h-full border p-2 flex flex-col gap-1.5"
             style="background-color: var(--bg-panel-elevated); border-color: var(--border-custom); outline: 1px solid var(--border-subtle); outline-offset: -3px;">
-            <!-- Banda superior de cabecera de ficha -->
+            <!-- Banda superior editorial: Nombre (2fr con ícono) + Rol / Especie / Alineamiento / Alias -->
             <div class="grid grid-cols-6 gap-1 pb-1.5 border-b" style="border-color: var(--border-custom);">
-              <div class="col-span-2 p-1 border flex flex-col justify-center gap-0.5"
+              <div class="col-span-2 p-1 border flex items-center gap-1"
                 style="border-color: var(--border-subtle); background-color: var(--bg-panel);">
-                <span class="block w-5 h-1 rounded-none" style="background-color: var(--accent);"></span>
-                <span class="block w-full h-1.5 rounded-none opacity-80" style="background-color: var(--text-primary);"></span>
+                <span class="w-3.5 h-3.5 shrink-0 border opacity-75" style="border-color: var(--accent); background-color: var(--accent-dim);"></span>
+                <div class="flex-1 flex flex-col justify-center gap-0.5 min-w-0">
+                  <span class="block w-6 h-0.5" style="background-color: var(--accent);"></span>
+                  <span class="block w-full h-1.5 opacity-85" style="background-color: var(--text-primary);"></span>
+                </div>
               </div>
               <div class="col-span-1 p-1 border flex flex-col justify-center gap-0.5"
                 style="border-color: var(--border-subtle); background-color: var(--bg-panel);">
@@ -100,55 +103,75 @@ export function renderModalCreateSheet(): string {
               </div>
             </div>
 
-            <!-- Cuerpo de 3 columnas -->
+            <!-- Cuerpo real de 3 columnas de Ficha A -->
             <div class="grid grid-cols-12 gap-1.5 flex-1 min-h-0">
-              <!-- Columna 1: Retrato + Datos -->
-              <div class="col-span-3 flex flex-col gap-1 min-h-0">
-                <div class="flex-1 border flex flex-col items-center justify-center gap-0.5 p-1"
-                  style="border-color: var(--accent); background-color: var(--accent-dim); color: var(--accent);">
-                  <i data-lucide="image" class="w-3.5 h-3.5 opacity-90"></i>
-                  <span class="text-[7px] font-mono uppercase tracking-wider font-semibold leading-none">Imagen</span>
-                </div>
-                <div class="h-8 border p-1 flex flex-col justify-between"
-                  style="border-color: var(--border-subtle); background-color: var(--bg-panel);">
-                  <span class="block w-3/4 h-0.5 opacity-60" style="background-color: var(--text-secondary);"></span>
-                  <span class="block w-full h-0.5 opacity-40" style="background-color: var(--text-muted);"></span>
-                  <span class="block w-2/3 h-0.5 opacity-40" style="background-color: var(--text-muted);"></span>
-                </div>
-              </div>
-
-              <!-- Columna 2: Cajas de rasgos / stats -->
+              <!-- Columna 1 (Izquierda): Habilidades, Armas e Inventario -->
               <div class="col-span-4 flex flex-col gap-1 min-h-0">
                 <div class="flex-1 border p-1 flex flex-col gap-1"
                   style="border-color: var(--border-subtle); background-color: var(--bg-panel);">
-                  <span class="block w-1/2 h-1" style="background-color: var(--accent);"></span>
-                  <span class="block w-full h-1 opacity-45" style="background-color: var(--text-secondary);"></span>
-                  <span class="block w-4/5 h-1 opacity-35" style="background-color: var(--text-muted);"></span>
+                  <span class="block w-2/3 h-1" style="background-color: var(--accent);"></span>
+                  <span class="block w-full h-0.5 opacity-45" style="background-color: var(--text-secondary);"></span>
+                  <span class="block w-4/5 h-0.5 opacity-35" style="background-color: var(--text-muted);"></span>
                 </div>
                 <div class="flex-1 border p-1 flex flex-col gap-1"
                   style="border-color: var(--border-subtle); background-color: var(--bg-panel);">
-                  <span class="block w-2/3 h-1" style="background-color: var(--accent);"></span>
-                  <div class="grid grid-cols-2 gap-1 flex-1">
-                    <span class="border opacity-50" style="border-color: var(--border-custom);"></span>
-                    <span class="border opacity-50" style="border-color: var(--border-custom);"></span>
+                  <span class="block w-1/2 h-1" style="background-color: var(--accent);"></span>
+                  <span class="block w-full h-0.5 opacity-40" style="background-color: var(--text-muted);"></span>
+                  <span class="block w-3/4 h-0.5 opacity-30" style="background-color: var(--text-muted);"></span>
+                </div>
+                <div class="h-6 border p-1 flex flex-col justify-center gap-0.5"
+                  style="border-color: var(--border-subtle); background-color: var(--bg-panel);">
+                  <span class="block w-1/2 h-0.5" style="background-color: var(--accent);"></span>
+                  <span class="block w-4/5 h-0.5 opacity-35" style="background-color: var(--text-muted);"></span>
+                </div>
+              </div>
+
+              <!-- Columna 2 (CENTRO): Identidad Visual (Imagen/Báner/Ícono) + Rasgos Físicos -->
+              <div class="col-span-4 flex flex-col gap-1 min-h-0">
+                <div class="flex-[1.5] border p-1 flex flex-col gap-1"
+                  style="border-color: var(--border-subtle); background-color: var(--bg-panel);">
+                  <!-- Pestañas Imagen · Báner · Ícono -->
+                  <div class="grid grid-cols-3 gap-0.5">
+                    <span class="h-1" style="background-color: var(--accent);"></span>
+                    <span class="h-1 opacity-30" style="background-color: var(--text-muted);"></span>
+                    <span class="h-1 opacity-30" style="background-color: var(--text-muted);"></span>
+                  </div>
+                  <div class="flex-1 border flex flex-col items-center justify-center gap-0.5"
+                    style="border-color: var(--accent); background-color: var(--accent-dim); color: var(--accent);">
+                    <i data-lucide="image" class="w-4 h-4 opacity-90"></i>
+                    <span class="text-[6.5px] font-mono uppercase tracking-wider font-semibold leading-none">Retrato</span>
+                  </div>
+                </div>
+                <div class="flex-[0.7] border p-1 flex flex-col justify-between gap-0.5"
+                  style="border-color: var(--border-subtle); background-color: var(--bg-panel);">
+                  <span class="block w-2/3 h-0.5" style="background-color: var(--accent);"></span>
+                  <div class="grid grid-cols-2 gap-1 flex-1 items-center">
+                    <span class="block h-1 opacity-45" style="background-color: var(--text-secondary);"></span>
+                    <span class="block h-1 opacity-45" style="background-color: var(--text-secondary);"></span>
+                    <span class="block h-1 opacity-35" style="background-color: var(--text-muted);"></span>
+                    <span class="block h-1 opacity-35" style="background-color: var(--text-muted);"></span>
                   </div>
                 </div>
               </div>
 
-              <!-- Columna 3: Historia / Notas / Equipo -->
-              <div class="col-span-5 flex flex-col gap-1 min-h-0">
+              <!-- Columna 3 (Derecha): Personalidad, Historia & Lore, Citas -->
+              <div class="col-span-4 flex flex-col gap-1 min-h-0">
+                <div class="flex-1 border p-1 flex flex-col gap-1"
+                  style="border-color: var(--border-subtle); background-color: var(--bg-panel);">
+                  <span class="block w-3/5 h-1" style="background-color: var(--accent);"></span>
+                  <span class="block w-full h-0.5 opacity-45" style="background-color: var(--text-secondary);"></span>
+                  <span class="block w-5/6 h-0.5 opacity-35" style="background-color: var(--text-muted);"></span>
+                </div>
                 <div class="flex-[1.3] border p-1 flex flex-col gap-1"
                   style="border-color: var(--border-subtle); background-color: var(--bg-panel);">
                   <span class="block w-1/2 h-1" style="background-color: var(--accent);"></span>
-                  <span class="block w-full h-1 opacity-45" style="background-color: var(--text-secondary);"></span>
-                  <span class="block w-11/12 h-1 opacity-35" style="background-color: var(--text-muted);"></span>
-                  <span class="block w-4/5 h-1 opacity-35" style="background-color: var(--text-muted);"></span>
+                  <span class="block w-full h-0.5 opacity-45" style="background-color: var(--text-secondary);"></span>
+                  <span class="block w-11/12 h-0.5 opacity-35" style="background-color: var(--text-muted);"></span>
+                  <span class="block w-3/4 h-0.5 opacity-30" style="background-color: var(--text-muted);"></span>
                 </div>
-                <div class="flex-1 border p-1 flex flex-col gap-1"
+                <div class="h-5 border p-1 flex items-center"
                   style="border-color: var(--border-subtle); background-color: var(--bg-panel);">
-                  <span class="block w-2/5 h-1" style="background-color: var(--accent);"></span>
-                  <span class="block w-full h-1 opacity-40" style="background-color: var(--text-muted);"></span>
-                  <span class="block w-3/4 h-1 opacity-30" style="background-color: var(--text-muted);"></span>
+                  <span class="block w-4/5 h-0.5 opacity-40" style="background-color: var(--text-muted);"></span>
                 </div>
               </div>
             </div>

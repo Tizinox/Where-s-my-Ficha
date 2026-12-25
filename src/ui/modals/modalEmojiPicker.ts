@@ -85,7 +85,7 @@ export function renderModalEmojiPicker(): string {
             class="souls-btn !px-2 !py-1 text-[11px] whitespace-nowrap shrink-0"
             :class="{ 'souls-btn-primary': $store.customEmojis.pickerCategory === 'favorites' }">
             <i data-lucide="star" class="w-3 h-3"></i>
-            <span>Favoritos (<span x-text="$store.customEmojis.favoriteEmojis.length"></span>)</span>
+            <span>Favoritos <span class="opacity-65 tabular-nums ml-0.5" x-text="$store.customEmojis.favoriteEmojis.length"></span></span>
           </button>
         </template>
 

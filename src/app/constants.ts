@@ -20,7 +20,7 @@ export const ALL_TABS: TabDefinition[] = [
   { id: 'priorities', label: 'Prioridades', icon: 'list-todo', order: 5 },
   { id: 'skills', label: 'Habilidades', icon: 'zap', order: 6 },
   { id: 'weapons', label: 'Arsenal', icon: 'sword', order: 7 },
-  { id: 'power', label: 'Power-Scaling', icon: 'gauge', order: 8 },
+  { id: 'power', label: 'Power-Scaling', icon: 'gauge', order: 8, isOptional: true },
   { id: 'extras', label: 'Extras', icon: 'layers', order: 9 },
   { id: 'steam', label: 'Steam', icon: 'steam', order: 10, isOptional: true },
 ];

@@ -153,6 +153,7 @@ export function createModalMethods() {
             { isOpen: () => this.showResetModal, close: () => this.closeResetModal() },
             { isOpen: () => this.showFactoryResetModal, close: () => this.closeFactoryResetModal() },
             { isOpen: () => this.showGifSizeErrorModal, close: () => this.closeGifSizeError() },
+            { isOpen: () => Boolean(charStore?.sheetConverterModal?.isOpen), close: () => charStore.closeSheetConverterModal() },
             { isOpen: () => Boolean(charStore?.customTabModalOpen), close: () => charStore.closeCustomTabModal() },
             { isOpen: () => Boolean(charStore?.blockBuilderModalOpen), close: () => charStore.closeBlockBuilder() },
             { isOpen: () => Boolean(charStore?.showImportPreview), close: () => charStore.closeImportPreview() },
@@ -231,7 +232,7 @@ export function createModalMethods() {
               const data = window.Alpine?.$data(el);
               if (!data) return false;
               const menuKeys = [
-                'isOpen', 'open', 'isMenuOpen', 'openAppearance', 'openMore',
+                'isOpen', 'open', 'isMenuOpen', 'openAppearance', 'openMore', 'openUtilities',
                 'showQuickMenu', 'showProbModal', 'showSanityMenu', 'showFilterDropdown',
                 'showCatDropdown', 'showFilterReadDropdown', 'openPresets', 'openIconPicker'
               ];
@@ -306,7 +307,7 @@ export function createModalMethods() {
         }
 
         // 2. Ctrl + S / Cmd + S: Guardar inmediatamente
-        if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 's' || e.key === 'S')) {
           e.preventDefault();
           const charStore = window.Alpine?.store('characters');
           if (charStore && typeof charStore.forceSave === 'function') {
@@ -315,28 +316,7 @@ export function createModalMethods() {
           return;
         }
 
-        // 2b. Ctrl + , / Cmd + ,: Abrir o Alternar pantalla de Configuraciones Globales
-        if ((e.ctrlKey || e.metaKey) && (e.key === ',' || e.code === 'Comma')) {
-          e.preventDefault();
-          const settingsStore = window.Alpine?.store('settings');
-          if (this.activeView === 'settings') {
-            if (typeof settingsStore?.closeModal === 'function') {
-              settingsStore.closeModal();
-            } else {
-              this.closeSettingsView();
-            }
-          } else {
-            if (typeof settingsStore?.openModal === 'function') {
-              settingsStore.openModal();
-            } else {
-              this.openSettingsView();
-            }
-          }
-          return;
-        }
-
-
-        // 4. Ctrl + Z / Cmd + Z (sin Shift): Deshacer snapshot
+        // 3. Ctrl + Z / Cmd + Z (sin Shift): Deshacer snapshot
         const charStoreForUndo = window.Alpine?.store('characters');
         const inStudioDialog = Boolean(charStoreForUndo?.studioOpen && !charStoreForUndo?.studioReadOnly);
         const isEmptyStudioFreeWrite = Boolean(
@@ -349,7 +329,7 @@ export function createModalMethods() {
           activeEl.closest?.('#custom-section-studio') &&
           !window._wimsfStudioInputDirty
         );
-        if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z') && !e.shiftKey) {
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'z' || e.key === 'Z') && !e.shiftKey) {
           if (!isInputField || isEmptyStudioFreeWrite || canStudioUndoOverInput) {
             e.preventDefault();
             window._wimsfStudioInputDirty = false;
@@ -370,9 +350,9 @@ export function createModalMethods() {
           return;
         }
 
-        // 5. Ctrl + Y / Cmd + Shift + Z: Rehacer snapshot
-        if (((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) ||
-            ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'z' || e.key === 'Z'))) {
+        // 4. Ctrl + Y / Cmd + Shift + Z: Rehacer snapshot
+        if (((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'y' || e.key === 'Y')) ||
+            ((e.ctrlKey || e.metaKey) && !e.altKey && e.shiftKey && (e.key === 'z' || e.key === 'Z'))) {
           if (!isInputField || isEmptyStudioFreeWrite || canStudioUndoOverInput) {
             e.preventDefault();
             window._wimsfStudioInputDirty = false;
@@ -393,18 +373,58 @@ export function createModalMethods() {
           return;
         }
 
-        // 6. Ctrl + F / Cmd + F: Enfocar buscador
-        if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'F')) {
-          const searchInput = document.querySelector('.dashboard-search-input') || document.querySelector('input[type="search"]');
-          if (searchInput) {
-            e.preventDefault();
-            searchInput.focus();
-            searchInput.select();
+        // 5. Atajos rápidos de productividad de Ficha y HUD (Alt + Tecla, sin interferir con escritura normal)
+        if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+          const charStore = charStoreForUndo;
+          const isEditorReady = this.activeView === 'editor' && Boolean(charStore?.active) && !charStore?.studioOpen;
+          const lowerKey = (e.key || '').toLowerCase();
+
+          // 5a. Alt + M: Cambiar tipo de ficha (Ficha A <-> Ficha B)
+          if (lowerKey === 'm' || e.code === 'KeyM') {
+            if (isEditorReady && typeof charStore.openSheetConverterModal === 'function') {
+              e.preventDefault();
+              if (charStore.unifiedEditMode && typeof charStore.toggleUnifiedEditMode === 'function') {
+                charStore.toggleUnifiedEditMode(false);
+              }
+              const targetType = charStore.active.sheetType === 'classic' ? 'unified' : 'classic';
+              charStore.openSheetConverterModal(charStore.active.id, targetType);
+            }
+            return;
           }
-          return;
+
+          // 5b. Alt + S: Mostrar/ocultar panel de Secciones (Ficha B) o alternar Modo Edición (Ficha A)
+          if (lowerKey === 's' || e.code === 'KeyS') {
+            if (isEditorReady) {
+              e.preventDefault();
+              if (charStore.active.sheetType === 'classic') {
+                this.toggleSidebar?.();
+              } else if (!charStore.active.isLocked && typeof charStore.toggleUnifiedEditMode === 'function') {
+                charStore.toggleUnifiedEditMode();
+              }
+            }
+            return;
+          }
+
+          // 5c. Alt + E: Abrir exportación de la ficha actual
+          if (lowerKey === 'e' || e.code === 'KeyE') {
+            if (isEditorReady && typeof this.openExportModal === 'function') {
+              e.preventDefault();
+              this.openExportModal(null);
+            }
+            return;
+          }
+
+          // 5d. Alt + L: Proteger / desbloquear ficha actual contra edición
+          if (lowerKey === 'l' || e.code === 'KeyL') {
+            if (isEditorReady && typeof charStore.toggleLocked === 'function') {
+              e.preventDefault();
+              charStore.toggleLocked(charStore.activeId);
+            }
+            return;
+          }
         }
 
-        // 7. Shift + ? (o ? fuera de inputs): Abrir modal de atajos
+        // 6. ? (fuera de inputs): Abrir/cerrar guía de atajos
         if ((e.key === '?' || (e.shiftKey && e.key === '/')) && !isInputField) {
           e.preventDefault();
           this.toggleHotkeysModal();

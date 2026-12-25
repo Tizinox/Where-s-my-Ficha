@@ -77,6 +77,43 @@ function renderTopActionBar(): string {
     </div>
 
     <div class="flex items-center gap-1.5 flex-wrap">
+      <!-- Botón Añadir Pestaña (permite sumar Power-Scaling en Ficha A igual que en Ficha B) -->
+      <div class="relative"
+        x-data="{ addTabOpen: false }"
+        x-show="!$store.characters.unifiedEditMode && !$store.characters.active?.isLocked"
+        @click.outside="addTabOpen = false">
+        <button id="btn-unified-add-tab" type="button"
+          data-unified-add-tab-trigger="true"
+          class="souls-btn text-xs py-1 px-2.5 cursor-pointer inline-flex items-center gap-1.5"
+          @click="addTabOpen = !addTabOpen; $nextTick(() => window.lucide?.createIcons?.())"
+          title="Añadir u ocultar secciones opcionales como Power-Scaling">
+          <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+          <span>Añadir pestaña</span>
+        </button>
+
+        <div x-show="addTabOpen" x-cloak
+          data-unified-add-tab-menu="true"
+          x-transition:enter="transition ease-out duration-120"
+          x-transition:enter-start="opacity-0 -translate-y-1"
+          x-transition:enter-end="opacity-100 translate-y-0"
+          class="absolute right-0 top-full mt-1 w-56 rounded-xl border shadow-2xl p-1.5 z-50 space-y-0.5 text-xs"
+          style="background: var(--wiki-bg-elevated, #1c1f28); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16));">
+          <button type="button"
+            data-unified-toggle-power="true"
+            @click="$store.characters.toggleUnifiedPowerScaling(); addTabOpen = false"
+            class="w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 hover:bg-white/[0.07] cursor-pointer transition-colors"
+            style="color: var(--wiki-text-main);">
+            <span class="flex items-center gap-2 min-w-0">
+              <i data-lucide="gauge" class="w-3.5 h-3.5 shrink-0" style="color: var(--wiki-accent);"></i>
+              <span class="truncate font-medium">Power-Scaling</span>
+            </span>
+            <span class="text-[10.5px] font-mono shrink-0"
+              :style="$store.characters.isUnifiedPowerScalingVisible() ? { color: 'var(--wiki-accent)', fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
+              x-text="$store.characters.isUnifiedPowerScalingVisible() ? 'Activa ✓' : '+ Añadir'"></span>
+          </button>
+        </div>
+      </div>
+
       <!-- Botón Editar diseño (oculto si la ficha está bloqueada o en Modo Edición) -->
       <button id="btn-unified-edit-layout" type="button"
         x-show="!$store.characters.unifiedEditMode && !$store.characters.active?.isLocked"
@@ -87,17 +124,11 @@ function renderTopActionBar(): string {
         <i data-lucide="layout-panel-left" class="w-3.5 h-3.5"></i>
         <span>Editar diseño</span>
       </button>
-      <button id="btn-unified-bg-settings" type="button" class="souls-btn text-xs py-1 px-2.5 cursor-pointer inline-flex items-center gap-1.5"
-        @click="$store.settings.openModal('environment', 'character')"
-        title="Cambiar fondo de pantalla de esta ficha">
-        <i data-lucide="image" class="w-3.5 h-3.5"></i>
-        <span>Fondo de ficha</span>
-      </button>
-      <button id="btn-unified-convert-sheet" type="button" class="souls-btn"
+      <button id="btn-unified-convert-sheet" type="button" class="wiki-flat-btn"
         @click="$store.characters.toggleUnifiedEditMode(false); $store.characters.openSheetConverterModal($store.characters.active?.id, 'classic')"
-        title="Convertir de Ficha A (Simple) a Ficha B (Compleja) sin perder detalles">
+        title="Convertir de Ficha A (Simple) a Ficha B (Compleja) sin perder detalles (Alt + M)">
         <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
-        <span>Pasar a Ficha B (Compleja)</span>
+        <span>Pasar a Ficha B</span>
       </button>
     </div>
   </div>`;
@@ -181,7 +212,7 @@ function renderEditModeBar(): string {
         class="wiki-flat-btn !py-1 !px-2 text-[11px]"
         title="Volver a mostrar todas las cajas, campos, atributos y rasgos ocultos">
         <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-        <span x-text="'Mostrar ocultos (' + $store.characters.getUnifiedHiddenTotalCount() + ')'"></span>
+        <span x-text="'Mostrar ocultos · ' + $store.characters.getUnifiedHiddenTotalCount()"></span>
       </button>
 
       <button type="button"
@@ -1097,11 +1128,7 @@ function renderDynamicThreeColumns(): string {
         <template x-for="(box, bIdx) in $store.characters.getUnifiedColumnBoxes(colIdx, $store.characters.unifiedEditMode)" :key="box.id">
           <div class="relative"
             :data-unified-box-id="box.id"
-            :draggable="$store.characters.unifiedEditMode ? 'true' : 'false'"
-            @dragstart.stop="startUnifiedBoxDrag(box.id, $event)"
-            @dragover.prevent.stop="handleUnifiedBoxDragOver(colIdx, box.id, $el, $event)"
-            @drop.prevent.stop="handleUnifiedDrop(colIdx)"
-            @dragend.stop="resetUnifiedDrag()"
+            draggable="false"
             :class="draggedBoxId === box.id ? 'opacity-40 scale-[0.99] transition-all' : ''">
 
             <!-- Línea guía exacta: soltar ARRIBA -->
@@ -1123,9 +1150,8 @@ function renderDynamicThreeColumns(): string {
                   <!-- Tirador de arrastre (solo en Modo Edición) -->
                   <span x-show="$store.characters.unifiedEditMode" x-cloak
                     data-unified-drag-handle="true"
-                    @mousedown="dragArmedBoxId = box.id"
-                    @mouseup="dragArmedBoxId = null"
-                    class="cursor-grab active:cursor-grabbing p-0.5 -ml-1 rounded hover:bg-white/10 text-slate-400 hover:text-white shrink-0 select-none"
+                    @pointerdown.stop="startUnifiedBoxPointerDrag(box.id, box.title, $event)"
+                    class="cursor-grab active:cursor-grabbing p-0.5 -ml-1 rounded hover:bg-white/10 text-slate-400 hover:text-white shrink-0 select-none touch-none"
                     title="Arrastra para mover a cualquier posición o columna">
                     <i data-lucide="grip-vertical" class="w-3.5 h-3.5"></i>
                   </span>
@@ -1155,13 +1181,13 @@ function renderDynamicThreeColumns(): string {
                   data-unified-box-controls="true"
                   class="flex items-center gap-0.5 shrink-0 font-mono text-[10px]">
                   <button type="button"
-                    @click="$store.characters.nudgeUnifiedBox(box.id, -1)"
+                    @click="moveUnifiedBoxAnimated(() => $store.characters.nudgeUnifiedBox(box.id, -1))"
                     class="p-0.5 rounded hover:bg-white/10 text-slate-300 hover:text-white cursor-pointer"
                     title="Subir caja">
                     <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
                   </button>
                   <button type="button"
-                    @click="$store.characters.nudgeUnifiedBox(box.id, 1)"
+                    @click="moveUnifiedBoxAnimated(() => $store.characters.nudgeUnifiedBox(box.id, 1))"
                     class="p-0.5 rounded hover:bg-white/10 text-slate-300 hover:text-white cursor-pointer"
                     title="Bajar caja">
                     <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
@@ -1169,17 +1195,17 @@ function renderDynamicThreeColumns(): string {
 
                   <span class="inline-flex items-center gap-0.5 mx-0.5 pl-1 border-l border-white/15">
                     <button type="button"
-                      @click="$store.characters.moveUnifiedBoxTo(box.id, 0)"
+                      @click="moveUnifiedBoxAnimated(() => $store.characters.moveUnifiedBoxTo(box.id, 0))"
                       class="w-4 h-4 rounded flex items-center justify-center cursor-pointer transition-colors"
                       :style="colIdx === 0 ? { background: 'var(--wiki-accent, #C8AA6E)', color: '#111', fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
                       title="Mover a Columna 1">1</button>
                     <button type="button"
-                      @click="$store.characters.moveUnifiedBoxTo(box.id, 1)"
+                      @click="moveUnifiedBoxAnimated(() => $store.characters.moveUnifiedBoxTo(box.id, 1))"
                       class="w-4 h-4 rounded flex items-center justify-center cursor-pointer transition-colors"
                       :style="colIdx === 1 ? { background: 'var(--wiki-accent, #C8AA6E)', color: '#111', fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
                       title="Mover a Columna 2">2</button>
                     <button type="button"
-                      @click="$store.characters.moveUnifiedBoxTo(box.id, 2)"
+                      @click="moveUnifiedBoxAnimated(() => $store.characters.moveUnifiedBoxTo(box.id, 2))"
                       class="w-4 h-4 rounded flex items-center justify-center cursor-pointer transition-colors"
                       :style="colIdx === 2 ? { background: 'var(--wiki-accent, #C8AA6E)', color: '#111', fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
                       title="Mover a Columna 3">3</button>

@@ -47,9 +47,8 @@ if (typeof window !== 'undefined') {
 function renderSidebarBlockRow(): string {
   return `
     <button type="button"
-      draggable="true"
-      @dragstart="draggingCatalogBlockId = blk.id; draggedIdx = null; dragOverIdx = null; dragOverPos = null; canvasDropActive = false; $event.dataTransfer.effectAllowed = 'copy'; $event.dataTransfer.setData('text/plain', blk.id);"
-      @dragend="resetDragState()"
+      draggable="false"
+      @pointerdown="startStudioPointerDrag($event, { kind: 'catalog', blockId: blk.id, label: blk.label })"
       @click="insertFromSidebar(blk.id)"
       :title="blk.desc"
       class="group/sbitem w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left transition-colors cursor-pointer hover:bg-white/[0.06] active:scale-[0.99]">
@@ -88,14 +87,13 @@ function renderNestedContainerChildren(listExpr: string, emptyHint: string, allo
     <div x-show="(${listExpr}).length > 0" class="${gridContainerClass}">
       <template x-for="(field, cFieldIdx) in (${listExpr})" :key="field?.id || cFieldIdx">
         <div class="group/cblock relative rounded-lg transition-all min-w-0"
-          :draggable="dragArmedColKey === (colBlockId + ':' + (colIdx ?? 'g') + ':' + cFieldIdx) && resizingIdx === null && colResizing === null"
+          :data-flip-key="field?.id || ('c-' + cFieldIdx)"
+          :data-studio-child-block="colBlockId"
+          :data-studio-child-col="colIdx ?? 'g'"
+          :data-studio-child-idx="cFieldIdx"
+          draggable="false"
           @mousedown.stop="selectBlock(field)"
           @focusin.stop="selectBlock(field)"
-          @dragstart.stop="if (dragArmedColKey !== (colBlockId + ':' + (colIdx ?? 'g') + ':' + cFieldIdx)) { $event.preventDefault(); return; } draggedColRef = { colBlockId, colIdx, fieldIdx: cFieldIdx }; draggedIdx = null; draggingCatalogBlockId = null; dragOverIdx = null; dragOverPos = null; dragOverFullRow = false; dragOverCol = null; canvasDropActive = false; $event.dataTransfer.effectAllowed = 'move';"
-          @dragover.prevent.stop="handleColFieldDragOver(colBlockId, colIdx, cFieldIdx, $el, $event)"
-          @dragleave="if (!$el.contains($event.relatedTarget) && dragOverCol?.colBlockId === colBlockId && (dragOverCol?.colIdx ?? null) === (colIdx ?? null) && dragOverCol?.fieldIdx === cFieldIdx) dragOverCol = null;"
-          @drop.prevent.stop="handleColDrop(colBlockId, colIdx)"
-          @dragend.stop="resetDragState()"
           :class="[
             ${itemSpanExpr},
             isBlockSelected(field?.id) ? 'studio-block-selected' : '',
@@ -138,9 +136,8 @@ function renderNestedContainerChildren(listExpr: string, emptyHint: string, allo
                     style="border-color: var(--wiki-border, rgba(255,255,255,0.12)); background: rgba(255,255,255,0.015);">
                     <div class="flex items-center justify-between gap-2 text-[10px] font-mono opacity-75" style="color: var(--wiki-text-muted);">
                       <span class="flex items-center gap-1">
-                        <span @mousedown="dragArmedColKey = colBlockId + ':' + (colIdx ?? 'g') + ':' + cFieldIdx"
-                          @mouseup="dragArmedColKey = null"
-                          class="cursor-grab active:cursor-grabbing p-0.5 hover:text-white"><i data-lucide="grip-vertical" class="w-3 h-3"></i></span>
+                        <span @pointerdown.stop="startStudioPointerDrag($event, { kind: 'column', colBlockId, colIdx, fieldIdx: cFieldIdx, field })"
+                          class="cursor-grab active:cursor-grabbing p-0.5 hover:text-white touch-none"><i data-lucide="grip-vertical" class="w-3 h-3"></i></span>
                         <i data-lucide="columns-2" class="w-3 h-3" :style="\`color: \${accentColor};\`"></i>
                         <span>Columnas</span>
                       </span>
@@ -155,22 +152,41 @@ function renderNestedContainerChildren(listExpr: string, emptyHint: string, allo
                       <template x-for="(subPane, subIdx) in (field.columns || [])" :key="subPane.id || subIdx">
                         <div class="contents">
                           <div class="studio-column-pane rounded-lg border p-2 space-y-2.5"
-                            :style="\`--col-weight: \${subPane.width || 50}; border-color: var(--wiki-border, rgba(255,255,255,0.09));\`"
-                            @dragover.prevent.stop="handleColPaneDragOver(innerColId, subIdx, $event, $el)"
-                            @drop.prevent.stop="handleColDrop(innerColId, subIdx)">
+                            :data-studio-pane-block="innerColId"
+                            :data-studio-pane-col="subIdx"
+                            :style="\`--col-weight: \${subPane.width || 50}; border-color: var(--wiki-border, rgba(255,255,255,0.09));\`">
                             <template x-for="(field, subFIdx) in (subPane.fields || [])" :key="field?.id || subFIdx">
                               <div class="group/cblock space-y-1 rounded-md transition-all"
+                                :data-flip-key="field?.id || ('sc-' + subFIdx)"
+                                :data-studio-child-block="innerColId"
+                                :data-studio-child-col="subIdx"
+                                :data-studio-child-idx="subFIdx"
+                                draggable="false"
                                 @mousedown.stop="selectBlock(field)"
                                 @focusin.stop="selectBlock(field)"
                                 :class="isBlockSelected(field?.id) ? 'studio-block-selected' : ''">
                                 <div class="flex items-center justify-between gap-1" x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type)">
+                                  <span @pointerdown.stop="startStudioPointerDrag($event, { kind: 'column', colBlockId: innerColId, colIdx: subIdx, fieldIdx: subFIdx, field })"
+                                    class="w-4 h-5 rounded flex items-center justify-center opacity-0 group-hover/cblock:opacity-80 hover:!opacity-100 hover:bg-white/10 text-slate-400 hover:text-white cursor-grab active:cursor-grabbing select-none shrink-0 transition-opacity touch-none"
+                                    title="Arrastra para mover este bloque">
+                                    <i data-lucide="grip-vertical" class="w-3 h-3"></i>
+                                  </span>
                                   <input type="text" x-model="field.label" @input="$store.characters.scheduleAutoSave()" placeholder="Campo..."
                                     class="no-multiline flex-1 min-w-0 bg-transparent border-none text-[11.5px] font-semibold focus:outline-none placeholder-white/25"
                                     style="color: var(--wiki-text-main, #f1f5f9);" />
-                                  <span x-show="$store.characters.isStudioFieldLocked(field)" x-cloak
-                                    class="text-amber-300/85 shrink-0" title="Bloque protegido">
-                                    <i data-lucide="lock" class="w-3 h-3"></i>
-                                  </span>
+                                  <div class="flex items-center gap-0.5 shrink-0">
+                                    <span x-show="$store.characters.isStudioFieldLocked(field)" x-cloak
+                                      class="text-amber-300/85 shrink-0" title="Bloque protegido">
+                                      <i data-lucide="lock" class="w-3 h-3"></i>
+                                    </span>
+                                    <button type="button"
+                                      data-studio-nested-delete="true"
+                                      @click.stop="$store.characters.removeStudioColumnField(innerColId, subIdx, subFIdx)"
+                                      class="p-0.5 rounded opacity-0 group-hover/cblock:opacity-75 hover:!opacity-100 hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer transition-opacity"
+                                      title="Eliminar bloque">
+                                      <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                    </button>
+                                  </div>
                                 </div>
                                 ${renderStudioBlockTemplates('studio', 'studioTab', 'isDraggingStudioImg', { nested: true, scope: { colBlockId: 'innerColId', colIdx: 'subIdx', fieldIdx: 'subFIdx' } })}
                               </div>
@@ -199,9 +215,8 @@ function renderNestedContainerChildren(listExpr: string, emptyHint: string, allo
               <!-- Cabecera limpia de bloque hijo (solo arrastre + etiqueta + candado pasivo; formato/ancho/acciones en la cinta superior) -->
               <div class="flex items-center gap-1 mb-1"
                 x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type)">
-                <span @mousedown="dragArmedColKey = colBlockId + ':' + (colIdx ?? 'g') + ':' + cFieldIdx"
-                  @mouseup="dragArmedColKey = null"
-                  class="w-4 h-5 rounded flex items-center justify-center opacity-0 group-hover/cblock:opacity-80 hover:!opacity-100 hover:bg-white/10 text-slate-400 hover:text-white cursor-grab active:cursor-grabbing select-none shrink-0 transition-opacity"
+                <span @pointerdown.stop="startStudioPointerDrag($event, { kind: 'column', colBlockId, colIdx, fieldIdx: cFieldIdx, field })"
+                  class="w-4 h-5 rounded flex items-center justify-center opacity-0 group-hover/cblock:opacity-80 hover:!opacity-100 hover:bg-white/10 text-slate-400 hover:text-white cursor-grab active:cursor-grabbing select-none shrink-0 transition-opacity touch-none"
                   title="Arrastra para mover este bloque dentro o fuera del contenedor">
                   <i data-lucide="grip-vertical" class="w-3 h-3"></i>
                 </span>
@@ -212,24 +227,40 @@ function renderNestedContainerChildren(listExpr: string, emptyHint: string, allo
                   placeholder="Nombre del campo..."
                   class="no-multiline flex-1 min-w-[60px] bg-transparent border-none text-xs font-semibold tracking-wide focus:outline-none placeholder-white/25"
                   style="color: var(--wiki-text-main, #f1f5f9);" />
-                <span x-show="$store.characters.isStudioFieldLocked(field)" x-cloak
-                  class="text-amber-300/85 shrink-0" title="Bloque protegido (gestionable desde la cinta superior)">
-                  <i data-lucide="lock" class="w-3 h-3"></i>
-                </span>
+                <div class="flex items-center gap-0.5 shrink-0">
+                  <span x-show="$store.characters.isStudioFieldLocked(field)" x-cloak
+                    class="text-amber-300/85 shrink-0" title="Bloque protegido (gestionable desde la cinta superior)">
+                    <i data-lucide="lock" class="w-3 h-3"></i>
+                  </span>
+                  <button type="button"
+                    data-studio-nested-delete="true"
+                    @click.stop="$store.characters.removeStudioColumnField(colBlockId, colIdx, cFieldIdx)"
+                    class="p-0.5 rounded opacity-0 group-hover/cblock:opacity-75 hover:!opacity-100 hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer transition-opacity"
+                    title="Eliminar bloque">
+                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                  </button>
+                </div>
               </div>
 
-              <!-- Tirador compacto de arrastre para bloques inline (heading/text/callout/divider/accent_bar) -->
+              <!-- Tirador compacto de arrastre + borrado discreto para bloques inline (heading/text/callout/divider/accent_bar) -->
               <div class="flex items-start gap-1">
                 <span x-show="['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type)"
-                  @mousedown="dragArmedColKey = colBlockId + ':' + (colIdx ?? 'g') + ':' + cFieldIdx"
-                  @mouseup="dragArmedColKey = null"
-                  class="w-4 h-5 mt-0.5 rounded flex items-center justify-center opacity-0 group-hover/cblock:opacity-80 hover:!opacity-100 hover:bg-white/10 text-slate-400 hover:text-white cursor-grab active:cursor-grabbing select-none shrink-0"
+                  @pointerdown.stop="startStudioPointerDrag($event, { kind: 'column', colBlockId, colIdx, fieldIdx: cFieldIdx, field })"
+                  class="w-4 h-5 mt-0.5 rounded flex items-center justify-center opacity-0 group-hover/cblock:opacity-80 hover:!opacity-100 hover:bg-white/10 text-slate-400 hover:text-white cursor-grab active:cursor-grabbing select-none shrink-0 touch-none"
                   title="Arrastra para mover este bloque">
                   <i data-lucide="grip-vertical" class="w-3 h-3"></i>
                 </span>
                 <div class="flex-1 min-w-0">
                   ${renderStudioBlockTemplates('studio', 'studioTab', 'isDraggingStudioImg', { nested: true })}
                 </div>
+                <button type="button"
+                  x-show="['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type)"
+                  data-studio-nested-delete="true"
+                  @click.stop="$store.characters.removeStudioColumnField(colBlockId, colIdx, cFieldIdx)"
+                  class="w-5 h-5 mt-0.5 rounded flex items-center justify-center opacity-0 group-hover/cblock:opacity-75 hover:!opacity-100 hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer shrink-0 transition-opacity"
+                  title="Eliminar bloque">
+                  <i data-lucide="trash-2" class="w-3 h-3"></i>
+                </button>
               </div>
             </div>
           </template>
@@ -445,6 +476,8 @@ export function renderCustomSectionStudio(): string {
     showRibbonTip(el, title, desc = '', hint = '') {
       if (!el || !title) return;
       const rect = el.getBoundingClientRect();
+      const ribbonEl = el.closest?.('#studio-ribbon');
+      const ribbonBottom = ribbonEl ? ribbonEl.getBoundingClientRect().bottom : rect.bottom;
       const tipWidth = 236;
       const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
       const idealX = rect.left + (rect.width / 2) - (tipWidth / 2);
@@ -455,7 +488,7 @@ export function renderCustomSectionStudio(): string {
         desc: String(desc || ''),
         hint: String(hint || ''),
         x: Math.round(clampedX),
-        y: Math.round(rect.bottom + 8),
+        y: Math.round(Math.max(rect.bottom, ribbonBottom) + 6),
       };
     },
     hideRibbonTip() {
@@ -1147,6 +1180,521 @@ export function renderCustomSectionStudio(): string {
         $store.characters.moveStudioColumnBlockToRoot(source.colBlockId, source.colIdx, source.fieldIdx, null, 'after');
       }
     },
+    startStudioPointerDrag(event, src) {
+      if ($store.characters.studioReadOnly || this.resizingIdx !== null || this.colResizing !== null) return;
+      const engine = window.SmoothDrag;
+      if (!engine || !event) return;
+
+      const labelText = src.kind === 'catalog'
+        ? (src.label || src.blockId || 'Bloque')
+        : ((src.field?.label || '').trim() || this.getBlockDisplayName(src.field?.type) || 'Bloque');
+      const badgeText = src.kind === 'catalog' ? '+ Nuevo' : '';
+      const sourceEl = src.kind === 'catalog'
+        ? null
+        : (event.currentTarget?.closest?.('.studio-bento-item, [data-studio-child-block]') || null);
+
+      let prevRootIdx = null;
+      let prevRootPos = null;
+      let prevChildIdx = null;
+      let prevChildPos = null;
+      let lastContainerKey = null;
+
+      const findBlockRecursive = (list, targetId) => {
+        if (!Array.isArray(list)) return null;
+        for (const item of list) {
+          if (!item) continue;
+          if (item.id === targetId) return item;
+          if (Array.isArray(item.fields)) {
+            const hit = findBlockRecursive(item.fields, targetId);
+            if (hit) return hit;
+          }
+          if (Array.isArray(item.columns)) {
+            for (const c of item.columns) {
+              const hit = findBlockRecursive(c?.fields, targetId);
+              if (hit) return hit;
+            }
+          }
+          if (Array.isArray(item.tabs)) {
+            for (const t of item.tabs) {
+              const hit = findBlockRecursive(t?.fields, targetId);
+              if (hit) return hit;
+            }
+          }
+        }
+        return null;
+      };
+
+      const getContainerLabel = (colBlockId, colIdx) => {
+        const blk = findBlockRecursive(this.studioFields || [], colBlockId);
+        if (!blk) return 'Contenedor';
+        if (blk.type === 'card') return '«' + ((blk.label || '').trim() || 'Tarjeta') + '»';
+        if (blk.type === 'toggle') return '«' + ((blk.label || '').trim() || 'Acordeón') + '»';
+        if (blk.type === 'tabs') {
+          const panes = $store.characters.ensureStudioTabsPanes(blk);
+          const idx = typeof colIdx === 'number' ? colIdx : $store.characters.getStudioTabsActiveIndex(blk);
+          return 'fase «' + ((panes[idx]?.label || '').trim() || ('Fase ' + (idx + 1))) + '»';
+        }
+        if (blk.type === 'columns') return 'Columna ' + ((typeof colIdx === 'number' ? colIdx : 0) + 1);
+        return 'Contenedor';
+      };
+
+      const setActiveDragFlags = () => {
+        this.draggedIdx = src.kind === 'root' ? src.index : null;
+        this.draggedColRef = src.kind === 'column' ? { colBlockId: src.colBlockId, colIdx: src.colIdx ?? null, fieldIdx: src.fieldIdx } : null;
+        this.draggingCatalogBlockId = src.kind === 'catalog' ? src.blockId : null;
+      };
+
+      engine.beginPointerDrag({
+        event,
+        threshold: src.kind === 'catalog' ? 7 : 5,
+        sourceEl,
+        scrollContainer: () => document.getElementById('studio-canvas-scroll'),
+        ghost: {
+          label: labelText,
+          badge: badgeText,
+          accent: this.accentColor,
+        },
+        onStart: () => {
+          setActiveDragFlags();
+        },
+        onMove: ({ clientX, clientY }) => {
+          const accent = this.accentColor;
+
+          // Zonas de cancelación segura (header, cinta superior, barra lateral de bloques)
+          const cancelSelectors = ['#studio-header', '#studio-ribbon', '#studio-block-sidebar'];
+          for (const sel of cancelSelectors) {
+            const zone = document.querySelector(sel);
+            if (zone) {
+              const zr = zone.getBoundingClientRect();
+              if (zr.width > 0 && zr.height > 0 && clientX >= zr.left && clientX <= zr.right && clientY >= zr.top && clientY <= zr.bottom) {
+                return { indicator: null, result: null };
+              }
+            }
+          }
+
+          // 1. Hover directo sobre una pestaña de un bloque Fases/Pestañas -> cambia a esa fase y resalta
+          const tabPills = Array.from(document.querySelectorAll('#studio-blocks-grid [data-studio-tab-pill-block]'));
+          for (const pill of tabPills) {
+            const pr = pill.getBoundingClientRect();
+            if (clientX >= pr.left && clientX <= pr.right && clientY >= pr.top && clientY <= pr.bottom) {
+              const colBlockId = pill.getAttribute('data-studio-tab-pill-block');
+              const pIdx = Number(pill.getAttribute('data-studio-tab-pill-idx'));
+              if (colBlockId && this.canDropIntoContainer(colBlockId)) {
+                const tabsBlk = (this.studioFields || []).find(f => f && f.id === colBlockId);
+                if (tabsBlk) {
+                  const panes = $store.characters.ensureStudioTabsPanes(tabsBlk);
+                  if (panes[pIdx] && tabsBlk.activeTabId !== panes[pIdx].id) {
+                    $store.characters.selectStudioTabPane(tabsBlk, panes[pIdx].id);
+                  }
+                }
+                return {
+                  indicator: {
+                    mode: 'outline',
+                    x: pr.left - 2,
+                    y: pr.top - 2,
+                    width: pr.width + 4,
+                    height: pr.height + 4,
+                    accent,
+                    label: '↓ Soltar en ' + getContainerLabel(colBlockId, pIdx),
+                  },
+                  result: { kind: 'container', colBlockId, colIdx: pIdx, fieldIdx: null, pos: 'end' },
+                };
+              }
+            }
+          }
+
+          // 2. Comprobar panes de columnas y contenedores (Tarjeta / Acordeón / Fases) desde el más profundo hacia fuera
+          const candidateContainers = Array.from(
+            document.querySelectorAll('#studio-blocks-grid [data-studio-pane-block], #studio-blocks-grid [data-studio-container-block]')
+          ).reverse();
+
+          for (const contEl of candidateContainers) {
+            const cr = contEl.getBoundingClientRect();
+            if (cr.width <= 0 || cr.height <= 0) continue;
+            if (clientX < cr.left || clientX > cr.right || clientY < cr.top || clientY > cr.bottom) continue;
+
+            const isPane = contEl.hasAttribute('data-studio-pane-block');
+            const colBlockId = isPane ? contEl.getAttribute('data-studio-pane-block') : contEl.getAttribute('data-studio-container-block');
+            const rawCol = isPane ? contEl.getAttribute('data-studio-pane-col') : null;
+            const kind = contEl.getAttribute('data-studio-container-kind') || (isPane ? 'columns' : 'card');
+
+            if (!colBlockId || !this.canDropIntoContainer(colBlockId)) continue;
+
+            // Franja exterior de 14px arriba/abajo en Tarjeta/Acordeón/Fases para poder soltar por fuera
+            if (!isPane && (clientY - cr.top <= 14 || cr.bottom - clientY <= 14)) {
+              continue;
+            }
+
+            // En bloques de 2 columnas raíz, permitir borde exterior izq/der (14%) para crear 3ª columna
+            if (isPane) {
+              const rootIdx = (this.studioFields || []).findIndex(f => f && f.id === colBlockId && f.type === 'columns');
+              const pIdx = Number(rawCol);
+              if (rootIdx !== -1 && this.canDropSideOnRoot(rootIdx)) {
+                const colCount = Array.isArray(this.studioFields[rootIdx]?.columns) ? this.studioFields[rootIdx].columns.length : 0;
+                const relX = (clientX - cr.left) / Math.max(1, cr.width);
+                if (pIdx === 0 && relX <= 0.12) {
+                  return {
+                    indicator: { mode: 'vertical', x: cr.left - 5, y: cr.top, width: 3, height: cr.height, accent, label: '+ Columna izq.', labelSide: 'left' },
+                    result: { kind: 'root-side', targetIdx: rootIdx, pos: 'left' },
+                  };
+                }
+                if (pIdx === colCount - 1 && relX >= 0.88) {
+                  return {
+                    indicator: { mode: 'vertical', x: cr.right + 2, y: cr.top, width: 3, height: cr.height, accent, label: '+ Columna der.', labelSide: 'right' },
+                    result: { kind: 'root-side', targetIdx: rootIdx, pos: 'right' },
+                  };
+                }
+              }
+            }
+
+            // Determinar colIdx efectivo
+            let colIdx = null;
+            if (isPane) {
+              colIdx = Number(rawCol);
+            } else if (kind === 'tabs') {
+              const tabsBlk = (this.studioFields || []).find(f => f && f.id === colBlockId);
+              colIdx = tabsBlk ? $store.characters.getStudioTabsActiveIndex(tabsBlk) : 0;
+            } else if (kind === 'toggle') {
+              const togBlk = (this.studioFields || []).find(f => f && f.id === colBlockId);
+              if (togBlk && togBlk.collapsed) togBlk.collapsed = false;
+            }
+
+            const normColKey = colIdx === null ? 'g' : String(colIdx);
+            const containerKey = colBlockId + ':' + normColKey;
+            if (lastContainerKey !== containerKey) {
+              prevChildIdx = null;
+              prevChildPos = null;
+              lastContainerKey = containerKey;
+            }
+
+            const childEls = Array.from(contEl.querySelectorAll('[data-studio-child-block]')).filter(
+              (el) => el.getAttribute('data-studio-child-block') === String(colBlockId) && el.getAttribute('data-studio-child-col') === String(normColKey)
+            );
+
+            // Verificar acoplamiento @ficha sobre un campo de texto hijo
+            if (this.getActiveDragBlockType() === 'char_link') {
+              const resolved = $store.characters._resolveStudioContainerList(colBlockId, colIdx);
+              for (let ci = 0; ci < childEls.length; ci++) {
+                const chr = childEls[ci].getBoundingClientRect();
+                if (clientX >= chr.left && clientX <= chr.right && clientY >= chr.top && clientY <= chr.bottom) {
+                  const childField = resolved?.list?.[ci];
+                  const relY = (clientY - chr.top) / Math.max(1, chr.height);
+                  if (childField && $store.characters.supportsCharLinksAttachment(childField) && relY >= 0.22 && relY <= 0.78) {
+                    return {
+                      indicator: {
+                        mode: 'outline',
+                        x: chr.left - 3,
+                        y: chr.top - 3,
+                        width: chr.width + 6,
+                        height: chr.height + 6,
+                        accent,
+                        label: 'Soltar para activar vínculos @ficha',
+                      },
+                      result: { kind: 'container', colBlockId, colIdx, fieldIdx: ci, pos: 'attach_char_link' },
+                    };
+                  }
+                }
+              }
+            }
+
+            if (childEls.length > 0) {
+              const sameCont = src.kind === 'column' && src.colBlockId === colBlockId && (src.colIdx ?? null) === (colIdx ?? null);
+              const match = engine.resolveLinearDrop(childEls, clientX, clientY, {
+                axis: 'vertical',
+                hysteresisPx: 8,
+                prevIndex: prevChildIdx,
+                prevPos: prevChildPos,
+                draggedIndex: sameCont ? src.fieldIdx : null,
+                gapOffset: 5,
+              });
+              if (match) {
+                prevChildIdx = match.index;
+                prevChildPos = match.pos;
+                const realIdx = Number(match.el.getAttribute('data-studio-child-idx'));
+                return {
+                  indicator: {
+                    mode: 'horizontal',
+                    x: match.lineX,
+                    y: match.lineY,
+                    width: match.lineWidth,
+                    height: 3,
+                    accent,
+                    label: !isPane ? ('↓ Dentro de ' + getContainerLabel(colBlockId, colIdx)) : '',
+                  },
+                  result: { kind: 'container', colBlockId, colIdx, fieldIdx: isNaN(realIdx) ? match.index : realIdx, pos: match.pos },
+                };
+              }
+              if (sameCont) {
+                return { indicator: null, result: null };
+              }
+            }
+
+            // Contenedor vacío o cursor en zona libre del contenedor -> resaltar contenedor entero
+            return {
+              indicator: {
+                mode: 'outline',
+                x: cr.left,
+                y: cr.top,
+                width: cr.width,
+                height: cr.height,
+                accent,
+                label: '↓ Se incorporará en ' + getContainerLabel(colBlockId, colIdx),
+              },
+              result: { kind: 'container', colBlockId, colIdx, fieldIdx: null, pos: 'end' },
+            };
+          }
+
+          lastContainerKey = null;
+
+          // 3. Zona inferior libre del documento (#studio-bottom-dropzone)
+          const gridEl = document.getElementById('studio-blocks-grid');
+          const bottomEl = document.getElementById('studio-bottom-dropzone');
+          const rootEls = gridEl ? Array.from(gridEl.querySelectorAll(':scope > .studio-bento-item')) : [];
+
+          if (bottomEl) {
+            const br = bottomEl.getBoundingClientRect();
+            const lastRootBottom = rootEls.length > 0 ? rootEls[rootEls.length - 1].getBoundingClientRect().bottom : br.top;
+            if (clientX >= br.left - 32 && clientX <= br.right + 32 && clientY >= Math.max(br.top - 10, lastRootBottom + 8) && clientY <= br.bottom + 80) {
+              if (src.kind !== 'root' || src.index < this.studioFields.length - 1) {
+                return {
+                  indicator: {
+                    mode: 'horizontal',
+                    x: br.left,
+                    y: Math.max(br.top, lastRootBottom + 6),
+                    width: br.width,
+                    height: 3,
+                    accent,
+                  },
+                  result: { kind: 'bottom' },
+                };
+              }
+              return { indicator: null, result: null };
+            }
+          }
+
+          // 4. Grilla principal de bloques raíz (tolerante a gaps horizontales y verticales)
+          if (!gridEl || rootEls.length === 0) return { indicator: null, result: null };
+
+          const gr = gridEl.getBoundingClientRect();
+          if (clientX < gr.left - 80 || clientX > gr.right + 80 || clientY < gr.top - 40 || clientY > gr.bottom + 80) {
+            return { indicator: null, result: null };
+          }
+
+          // Encontrar el bloque raíz más cercano (incluso si el cursor está sobre un gap)
+          let closestIdx = -1;
+          let closestDist = Infinity;
+          let closestRect = null;
+          for (let i = 0; i < rootEls.length; i++) {
+            const r = rootEls[i].getBoundingClientRect();
+            const dx = clientX < r.left ? r.left - clientX : (clientX > r.right ? clientX - r.right : 0);
+            const dy = clientY < r.top ? r.top - clientY : (clientY > r.bottom ? clientY - r.bottom : 0);
+            const dist = Math.hypot(dx, dy);
+            if (dist < closestDist) {
+              closestDist = dist;
+              closestIdx = i;
+              closestRect = r;
+            }
+          }
+
+          if (closestIdx < 0 || !closestRect) return { indicator: null, result: null };
+          if (src.kind === 'root' && src.index === closestIdx && closestDist === 0) {
+            return { indicator: null, result: null };
+          }
+
+          const targetField = this.studioFields[closestIdx];
+
+          // 4a. Acoplar @ficha sobre bloque de texto raíz
+          if (this.getActiveDragBlockType() === 'char_link' && $store.characters.supportsCharLinksAttachment(targetField) && closestDist === 0) {
+            const relY = (clientY - closestRect.top) / Math.max(1, closestRect.height);
+            if (relY >= 0.22 && relY <= 0.78) {
+              return {
+                indicator: {
+                  mode: 'outline',
+                  x: closestRect.left - 3,
+                  y: closestRect.top - 3,
+                  width: closestRect.width + 6,
+                  height: closestRect.height + 6,
+                  accent,
+                  label: 'Soltar para activar vínculos @ficha',
+                },
+                result: { kind: 'root-attach', targetIdx: closestIdx },
+              };
+            }
+          }
+
+          // 4b. Arrastre lateral (izquierda / derecha) para crear columnas reales
+          if (closestDist <= 14 && this.canDropSideOnRoot(closestIdx)) {
+            const edgeRatio = targetField?.type === 'columns' ? 0.11 : 0.2;
+            const relX = (clientX - closestRect.left) / Math.max(1, closestRect.width);
+            if (relX <= edgeRatio) {
+              return {
+                indicator: {
+                  mode: 'vertical',
+                  x: closestRect.left - 6,
+                  y: closestRect.top,
+                  width: 3,
+                  height: Math.max(24, closestRect.height - 12),
+                  accent,
+                  label: targetField?.type === 'columns' ? '+ Columna izq.' : 'Columna izq.',
+                  labelSide: 'left',
+                },
+                result: { kind: 'root-side', targetIdx: closestIdx, pos: 'left' },
+              };
+            }
+            if (relX >= 1 - edgeRatio) {
+              return {
+                indicator: {
+                  mode: 'vertical',
+                  x: closestRect.right + 3,
+                  y: closestRect.top,
+                  width: 3,
+                  height: Math.max(24, closestRect.height - 12),
+                  accent,
+                  label: targetField?.type === 'columns' ? '+ Columna der.' : 'Columna der.',
+                  labelSide: 'right',
+                },
+                result: { kind: 'root-side', targetIdx: closestIdx, pos: 'right' },
+              };
+            }
+          }
+
+          // 4c. Inserción arriba / abajo con histéresis suave + encaje de fila completa para bloques 100%
+          const midY = closestRect.top + closestRect.height / 2;
+          let pos;
+          if (prevRootIdx === closestIdx && prevRootPos) {
+            if (prevRootPos === 'before' && clientY <= midY + 8) pos = 'before';
+            else if (prevRootPos === 'after' && clientY >= midY - 8) pos = 'after';
+            else pos = clientY < midY ? 'before' : 'after';
+          } else {
+            pos = clientY < midY ? 'before' : 'after';
+          }
+
+          let effectiveIdx = closestIdx;
+          let lineX = closestRect.left;
+          let lineWidth = closestRect.width;
+          let lineY = pos === 'before' ? (closestRect.top - 7) : (closestRect.bottom - 9);
+
+          if (this.isDraggedItemFullWidth()) {
+            const targetTop = closestRect.top;
+            let rowStart = closestIdx;
+            let rowEnd = closestIdx;
+            let rowMinTop = closestRect.top;
+            let rowMaxBottom = closestRect.bottom;
+            for (let i = closestIdx - 1; i >= 0; i--) {
+              const rr = rootEls[i].getBoundingClientRect();
+              if (Math.abs(rr.top - targetTop) < 28) {
+                rowStart = i;
+                rowMinTop = Math.min(rowMinTop, rr.top);
+                rowMaxBottom = Math.max(rowMaxBottom, rr.bottom);
+              } else break;
+            }
+            for (let i = closestIdx + 1; i < rootEls.length; i++) {
+              const rr = rootEls[i].getBoundingClientRect();
+              if (Math.abs(rr.top - targetTop) < 28) {
+                rowEnd = i;
+                rowMinTop = Math.min(rowMinTop, rr.top);
+                rowMaxBottom = Math.max(rowMaxBottom, rr.bottom);
+              } else break;
+            }
+            effectiveIdx = pos === 'before' ? rowStart : rowEnd;
+            lineX = gr.left;
+            lineWidth = gr.width;
+            lineY = pos === 'before' ? (rowMinTop - 7) : (rowMaxBottom - 9);
+          }
+
+          // Omitir no-op
+          if (src.kind === 'root') {
+            const rawInsert = pos === 'before' ? effectiveIdx : effectiveIdx + 1;
+            const destIdx = rawInsert > src.index ? rawInsert - 1 : rawInsert;
+            if (destIdx === src.index) {
+              return { indicator: null, result: null };
+            }
+          }
+
+          prevRootIdx = closestIdx;
+          prevRootPos = pos;
+
+          return {
+            indicator: {
+              mode: 'horizontal',
+              x: lineX,
+              y: lineY,
+              width: lineWidth,
+              height: 3,
+              accent,
+            },
+            result: { kind: 'root', targetIdx: effectiveIdx, pos },
+          };
+        },
+        onDrop: (res) => {
+          const source = this.getActiveDragSource();
+          this.resetDragState();
+          if (!res || !source) return;
+
+          const gridEl = document.getElementById('studio-blocks-grid');
+          const applyMutation = () => {
+            if (res.kind === 'root-attach') {
+              const tf = this.studioFields[res.targetIdx];
+              if (tf) $store.characters.attachCharLinkToField(tf, source);
+              return;
+            }
+            if (res.kind === 'root-side') {
+              const newId = $store.characters.wrapStudioFieldsInColumns(res.targetIdx, source, res.pos);
+              if (source.kind === 'catalog' && newId) this.focusInsertedField(newId);
+              return;
+            }
+            if (res.kind === 'container') {
+              if (res.pos === 'attach_char_link' && res.fieldIdx !== null) {
+                const resolved = $store.characters._resolveStudioContainerList(res.colBlockId, res.colIdx);
+                const childTarget = resolved?.list?.[res.fieldIdx];
+                if (childTarget) $store.characters.attachCharLinkToField(childTarget, source);
+                return;
+              }
+              const newId = $store.characters.moveStudioBlockToColumn(source, res.colBlockId, res.colIdx, res.fieldIdx, res.pos);
+              if (source.kind === 'catalog' && newId) this.focusInsertedField(newId);
+              return;
+            }
+            if (res.kind === 'bottom') {
+              if (source.kind === 'catalog') {
+                this.insertCatalogAt(source.blockId, null);
+              } else if (source.kind === 'root' && this.studioFields.length > 0 && source.index < this.studioFields.length - 1) {
+                $store.characters.moveStudioFieldRelative(source.index, this.studioFields.length - 1, 'after');
+              } else if (source.kind === 'column') {
+                $store.characters.moveStudioColumnBlockToRoot(source.colBlockId, source.colIdx, source.fieldIdx, null, 'after');
+              }
+              return;
+            }
+            if (res.kind === 'root') {
+              if (source.kind === 'catalog') {
+                this.insertCatalogAt(source.blockId, res.pos === 'before' ? res.targetIdx - 1 : res.targetIdx);
+              } else if (source.kind === 'root' && source.index !== res.targetIdx) {
+                $store.characters.moveStudioFieldRelative(source.index, res.targetIdx, res.pos);
+              } else if (source.kind === 'column') {
+                $store.characters.moveStudioColumnBlockToRoot(source.colBlockId, source.colIdx, source.fieldIdx, res.targetIdx, res.pos);
+              }
+            }
+          };
+
+          engine.runWithFlip(gridEl, '.studio-bento-item, [data-studio-child-block]', applyMutation, 'data-flip-key', 240);
+          setTimeout(() => window.lucide?.createIcons?.({ root: document.getElementById('custom-section-studio') || document.body }), 30);
+        },
+        onCancel: () => {
+          this.resetDragState();
+        },
+      });
+    },
+    getBlockDisplayName(type) {
+      const map = {
+        heading: 'Encabezado', text_block: 'Texto libre', callout: 'Nota', input: 'Respuesta corta',
+        textarea: 'Respuesta larga', image: 'Imagen', card: 'Tarjeta', columns: 'Columnas',
+        toggle: 'Acordeón', tabs: 'Fases', link: 'Enlace', audio: 'Audio', video: 'Video',
+        gallery: 'Galería', badge_select: 'Etiquetas', dropdown: 'Lista', checklist: 'Checklist',
+        number: 'Número', meter: 'Medidor', scale: 'Escala', rating: 'Puntuación', ranking: 'Ranking',
+        matrix: 'Tabla', date: 'Fecha', collection: 'Colección', color_palette: 'Paleta',
+        char_link: '@Ficha', accent_bar: 'Barra', divider: 'Divisor', spacer: 'Espaciador',
+      };
+      return map[type] || 'Bloque';
+    },
     focusInsertedField(newId) {
       if (!newId) return;
       this.$nextTick(() => {
@@ -1382,9 +1930,15 @@ export function renderCustomSectionStudio(): string {
         this.sidebarOpen = !this.sidebarOpen;
         return;
       }
+      const activeTag = (document.activeElement?.tagName || '').toLowerCase();
+      const isEditingText = activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select' || document.activeElement?.isContentEditable;
+      if ((e.key === 'Delete' || (e.key === 'Backspace' && !isEditingText)) && !isEditingText && !e.ctrlKey && !e.metaKey && !e.altKey && this.selectedField) {
+        e.preventDefault();
+        this.removeSelectedBlock();
+        return;
+      }
       if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
-      const tag = (document.activeElement?.tagName || '').toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select' || document.activeElement?.isContentEditable) return;
+      if (isEditingText) return;
       e.preventDefault();
       this.freeText = '/';
       this.openSlash(null, '/', false);
@@ -1399,6 +1953,7 @@ export function renderCustomSectionStudio(): string {
     },
     closeStudioCleanly() {
       this.resetDragState();
+      window.SmoothDrag?.cancelActivePointerDrag?.();
       if (typeof window !== 'undefined') {
         window._wimsfStudioColorReady = false;
         window._wimsfStudioColorCfg = null;
@@ -1554,34 +2109,6 @@ export function renderCustomSectionStudio(): string {
 
           <div class="flex items-center gap-1 pl-1.5 border-l"
             style="border-color: var(--wiki-header-divider, rgba(255,255,255,0.12));">
-            <!-- Toggle Vista Previa en vivo (así lo verá quien reciba la sección, con candados activos) -->
-            <button type="button"
-              data-studio-preview-toggle="true"
-              @click="commitFreeText(false); $store.characters.toggleStudioPreviewMode(); $nextTick(() => window.lucide?.createIcons?.({ root: $el.closest('[role=dialog]') }))"
-              class="wiki-header-action inline-flex"
-              :class="$store.characters.studioPreviewMode ? 'is-active' : ''"
-              :title="$store.characters.studioPreviewMode ? 'Volver al modo editor' : 'Probar vista previa real de Ficha B con tus candados de protección activos'">
-              <span class="inline-flex items-center"
-                x-effect="(() => { const pv = $store.characters.studioPreviewMode; $el.innerHTML = '<i data-lucide=&quot;' + (pv ? 'pen-line' : 'eye') + '&quot; class=&quot;w-3.5 h-3.5 shrink-0&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
-              <span class="hidden sm:inline" x-text="$store.characters.studioPreviewMode ? 'Editar' : 'Vista previa'"></span>
-            </button>
-
-            <button type="button"
-              data-studio-reuse-btn="true"
-              @click="commitFreeText(false); $store.characters.openSectionReuseModal(studioTab.id, 'portable')"
-              class="wiki-header-action inline-flex"
-              title="Exportar/Importar .JSON portable, guardar plantilla o clonar a otras fichas">
-              <i data-lucide="share-2" class="w-3.5 h-3.5 shrink-0"></i>
-              <span class="hidden md:inline">Compartir</span>
-            </button>
-
-            <button type="button" @click="commitFreeText(false); $store.characters.openCreateCustomTabModal(studioTab.id)"
-              class="wiki-header-action inline-flex"
-              title="Cambiar ícono, imagen propia o color de acento">
-              <i data-lucide="settings" class="w-3.5 h-3.5 shrink-0"></i>
-              <span class="hidden sm:inline">Configurar</span>
-            </button>
-
             <button type="button" @click="closeStudioCleanly()"
               class="wiki-header-action is-primary inline-flex"
               title="Finalizar edición y volver a la ficha">
@@ -1592,6 +2119,35 @@ export function renderCustomSectionStudio(): string {
           </div>
         </div>
       </header>
+
+      <!-- DOCK VERTICAL DISCRETO EN ESQUINA INFERIOR DERECHA (SOLO ÍCONOS: VISTA PREVIA, COMPARTIR, CONFIGURAR) -->
+      <div x-show="!$store.characters.studioReadOnly && !$store.characters.studioPreviewMode" x-cloak
+        data-studio-corner-dock="true"
+        class="fixed bottom-4 right-5 z-40 flex flex-col items-center gap-2 select-none">
+        <button type="button"
+          data-studio-preview-toggle="true"
+          @click="commitFreeText(false); $store.characters.toggleStudioPreviewMode(); $nextTick(() => window.lucide?.createIcons?.({ root: $el.closest('[role=dialog]') }))"
+          class="wiki-flat-btn !p-2 opacity-70 hover:opacity-100 transition-opacity"
+          title="Vista previa en vivo (así lo verán en la ficha, con candados activos)">
+          <i data-lucide="eye" class="w-4 h-4 shrink-0"></i>
+        </button>
+
+        <button type="button"
+          data-studio-reuse-btn="true"
+          @click="commitFreeText(false); $store.characters.openSectionReuseModal(studioTab.id, 'portable')"
+          class="wiki-flat-btn !p-2 opacity-70 hover:opacity-100 transition-opacity"
+          title="Compartir, guardar plantilla, clonar a otras fichas o exportar .JSON">
+          <i data-lucide="share-2" class="w-4 h-4 shrink-0"></i>
+        </button>
+
+        <button type="button"
+          data-studio-config-btn="true"
+          @click="commitFreeText(false); $store.characters.openCreateCustomTabModal(studioTab.id)"
+          class="wiki-flat-btn !p-2 opacity-70 hover:opacity-100 transition-opacity"
+          title="Configurar ícono, imagen propia o color de acento">
+          <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
+        </button>
+      </div>
 
       ${renderStudioWordRibbon()}
 
@@ -1680,7 +2236,7 @@ export function renderCustomSectionStudio(): string {
             <template x-if="sidebarQuery.trim().length > 0">
               <div class="space-y-1">
                 <div class="px-2 text-[10px] font-mono uppercase tracking-wider opacity-60" style="color: var(--wiki-text-muted);">
-                  Resultados (<span x-text="sidebarSearchResults.length"></span>)
+                  Resultados <span class="tabular-nums ml-1" x-text="sidebarSearchResults.length"></span>
                 </div>
                 <template x-for="blk in sidebarSearchResults" :key="blk.id">
                   ${blockRowHtml}
@@ -1767,9 +2323,9 @@ export function renderCustomSectionStudio(): string {
             x-init="$nextTick(() => window.lucide?.createIcons?.({ root: $el }))"
             class="w-full max-w-5xl mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-5 flex-1">
 
-            <!-- Indicador mínimo flotante en esquina inferior derecha (Ojo + Candado) -->
+            <!-- Indicador mínimo flotante en esquina inferior derecha (apilado vertical: Candado + Volver al editor) -->
             <div data-studio-preview-corner-hud="true"
-              class="fixed bottom-4 right-5 z-40 inline-flex items-center gap-2.5 select-none">
+              class="fixed bottom-4 right-5 z-40 flex flex-col items-center gap-2 select-none">
               <button type="button"
                 data-studio-preview-layout-lock="true"
                 @click="$store.characters.toggleSectionLayoutLock(studioTab)"
@@ -1894,7 +2450,7 @@ export function renderCustomSectionStudio(): string {
                   data-studio-custom-color="true"
                   @input="if (!$store.characters.studioReadOnly) { $store.characters.scheduleAutoSave(); $store.app.tabsVersion++; }"
                   placeholder="Título de la sección..."
-                  class="no-multiline w-full bg-transparent border-none text-2xl sm:text-4xl font-bold tracking-tight focus:outline-none placeholder-white/25"
+                  class="no-multiline w-full bg-transparent border-none py-0.5 text-2xl sm:text-4xl font-bold leading-snug tracking-tight focus:outline-none placeholder-white/25"
                   :style="{ color: studioTab.titleColor || accentColor, fontFamily: 'var(--font-wiki-heading, inherit)' }" />
                 <div x-show="!$store.characters.studioReadOnly" class="flex items-center gap-1 shrink-0">
                   <button type="button"
@@ -1940,14 +2496,11 @@ export function renderCustomSectionStudio(): string {
               <template x-for="(field, fIndex) in studioFields" :key="field?.id || fIndex">
                 <div
                   x-init="$nextTick(() => $store.characters.bindStudioBentoItem($el, $el.querySelector(':scope > .studio-bento-inner')))"
-                  :draggable="dragArmedIdx === fIndex && resizingIdx === null && colResizing === null"
+                  :data-flip-key="field?.id || ('r-' + fIndex)"
+                  :data-studio-root-idx="fIndex"
+                  draggable="false"
                   @mousedown="selectBlock(field)"
                   @focusin="selectBlock(field)"
-                  @dragstart="if (dragArmedIdx !== fIndex || resizingIdx !== null || colResizing !== null) { $event.preventDefault(); return; } draggedIdx = fIndex; draggedColRef = null; draggingCatalogBlockId = null; dragOverIdx = null; dragOverPos = null; dragOverFullRow = false; dragOverCol = null; canvasDropActive = false; $event.dataTransfer.effectAllowed = 'move';"
-                  @dragover.prevent.stop="handleBlockDragOver(fIndex, $el, $event)"
-                  @dragleave="if (!$el.contains($event.relatedTarget) && !dragOverFullRow && dragOverIdx === fIndex) { dragOverIdx = null; dragOverPos = null; }"
-                  @drop.prevent.stop="handleBlockDrop(fIndex)"
-                  @dragend="resetDragState()"
                   class="studio-bento-item group/sblock relative rounded-xl transition-all"
                   :class="[
                     ['heading', 'text_block', 'callout', 'divider', 'spacer', 'matrix', 'columns', 'collection', 'tabs'].includes(field.type)
@@ -2034,20 +2587,34 @@ export function renderCustomSectionStudio(): string {
                     :style="{ background: accentColor, color: '#111' }"
                     x-text="$store.characters.getStudioWidthLabel(field.width)"></div>
 
-                  <!-- GUTTER IZQUIERDO ESTILO TALLY (+ abre barra lateral para insertar debajo, ⋮⋮ arma drag sin bloquear selección de texto) -->
+                  <!-- CONTROLES DEL BLOQUE (anclados a la esquina superior derecha del propio bloque para jamás solaparse con bloques vecinos a la izquierda) -->
                   <div x-show="!$store.characters.studioReadOnly"
-                    class="hidden sm:flex items-center gap-0.5 absolute -left-12 opacity-0 group-hover/sblock:opacity-100 group-focus-within/sblock:opacity-100 transition-opacity z-10"
-                    :class="['heading', 'divider'].includes(field.type) ? 'top-2' : 'top-0.5'">
-                    <button type="button" @click.stop="openSidebarForBlock(fIndex)"
-                      class="w-5 h-6 rounded flex items-center justify-center hover:bg-white/10 text-slate-500 hover:text-white cursor-pointer"
-                      title="Añadir bloque debajo (+)">
-                      <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                    </button>
-                    <span @mousedown="dragArmedIdx = fIndex" @mouseup="dragArmedIdx = null"
-                      class="w-5 h-6 rounded flex items-center justify-center hover:bg-white/10 text-slate-500 hover:text-white cursor-grab active:cursor-grabbing select-none"
+                    data-studio-block-controls="true"
+                    class="hidden sm:flex items-center gap-0.5 absolute opacity-0 group-hover/sblock:opacity-100 group-focus-within/sblock:opacity-100 transition-opacity z-20 rounded-md px-0.5 py-0.5 border shadow-sm backdrop-blur-sm"
+                    style="background: color-mix(in srgb, var(--wiki-bg-panel, #16181f) 92%, transparent); border-color: var(--wiki-border, rgba(255,255,255,0.12));"
+                    :class="[
+                      ['columns', 'card', 'toggle', 'tabs'].includes(field.type)
+                        ? '-top-3 right-2'
+                        : (['heading', 'divider', 'spacer'].includes(field.type) ? 'top-0.5 right-0.5' : '-top-1 right-0'),
+                      isBlockSelected(field?.id) ? '!opacity-95' : ''
+                    ]">
+                    <span @pointerdown.stop="startStudioPointerDrag($event, { kind: 'root', index: fIndex, field })"
+                      class="w-5 h-5 rounded flex items-center justify-center hover:bg-white/10 text-slate-400 hover:text-white cursor-grab active:cursor-grabbing select-none touch-none"
                       title="Arrastra desde aquí para mover este bloque">
                       <i data-lucide="grip-vertical" class="w-3.5 h-3.5"></i>
                     </span>
+                    <button type="button" @click.stop="openSidebarForBlock(fIndex)"
+                      class="w-5 h-5 rounded flex items-center justify-center hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
+                      title="Añadir bloque debajo (+)">
+                      <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button"
+                      data-studio-gutter-delete="true"
+                      @click.stop="if (isBlockSelected(field?.id)) clearSelectedBlock(); $store.characters.removeStudioField(fIndex)"
+                      class="w-5 h-5 rounded flex items-center justify-center hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer transition-colors"
+                      title="Eliminar este bloque (Supr)">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
                   </div>
 
                   <div class="studio-bento-inner">
@@ -2072,10 +2639,9 @@ export function renderCustomSectionStudio(): string {
                             <div class="contents">
                               <!-- PANE DE COLUMNA INDIVIDUAL -->
                               <div class="studio-column-pane group/colpane relative rounded-xl border transition-colors p-2.5"
-                                :style="\`--col-weight: \${colPane.width || 50}; border-color: \${(dragOverCol?.colBlockId === colBlockId && dragOverCol?.colIdx === colIdx && dragOverCol?.pos === 'end') ? accentColor : 'var(--wiki-border, rgba(255,255,255,0.08))'}; background: \${(dragOverCol?.colBlockId === colBlockId && dragOverCol?.colIdx === colIdx && dragOverCol?.pos === 'end') ? 'color-mix(in srgb, ' + accentColor + ' 6%, transparent)' : 'rgba(255,255,255,0.015)'};\`"
-                                @dragover.prevent.stop="handleColPaneDragOver(colBlockId, colIdx, $event, $el)"
-                                @dragleave="if (!$el.contains($event.relatedTarget) && dragOverCol?.colBlockId === colBlockId && dragOverCol?.colIdx === colIdx) dragOverCol = null;"
-                                @drop.prevent.stop="handleColDrop(colBlockId, colIdx)">
+                                :data-studio-pane-block="colBlockId"
+                                :data-studio-pane-col="colIdx"
+                                :style="\`--col-weight: \${colPane.width || 50}; border-color: \${(dragOverCol?.colBlockId === colBlockId && dragOverCol?.colIdx === colIdx && dragOverCol?.pos === 'end') ? accentColor : 'var(--wiki-border, rgba(255,255,255,0.08))'}; background: \${(dragOverCol?.colBlockId === colBlockId && dragOverCol?.colIdx === colIdx && dragOverCol?.pos === 'end') ? 'color-mix(in srgb, ' + accentColor + ' 6%, transparent)' : 'rgba(255,255,255,0.015)'};\`">
 
                                 <!-- Botón discreto para quitar esta columna (rescata sus bloques) -->
                                 <button type="button"
@@ -2113,8 +2679,27 @@ export function renderCustomSectionStudio(): string {
                     <template x-if="field?.type === 'toggle'">
                       <div x-data="{ colBlockId: field.id, colIdx: null }"
                         data-studio-toggle-block="true"
-                        class="group/colpane rounded-2xl border transition-colors min-w-0"
-                        :style="\`border-color: \${(dragOverCol?.colBlockId === colBlockId && (dragOverCol?.colIdx ?? null) === null && dragOverCol?.pos === 'end') ? accentColor : 'var(--wiki-border, rgba(255,255,255,0.1))'}; background: rgba(255,255,255,0.02);\`">
+                        :data-studio-container-block="colBlockId"
+                        data-studio-container-kind="toggle"
+                        @dragover.prevent="const _r = $el.getBoundingClientRect(); if (canDropIntoContainer(colBlockId) && ($event.clientY - _r.top) > 12 && (_r.bottom - $event.clientY) > 12) { $event.stopPropagation(); if (field.collapsed) field.collapsed = false; handleColPaneDragOver(colBlockId, null, $event, $el); }"
+                        @dragleave="if (!$el.contains($event.relatedTarget) && dragOverCol?.colBlockId === colBlockId && (dragOverCol?.colIdx ?? null) === null) dragOverCol = null;"
+                        @drop.prevent="if (dragOverCol?.colBlockId === colBlockId && canDropIntoContainer(colBlockId)) { $event.stopPropagation(); handleColDrop(colBlockId, null); }"
+                        class="group/colpane relative rounded-2xl border transition-all min-w-0"
+                        :style="(() => {
+                          const isTargeted = hasActiveDrag && dragOverCol?.colBlockId === colBlockId && canDropIntoContainer(colBlockId);
+                          return isTargeted
+                            ? { borderColor: accentColor, background: 'color-mix(in srgb, ' + accentColor + ' 7%, rgba(255,255,255,0.02))', boxShadow: '0 0 0 1px ' + accentColor }
+                            : { borderColor: 'var(--wiki-border, rgba(255,255,255,0.1))', background: 'rgba(255,255,255,0.02)' };
+                        })()">
+
+                        <!-- Indicador claro de incorporación dentro del acordeón -->
+                        <div x-show="hasActiveDrag && dragOverCol?.colBlockId === colBlockId && canDropIntoContainer(colBlockId)" x-cloak
+                          data-container-drop-badge="toggle"
+                          class="pointer-events-none px-3 py-1 text-[10.5px] font-mono font-semibold flex items-center gap-1.5 border-b"
+                          :style="{ background: 'color-mix(in srgb, ' + accentColor + ' 16%, transparent)', borderColor: 'color-mix(in srgb, ' + accentColor + ' 35%, transparent)', color: accentColor }">
+                          <span>↓</span>
+                          <span x-text="'Se incorporará dentro del acordeón «' + ((field.label || '').trim() || 'Desplegable') + '»'"></span>
+                        </div>
 
                         <!-- Cabecera del acordeón -->
                         <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 px-3 py-2.5 min-w-0">
@@ -2160,7 +2745,12 @@ export function renderCustomSectionStudio(): string {
                     <template x-if="field?.type === 'card'">
                       <div x-data="{ colBlockId: field.id, colIdx: null, cardMenuOpen: false, cardIconOpen: false }"
                         data-studio-card-block="true"
-                        class="group/colpane transition-colors space-y-3 min-w-0"
+                        :data-studio-container-block="colBlockId"
+                        data-studio-container-kind="card"
+                        @dragover.prevent="const _r = $el.getBoundingClientRect(); if (canDropIntoContainer(colBlockId) && ($event.clientY - _r.top) > 12 && (_r.bottom - $event.clientY) > 12) { $event.stopPropagation(); handleColPaneDragOver(colBlockId, null, $event, $el); }"
+                        @dragleave="if (!$el.contains($event.relatedTarget) && dragOverCol?.colBlockId === colBlockId && (dragOverCol?.colIdx ?? null) === null) dragOverCol = null;"
+                        @drop.prevent="if (dragOverCol?.colBlockId === colBlockId && canDropIntoContainer(colBlockId)) { $event.stopPropagation(); handleColDrop(colBlockId, null); }"
+                        class="group/colpane relative transition-all space-y-3 min-w-0"
                         :class="[
                           (field.cardStyle || 'framed') === 'transparent'
                             ? 'py-2 px-1 rounded-xl'
@@ -2173,20 +2763,28 @@ export function renderCustomSectionStudio(): string {
                           const col = field.cardColor || accentColor;
                           const st = field.cardStyle || 'framed';
                           const side = field.cardBarSide || 'left';
-                          const isDropEnd = dragOverCol?.colBlockId === colBlockId && (dragOverCol?.colIdx ?? null) === null && dragOverCol?.pos === 'end';
+                          const isTargeted = hasActiveDrag && dragOverCol?.colBlockId === colBlockId && canDropIntoContainer(colBlockId);
                           let css = '';
-                          if (st === 'transparent') {
-                            css += 'background: transparent; border-color: ' + (isDropEnd ? col : 'transparent') + ';';
+                          if (isTargeted) {
+                            css += 'background: color-mix(in srgb, ' + col + ' 8%, var(--wiki-bg-panel, #181a22)); border-color: ' + col + '; box-shadow: 0 0 0 1px ' + col + ';';
+                          } else if (st === 'transparent') {
+                            css += 'background: transparent; border-color: transparent;';
                           } else if (st === 'section') {
                             css += 'background: color-mix(in srgb, ' + col + ' 4%, var(--wiki-bg-panel, #181a22));';
-                            if (isDropEnd) css += ' border-color: ' + col + ';';
-                          } else {
-                            if (isDropEnd) css += ' border-color: ' + col + ';';
                           }
                           if (side === 'left') css += ' border-left: 3px solid ' + col + ';';
                           else if (side === 'top') css += ' border-top: 3px solid ' + col + ';';
                           return css;
                         })()">
+
+                        <!-- Indicador claro de incorporación dentro de la tarjeta -->
+                        <div x-show="hasActiveDrag && dragOverCol?.colBlockId === colBlockId && canDropIntoContainer(colBlockId)" x-cloak
+                          data-container-drop-badge="card"
+                          class="pointer-events-none -mx-1 px-2.5 py-1 rounded-lg text-[10.5px] font-mono font-semibold flex items-center gap-1.5"
+                          :style="{ background: 'color-mix(in srgb, ' + (field.cardColor || accentColor) + ' 18%, transparent)', color: field.cardColor || accentColor }">
+                          <span>↓</span>
+                          <span x-text="'Se incorporará dentro de «' + ((field.label || '').trim() || 'Tarjeta') + '»'"></span>
+                        </div>
 
                         <!-- Cabecera nativa de tarjeta (ícono + título/subtítulo alineados + píldora • 0 / N + micro-controles) -->
                         <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 pb-2.5 border-b min-w-0"
@@ -2308,12 +2906,28 @@ export function renderCustomSectionStudio(): string {
                           get colIdx() { return $store.characters.getStudioTabsActiveIndex(field); }
                         }"
                         data-studio-tabs-block="true"
-                        class="group/colpane form-card !p-4 sm:!p-5 flex flex-col gap-2.5 min-w-0 transition-colors"
+                        :data-studio-container-block="colBlockId"
+                        data-studio-container-kind="tabs"
+                        @dragover.prevent="const _r = $el.getBoundingClientRect(); if (canDropIntoContainer(colBlockId) && ($event.clientY - _r.top) > 12 && (_r.bottom - $event.clientY) > 12) { $event.stopPropagation(); handleColPaneDragOver(colBlockId, colIdx, $event, $el); }"
+                        @dragleave="if (!$el.contains($event.relatedTarget) && dragOverCol?.colBlockId === colBlockId) dragOverCol = null;"
+                        @drop.prevent="if (dragOverCol?.colBlockId === colBlockId && canDropIntoContainer(colBlockId)) { $event.stopPropagation(); handleColDrop(colBlockId, dragOverCol?.colIdx ?? colIdx); }"
+                        class="group/colpane relative form-card !p-4 sm:!p-5 flex flex-col gap-2.5 min-w-0 transition-all"
                         :style="(() => {
                           const col = field.tabsColor || accentColor;
-                          const isDropEnd = dragOverCol?.colBlockId === colBlockId && (dragOverCol?.colIdx ?? null) === colIdx && dragOverCol?.pos === 'end';
-                          return isDropEnd ? { borderColor: col } : {};
+                          const isTargeted = hasActiveDrag && dragOverCol?.colBlockId === colBlockId && canDropIntoContainer(colBlockId);
+                          return isTargeted
+                            ? { borderColor: col, background: 'color-mix(in srgb, ' + col + ' 8%, var(--wiki-bg-panel, #181a22))', boxShadow: '0 0 0 1px ' + col }
+                            : {};
                         })()">
+
+                        <!-- Indicador claro de incorporación dentro de la fase / sub-pestaña -->
+                        <div x-show="hasActiveDrag && dragOverCol?.colBlockId === colBlockId && canDropIntoContainer(colBlockId)" x-cloak
+                          data-container-drop-badge="tabs"
+                          class="pointer-events-none -mx-1 px-2.5 py-1 rounded-lg text-[10.5px] font-mono font-semibold flex items-center gap-1.5"
+                          :style="{ background: 'color-mix(in srgb, ' + (field.tabsColor || accentColor) + ' 18%, transparent)', color: field.tabsColor || accentColor }">
+                          <span>↓</span>
+                          <span x-text="'Se incorporará en la fase «' + ((field.tabs?.[dragOverCol?.colIdx ?? colIdx]?.label || '').trim() || ('Fase ' + ((dragOverCol?.colIdx ?? colIdx) + 1))) + '»'"></span>
+                        </div>
 
                         <!-- Cabecera discreta del bloque de pestañas (ícono personalizable + título opcional + estilo + color + acciones) -->
                         <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
@@ -2387,7 +3001,7 @@ export function renderCustomSectionStudio(): string {
                               :data-studio-focus="field.id"
                               @input="$store.characters.scheduleAutoSave()"
                               placeholder="Título opcional (ej. Fases de combate, Builds)..."
-                              class="no-multiline w-full bg-transparent border-none text-sm font-bold tracking-tight focus:outline-none placeholder-white/25"
+                              class="no-multiline w-full bg-transparent border-none py-0.5 text-sm font-bold leading-snug tracking-tight focus:outline-none placeholder-white/25"
                               :style="{ color: field.tabsColor || accentColor, fontFamily: 'var(--font-wiki-heading, inherit)' }" />
                           </div>
                         </div>
@@ -2401,6 +3015,8 @@ export function renderCustomSectionStudio(): string {
                           <template x-for="(pane, pIdx) in $store.characters.ensureStudioTabsPanes(field)" :key="pane.id || pIdx">
                             <div
                               data-studio-tab-item="true"
+                              :data-studio-tab-pill-block="colBlockId"
+                              :data-studio-tab-pill-idx="pIdx"
                               @click.stop="$store.characters.selectStudioTabPane(field, pane.id)"
                               @dragover.prevent.stop="handleColPaneDragOver(colBlockId, pIdx, $event, $el)"
                               @dragleave="if (!$el.contains($event.relatedTarget) && dragOverCol?.colBlockId === colBlockId && dragOverCol?.colIdx === pIdx) dragOverCol = null;"
@@ -2508,7 +3124,7 @@ export function renderCustomSectionStudio(): string {
 
                     <!-- ETIQUETA LIMPIA DEL BLOQUE (Ancho, candado, @ficha, duplicar y eliminar ahora viven en la cinta Inicio) -->
                     <div x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar', 'columns', 'toggle', 'card', 'tabs'].includes(field.type)"
-                      class="flex items-center justify-between gap-2 mb-1.5 min-w-0">
+                      class="flex items-center justify-between gap-2 mb-1.5 pr-16 min-w-0">
                       <div class="flex items-center gap-1.5 flex-1 min-w-0">
                         <input type="text"
                           x-model="field.label"

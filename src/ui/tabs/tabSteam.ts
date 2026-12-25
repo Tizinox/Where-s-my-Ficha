@@ -875,7 +875,7 @@ export function renderTabSteam(): string {
                       class="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2.5 text-xs font-mono text-white focus:border-accent-cyan focus:outline-none transition-all cursor-pointer truncate">
                       <option value="">🎮 Todos los Juegos (+360 juegos indexados)</option>
                       <template x-for="g in $store.steamBadges.featuredGames" :key="g.appid">
-                        <option :value="g.appid" x-text="\`\${g.name} (\${g.badgesCount || 6} insig.)\`" :selected="$store.steamBadges.selectedAppId === g.appid"></option>
+                        <option :value="g.appid" x-text="\`\${g.name} · \${g.badgesCount || 6} insig.\`" :selected="$store.steamBadges.selectedAppId === g.appid"></option>
                       </template>
                     </select>
                   </div>
@@ -889,7 +889,7 @@ export function renderTabSteam(): string {
                       <button type="button" @click="$store.steamBadges.setFilterType('all')"
                         class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all cursor-pointer"
                         :class="$store.steamBadges.filterType === 'all' ? 'bg-white/20 text-white shadow-sm' : 'text-ink-slate hover:text-white'">
-                        Todas (<span x-text="$store.steamBadges.allBadges.length"></span>)
+                        Todas <span class="opacity-65 tabular-nums ml-0.5" x-text="$store.steamBadges.allBadges.length"></span>
                       </button>
                       <button type="button" @click="$store.steamBadges.setFilterType('normal')"
                         class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all cursor-pointer"
@@ -933,7 +933,7 @@ export function renderTabSteam(): string {
                         class="px-2 py-0.5 rounded-lg border text-[10.5px] font-mono transition-all cursor-pointer flex items-center gap-1"
                         :class="$store.steamBadges.selectedAppId === g.appid ? 'bg-accent-cyan/25 border-accent-cyan text-accent-cyan font-bold shadow-sm' : 'bg-white/5 hover:bg-white/10 border-white/10 text-parchment-cream/80 hover:text-white'">
                         <span x-text="g.name"></span>
-                        <span class="text-[9px] opacity-60" x-text="\`(\${g.badgesCount || 6})\`"></span>
+                        <span class="text-[9px] opacity-60 tabular-nums" x-text="g.badgesCount || 6"></span>
                       </button>
                     </template>
                   </div>
@@ -1078,7 +1078,7 @@ export function renderTabSteam(): string {
                   <button type="button" @click="$store.steamBadges.loadMore()"
                     class="px-6 py-3 rounded-xl bg-white/10 hover:bg-accent-cyan hover:text-black text-white border border-white/20 hover:border-accent-cyan font-hud text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer shadow-lg">
                     <i data-lucide="chevron-down" class="w-4 h-4"></i>
-                    <span>Cargar más insignias (<span x-text="\`Mostrando \${$store.steamBadges.paginatedBadges.length} de \${$store.steamBadges.totalCount}\`"></span>)</span>
+                    <span>Cargar más insignias · <span class="opacity-75" x-text="\`Mostrando \${$store.steamBadges.paginatedBadges.length} de \${$store.steamBadges.totalCount}\`"></span></span>
                   </button>
                 </div>
 

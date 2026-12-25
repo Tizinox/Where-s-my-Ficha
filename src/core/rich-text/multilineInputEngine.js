@@ -160,6 +160,16 @@ export class MultilineInputEngine {
   }
 
   _onKeyDown(e) {
+    // Bloquear Shift + Enter y Ctrl/Cmd + Enter en campos estrictamente de una sola línea (.no-multiline)
+    if (e.key === 'Enter' && (e.shiftKey || e.ctrlKey || e.metaKey)) {
+      const activeEl = document.activeElement;
+      if (activeEl && activeEl.classList?.contains('no-multiline')) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+    }
+
     // Detectar Shift + Enter
     if (e.key === 'Enter' && e.shiftKey) {
       const activeEl = document.activeElement;

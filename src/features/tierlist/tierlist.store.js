@@ -137,6 +137,30 @@ export function registerTierListStore(Alpine) {
     rowOpacity: 40, // 0 a 100 (%) — Transparencia de las filas de categorías
     nameplateStyle: 'below', // 'below' | 'overlay' | 'hidden' — 'below' garantiza que marcos y banners de Steam sean 100% visibles
     operatorDisplayMode: ls.get('superficha_tierlist_op_display_mode', 'symbol') || 'symbol', // 'symbol' | 'card' — 'symbol' muestra únicamente el símbolo flotante sin cajas ni textos
+    badgeDisplayStyle: (() => {
+      try {
+        const s = ls.get('superficha_tierlist_badge_style', 'minimal');
+        return ['minimal', 'pill', 'solid', 'framed'].includes(s) ? s : 'minimal';
+      } catch (e) {
+        return 'minimal';
+      }
+    })(), // 'minimal' | 'pill' | 'solid' | 'framed'
+    badgePosition: (() => {
+      try {
+        const p = ls.get('superficha_tierlist_badge_pos', 'top-left');
+        return ['top-left', 'top-right', 'bottom-right'].includes(p) ? p : 'top-left';
+      } catch (e) {
+        return 'top-left';
+      }
+    })(), // 'top-left' | 'top-right' | 'bottom-right'
+    badgePlacement: (() => {
+      try {
+        const pl = ls.get('superficha_tierlist_badge_placement', 'edge');
+        return ['inside', 'edge', 'outside'].includes(pl) ? pl : 'edge';
+      } catch (e) {
+        return 'edge';
+      }
+    })(), // 'inside' | 'edge' | 'outside'
     tokenSize: Number(ls.get('superficha_tierlist_token_size', 72)) || 72, // 48 a 112 (px) — Escala de los avatares/íconos
     _defaultTokenAspectRatio: ls.get('superficha_tierlist_token_aspect', 'auto') || 'auto', // 'auto' | 'square' | 'landscape' | 'portrait' | 'wide'
     _defaultTokenImageFit: ls.get('superficha_tierlist_token_fit', 'cover') || 'cover', // 'cover' | 'contain'
@@ -150,7 +174,51 @@ export function registerTierListStore(Alpine) {
     poolAlignment: ls.get('superficha_tierlist_pool_alignment') === 'center' ? 'center' : 'left', // 'left' | 'center' — Alineación de la cuadrícula de reserva
     poolPosition: ls.get('superficha_tierlist_pool_pos', 'bottom') === 'top' ? 'top' : 'bottom', // 'top' | 'bottom' — Posición relativa del banco de reserva
     isPoolDocked: ls.get('superficha_tierlist_pool_docked') === 'true', // Banco anclado con desplazamiento interno para ver tablero y reserva a la vez
-    toolboxPosition: ls.get('superficha_tierlist_toolbox_pos', 'bottom') === 'top' ? 'top' : 'bottom', // 'top' | 'bottom' — Posición de la caja de herramientas (arriba/abajo del tablero)
+    toolboxPosition: (() => {
+      try {
+        const pos = ls.get('superficha_tierlist_toolbox_pos', 'sticky');
+        if (['top', 'bottom', 'sticky'].includes(pos)) return pos;
+        return 'sticky';
+      } catch (e) {
+        return 'sticky';
+      }
+    })(), // 'sticky' | 'top' | 'bottom' — Posición de la caja de herramientas
+    toolboxCompactMode: (() => {
+      try {
+        const saved = ls.get('superficha_tierlist_toolbox_compact');
+        if (saved === 'false' || saved === false) return false;
+        return true;
+      } catch (e) {
+        return true;
+      }
+    })(), // true = vista ultracompacta por símbolos; false = vista detallada con nombres
+    pinnedToolIds: (() => {
+      try {
+        const raw = ls.get('superficha_tierlist_pinned_tools');
+        const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        return Array.isArray(parsed) ? parsed.filter(Boolean) : [];
+      } catch (e) {
+        return [];
+      }
+    })(),
+    recentToolIds: (() => {
+      try {
+        const raw = ls.get('superficha_tierlist_recent_tools');
+        const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        return Array.isArray(parsed) ? parsed.filter(Boolean).slice(0, 8) : [];
+      } catch (e) {
+        return [];
+      }
+    })(),
+    activeToolPlacementMode: 'auto', // 'auto' | 'row' | 'badge' — Para herramientas tipo 'both'
+    operatorSwapMenu: {
+      isOpen: false,
+      tierId: null,
+      index: -1,
+      rawId: null,
+      x: 0,
+      y: 0
+    },
     poolFolderFilter: 'all', // 'all' | 'unassigned' | folderId — Filtro por carpeta en el banco
     activeTargetTierId: null, // string | null — ID del tier destino fijado para click continuo
     hoveredCharId: null, // string | null — ID del personaje bajo el cursor para hotkeys rápidas
@@ -529,15 +597,25 @@ export function registerTierListStore(Alpine) {
       this.closeExportJsonModal();
     },
 
-    toggleToolboxPosition() {
-      this.toolboxPosition = this.toolboxPosition === 'top' ? 'bottom' : 'top';
-      ls.set('superficha_tierlist_toolbox_pos', this.toolboxPosition);
+    setToolboxPosition(pos) {
+      const next = ['sticky', 'top', 'bottom'].includes(pos) ? pos : 'sticky';
+      this.toolboxPosition = next;
+      ls.set('superficha_tierlist_toolbox_pos', next);
       this.saveState();
       this.refreshIcons();
-      Alpine.store('app')?.toast?.(
-        `Caja de herramientas posicionada ${this.toolboxPosition === 'top' ? 'arriba' : 'abajo'} del tablero.`,
-        'info'
-      );
+    },
+
+    toggleToolboxPosition() {
+      const order = ['sticky', 'top', 'bottom'];
+      const idx = order.indexOf(this.toolboxPosition);
+      const next = order[(idx + 1) % order.length];
+      this.setToolboxPosition(next);
+    },
+
+    toggleToolboxCompactMode(val = null) {
+      this.toolboxCompactMode = val !== null ? Boolean(val) : !this.toolboxCompactMode;
+      ls.set('superficha_tierlist_toolbox_compact', this.toolboxCompactMode ? 'true' : 'false');
+      this.refreshIcons();
     },
 
     // ── Métodos de Modo Zen / Vista Limpia ─────────────────────────────
@@ -821,7 +899,19 @@ export function registerTierListStore(Alpine) {
         this.operatorDisplayMode = parsed.operatorDisplayMode;
       }
 
-      if (parsed.toolboxPosition && ['top', 'bottom'].includes(parsed.toolboxPosition)) {
+      if (parsed.badgeDisplayStyle && ['minimal', 'pill', 'solid', 'framed'].includes(parsed.badgeDisplayStyle)) {
+        this.badgeDisplayStyle = parsed.badgeDisplayStyle;
+      }
+
+      if (parsed.badgePosition && ['top-left', 'top-right', 'bottom-right'].includes(parsed.badgePosition)) {
+        this.badgePosition = parsed.badgePosition;
+      }
+
+      if (parsed.badgePlacement && ['inside', 'edge', 'outside'].includes(parsed.badgePlacement)) {
+        this.badgePlacement = parsed.badgePlacement;
+      }
+
+      if (parsed.toolboxPosition && ['sticky', 'top', 'bottom'].includes(parsed.toolboxPosition)) {
         this.toolboxPosition = parsed.toolboxPosition;
       }
 
@@ -1046,6 +1136,9 @@ export function registerTierListStore(Alpine) {
           rowOpacity: this.rowOpacity !== undefined ? Number(this.rowOpacity) : 40,
           nameplateStyle: this.nameplateStyle || 'below',
           operatorDisplayMode: this.operatorDisplayMode || 'symbol',
+          badgeDisplayStyle: this.badgeDisplayStyle || 'minimal',
+          badgePosition: this.badgePosition || 'top-left',
+          badgePlacement: this.badgePlacement || 'edge',
           toolboxPosition: this.toolboxPosition || 'bottom',
           tokenSize: this.tokenSize || 72,
           tokenAspectRatio: this.tokenAspectRatio,
@@ -1952,6 +2045,59 @@ export function registerTierListStore(Alpine) {
       this.setOperatorDisplayMode((this.operatorDisplayMode || 'symbol') === 'symbol' ? 'card' : 'symbol');
     },
 
+    // ── Estilo y Posición Visual de Insignias sobre Personajes ─────────
+    setBadgeDisplayStyle(style) {
+      if (!['minimal', 'pill', 'solid', 'framed'].includes(style)) return;
+      this.badgeDisplayStyle = style;
+      try { ls.set('superficha_tierlist_badge_style', style); } catch (_) {}
+      this.saveState();
+    },
+
+    setBadgePosition(pos) {
+      if (!['top-left', 'top-right', 'bottom-right'].includes(pos)) return;
+      this.badgePosition = pos;
+      try { ls.set('superficha_tierlist_badge_pos', pos); } catch (_) {}
+      this.saveState();
+    },
+
+    setBadgePlacement(placement) {
+      if (!['inside', 'edge', 'outside'].includes(placement)) return;
+      this.badgePlacement = placement;
+      try { ls.set('superficha_tierlist_badge_placement', placement); } catch (_) {}
+      this.saveState();
+    },
+
+    getBadgeContainerClass() {
+      const style = this.badgeDisplayStyle || 'minimal';
+      const pos = this.badgePosition || 'top-left';
+      const placement = this.badgePlacement || 'edge';
+      return `is-style-${style} is-pos-${pos} is-place-${placement}`;
+    },
+
+    getBadgeInlineStyle(mod) {
+      const color = mod?.color || '#C8AA6E';
+      const sym = String(mod?.symbol || '?');
+      const style = this.badgeDisplayStyle || 'minimal';
+      const fontSize = sym.length <= 2
+        ? (style === 'minimal' ? '13px' : '10.5px')
+        : (sym.length <= 4 ? (style === 'minimal' ? '10.5px' : '9px') : (sym.length <= 6 ? '8px' : '7px'));
+      const letterSpacing = sym.length >= 5 ? '-0.04em' : '0.01em';
+
+      if (style === 'minimal') {
+        return `color: ${color}; font-size: ${fontSize}; letter-spacing: ${letterSpacing};`;
+      }
+      if (style === 'pill') {
+        return `color: ${color}; border-color: ${this._hexToRgba ? this._hexToRgba(color, 0.45) : color}; font-size: ${fontSize}; letter-spacing: ${letterSpacing};`;
+      }
+      if (style === 'solid') {
+        const lum = typeof this._getColorLuminance === 'function' ? this._getColorLuminance(color) : 0.4;
+        const textColor = lum > 0.42 ? '#0b0e14' : '#ffffff';
+        return `background-color: ${color}; color: ${textColor}; font-size: ${fontSize}; letter-spacing: ${letterSpacing};`;
+      }
+      // 'framed' (refinado y compacto)
+      return `color: ${color}; border-color: ${color}; font-size: ${fontSize}; letter-spacing: ${letterSpacing};`;
+    },
+
     setTokenSize(size) {
       const num = Math.max(48, Math.min(112, parseInt(size, 10) || 72));
       this.tokenSize = num;
@@ -2008,6 +2154,9 @@ export function registerTierListStore(Alpine) {
       this.setPoolAlignment('left');
       this.nameplateStyle = 'below';
       this.rowOpacity = 40;
+      this.setBadgeDisplayStyle('minimal');
+      this.setBadgePosition('top-left');
+      this.setBadgePlacement('edge');
       this.saveState();
       this.refreshIcons();
       Alpine.store('app')?.toast?.('Apariencia restablecida: 72px / Auto / 10px.', 'success');
@@ -2092,6 +2241,12 @@ export function registerTierListStore(Alpine) {
       // Si hay algún modal abierto de la tier list, no intervenir aquí
       if (this.showAddGuestModal || this.showListsModal || this.showIconPickerModal || this.showTierEditorModal || this.showTierMakerModal || this.showBatchGuestsModal || this.confirmDialog?.isOpen || this.dividerTitleModal?.isOpen) {
         return false;
+      }
+
+      // 0. Si el menú rápido de intercambio de operador está abierto, cerrarlo primero
+      if (this.operatorSwapMenu?.isOpen) {
+        this.closeOperatorSwapMenu();
+        return true;
       }
 
       // 1. Si hay operativos seleccionados, deseleccionarlos de inmediato
@@ -2228,6 +2383,46 @@ export function registerTierListStore(Alpine) {
       }
 
       if (!hasMulti && !targetCharId) return;
+
+      // ── Atajos directos de Herramientas sobre personaje en tablero (sin modificadores) ──
+      if (Alpine.store('settings')?.enableTierlistToolbox && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        const boardTargets = hasMulti
+          ? this.selectedCharacterIds.filter((id) => this.isCharacterInTier(id) && !this.isOperatorItem(id))
+          : (targetCharId && this.isCharacterInTier(targetCharId) && !this.isOperatorItem(targetCharId) ? [targetCharId] : []);
+
+        if (boardTargets.length > 0) {
+          if (event.key === '+') {
+            event.preventDefault();
+            this.toggleModifierForMultiple(boardTargets, 'sub_plus', true);
+            this.recordRecentTool('sub_plus');
+            return;
+          }
+          if (event.key === '-') {
+            event.preventDefault();
+            this.toggleModifierForMultiple(boardTargets, 'sub_minus', true);
+            this.recordRecentTool('sub_minus');
+            return;
+          }
+          if (event.key === '>' || event.key === '=') {
+            const opId = event.key === '>' ? 'op_gt' : 'op_eq';
+            event.preventDefault();
+            if (boardTargets.length >= 2 && this.getSelectedCharactersTierInfo()) {
+              this.interleaveOperatorBetweenSelected(opId);
+            } else {
+              const cid = boardTargets[0];
+              for (const t of this.tiers) {
+                const idx = (t.characterIds || []).indexOf(cid);
+                if (idx !== -1) {
+                  this.insertOperatorInTier(t.id, opId, idx + 1, true);
+                  this.recordRecentTool(opId);
+                  break;
+                }
+              }
+            }
+            return;
+          }
+        }
+      }
 
       // 1. Key 0, Backspace, Delete: Unassign (return to pool)
       if (event.key === '0' || event.key === 'Backspace' || event.key === 'Delete') {

@@ -589,7 +589,7 @@ html:not(.sheet-mode-classic) #app-content {
   height: 56px !important;
   min-height: 56px !important;
   padding: 0 12px !important;
-  overflow: hidden !important;
+  overflow: visible !important;
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
@@ -4003,8 +4003,9 @@ body.hide-icons-labels #modals-root label svg {
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   padding-right: 14px;
+  padding-bottom: 2px;
   margin-right: 6px;
   border-right: 1px solid var(--wiki-border, rgba(255, 255, 255, 0.1));
   flex-shrink: 0;
@@ -4177,9 +4178,8 @@ body.hide-icons-labels #modals-root label svg {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-width: 62px;
-  max-width: 78px;
-  padding: 7px 6px 6px;
+  min-width: 68px;
+  padding: 7px 10px 6px;
   border-radius: 7px;
   background: transparent;
   border: none;
@@ -4214,12 +4214,9 @@ body.hide-icons-labels #modals-root label svg {
   font-family: var(--font-hud, var(--font-sans));
   font-size: 10.5px;
   font-weight: 500;
-  line-height: 1.1;
+  line-height: 1.2;
   color: var(--wiki-text-muted, #94a3b8);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
   transition: color 0.14s ease;
 }
 
@@ -4231,6 +4228,7 @@ body.hide-icons-labels #modals-root label svg {
 .studio-ribbon-screentip {
   position: fixed;
   z-index: 100020;
+  pointer-events: none;
   width: 236px;
   padding: 9px 11px;
   border-radius: 8px;
@@ -4271,4 +4269,262 @@ body.hide-icons-labels #modals-root label svg {
   outline: 1px solid color-mix(in srgb, var(--wiki-accent, #C8AA6E) 45%, transparent);
   outline-offset: 4px;
   border-radius: 8px;
+}
+
+/* ==========================================================================
+   18. MOTOR GLOBAL DE DRAG & DROP FLUIDO (INDICADOR ÚNICO + GHOST COMPACTO)
+   ========================================================================== */
+
+body.wimsf-is-dragging,
+body.wimsf-is-dragging * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  cursor: grabbing !important;
+}
+
+.wimsf-drag-source-dim {
+  opacity: 0.34 !important;
+  transform: scale(0.99);
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.wimsf-drop-indicator {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100050;
+  pointer-events: none;
+  opacity: 0;
+  border-radius: 9999px;
+  will-change: transform, width, height, opacity;
+  transition:
+    transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 110ms ease;
+}
+
+.wimsf-drop-indicator.is-snapping {
+  transition: opacity 90ms ease !important;
+}
+
+.wimsf-drop-indicator.is-visible {
+  opacity: 1;
+}
+
+/* Modo horizontal: barra limpia con nodos luminosos en extremos */
+.wimsf-drop-indicator[data-mode="horizontal"] .wimsf-di-bar {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--di-accent, var(--wiki-accent, #C8AA6E));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--di-accent, var(--wiki-accent, #C8AA6E)) 75%, transparent);
+}
+
+.wimsf-drop-indicator[data-mode="horizontal"] .wimsf-di-dot-a {
+  position: absolute;
+  left: -4px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  transform: translateY(-50%);
+  border-radius: 9999px;
+  background: var(--di-accent, var(--wiki-accent, #C8AA6E));
+  box-shadow: 0 0 10px var(--di-accent, var(--wiki-accent, #C8AA6E));
+}
+
+.wimsf-drop-indicator[data-mode="horizontal"] .wimsf-di-dot-b {
+  position: absolute;
+  right: -4px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  transform: translateY(-50%);
+  border-radius: 9999px;
+  background: var(--di-accent, var(--wiki-accent, #C8AA6E));
+  opacity: 0.75;
+}
+
+.wimsf-drop-indicator[data-mode="horizontal"] .wimsf-di-label {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-135%);
+}
+
+.wimsf-drop-indicator[data-mode="horizontal"][data-top-clipped="true"] .wimsf-di-label {
+  transform: translateY(45%);
+}
+
+/* Modo vertical: barra lateral para crear columnas */
+.wimsf-drop-indicator[data-mode="vertical"] .wimsf-di-bar {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--di-accent, var(--wiki-accent, #C8AA6E));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--di-accent, var(--wiki-accent, #C8AA6E)) 80%, transparent);
+}
+
+.wimsf-drop-indicator[data-mode="vertical"] .wimsf-di-dot-a {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: var(--di-accent, var(--wiki-accent, #C8AA6E));
+  box-shadow: 0 0 10px var(--di-accent, var(--wiki-accent, #C8AA6E));
+}
+
+.wimsf-drop-indicator[data-mode="vertical"] .wimsf-di-dot-b {
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: var(--di-accent, var(--wiki-accent, #C8AA6E));
+  opacity: 0.75;
+}
+
+.wimsf-drop-indicator[data-mode="vertical"] .wimsf-di-label {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.wimsf-drop-indicator[data-mode="vertical"][data-label-side="left"] .wimsf-di-label {
+  left: 10px;
+}
+
+.wimsf-drop-indicator[data-mode="vertical"][data-label-side="right"] .wimsf-di-label {
+  right: 10px;
+}
+
+/* Modo outline: contenedor objetivo (incorporar en Tarjeta / Fases / Acordeón / Carpeta / @Ficha) */
+.wimsf-drop-indicator[data-mode="outline"] {
+  border-radius: 12px;
+  border: 2px solid var(--di-accent, var(--wiki-accent, #C8AA6E));
+  background: color-mix(in srgb, var(--di-accent, var(--wiki-accent, #C8AA6E)) 10%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--di-accent, var(--wiki-accent, #C8AA6E)) 25%, transparent),
+    0 0 18px color-mix(in srgb, var(--di-accent, var(--wiki-accent, #C8AA6E)) 22%, transparent);
+}
+
+.wimsf-drop-indicator[data-mode="outline"] .wimsf-di-bar,
+.wimsf-drop-indicator[data-mode="outline"] .wimsf-di-dot-a,
+.wimsf-drop-indicator[data-mode="outline"] .wimsf-di-dot-b {
+  display: none;
+}
+
+.wimsf-drop-indicator[data-mode="outline"] .wimsf-di-label {
+  position: absolute;
+  top: -11px;
+  left: 12px;
+}
+
+.wimsf-drop-indicator[data-mode="outline"][data-top-clipped="true"] .wimsf-di-label {
+  top: 6px;
+}
+
+.wimsf-di-label {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--di-accent, var(--wiki-accent, #C8AA6E));
+  color: #111318;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+/* Ghost pill flotante compacto junto al cursor */
+.wimsf-drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100060;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 240px;
+  padding: 6px 11px 6px 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--wiki-bg-elevated, #181a22) 94%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--dg-accent, var(--wiki-accent, #C8AA6E)) 55%, rgba(255, 255, 255, 0.16));
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  color: var(--wiki-text-main, #f1f5f9);
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 110ms ease;
+}
+
+.wimsf-drag-ghost.is-visible {
+  opacity: 0.96;
+}
+
+.wimsf-dg-grip {
+  font-size: 11px;
+  letter-spacing: -1px;
+  color: var(--dg-accent, var(--wiki-accent, #C8AA6E));
+  opacity: 0.9;
+  line-height: 1;
+}
+
+.wimsf-dg-badge {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--dg-accent, var(--wiki-accent, #C8AA6E)) 20%, transparent);
+  color: var(--dg-accent, var(--wiki-accent, #C8AA6E));
+  font-family: var(--font-mono, monospace);
+  font-size: 9.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.wimsf-dg-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.wimsf-dg-title {
+  font-family: var(--font-hud, var(--font-sans, sans-serif));
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wimsf-dg-sub {
+  font-family: var(--font-mono, monospace);
+  font-size: 9.5px;
+  color: var(--wiki-text-muted, #94a3b8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wimsf-drop-indicator,
+  .wimsf-drag-ghost,
+  .wimsf-drag-source-dim {
+    transition: none !important;
+  }
 }

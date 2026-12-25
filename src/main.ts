@@ -27,6 +27,7 @@ import { settingsInteractiveGrid } from '@core/ui/interactiveGridHero.js';
 import { settingsMagneticRail } from '@core/ui/magneticTabs.js';
 import { registerBgPanController } from '@core/media/bgPanController.js';
 import { registerCyberColorPicker } from '@core/ui/cyberColorPicker.js';
+import { registerSmoothDragEngine } from '@core/ui/smoothDragEngine.ts';
 import { mountAppUi } from '@ui/mountAppUi';
 
 import '@ui/styles/main.css';
@@ -116,6 +117,7 @@ registerCyberColorPicker(Alpine);
 window.Alpine = Alpine;
 window.settingsInteractiveGrid = settingsInteractiveGrid;
 window.settingsMagneticRail = settingsMagneticRail;
+registerSmoothDragEngine();
 mountAppUi(Alpine);
 Alpine.start();
 

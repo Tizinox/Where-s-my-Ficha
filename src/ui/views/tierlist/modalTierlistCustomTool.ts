@@ -1,231 +1,198 @@
 /**
  * @file src/ui/views/tierlist/modalTierlistCustomTool.ts
+ * Modal editorial tema-nativo para crear o editar conectores e insignias personalizadas en Tier List.
  */
 
-import { renderCyberColorPopover } from '@ui/views/settings/cyberColorPopover';
-
 export function renderModalTierlistCustomTool(): string {
-  return `<!-- Modal de Creación y Edición de Conector / Insignia Personalizada (Layout Horizontal / Más Ancho que Largo) -->
+  return `<!-- Modal de Creación y Edición de Conector / Insignia Personalizada -->
 <div id="modal-tierlist-custom-tool"
-  class="fixed inset-0 z-[100000] flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md"
+  class="fixed inset-0 z-[100000] flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-sm"
   x-show="$store.tierlist.showCustomToolModal" x-cloak
   @keydown.escape.window="$store.tierlist.showCustomToolModal && $store.tierlist.closeCustomToolModal()"
-  role="dialog" aria-modal="true">
+  role="dialog" aria-modal="true" aria-labelledby="custom-tool-modal-title">
 
   <!-- Fondo oscuro con clic para cerrar -->
   <div class="absolute inset-0 cursor-pointer" @click="$store.tierlist.closeCustomToolModal()"></div>
 
-  <!-- Contenedor Modal HUD Horizontal (Más Ancho que Largo para máxima comodidad) -->
+  <!-- Ventana Editorial Tema-Nativa -->
   <div
-    data-protect-contrast="true" class="relative w-full max-w-4xl max-h-[92vh] bg-[#0b0f19] border rounded-2xl shadow-2xl overflow-hidden flex flex-col text-slate-100 transition-all select-none animate-scale-in"
-    :style="\`border-color: \${$store.tierlist.customToolForm.color || '#00f0ff'}80; box-shadow: 0 0 45px \${$store.tierlist.customToolForm.color || '#00f0ff'}25, 0 25px 60px rgba(0,0,0,0.95);\`"
+    data-protect-contrast="true"
+    class="relative w-full max-w-3xl max-h-[90dvh] rounded-2xl border shadow-2xl overflow-hidden flex flex-col transition-all select-none animate-scale-in"
+    style="background-color: var(--wiki-bg-panel, #14161e); border-color: var(--wiki-border-strong, rgba(255,255,255,0.14)); color: var(--wiki-text-main, #eef0f6);"
     @click.stop>
 
-    <!-- Barra de Acento Superior Dinámica Neón -->
-    <div class="h-1.5 w-full shrink-0 transition-all"
-      :style="\`background: linear-gradient(90deg, \${$store.tierlist.customToolForm.color || '#00f0ff'}, \${$store.settings.secondaryColor || '#a855f7'}, \${$store.tierlist.customToolForm.color || '#00f0ff'});\`"></div>
-
-    <!-- Modal Header Compacto y Elegante -->
-    <div class="px-6 py-3.5 border-b border-white/10 flex items-center justify-between gap-4 shrink-0"
-      :style="\`background: linear-gradient(135deg, \${$store.tierlist.customToolForm.color || '#00f0ff'}20 0%, rgba(11, 15, 25, 0.95) 100%);\`">
-      <div class="flex items-center gap-3.5 min-w-0">
-        <!-- Emblema de Previsualización Rápida en Cabecera con Auto-Ajuste -->
-        <div class="min-w-[40px] max-w-[76px] h-10 px-2 rounded-xl flex items-center justify-center shrink-0 border-2 transition-all shadow-md font-mono font-black overflow-hidden whitespace-nowrap text-center select-none"
-          :style="\`background: \${$store.tierlist.customToolForm.color || '#00f0ff'}25; border-color: \${$store.tierlist.customToolForm.color || '#00f0ff'}; color: \${$store.tierlist.customToolForm.color || '#00f0ff'}; box-shadow: 0 0 12px \${$store.tierlist.customToolForm.color || '#00f0ff'}40; text-shadow: 0 0 8px \${$store.tierlist.customToolForm.color || '#00f0ff'}; font-size: \${($store.tierlist.customToolForm.symbol || '').length <= 2 ? '14px' : (($store.tierlist.customToolForm.symbol || '').length <= 4 ? '11px' : (($store.tierlist.customToolForm.symbol || '').length <= 6 ? '9px' : '7.5px'))}; letter-spacing: \${($store.tierlist.customToolForm.symbol || '').length >= 6 ? '-0.04em' : 'normal'};\`"
-          x-text="$store.tierlist.customToolForm.symbol || '?'">
-        </div>
-        <div class="min-w-0">
-          <h3 class="font-title text-base sm:text-lg font-bold text-white uppercase tracking-wider leading-tight truncate"
-            x-text="$store.tierlist.editingCustomToolId ? 'Editar Conector / Insignia' : 'Nuevo Conector Personalizado'"></h3>
-          <p class="text-[11px] font-mono text-slate-400 truncate">
-            Configura operadores de fila o insignias con texto, alcance y color a tu medida.
-          </p>
-        </div>
+    <!-- Cabecera limpia y directa -->
+    <header class="px-5 sm:px-6 py-4 border-b flex items-center justify-between gap-4 shrink-0"
+      style="background-color: var(--wiki-bg-elevated, #191c25); border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+      <div class="min-w-0">
+        <h3 id="custom-tool-modal-title"
+          class="text-base sm:text-lg font-bold tracking-tight leading-snug truncate"
+          style="font-family: var(--font-wiki-heading, var(--font-display, inherit)); color: var(--wiki-text-main, #eef0f6);"
+          x-text="$store.tierlist.editingCustomToolId ? 'Editar conector personalizado' : 'Nuevo conector personalizado'"></h3>
+        <p class="text-xs mt-0.5 truncate opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
+          Crea un operador entre fichas, una insignia sobre el personaje o ambos a la vez.
+        </p>
       </div>
 
       <button type="button" @click="$store.tierlist.closeCustomToolModal()"
-        class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
-        title="Cerrar ventana">
-        <i data-lucide="x" class="w-4.5 h-4.5"></i>
+        class="p-1.5 rounded-lg opacity-70 hover:opacity-100 hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+        title="Cerrar (Esc)">
+        <i data-lucide="x" class="w-4 h-4"></i>
       </button>
-    </div>
+    </header>
 
-    <!-- Modal Body: Distribución en 2 Columnas (Landscape / Más Ancho que Largo) -->
-    <div class="p-5 sm:p-6 overflow-y-auto custom-scrollbar flex-1">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <!-- Cuerpo en 2 columnas equilibradas (comparte el estado de cyberColorPicker para abrir el selector en el espacio libre derecho) -->
+    <div class="p-5 sm:p-6 overflow-y-auto custom-scrollbar flex-1"
+      x-data="cyberColorPicker({
+        label: 'Color del conector',
+        defaultColor: '#C8AA6E',
+        value: () => $store.tierlist.customToolForm.color,
+        onSelect: (c) => { $store.tierlist.customToolForm.color = c; },
+        liveUpdate: true
+      })"
+      x-effect="if (!$store.tierlist.showCustomToolModal && isOpen) close()">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-        <!-- ════════ COLUMNA IZQUIERDA: Configuración y Controles (7 Cols) ════════ -->
-        <div class="lg:col-span-7 space-y-4">
+        <!-- ════════ COLUMNA IZQUIERDA: Configuración limpia (7 cols) ════════ -->
+        <div class="lg:col-span-7 space-y-5">
 
-          <!-- 1. Campos de Identidad (Símbolo y Nombre) -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <!-- Símbolo o Sigla Principal -->
-            <div class="space-y-1">
-              <div class="flex items-center justify-between">
-                <label class="text-[11px] font-mono font-bold text-slate-200 uppercase tracking-wider">
-                  Símbolo o Texto <span class="text-rose-400">*</span>
+          <!-- 1. Símbolo y Nombre -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <label class="form-label !mb-0 text-xs">
+                  Símbolo o sigla <span class="text-rose-400">*</span>
                 </label>
-                <span class="text-[9.5px] font-mono text-slate-400">Máx 8</span>
+                <span class="text-[10.5px] font-mono tabular-nums opacity-60"
+                  style="color: var(--wiki-text-muted);"
+                  x-text="($store.tierlist.customToolForm.symbol || '').length + ' / 8'"></span>
               </div>
               <input type="text" x-model="$store.tierlist.customToolForm.symbol" maxlength="8"
                 @keydown.enter.prevent="$store.tierlist.saveCustomRatingTool()"
-                placeholder="Ej: VS, BUFF, S1..."
-                class="w-full px-3.5 py-2 rounded-xl bg-black/60 border border-white/20 text-sm font-mono font-black uppercase tracking-wider focus:outline-none transition-all shadow-inner"
-                :style="\`color: \${$store.tierlist.customToolForm.color || '#00f0ff'}; border-color: \${$store.tierlist.customToolForm.color || '#00f0ff'}80;\`" />
-              <span class="text-[9px] font-mono text-slate-500 block leading-tight">
-                // En la fila o esquina del avatar.
-              </span>
+                placeholder="Ej. VS, BUFF, S1..."
+                class="no-multiline form-input font-mono font-bold uppercase tracking-wider text-sm"
+                :style="{ color: $store.tierlist.customToolForm.color || 'var(--wiki-accent, #C8AA6E)' }" />
+              <p class="text-[11px] opacity-65 m-0" style="color: var(--wiki-text-muted);">
+                Texto corto visible en la fila o en la esquina del avatar.
+              </p>
             </div>
 
-            <!-- Nombre Completo o Etiqueta -->
-            <div class="space-y-1">
-              <label class="block text-[11px] font-mono font-bold text-slate-200 uppercase tracking-wider">
-                Nombre Completo (Tooltip)
-              </label>
+            <div class="space-y-1.5">
+              <label class="form-label !mb-0 text-xs">Nombre descriptivo</label>
               <input type="text" x-model="$store.tierlist.customToolForm.name"
-                placeholder="Ej: Enfrentamiento, Buff..."
-                class="w-full px-3.5 py-2 rounded-xl bg-black/60 border border-white/20 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-white/50 transition-colors shadow-inner font-mono" />
-              <span class="text-[9px] font-mono text-slate-500 block leading-tight">
-                // Visible al pasar el cursor.
-              </span>
+                @keydown.enter.prevent="$store.tierlist.saveCustomRatingTool()"
+                placeholder="Ej. Enfrentamiento, Buff..."
+                class="no-multiline form-input text-xs" />
+              <p class="text-[11px] opacity-65 m-0" style="color: var(--wiki-text-muted);">
+                Se muestra en el menú y al pasar el cursor.
+              </p>
             </div>
           </div>
 
-          <!-- 2. Selector de Ámbito / Dónde Deseas Usarlo (3 Tarjetas Compactas) -->
-          <div class="space-y-1.5">
-            <label class="block text-[11px] font-mono font-bold text-slate-300 uppercase tracking-wider">
-              ¿Dónde deseas utilizarlo?
-            </label>
+          <!-- 2. Alcance / Modo de uso (sin cajas oscuras pesadas) -->
+          <div class="space-y-2 pt-1 border-t" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+            <label class="form-label !mb-0 text-xs pt-2 block">Dónde se puede usar</label>
             <div class="grid grid-cols-3 gap-2">
-              <!-- Opción 1: Dual (Fila e Insignia) -->
               <button type="button" @click="$store.tierlist.customToolForm.type = 'both'"
-                class="p-2.5 rounded-xl border text-left flex flex-col gap-1 transition-all cursor-pointer relative"
-                :class="$store.tierlist.customToolForm.type === 'both' ? 'bg-white/10 shadow-md ring-1' : 'bg-black/40 border-white/10 text-slate-400 hover:text-white hover:bg-white/5'"
-                :style="$store.tierlist.customToolForm.type === 'both' ? \`border-color: \${$store.tierlist.customToolForm.color || '#00f0ff'}; ring-color: \${$store.tierlist.customToolForm.color || '#00f0ff'}80;\` : ''">
-                <div class="flex items-center justify-between">
-                  <i data-lucide="layers" class="w-4 h-4" :style="$store.tierlist.customToolForm.type === 'both' ? \`color: \${$store.tierlist.customToolForm.color || '#00f0ff'};\` : ''"></i>
-                  <svg x-cloak
-                    class="w-3.5 h-3.5 pointer-events-none drop-shadow"
-                    :class="$store.tierlist.customToolForm.type === 'both' ? 'inline-block' : '!hidden'"
-                    :style="\`color: \${$store.tierlist.customToolForm.color || '#00f0ff'};\`"
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                  </svg>
+                class="px-3 py-2.5 rounded-xl text-left flex flex-col gap-1 transition-all cursor-pointer border-b-2"
+                :style="$store.tierlist.customToolForm.type === 'both'
+                  ? { backgroundColor: 'color-mix(in srgb, ' + ($store.tierlist.customToolForm.color || 'var(--wiki-accent, #C8AA6E)') + ' 12%, transparent)', borderBottomColor: $store.tierlist.customToolForm.color || 'var(--wiki-accent, #C8AA6E)', color: 'var(--wiki-text-main)' }
+                  : { backgroundColor: 'transparent', borderBottomColor: 'transparent', color: 'var(--wiki-text-muted)' }">
+                <div class="flex items-center justify-between gap-1">
+                  <i data-lucide="layers" class="w-4 h-4 shrink-0"
+                    :style="$store.tierlist.customToolForm.type === 'both' ? { color: $store.tierlist.customToolForm.color || 'var(--wiki-accent)' } : {}"></i>
+                  <i data-lucide="check" x-show="$store.tierlist.customToolForm.type === 'both'" class="w-3.5 h-3.5 shrink-0"
+                    :style="{ color: $store.tierlist.customToolForm.color || 'var(--wiki-accent)' }"></i>
                 </div>
-                <span class="text-[11px] font-mono font-bold text-white">Dual (Ambos)</span>
-                <span class="text-[8.5px] font-mono text-slate-400 leading-tight">Fila y avatar</span>
+                <span class="text-xs font-semibold">Ambos</span>
+                <span class="text-[10.5px] opacity-70 leading-tight">Fila e insignia</span>
               </button>
 
-              <!-- Opción 2: Solo en Fila -->
               <button type="button" @click="$store.tierlist.customToolForm.type = 'row_operator'"
-                class="p-2.5 rounded-xl border text-left flex flex-col gap-1 transition-all cursor-pointer relative"
-                :class="$store.tierlist.customToolForm.type === 'row_operator' ? 'bg-white/10 shadow-md ring-1' : 'bg-black/40 border-white/10 text-slate-400 hover:text-white hover:bg-white/5'"
-                :style="$store.tierlist.customToolForm.type === 'row_operator' ? \`border-color: \${$store.tierlist.customToolForm.color || '#00f0ff'}; ring-color: \${$store.tierlist.customToolForm.color || '#00f0ff'}80;\` : ''">
-                <div class="flex items-center justify-between">
-                  <i data-lucide="arrow-left-right" class="w-4 h-4" :style="$store.tierlist.customToolForm.type === 'row_operator' ? \`color: \${$store.tierlist.customToolForm.color || '#00f0ff'};\` : ''"></i>
-                  <svg x-cloak
-                    class="w-3.5 h-3.5 pointer-events-none drop-shadow"
-                    :class="$store.tierlist.customToolForm.type === 'row_operator' ? 'inline-block' : '!hidden'"
-                    :style="\`color: \${$store.tierlist.customToolForm.color || '#00f0ff'};\`"
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                  </svg>
+                class="px-3 py-2.5 rounded-xl text-left flex flex-col gap-1 transition-all cursor-pointer border-b-2"
+                :style="$store.tierlist.customToolForm.type === 'row_operator'
+                  ? { backgroundColor: 'color-mix(in srgb, ' + ($store.tierlist.customToolForm.color || 'var(--wiki-accent, #C8AA6E)') + ' 12%, transparent)', borderBottomColor: $store.tierlist.customToolForm.color || 'var(--wiki-accent, #C8AA6E)', color: 'var(--wiki-text-main)' }
+                  : { backgroundColor: 'transparent', borderBottomColor: 'transparent', color: 'var(--wiki-text-muted)' }">
+                <div class="flex items-center justify-between gap-1">
+                  <i data-lucide="arrow-left-right" class="w-4 h-4 shrink-0"
+                    :style="$store.tierlist.customToolForm.type === 'row_operator' ? { color: $store.tierlist.customToolForm.color || 'var(--wiki-accent)' } : {}"></i>
+                  <i data-lucide="check" x-show="$store.tierlist.customToolForm.type === 'row_operator'" class="w-3.5 h-3.5 shrink-0"
+                    :style="{ color: $store.tierlist.customToolForm.color || 'var(--wiki-accent)' }"></i>
                 </div>
-                <span class="text-[11px] font-mono font-bold text-white">Solo en Fila</span>
-                <span class="text-[8.5px] font-mono text-slate-400 leading-tight">Operador entre fichas</span>
+                <span class="text-xs font-semibold">Solo en fila</span>
+                <span class="text-[10.5px] opacity-70 leading-tight">Entre fichas</span>
               </button>
 
-              <!-- Opción 3: Solo Insignia -->
               <button type="button" @click="$store.tierlist.customToolForm.type = 'badge'"
-                class="p-2.5 rounded-xl border text-left flex flex-col gap-1 transition-all cursor-pointer relative"
-                :class="$store.tierlist.customToolForm.type === 'badge' ? 'bg-white/10 shadow-md ring-1' : 'bg-black/40 border-white/10 text-slate-400 hover:text-white hover:bg-white/5'"
-                :style="$store.tierlist.customToolForm.type === 'badge' ? \`border-color: \${$store.tierlist.customToolForm.color || '#00f0ff'}; ring-color: \${$store.tierlist.customToolForm.color || '#00f0ff'}80;\` : ''">
-                <div class="flex items-center justify-between">
-                  <i data-lucide="award" class="w-4 h-4" :style="$store.tierlist.customToolForm.type === 'badge' ? \`color: \${$store.tierlist.customToolForm.color || '#00f0ff'};\` : ''"></i>
-                  <svg x-cloak
-                    class="w-3.5 h-3.5 pointer-events-none drop-shadow"
-                    :class="$store.tierlist.customToolForm.type === 'badge' ? 'inline-block' : '!hidden'"
-                    :style="\`color: \${$store.tierlist.customToolForm.color || '#00f0ff'};\`"
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                  </svg>
+                class="px-3 py-2.5 rounded-xl text-left flex flex-col gap-1 transition-all cursor-pointer border-b-2"
+                :style="$store.tierlist.customToolForm.type === 'badge'
+                  ? { backgroundColor: 'color-mix(in srgb, ' + ($store.tierlist.customToolForm.color || 'var(--wiki-accent, #C8AA6E)') + ' 12%, transparent)', borderBottomColor: $store.tierlist.customToolForm.color || 'var(--wiki-accent, #C8AA6E)', color: 'var(--wiki-text-main)' }
+                  : { backgroundColor: 'transparent', borderBottomColor: 'transparent', color: 'var(--wiki-text-muted)' }">
+                <div class="flex items-center justify-between gap-1">
+                  <i data-lucide="award" class="w-4 h-4 shrink-0"
+                    :style="$store.tierlist.customToolForm.type === 'badge' ? { color: $store.tierlist.customToolForm.color || 'var(--wiki-accent)' } : {}"></i>
+                  <i data-lucide="check" x-show="$store.tierlist.customToolForm.type === 'badge'" class="w-3.5 h-3.5 shrink-0"
+                    :style="{ color: $store.tierlist.customToolForm.color || 'var(--wiki-accent)' }"></i>
                 </div>
-                <span class="text-[11px] font-mono font-bold text-white">Solo Insignia</span>
-                <span class="text-[8.5px] font-mono text-slate-400 leading-tight">Sello sobre avatar</span>
+                <span class="text-xs font-semibold">Solo insignia</span>
+                <span class="text-[10.5px] opacity-70 leading-tight">Sobre avatar</span>
               </button>
             </div>
           </div>
 
-          <!-- 3. Selector de Color Neón Cyber HUD Profesional -->
-          <div class="space-y-2 p-3.5 rounded-xl bg-black/40 border border-white/10 relative"
-            x-data="cyberColorPicker({
-              label: 'Color del Conector',
-              defaultColor: '#00F0FF',
-              value: () => $store.tierlist.customToolForm.color,
-              onSelect: (c) => { $store.tierlist.customToolForm.color = c; },
-              liveUpdate: true
-            })">
-            
-            <div class="flex items-center justify-between">
-              <label class="text-[11px] font-mono font-bold text-slate-200 uppercase tracking-wider block">
-                Color de Resplandor Neón
-              </label>
-              <!-- Botón para abrir el Selector Profesional Cyber HUD del programa -->
+          <!-- 3. Color del conector (Paleta rápida + botón que despliega el selector avanzado en la columna derecha) -->
+          <div class="space-y-3 pt-1 border-t" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+
+            <div class="flex items-center justify-between gap-2 pt-2">
+              <label class="form-label !mb-0 text-xs">Color</label>
               <button type="button" @click="toggle()"
-                class="text-[10.5px] font-mono font-bold text-cyan-400 hover:text-cyan-300 hover:underline cursor-pointer flex items-center gap-1.5 transition-colors">
+                class="wiki-flat-btn !py-0.5 !px-1.5 text-[11px]"
+                :style="{ color: currentHex || 'var(--wiki-accent)' }">
                 <i data-lucide="palette" class="w-3.5 h-3.5"></i>
-                <span>Selector Cyber HUD</span>
+                <span x-text="isOpen ? 'Ocultar selector' : 'Selector personalizado'"></span>
               </button>
             </div>
 
-            <!-- Fila del Trigger Cyber HUD e Input HEX Directo -->
-            <div class="flex items-center gap-2">
-              <!-- Botón Muestra / Cuentagotas que despliega el Cyber Color Popover -->
+            <div class="flex items-center gap-2.5">
               <button type="button" @click="toggle()"
-                class="w-8 h-8 rounded-lg border-2 transition-transform cursor-pointer flex items-center justify-center shrink-0 relative overflow-hidden group shadow-md hover:scale-105 active:scale-95"
-                :style="\`background-color: \${currentHex}; border-color: rgba(255,255,255,0.7); box-shadow: 0 0 12px \${currentHex}60;\`"
-                title="Abrir selector Cyber HUD profesional (con pipeta y espectro 2D)">
+                class="w-8 h-8 rounded-full border-2 border-white/40 transition-transform cursor-pointer flex items-center justify-center shrink-0 hover:scale-105 active:scale-95 shadow-sm"
+                data-protect-circle data-protect-radius
+                :style="{ backgroundColor: currentHex }"
+                title="Mostrar u ocultar selector de color avanzado">
                 <i data-lucide="pipette" class="w-3.5 h-3.5 text-white drop-shadow"></i>
               </button>
 
-              <!-- Input HEX editable en vivo -->
-              <div class="flex-1 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/70 border border-white/15">
-                <span class="text-xs font-mono text-slate-500 font-bold">#</span>
+              <div class="flex-1 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border"
+                style="background: var(--bg-panel-3, rgba(0,0,0,0.28)); border-color: var(--wiki-border, rgba(255,255,255,0.12));">
+                <span class="text-xs font-mono opacity-55">#</span>
                 <input type="text"
                   :value="(currentHex || '').replace('#', '').toUpperCase()"
                   @input="setFromHex('#' + $event.target.value, false)"
-                  class="bg-transparent text-xs font-mono uppercase font-black tracking-wider focus:outline-none w-full text-white"
-                  placeholder="00F0FF" maxlength="6" />
+                  class="no-multiline bg-transparent text-xs font-mono uppercase font-bold tracking-wider focus:outline-none w-full"
+                  style="color: var(--wiki-text-main);"
+                  placeholder="C8AA6E" maxlength="6" />
               </div>
-
-              <!-- Indicador de Color Activo -->
-              <div class="px-2 py-1 rounded-md bg-white/5 border border-white/10 font-mono text-[10.5px] font-bold shrink-0"
-                :style="\`color: \${currentHex};\`"
-                x-text="currentHex.toUpperCase()"></div>
             </div>
 
-            <!-- Popover Flotante Cyber HUD del Programa (EyeDropper, SV Box 2D, Hue, HEX/RGB/HSL) -->
-            ${renderCyberColorPopover()}
-
-            <!-- Paleta Rápida de Neones (Con SVGs inline fijos: CERO ticks duplicados) -->
-            <div class="flex items-center gap-1.5 flex-wrap pt-2 border-t border-white/10">
+            <!-- Paleta rápida de colores (círculos reales 24x24) -->
+            <div class="flex items-center gap-2 flex-wrap pt-1">
               <template x-for="c in [
-                '#00f0ff', '#3b82f6', '#8b5cf6', '#a855f7', 
-                '#d946ef', '#ec4899', '#f43f5e', '#ef4444', 
-                '#f97316', '#f59e0b', '#eab308', '#84cc16', 
-                '#10b981', '#ffffff'
+                '#C8AA6E', '#38bdf8', '#3b82f6', '#8b5cf6',
+                '#d946ef', '#ec4899', '#f43f5e', '#ef4444',
+                '#f97316', '#f59e0b', '#eab308', '#84cc16',
+                '#10b981', '#e2e8f0'
               ]" :key="c">
                 <button type="button"
+                  data-protect-circle data-protect-radius
                   @click="$store.tierlist.customToolForm.color = c; if (typeof setFromHex === 'function') setFromHex(c, true);"
-                  class="w-6.5 h-6.5 rounded-lg transition-all cursor-pointer border shadow-sm flex items-center justify-center hover:scale-115 active:scale-95 relative"
-                  :class="($store.tierlist.customToolForm.color || '').toLowerCase() === c.toLowerCase() ? 'ring-2 ring-white scale-110 border-white z-10' : 'border-white/20 hover:border-white/60'"
-                  :style="\`background-color: \${c}; box-shadow: 0 0 8px \${c}50;\`"
+                  class="w-6 h-6 rounded-full transition-transform cursor-pointer flex items-center justify-center hover:scale-110 active:scale-95 shrink-0"
+                  :class="($store.tierlist.customToolForm.color || '').toLowerCase() === c.toLowerCase() ? 'ring-2 ring-white ring-offset-2 ring-offset-[#14161e] scale-110' : 'opacity-85 hover:opacity-100'"
+                  :style="{ backgroundColor: c }"
                   :title="c">
-                  <!-- SVG checkmark inline: nunca se acumula ni duplica -->
                   <svg x-cloak
-                    class="w-3.5 h-3.5 pointer-events-none"
+                    class="w-3 h-3 pointer-events-none"
                     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"
-                    :class="($store.tierlist.customToolForm.color || '').toLowerCase() === c.toLowerCase() ? (c.toLowerCase() === '#ffffff' ? 'inline-block text-black' : 'inline-block text-black drop-shadow') : '!hidden'">
+                    :class="($store.tierlist.customToolForm.color || '').toLowerCase() === c.toLowerCase() ? 'inline-block text-black' : '!hidden'">
                     <polyline points="20 6 9 17 4 12"></polyline>
                   </svg>
                 </button>
@@ -235,105 +202,215 @@ export function renderModalTierlistCustomTool(): string {
 
         </div>
 
-        <!-- ════════ COLUMNA DERECHA: Vista Previa en Vivo Interactiva (5 Cols) ════════ -->
-        <div class="lg:col-span-5 flex flex-col gap-3.5 p-4 rounded-2xl border border-white/15 bg-gradient-to-b from-black/80 via-[#0c101c]/90 to-black/90 shadow-xl">
-          
-          <!-- Encabezado de la Vista Previa -->
-          <div class="flex items-center justify-between border-b border-white/10 pb-2">
-            <span class="text-xs font-mono uppercase tracking-wider text-slate-200 font-bold flex items-center gap-1.5">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5" :style="\`color: \${$store.tierlist.customToolForm.color || '#00f0ff'};\`"></i>
-              <span>Simulador de Tablero</span>
+        <!-- ════════ COLUMNA DERECHA: Vista previa fiel al tablero (5 cols) ════════ -->
+        <div class="lg:col-span-5 flex flex-col gap-4 lg:pl-5 lg:border-l"
+          style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold tracking-wide" style="color: var(--wiki-text-main);">
+              Vista previa en tablero
             </span>
-            <span class="text-[9.5px] font-mono px-2 py-0.5 rounded border uppercase font-bold"
-              :style="\`color: \${$store.tierlist.customToolForm.color || '#00f0ff'}; border-color: \${$store.tierlist.customToolForm.color || '#00f0ff'}60; background: \${$store.tierlist.customToolForm.color || '#00f0ff'}15;\`"
-              x-text="$store.tierlist.customToolForm.type === 'both' ? 'Modo Dual' : ($store.tierlist.customToolForm.type === 'row_operator' ? 'Solo en Fila' : 'Solo Insignia')"></span>
+            <span class="text-[10.5px] font-mono opacity-75"
+              :style="{ color: $store.tierlist.customToolForm.color || 'var(--wiki-accent)' }"
+              x-text="$store.tierlist.customToolForm.type === 'both' ? 'Fila + Insignia' : ($store.tierlist.customToolForm.type === 'row_operator' ? 'Solo en fila' : 'Solo insignia')"></span>
           </div>
 
-          <!-- Mini Tablero de Simulación Realista de Tier List -->
-          <div class="rounded-xl border border-white/15 bg-slate-950/90 overflow-hidden shadow-lg">
-            <!-- Barra superior del mini tablero -->
-            <div class="px-3 py-1 bg-black/80 border-b border-white/10 flex items-center justify-between text-[8.5px] font-mono text-slate-400">
-              <span class="tracking-wider">// TIER LIST MATRIX</span>
-              <div class="flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full animate-pulse" :style="\`background-color: \${$store.tierlist.customToolForm.color || '#00f0ff'}; box-shadow: 0 0 6px \${$store.tierlist.customToolForm.color || '#00f0ff'};\`"></span>
-                <span class="text-slate-300 font-bold">VISTA PREVIA</span>
-              </div>
-            </div>
-
-            <!-- Fila de Rango de Ejemplo -->
-            <div class="flex items-stretch min-h-[96px] bg-black/40">
-              <!-- Monumento de Tier (Nivel S con degradado cálido) -->
-              <div class="w-18 shrink-0 p-2 flex flex-col items-center justify-center gap-1 border-r border-white/10 select-none"
-                style="background: linear-gradient(135deg, rgba(239, 68, 68, 0.95), rgba(249, 115, 22, 0.95));">
-                <span class="font-title font-black text-2xl text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">S</span>
-                <span class="text-[7.5px] font-mono px-1.5 py-0.2 rounded bg-black/50 text-white font-bold">2 OP</span>
+          <!-- Fila de Tier realista y limpia -->
+          <div class="rounded-xl border overflow-hidden"
+            style="background: var(--wiki-bg-canvas, rgba(0,0,0,0.32)); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+            <div class="flex items-stretch min-h-[104px]">
+              <!-- Rango S de muestra -->
+              <div class="w-16 shrink-0 flex flex-col items-center justify-center select-none"
+                style="background: linear-gradient(135deg, #ef4444, #f97316);">
+                <span class="font-bold text-2xl text-white leading-none"
+                  style="font-family: var(--font-wiki-heading, var(--font-display, inherit));">S</span>
               </div>
 
-              <!-- Dropzone con los Operativos y el Conector / Insignias -->
-              <div class="flex-1 p-2.5 flex items-center justify-center gap-2.5 bg-black/30 flex-wrap relative">
-                
-                <!-- Operativo Alfa (con avatar y posible insignia) -->
+              <!-- Operativos + Conector / Insignia -->
+              <div class="flex-1 p-3.5 flex items-center justify-center gap-3 flex-wrap">
+                <!-- Ficha 1 -->
                 <div class="flex flex-col items-center gap-1 shrink-0">
-                  <div class="relative w-12 h-12 rounded-xl bg-gradient-to-br from-slate-800 to-slate-900 border border-white/20 flex items-center justify-center shadow-md">
-                    <i data-lucide="user" class="w-6 h-6 text-slate-400"></i>
-                    
-                    <!-- Insignia Neón Personalizada (si type !== 'row_operator') con auto-ajuste de escala -->
-                    <span x-show="$store.tierlist.customToolForm.type !== 'row_operator'"
-                      class="absolute -top-1.5 -right-1.5 min-w-[18px] max-w-[48px] px-1 py-0.2 rounded font-mono font-black border-2 shadow-lg uppercase transition-all z-20 pointer-events-none overflow-hidden whitespace-nowrap text-center"
-                      :style="\`color: \${$store.tierlist.customToolForm.color || '#00f0ff'} !important; border-color: \${$store.tierlist.customToolForm.color || '#00f0ff'} !important; background-color: #0b0f19 !important; box-shadow: 0 0 10px \${$store.tierlist.customToolForm.color || '#00f0ff'}80 !important; text-shadow: 0 0 6px \${$store.tierlist.customToolForm.color || '#00f0ff'}; font-size: \${($store.tierlist.customToolForm.symbol || '').length <= 2 ? '8.5px' : (($store.tierlist.customToolForm.symbol || '').length <= 4 ? '7.5px' : (($store.tierlist.customToolForm.symbol || '').length <= 6 ? '6.5px' : '5.5px'))}; letter-spacing: \${($store.tierlist.customToolForm.symbol || '').length >= 5 ? '-0.05em' : 'normal'};\`"
-                      x-text="$store.tierlist.customToolForm.symbol || '?'"></span>
+                  <div class="relative w-12 h-12 rounded-lg border flex items-center justify-center"
+                    style="background: var(--wiki-bg-elevated, rgba(255,255,255,0.04)); border-color: var(--wiki-border, rgba(255,255,255,0.12));">
+                    <i data-lucide="user" class="w-5 h-5 opacity-45"></i>
+
+                    <!-- Insignia sobre avatar (respeta estilo y posición elegidos en Apariencia) -->
+                    <div x-show="$store.tierlist.customToolForm.type !== 'row_operator'"
+                      class="tier-character-badges pointer-events-none"
+                      :class="$store.tierlist.getBadgeContainerClass()">
+                      <span class="tier-modifier-badge uppercase"
+                        :style="$store.tierlist.getBadgeInlineStyle({ symbol: $store.tierlist.customToolForm.symbol || '?', color: $store.tierlist.customToolForm.color || '#C8AA6E' })">
+                        <span x-text="$store.tierlist.customToolForm.symbol || '?'"></span>
+                      </span>
+                    </div>
                   </div>
-                  <span class="text-[8.5px] font-mono font-bold text-slate-300 uppercase tracking-wider">ALFA</span>
+                  <span class="text-[10px] font-mono opacity-65">Alfa</span>
                 </div>
 
-                <!-- Elemento Central: Chip Conector en Fila o Separador -->
-                <div class="shrink-0 flex items-center justify-center">
-                  <!-- Caso 1: Se muestra el Conector de Fila si type !== 'badge' -->
-                  <div x-show="$store.tierlist.customToolForm.type !== 'badge'"
-                    class="px-2.5 py-1.5 rounded-lg border-2 font-mono font-black transition-all shadow-md flex items-center justify-center shrink-0 min-w-[44px] max-w-[120px] overflow-hidden whitespace-nowrap text-center"
-                    :style="\`color: \${$store.tierlist.customToolForm.color || '#00f0ff'}; border-color: \${$store.tierlist.customToolForm.color || '#00f0ff'}80; background-color: \${$store.tierlist.customToolForm.color || '#00f0ff'}20; box-shadow: 0 0 16px \${$store.tierlist.customToolForm.color || '#00f0ff'}40; text-shadow: 0 0 8px \${$store.tierlist.customToolForm.color || '#00f0ff'}; font-size: \${($store.tierlist.customToolForm.symbol || '').length <= 2 ? '18px' : (($store.tierlist.customToolForm.symbol || '').length <= 4 ? '14px' : (($store.tierlist.customToolForm.symbol || '').length <= 6 ? '11px' : '9.5px'))}; letter-spacing: \${($store.tierlist.customToolForm.symbol || '').length >= 6 ? '-0.04em' : 'normal'};\`"
-                    x-text="$store.tierlist.customToolForm.symbol || '?'"></div>
+                <!-- Conector central entre fichas -->
+                <div class="shrink-0 flex items-center justify-center min-w-[28px]">
+                  <span x-show="$store.tierlist.customToolForm.type !== 'badge' && ($store.tierlist.operatorDisplayMode || 'symbol') === 'symbol'"
+                    class="font-mono font-black leading-none select-none transition-all"
+                    :style="{
+                      color: $store.tierlist.customToolForm.color || '#C8AA6E',
+                      fontSize: ($store.tierlist.customToolForm.symbol || '').length <= 2 ? '20px' : (($store.tierlist.customToolForm.symbol || '').length <= 4 ? '14px' : '11px')
+                    }"
+                    x-text="$store.tierlist.customToolForm.symbol || '?'"></span>
 
-                  <!-- Caso 2: Divisor sutil si es Solo Insignia (mantiene equilibrio visual) -->
-                  <div x-show="$store.tierlist.customToolForm.type === 'badge'"
-                    class="w-5 h-0.5 rounded-full bg-white/20"></div>
+                  <span x-show="$store.tierlist.customToolForm.type !== 'badge' && $store.tierlist.operatorDisplayMode === 'card'"
+                    class="px-2.5 py-1.5 rounded-lg border font-mono font-black leading-none select-none transition-all"
+                    :style="{
+                      color: $store.tierlist.customToolForm.color || '#C8AA6E',
+                      borderColor: ($store.tierlist.customToolForm.color || '#C8AA6E') + '77',
+                      backgroundColor: ($store.tierlist.customToolForm.color || '#C8AA6E') + '18',
+                      fontSize: ($store.tierlist.customToolForm.symbol || '').length <= 2 ? '16px' : (($store.tierlist.customToolForm.symbol || '').length <= 4 ? '12px' : '10px')
+                    }"
+                    x-text="$store.tierlist.customToolForm.symbol || '?'"></span>
+
+                  <span x-show="$store.tierlist.customToolForm.type === 'badge'"
+                    class="w-4 h-px bg-white/15"></span>
                 </div>
 
-                <!-- Operativo Beta (segundo personaje en el rango) -->
+                <!-- Ficha 2 -->
                 <div class="flex flex-col items-center gap-1 shrink-0">
-                  <div class="relative w-12 h-12 rounded-xl bg-gradient-to-br from-slate-800 to-slate-900 border border-white/20 flex items-center justify-center shadow-md">
-                    <i data-lucide="user" class="w-6 h-6 text-slate-400"></i>
+                  <div class="relative w-12 h-12 rounded-lg border flex items-center justify-center"
+                    style="background: var(--wiki-bg-elevated, rgba(255,255,255,0.04)); border-color: var(--wiki-border, rgba(255,255,255,0.12));">
+                    <i data-lucide="user" class="w-5 h-5 opacity-45"></i>
                   </div>
-                  <span class="text-[8.5px] font-mono font-bold text-slate-300 uppercase tracking-wider">BETA</span>
+                  <span class="text-[10px] font-mono opacity-65">Beta</span>
                 </div>
-
               </div>
             </div>
           </div>
 
-          <!-- Tarjeta de Enfoque y Lectura de Datos del Conector -->
-          <div class="p-3.5 rounded-xl bg-black/50 border border-white/10 space-y-2.5">
-            <div class="flex items-center gap-3">
-              <!-- Muestra Ampliada del Símbolo con Auto-Adaptación Elástica y Tipografía Proporcional -->
-              <div class="min-w-[42px] max-w-[96px] h-10 px-2 rounded-xl border-2 flex items-center justify-center font-mono font-black shrink-0 shadow-lg overflow-hidden whitespace-nowrap text-center transition-all select-none"
-                :style="\`color: \${$store.tierlist.customToolForm.color || '#00f0ff'}; border-color: \${$store.tierlist.customToolForm.color || '#00f0ff'}; background-color: \${$store.tierlist.customToolForm.color || '#00f0ff'}20; box-shadow: 0 0 12px \${$store.tierlist.customToolForm.color || '#00f0ff'}50; font-size: \${($store.tierlist.customToolForm.symbol || '').length <= 2 ? '15px' : (($store.tierlist.customToolForm.symbol || '').length <= 4 ? '12px' : (($store.tierlist.customToolForm.symbol || '').length <= 6 ? '9.5px' : '8.5px'))}; letter-spacing: \${($store.tierlist.customToolForm.symbol || '').length >= 6 ? '-0.04em' : 'normal'};\`"
-                x-text="$store.tierlist.customToolForm.symbol || '?'"></div>
+          <!-- Resumen limpio del conector (sin caja contenedora) -->
+          <div class="space-y-1.5 text-xs">
+            <div class="flex items-center gap-2.5">
+              <span class="font-mono font-black text-base leading-none shrink-0"
+                :style="{ color: $store.tierlist.customToolForm.color || 'var(--wiki-accent)' }"
+                x-text="$store.tierlist.customToolForm.symbol || '?'"></span>
+              <span class="font-semibold truncate" style="color: var(--wiki-text-main);"
+                x-text="($store.tierlist.customToolForm.name || '').trim() || 'Sin nombre descriptivo'"></span>
+            </div>
+            <p class="text-[11px] opacity-70 m-0 leading-relaxed" style="color: var(--wiki-text-muted);"
+              x-text="$store.tierlist.customToolForm.type === 'both'
+                ? 'Podrás usarlo entre fichas en la fila o adherirlo como insignia sobre un avatar.'
+                : ($store.tierlist.customToolForm.type === 'row_operator'
+                  ? 'Se coloca como separador u operador entre fichas dentro de un rango.'
+                  : 'Se coloca en la esquina superior de cualquier personaje como sello rápido.')"></p>
+          </div>
 
-              <div class="min-w-0 flex-1">
-                <span class="text-xs font-mono font-bold text-white block truncate"
-                  x-text="$store.tierlist.customToolForm.name || 'Sin nombre descriptivo'"></span>
-                <span class="text-[9.5px] font-mono text-slate-400 block leading-tight mt-0.5"
-                  x-text="$store.tierlist.customToolForm.type === 'both' ? 'Aparece como separador en fila y como insignia en ficha' : ($store.tierlist.customToolForm.type === 'row_operator' ? 'Se inserta entre casillas en el tablero' : 'Se adhiere como sello en la esquina del avatar')"></span>
+          <!-- Selector de color avanzado integrado en el espacio libre debajo de la descripción -->
+          <div x-show="isOpen" x-cloak
+            x-transition:enter="transition ease-out duration-150"
+            x-transition:enter-start="opacity-0 translate-y-1"
+            x-transition:enter-end="opacity-100 translate-y-0"
+            x-transition:leave="transition ease-in duration-100"
+            x-transition:leave-start="opacity-100 translate-y-0"
+            x-transition:leave-end="opacity-0 translate-y-1"
+            class="pt-3.5 border-t space-y-2.5"
+            style="border-color: var(--wiki-border, rgba(255,255,255,0.1));">
+
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-4 h-4 rounded-full border border-white/50 shrink-0"
+                  data-protect-circle data-protect-radius
+                  :style="{ backgroundColor: currentHex }"></span>
+                <span class="text-xs font-semibold truncate" style="color: var(--wiki-text-main);">Selector de color</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" @click="resetColor()"
+                  class="wiki-flat-btn !py-0.5 !px-1.5 text-[11px]"
+                  title="Restablecer color predeterminado">Por defecto</button>
+                <button type="button" @click="close()"
+                  class="wiki-flat-btn !p-1"
+                  title="Cerrar selector">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
               </div>
             </div>
 
-            <!-- Fila de Chips Informativos -->
-            <div class="flex items-center justify-between pt-2 border-t border-white/10 text-[9.5px] font-mono text-slate-400">
-              <span class="flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full" :style="\`background-color: \${$store.tierlist.customToolForm.color || '#00f0ff'};\`"></span>
-                <span class="font-bold text-slate-300" x-text="($store.tierlist.customToolForm.color || '#00F0FF').toUpperCase()"></span>
-              </span>
-              <span class="font-bold text-cyan-400 tracking-wider">// CYBER HUD LIVE</span>
+            <!-- Cuadro 2D: Saturación y Brillo -->
+            <div class="w-full h-28 rounded-lg relative overflow-hidden cursor-crosshair border select-none touch-none"
+              :style="\`border-color: var(--wiki-border, rgba(255,255,255,0.18)); background-color: hsl(\${h}, 100%, 50%); background-image: linear-gradient(to bottom, transparent, #000000), linear-gradient(to right, #ffffff, transparent);\`"
+              @pointerdown="handleSvPointerDown($event)">
+              <div class="absolute w-3.5 h-3.5 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.85)] -translate-x-1/2 -translate-y-1/2 pointer-events-none bg-transparent"
+                data-protect-circle data-protect-radius
+                :style="\`left: \${s}%; top: \${100 - v}%;\`"></div>
+            </div>
+
+            <!-- Barra Horizontal: Tono -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[10px] font-mono opacity-65" style="color: var(--wiki-text-muted);">
+                <span>Tono</span>
+                <span x-text="\`\${h}°\`"></span>
+              </div>
+              <div class="w-full h-3 rounded-full relative cursor-pointer border border-black/60 select-none touch-none"
+                style="background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);"
+                @pointerdown="handleHuePointerDown($event)">
+                <div class="absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-white border border-black/80 shadow -translate-x-1/2 pointer-events-none"
+                  data-protect-circle data-protect-radius
+                  :style="\`left: \${(h / 360) * 100}%;\`"></div>
+              </div>
+            </div>
+
+            <!-- Controles HEX / RGB / HSL + Cuentagotas + Copiar -->
+            <div class="flex items-center gap-1.5">
+              <div x-show="mode === 'hex'" class="flex-1 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border"
+                style="background: var(--bg-panel-3, rgba(0,0,0,0.28)); border-color: var(--wiki-border, rgba(255,255,255,0.12));">
+                <span class="text-[10px] font-mono font-bold select-none" :style="{ color: currentHex || 'var(--wiki-accent)' }">HEX</span>
+                <input type="text"
+                  class="no-multiline w-full bg-transparent border-none text-xs font-mono font-bold focus:outline-none text-center uppercase"
+                  style="color: var(--wiki-text-main);"
+                  maxlength="7" x-model="hexInput" @input="onHexInput($event)"
+                  @keydown.enter.prevent="applyColor()" spellcheck="false" />
+              </div>
+
+              <div x-show="mode === 'rgb'" class="flex-1 grid grid-cols-3 gap-1">
+                <input type="number" min="0" max="255" aria-label="R"
+                  class="no-multiline w-full px-1 py-1 rounded-md border text-[11px] font-mono font-bold text-center focus:outline-none"
+                  style="background: var(--bg-panel-3, rgba(0,0,0,0.28)); border-color: var(--wiki-border); color: var(--wiki-text-main);"
+                  x-model.number="rgbR" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
+                <input type="number" min="0" max="255" aria-label="G"
+                  class="no-multiline w-full px-1 py-1 rounded-md border text-[11px] font-mono font-bold text-center focus:outline-none"
+                  style="background: var(--bg-panel-3, rgba(0,0,0,0.28)); border-color: var(--wiki-border); color: var(--wiki-text-main);"
+                  x-model.number="rgbG" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
+                <input type="number" min="0" max="255" aria-label="B"
+                  class="no-multiline w-full px-1 py-1 rounded-md border text-[11px] font-mono font-bold text-center focus:outline-none"
+                  style="background: var(--bg-panel-3, rgba(0,0,0,0.28)); border-color: var(--wiki-border); color: var(--wiki-text-main);"
+                  x-model.number="rgbB" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
+              </div>
+
+              <div x-show="mode === 'hsl'" class="flex-1 grid grid-cols-3 gap-1">
+                <input type="number" min="0" max="360" aria-label="H"
+                  class="no-multiline w-full px-1 py-1 rounded-md border text-[11px] font-mono font-bold text-center focus:outline-none"
+                  style="background: var(--bg-panel-3, rgba(0,0,0,0.28)); border-color: var(--wiki-border); color: var(--wiki-text-main);"
+                  x-model.number="hslH" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
+                <input type="number" min="0" max="100" aria-label="S"
+                  class="no-multiline w-full px-1 py-1 rounded-md border text-[11px] font-mono font-bold text-center focus:outline-none"
+                  style="background: var(--bg-panel-3, rgba(0,0,0,0.28)); border-color: var(--wiki-border); color: var(--wiki-text-main);"
+                  x-model.number="hslS" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
+                <input type="number" min="0" max="100" aria-label="L"
+                  class="no-multiline w-full px-1 py-1 rounded-md border text-[11px] font-mono font-bold text-center focus:outline-none"
+                  style="background: var(--bg-panel-3, rgba(0,0,0,0.28)); border-color: var(--wiki-border); color: var(--wiki-text-main);"
+                  x-model.number="hslL" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
+              </div>
+
+              <button type="button" @click="pickWithEyeDropper()"
+                class="wiki-flat-btn !p-1.5 shrink-0"
+                title="Cuentagotas: tomar color de la pantalla">
+                <i data-lucide="pipette" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" @click="copyColor()"
+                class="wiki-flat-btn !p-1.5 shrink-0"
+                title="Copiar código">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" @click="cycleMode()"
+                class="wiki-flat-btn !p-1.5 shrink-0"
+                title="Cambiar formato: HEX / RGB / HSL">
+                <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
+              </button>
             </div>
           </div>
 
@@ -342,36 +419,38 @@ export function renderModalTierlistCustomTool(): string {
       </div>
     </div>
 
-    <!-- Modal Footer Compacto y Funcional -->
-    <div class="px-6 py-3.5 border-t border-white/10 bg-black/60 flex items-center justify-between gap-3 shrink-0">
-      <!-- Botón Eliminar (Visible solo al editar con confirmación) -->
+    <!-- Pie de acciones limpias -->
+    <footer class="px-5 sm:px-6 py-3.5 border-t flex items-center justify-between gap-3 shrink-0"
+      style="background-color: var(--wiki-bg-elevated, #191c25); border-color: var(--wiki-border, rgba(255,255,255,0.09));">
       <div>
         <template x-if="$store.tierlist.editingCustomToolId">
           <button type="button"
             @click="$store.tierlist.deleteCustomRatingTool($store.tierlist.editingCustomToolId, true)"
-            class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 hover:text-rose-100 font-mono text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm hover:scale-[1.02]">
-            <i data-lucide="trash-2" class="w-4 h-4"></i>
-            <span>Eliminar Conector</span>
+            class="wiki-flat-btn is-danger !py-1.5 !px-2 text-xs">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Eliminar</span>
           </button>
         </template>
       </div>
 
-      <!-- Acciones de Cierre y Guardado -->
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2">
         <button type="button" @click="$store.tierlist.closeCustomToolModal()"
-          class="px-4 py-2 rounded-xl text-xs font-mono font-bold text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer">
+          class="wiki-flat-btn !py-1.5 !px-3 text-xs">
           Cancelar
         </button>
 
         <button type="button" @click="$store.tierlist.saveCustomRatingTool()"
           :disabled="!($store.tierlist.customToolForm.symbol || '').trim()"
-          class="px-5 py-2 rounded-xl text-black font-mono text-xs font-black uppercase tracking-wider flex items-center gap-2 shadow-lg transition-all cursor-pointer hover:scale-[1.02] active:scale-95 disabled:opacity-40 disabled:pointer-events-none"
-          :style="\`background-color: \${$store.tierlist.customToolForm.color || '#00f0ff'}; box-shadow: 0 0 16px \${$store.tierlist.customToolForm.color || '#00f0ff'}60;\`">
-          <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
-          <span x-text="$store.tierlist.editingCustomToolId ? 'Guardar Cambios' : 'Crear Conector'"></span>
+          class="px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer hover:brightness-110 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none"
+          :style="{
+            backgroundColor: $store.tierlist.customToolForm.color || 'var(--wiki-accent, #C8AA6E)',
+            color: '#111318'
+          }">
+          <i data-lucide="check" class="w-3.5 h-3.5"></i>
+          <span x-text="$store.tierlist.editingCustomToolId ? 'Guardar cambios' : 'Crear conector'"></span>
         </button>
       </div>
-    </div>
+    </footer>
 
   </div>
 </div>

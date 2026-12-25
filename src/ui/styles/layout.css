@@ -19,10 +19,9 @@
   padding: 0 16px;
   min-height: 48px;
   height: 48px;
-  z-index: 30;
+  z-index: 40;
   position: relative;
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow: visible;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }

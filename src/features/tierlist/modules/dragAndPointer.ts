@@ -19,7 +19,9 @@ export const dragScrollRuntime: DragScrollRuntime = {
 export const pointerDragRuntime: PointerDragRuntime = {
   active: false,
   started: false,
+  dragKind: 'item',
   charId: null,
+  toolId: null,
   source: null,
   startX: 0,
   startY: 0,
@@ -111,8 +113,48 @@ export function createTierlistDragAndPointerMethods(Alpine: any): Record<string,
       this._cleanupPointerDrag();
       pointerDragRuntime.active = true;
       pointerDragRuntime.started = false;
+      pointerDragRuntime.dragKind = 'item';
       pointerDragRuntime.charId = charId;
+      pointerDragRuntime.toolId = null;
       pointerDragRuntime.source = source || { type: 'pool' };
+      pointerDragRuntime.startX = event.clientX;
+      pointerDragRuntime.startY = event.clientY;
+      pointerDragRuntime.lastX = event.clientX;
+      pointerDragRuntime.lastY = event.clientY;
+
+      pointerDragRuntime.boundMove = (e: any) => this._handlePointerDragMove(e);
+      pointerDragRuntime.boundUp = (e: any) => this._handlePointerDragUp(e);
+      pointerDragRuntime.boundWheel = (e: any) => this._handlePointerDragWheel(e);
+      pointerDragRuntime.boundKeyDown = (e: any) => {
+        if (e.key === 'Escape') {
+          pointerDragRuntime.suppressClickUntil = Date.now() + 250;
+          this.endDrag();
+        }
+      };
+
+      if (typeof window !== 'undefined') {
+        window.addEventListener('pointermove', pointerDragRuntime.boundMove, { capture: true });
+        window.addEventListener('pointerup', pointerDragRuntime.boundUp, { capture: true });
+        window.addEventListener('pointercancel', pointerDragRuntime.boundUp, { capture: true });
+        window.addEventListener('wheel', pointerDragRuntime.boundWheel, { passive: false, capture: true });
+        window.addEventListener('keydown', pointerDragRuntime.boundKeyDown, { capture: true });
+      }
+    },
+
+
+    // ── Arrastre unificado por Pointer Events desde la caja de Herramientas (60fps + rueda del mouse) ────
+    beginToolPointerDrag(event: any, toolId: any) {
+      if (!event || !toolId) return;
+      if (event.button !== 0) return;
+      if (event.target?.closest?.('[data-no-tool-drag]')) return;
+
+      this._cleanupPointerDrag();
+      pointerDragRuntime.active = true;
+      pointerDragRuntime.started = false;
+      pointerDragRuntime.dragKind = 'tool';
+      pointerDragRuntime.charId = null;
+      pointerDragRuntime.toolId = toolId;
+      pointerDragRuntime.source = { type: 'tool', toolId };
       pointerDragRuntime.startX = event.clientX;
       pointerDragRuntime.startY = event.clientY;
       pointerDragRuntime.lastX = event.clientX;
@@ -141,6 +183,24 @@ export function createTierlistDragAndPointerMethods(Alpine: any): Record<string,
     _activatePointerDrag(clientX: any, clientY: any) {
       if (pointerDragRuntime.started) return;
       pointerDragRuntime.started = true;
+      if (pointerDragRuntime.dragKind === 'tool') {
+        const toolId = pointerDragRuntime.toolId;
+        this.draggingToolId = toolId;
+        this.draggingCharId = null;
+        this.dragSource = { type: 'tool', toolId };
+        this.dragOverTarget = null;
+        dragScrollRuntime.pointerY = clientY;
+        if (typeof window !== 'undefined') {
+          try { window.getSelection?.()?.removeAllRanges?.(); } catch (_) {}
+        }
+        if (typeof document !== 'undefined') {
+          document.body.classList.add('is-tier-dragging');
+          this._createToolPointerDragGhost(toolId, clientX, clientY);
+        }
+        this._startDragAutoScroll();
+        return;
+      }
+
       const charId = pointerDragRuntime.charId;
       this.draggingCharId = charId;
       this.dragSource = pointerDragRuntime.source;
@@ -155,6 +215,56 @@ export function createTierlistDragAndPointerMethods(Alpine: any): Record<string,
         this._createPointerDragGhost(charId, clientX, clientY);
       }
       this._startDragAutoScroll();
+    },
+
+
+    _createToolPointerDragGhost(toolId: any, clientX: any, clientY: any) {
+      if (typeof document === 'undefined') return;
+      if (pointerDragRuntime.ghostEl && pointerDragRuntime.ghostEl.parentNode) {
+        pointerDragRuntime.ghostEl.parentNode.removeChild(pointerDragRuntime.ghostEl);
+      }
+      const tool = this.getRatingTool(toolId);
+      const accent = tool?.color || Alpine.store('settings')?.accentColor || '#C8AA6E';
+      const ghost = document.createElement('div');
+      ghost.id = 'tierlist-pointer-drag-ghost';
+      ghost.style.position = 'fixed';
+      ghost.style.top = '0';
+      ghost.style.left = '0';
+      ghost.style.zIndex = '999999';
+      ghost.style.pointerEvents = 'none';
+      ghost.style.willChange = 'transform';
+      ghost.style.padding = '5px 11px';
+      ghost.style.borderRadius = '10px';
+      ghost.style.background = 'rgba(14, 16, 22, 0.94)';
+      ghost.style.border = `1.5px solid ${accent}`;
+      ghost.style.color = accent;
+      ghost.style.fontFamily = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+      ghost.style.fontSize = '15px';
+      ghost.style.fontWeight = '900';
+      ghost.style.boxShadow = `0 10px 24px rgba(0,0,0,0.75), 0 0 14px ${accent}33`;
+      ghost.style.display = 'inline-flex';
+      ghost.style.alignItems = 'center';
+      ghost.style.gap = '6px';
+
+      const symSpan = document.createElement('span');
+      symSpan.textContent = tool?.symbol || '?';
+      ghost.appendChild(symSpan);
+
+      if (tool?.type === 'badge') {
+        const tag = document.createElement('span');
+        tag.textContent = 'insignia';
+        tag.style.fontSize = '9.5px';
+        tag.style.fontWeight = '600';
+        tag.style.opacity = '0.75';
+        tag.style.color = '#e2e8f0';
+        ghost.appendChild(tag);
+      }
+
+      pointerDragRuntime.offsetX = 22;
+      pointerDragRuntime.offsetY = 18;
+      ghost.style.transform = `translate3d(${Math.round(clientX - pointerDragRuntime.offsetX)}px, ${Math.round(clientY - pointerDragRuntime.offsetY)}px, 0)`;
+      document.body.appendChild(ghost);
+      pointerDragRuntime.ghostEl = ghost;
     },
 
 
@@ -353,6 +463,67 @@ export function createTierlistDragAndPointerMethods(Alpine: any): Record<string,
         return;
       }
 
+      if (pointerDragRuntime.dragKind === 'tool') {
+        const toolId = pointerDragRuntime.toolId;
+        const tool = this.getRatingTool(toolId);
+        const rowItem = el.closest?.('.tier-row-item-wrapper') as HTMLElement | null;
+        if (rowItem && rowItem.dataset?.tierId) {
+          const tierId = rowItem.dataset.tierId;
+          const index = Number(rowItem.dataset.tierItemIdx);
+          const lane = rowItem.closest?.('.tierlist-row-lane') as HTMLElement | null;
+          this._setPointerHoveredLane(lane);
+
+          const tier = this.tiers.find((t: any) => t.id === tierId);
+          const rawItem = tier?.characterIds?.[index];
+          const isChar = rawItem && !this.isOperatorItem(rawItem);
+          const rect = rowItem.getBoundingClientRect();
+          const ratioX = rect.width > 0 ? (clientX - rect.left) / rect.width : 0.5;
+
+          if (isChar && (tool?.type === 'badge' || (tool?.type === 'both' && ratioX >= 0.22 && ratioX <= 0.78))) {
+            const prev = this.dragOverTarget;
+            if (!prev || prev.type !== 'badge' || prev.charId !== rawItem) {
+              this.dragOverTarget = { type: 'badge', tierId, index, charId: rawItem, color: tool?.color || '#C8AA6E' };
+            }
+            return;
+          }
+
+          if (isChar && (toolId === 'ctx_combo' || toolId === 'ctx_cond')) {
+            const prev = this.dragOverTarget;
+            if (!prev || prev.type !== 'badge' || prev.charId !== rawItem) {
+              this.dragOverTarget = { type: 'badge', tierId, index, charId: rawItem, color: tool?.color || '#38bdf8' };
+            }
+            return;
+          }
+
+          if (tool?.type === 'badge') {
+            if (this.dragOverTarget !== null) this.dragOverTarget = null;
+            return;
+          }
+
+          const isDivider = typeof rawItem === 'string' && (rawItem.startsWith('op:op_hr:') || rawItem.startsWith('op:op_divider_horizontal:'));
+          const side = isDivider
+            ? ((clientY - rect.top) > (rect.height / 2) ? 'bottom' : 'top')
+            : (ratioX > 0.5 ? 'right' : 'left');
+
+          const prev = this.dragOverTarget;
+          if (!prev || prev.type !== undefined || prev.tierId !== tierId || prev.index !== index || prev.side !== side) {
+            this.dragOverTarget = { tierId, index, side };
+          }
+          return;
+        }
+
+        const lane = el.closest?.('.tierlist-row-lane') as HTMLElement | null;
+        if (lane && lane.dataset?.tierId && tool?.type !== 'badge') {
+          this._setPointerHoveredLane(lane);
+          if (this.dragOverTarget !== null) this.dragOverTarget = null;
+          return;
+        }
+
+        this._setPointerHoveredLane(null);
+        if (this.dragOverTarget !== null) this.dragOverTarget = null;
+        return;
+      }
+
       const charId = pointerDragRuntime.charId;
       const isMulti = this.selectedCharacterIds?.length > 1 && this.selectedCharacterIds.includes(charId);
 
@@ -431,6 +602,65 @@ export function createTierlistDragAndPointerMethods(Alpine: any): Record<string,
       }
 
       pointerDragRuntime.suppressClickUntil = Date.now() + 260;
+
+      // Resolver soltado de herramienta arrastrada con Pointer Events
+      if (pointerDragRuntime.dragKind === 'tool') {
+        const toolId = pointerDragRuntime.toolId;
+        const tool = this.getRatingTool(toolId);
+        if (toolId && e?.type !== 'pointercancel' && typeof document !== 'undefined' && typeof document.elementFromPoint === 'function') {
+          const el = document.elementFromPoint(clientX, clientY);
+          if (el) {
+            const rowItem = el.closest?.('.tier-row-item-wrapper') as HTMLElement | null;
+            const lane = el.closest?.('.tierlist-row-lane') as HTMLElement | null;
+
+            if (rowItem && rowItem.dataset?.tierId) {
+              const tierId = rowItem.dataset.tierId;
+              const index = Number(rowItem.dataset.tierItemIdx);
+              const tier = this.tiers.find((t: any) => t.id === tierId);
+              const rawItem = tier?.characterIds?.[index];
+              const isChar = rawItem && !this.isOperatorItem(rawItem);
+              const rect = rowItem.getBoundingClientRect();
+              const ratioX = rect.width > 0 ? (clientX - rect.left) / rect.width : 0.5;
+
+              if (isChar && (tool?.type === 'badge' || (tool?.type === 'both' && ratioX >= 0.22 && ratioX <= 0.78))) {
+                this.toggleCharacterModifier(rawItem, toolId, true);
+                this.recordRecentTool?.(toolId);
+              } else if (isChar && (toolId === 'ctx_combo' || toolId === 'ctx_cond')) {
+                const openId = toolId === 'ctx_combo' ? 'ctx_bracket_open' : 'ctx_paren_open';
+                const closeId = toolId === 'ctx_combo' ? 'ctx_bracket_close' : 'ctx_paren_close';
+                this.pushUndoSnapshot('Englobar elemento');
+                const ts = Date.now();
+                const r1 = Math.random().toString(36).slice(2, 6);
+                const r2 = Math.random().toString(36).slice(2, 6);
+                tier.characterIds.splice(index + 1, 0, `op:${closeId}:${ts}_${r2}`);
+                tier.characterIds.splice(index, 0, `op:${openId}:${ts}_${r1}`);
+                this.saveState();
+                this.recordRecentTool?.(toolId);
+                this.refreshIcons();
+              } else if (tool?.type !== 'badge') {
+                const effectiveId = toolId === 'ctx_combo'
+                  ? 'ctx_bracket_open'
+                  : (toolId === 'ctx_cond' ? 'ctx_paren_open' : toolId);
+                const isDivider = typeof rawItem === 'string' && (rawItem.startsWith('op:op_hr:') || rawItem.startsWith('op:op_divider_horizontal:'));
+                const side = isDivider
+                  ? ((clientY - rect.top) > (rect.height / 2) ? 'bottom' : 'top')
+                  : (ratioX > 0.5 ? 'right' : 'left');
+                const insertIdx = (side === 'right' || side === 'bottom') ? index + 1 : index;
+                this.insertOperatorInTier(tierId, effectiveId, insertIdx, true);
+                this.recordRecentTool?.(toolId);
+              }
+            } else if (lane && lane.dataset?.tierId && tool?.type !== 'badge') {
+              const effectiveId = toolId === 'ctx_combo'
+                ? 'ctx_bracket_open'
+                : (toolId === 'ctx_cond' ? 'ctx_paren_open' : toolId);
+              this.insertOperatorInTier(lane.dataset.tierId, effectiveId, null, true);
+              this.recordRecentTool?.(toolId);
+            }
+          }
+        }
+        this.endDrag();
+        return;
+      }
 
       // Resolver destino exacto debajo del cursor antes de limpiar el estado
       if (e?.type !== 'pointercancel' && typeof document !== 'undefined' && typeof document.elementFromPoint === 'function') {
@@ -512,7 +742,9 @@ export function createTierlistDragAndPointerMethods(Alpine: any): Record<string,
       }
       pointerDragRuntime.active = false;
       pointerDragRuntime.started = false;
+      pointerDragRuntime.dragKind = 'item';
       pointerDragRuntime.charId = null;
+      pointerDragRuntime.toolId = null;
       pointerDragRuntime.source = null;
       pointerDragRuntime.ghostEl = null;
       pointerDragRuntime.hoveredLaneEl = null;
@@ -801,11 +1033,13 @@ export function createTierlistDragAndPointerMethods(Alpine: any): Record<string,
         const tier = this.tiers.find((t: any) => t.id === tierId);
         const targetItemId = tier?.characterIds?.[index];
         const tool = this.getRatingTool(toolId);
-        if (targetItemId && !this.isOperatorItem(targetItemId) && tool?.type === 'badge') {
-          this.addCharacterModifier(targetItemId, toolId);
-        } else {
+        if (targetItemId && !this.isOperatorItem(targetItemId) && (tool?.type === 'badge' || tool?.type === 'both')) {
+          this.addCharacterModifier(targetItemId, toolId, true);
+          this.recordRecentTool?.(toolId);
+        } else if (tool?.type !== 'badge') {
           const insertIdx = (targetSide === 'right' || targetSide === 'bottom') ? index + 1 : index;
-          this.insertOperatorInTier(tierId, toolId, insertIdx);
+          this.insertOperatorInTier(tierId, toolId, insertIdx, true);
+          this.recordRecentTool?.(toolId);
         }
         this.endDrag();
         return;
@@ -848,7 +1082,11 @@ export function createTierlistDragAndPointerMethods(Alpine: any): Record<string,
       // 1. Si se soltó una herramienta
       const toolId = event?.dataTransfer?.getData('application/tier-tool') || this.draggingToolId;
       if (toolId) {
-        this.insertOperatorInTier(tierId, toolId, targetIndex);
+        const tool = this.getRatingTool(toolId);
+        if (tool?.type !== 'badge') {
+          this.insertOperatorInTier(tierId, toolId, targetIndex, true);
+          this.recordRecentTool?.(toolId);
+        }
         this.endDrag();
         return;
       }

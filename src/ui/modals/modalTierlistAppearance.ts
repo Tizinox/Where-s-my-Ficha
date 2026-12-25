@@ -30,6 +30,7 @@ export function renderModalTierlistAppearance(): string {
         data-tierlist-appearance-studio="true"
         data-protect-contrast="true"
         x-data="{
+          activeAppearanceTab: 'tokens',
           activeRadiusCategory: 'registered',
           previewNaturalRatios: {},
           resolveSampleAvatar(c) {
@@ -338,21 +339,30 @@ export function renderModalTierlistAppearance(): string {
                     <div class="flex-1 p-2.5 flex items-center"
                       :style="\`gap: \${$store.tierlist.itemGap ?? 10}px;\`">
                       <div class="flex flex-col items-center shrink-0" :style="\`width: \${getPreviewDims('second', getSampleSecond()).w}px;\`">
-                        <div data-protect-radius="true" data-preview-token="second" class="relative overflow-hidden flex items-center justify-center transition-all duration-150"
-                          :style="getPreviewTokenBoxStyle('registered', 'second', getSampleSecond()) + (getSampleSecond().img ? ' background: transparent;' : ' background: linear-gradient(145deg, rgba(16,185,129,0.22), rgba(0,0,0,0.55));')">
-                          <template x-if="getSampleSecond().img">
-                            <img :src="getSampleSecond().img" alt=""
-                              @load="capturePreviewRatio('second', getSampleSecond(), $el)"
-                              x-init="$nextTick(() => { if ($el.complete && $el.naturalWidth > 0) capturePreviewRatio('second', getSampleSecond(), $el); })"
-                              :class="getPreviewImgClass(getSampleSecond())"
-                              :style="getSampleImageTransform(getSampleSecond().char)" />
-                          </template>
-                          <template x-if="!getSampleSecond().img">
-                            <span class="font-title font-black text-lg text-emerald-200" x-text="getSampleSecond().name.charAt(0).toUpperCase()"></span>
-                          </template>
-                          <div x-show="$store.tierlist.nameplateStyle === 'overlay'"
-                            class="absolute bottom-0 inset-x-0 px-1 py-0.5 bg-gradient-to-t from-black/90 to-transparent text-center">
-                            <span class="block text-[9px] font-mono font-bold text-white truncate" x-text="getSampleSecond().name"></span>
+                        <div class="relative shrink-0">
+                          <div data-protect-radius="true" data-preview-token="second" class="relative overflow-hidden flex items-center justify-center transition-all duration-150"
+                            :style="getPreviewTokenBoxStyle('registered', 'second', getSampleSecond()) + (getSampleSecond().img ? ' background: transparent;' : ' background: linear-gradient(145deg, rgba(16,185,129,0.22), rgba(0,0,0,0.55));')">
+                            <template x-if="getSampleSecond().img">
+                              <img :src="getSampleSecond().img" alt=""
+                                @load="capturePreviewRatio('second', getSampleSecond(), $el)"
+                                x-init="$nextTick(() => { if ($el.complete && $el.naturalWidth > 0) capturePreviewRatio('second', getSampleSecond(), $el); })"
+                                :class="getPreviewImgClass(getSampleSecond())"
+                                :style="getSampleImageTransform(getSampleSecond().char)" />
+                            </template>
+                            <template x-if="!getSampleSecond().img">
+                              <span class="font-title font-black text-lg text-emerald-200" x-text="getSampleSecond().name.charAt(0).toUpperCase()"></span>
+                            </template>
+                            <div x-show="$store.tierlist.nameplateStyle === 'overlay'"
+                              class="absolute bottom-0 inset-x-0 px-1 py-0.5 bg-gradient-to-t from-black/90 to-transparent text-center">
+                              <span class="block text-[9px] font-mono font-bold text-white truncate" x-text="getSampleSecond().name"></span>
+                            </div>
+                          </div>
+                          <!-- Muestra en vivo del estilo y posición de insignias -->
+                          <div x-show="$store.settings.enableTierlistToolbox"
+                            class="tier-character-badges pointer-events-none"
+                            :class="$store.tierlist.getBadgeContainerClass()">
+                            <span class="tier-modifier-badge"
+                              :style="$store.tierlist.getBadgeInlineStyle({ symbol: '++', color: '#22c55e' })"><span>++</span></span>
                           </div>
                         </div>
                         <span x-show="($store.tierlist.nameplateStyle || 'below') === 'below'"
@@ -407,15 +417,40 @@ export function renderModalTierlistAppearance(): string {
             </p>
           </div>
 
-          <!-- COLUMNA DERECHA: CONTROLES RESPIRABLES (SIN BOTONES DUPLICADOS) -->
-          <div class="flex-1 min-h-0 lg:col-span-5 p-4 sm:p-5 overflow-y-auto custom-scrollbar space-y-5 text-xs select-none">
+          <!-- COLUMNA DERECHA: PESTAÑAS ORGANIZADAS (SIN MURO DE SCROLL) -->
+          <div class="flex-1 min-h-0 lg:col-span-5 flex flex-col overflow-hidden text-xs select-none">
 
-            <!-- GRUPO 1: FICHAS Y ESPACIADO -->
-            <section class="space-y-3.5">
-              <div class="flex items-center gap-2 pb-1.5 border-b" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
-                <i data-lucide="layout-grid" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
-                <span class="font-semibold uppercase tracking-wider text-[11px]" style="color: var(--wiki-text-main);">Fichas y espaciado</span>
-              </div>
+            <!-- Barra de pestañas planas -->
+            <div class="px-4 sm:px-5 pt-3 pb-0 border-b flex items-center gap-1 shrink-0 overflow-x-auto"
+              style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+              <button type="button" @click="activeAppearanceTab = 'tokens'"
+                class="px-2.5 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap"
+                :style="activeAppearanceTab === 'tokens' ? { color: 'var(--wiki-accent)', borderBottomColor: 'var(--wiki-accent)' } : { color: 'var(--wiki-text-muted)', borderBottomColor: 'transparent' }">
+                Fichas
+              </button>
+              <button type="button" @click="activeAppearanceTab = 'frames'"
+                class="px-2.5 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap"
+                :style="activeAppearanceTab === 'frames' ? { color: 'var(--wiki-accent)', borderBottomColor: 'var(--wiki-accent)' } : { color: 'var(--wiki-text-muted)', borderBottomColor: 'transparent' }">
+                Marcos
+              </button>
+              <button type="button" @click="activeAppearanceTab = 'board'"
+                class="px-2.5 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap"
+                :style="activeAppearanceTab === 'board' ? { color: 'var(--wiki-accent)', borderBottomColor: 'var(--wiki-accent)' } : { color: 'var(--wiki-text-muted)', borderBottomColor: 'transparent' }">
+                Tablero
+              </button>
+              <button type="button" x-show="$store.settings.enableTierlistToolbox"
+                @click="activeAppearanceTab = 'tools'"
+                class="px-2.5 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap"
+                :style="activeAppearanceTab === 'tools' ? { color: 'var(--wiki-accent)', borderBottomColor: 'var(--wiki-accent)' } : { color: 'var(--wiki-text-muted)', borderBottomColor: 'transparent' }">
+                Herramientas
+              </button>
+            </div>
+
+            <!-- Contenido de la pestaña activa -->
+            <div class="flex-1 min-h-0 p-4 sm:p-5 overflow-y-auto custom-scrollbar space-y-4">
+
+            <!-- PESTAÑA 1: FICHAS Y ESPACIADO -->
+            <section x-show="activeAppearanceTab === 'tokens'" class="space-y-4">
 
               <!-- Tamaño -->
               <div class="space-y-1.5">
@@ -500,12 +535,8 @@ export function renderModalTierlistAppearance(): string {
               </div>
             </section>
 
-            <!-- GRUPO 2: MARCOS Y ESQUINAS -->
-            <section class="space-y-3.5 pt-1">
-              <div class="flex items-center gap-2 pb-1.5 border-b" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
-                <i data-lucide="square" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
-                <span class="font-semibold uppercase tracking-wider text-[11px]" style="color: var(--wiki-text-main);">Marcos y esquinas</span>
-              </div>
+            <!-- PESTAÑA 2: MARCOS Y ESQUINAS -->
+            <section x-show="activeAppearanceTab === 'frames'" class="space-y-4">
 
               <!-- Marco de fichas -->
               <div class="space-y-2">
@@ -587,12 +618,8 @@ export function renderModalTierlistAppearance(): string {
               </div>
             </section>
 
-            <!-- GRUPO 3: TABLERO Y FILAS -->
-            <section class="space-y-3.5 pt-1">
-              <div class="flex items-center gap-2 pb-1.5 border-b" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
-                <i data-lucide="rows-3" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
-                <span class="font-semibold uppercase tracking-wider text-[11px]" style="color: var(--wiki-text-main);">Tablero y filas</span>
-              </div>
+            <!-- PESTAÑA 3: TABLERO Y FILAS -->
+            <section x-show="activeAppearanceTab === 'board'" class="space-y-4">
 
               <!-- Fondo -->
               <button type="button" @click="$store.app.closeTierlistAppearanceStudio(); $store.settings.openModal('environment', 'tierlist')"
@@ -703,10 +730,11 @@ export function renderModalTierlistAppearance(): string {
                   </button>
                 </div>
               </div>
+            </section>
 
-              <!-- Operadores en fila (solo si la Caja de Herramientas está habilitada) -->
-              <div x-show="$store.settings.enableTierlistToolbox" class="flex items-center justify-between gap-3 pt-1 border-t"
-                style="border-color: var(--wiki-border, rgba(255,255,255,0.06));" x-cloak>
+            <!-- PESTAÑA 4: HERRAMIENTAS (OPERADORES E INSIGNIAS) -->
+            <section x-show="activeAppearanceTab === 'tools' && $store.settings.enableTierlistToolbox" class="space-y-4">
+              <div class="flex items-center justify-between gap-3">
                 <span class="font-medium" style="color: var(--wiki-text-main);">Operadores en fila</span>
                 <div class="grid grid-cols-2 gap-1 p-0.5 rounded-lg border text-[10.5px] w-48"
                   style="background: var(--wiki-bg-elevated, rgba(0,0,0,0.3)); border-color: var(--wiki-border, rgba(255,255,255,0.09));">
@@ -718,8 +746,67 @@ export function renderModalTierlistAppearance(): string {
                     :style="$store.tierlist.operatorDisplayMode === 'card' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">Bloque</button>
                 </div>
               </div>
+
+              <!-- Estilo visual de insignias -->
+              <div class="space-y-1.5 pt-2 border-t" style="border-color: var(--wiki-border, rgba(255,255,255,0.06));">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-medium" style="color: var(--wiki-text-main);">Estilo de insignias</span>
+                  <span class="font-mono text-[10.5px] font-semibold" style="color: var(--wiki-accent);"
+                    x-text="({ minimal: 'Limpio', pill: 'Sello', solid: 'Sólido', framed: 'Marco' })[$store.tierlist.badgeDisplayStyle || 'minimal']"></span>
+                </div>
+                <div class="grid grid-cols-4 gap-1 p-0.5 rounded-lg border text-[10.5px]"
+                  style="background: var(--wiki-bg-elevated, rgba(0,0,0,0.3)); border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+                  <button type="button" @click="$store.tierlist.setBadgeDisplayStyle('minimal')"
+                    class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                    :style="($store.tierlist.badgeDisplayStyle || 'minimal') === 'minimal' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">Limpio</button>
+                  <button type="button" @click="$store.tierlist.setBadgeDisplayStyle('pill')"
+                    class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                    :style="$store.tierlist.badgeDisplayStyle === 'pill' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">Sello</button>
+                  <button type="button" @click="$store.tierlist.setBadgeDisplayStyle('solid')"
+                    class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                    :style="$store.tierlist.badgeDisplayStyle === 'solid' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">Sólido</button>
+                  <button type="button" @click="$store.tierlist.setBadgeDisplayStyle('framed')"
+                    class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                    :style="$store.tierlist.badgeDisplayStyle === 'framed' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">Marco</button>
+                </div>
+              </div>
+
+              <!-- Posición de insignias en el avatar -->
+              <div class="flex items-center justify-between gap-3">
+                <span class="font-medium" style="color: var(--wiki-text-main);">Esquina</span>
+                <div class="grid grid-cols-3 gap-1 p-0.5 rounded-lg border text-[10.5px] w-48"
+                  style="background: var(--wiki-bg-elevated, rgba(0,0,0,0.3)); border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+                  <button type="button" @click="$store.tierlist.setBadgePosition('top-left')"
+                    class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                    :style="($store.tierlist.badgePosition || 'top-left') === 'top-left' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">Sup. izq.</button>
+                  <button type="button" @click="$store.tierlist.setBadgePosition('top-right')"
+                    class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                    :style="$store.tierlist.badgePosition === 'top-right' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">Sup. der.</button>
+                  <button type="button" @click="$store.tierlist.setBadgePosition('bottom-right')"
+                    class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                    :style="$store.tierlist.badgePosition === 'bottom-right' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">Inf. der.</button>
+                </div>
+              </div>
+
+              <!-- Encaje de insignias (Interior / Borde sobresaliente / Exterior) -->
+              <div class="flex items-center justify-between gap-3">
+                <span class="font-medium" style="color: var(--wiki-text-main);">Encaje</span>
+                <div class="grid grid-cols-3 gap-1 p-0.5 rounded-lg border text-[10.5px] w-48"
+                  style="background: var(--wiki-bg-elevated, rgba(0,0,0,0.3)); border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+                  <button type="button" @click="$store.tierlist.setBadgePlacement('inside')"
+                    class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                    :style="$store.tierlist.badgePlacement === 'inside' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">Interior</button>
+                  <button type="button" @click="$store.tierlist.setBadgePlacement('edge')"
+                    class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                    :style="($store.tierlist.badgePlacement || 'edge') === 'edge' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">Borde</button>
+                  <button type="button" @click="$store.tierlist.setBadgePlacement('outside')"
+                    class="py-1 rounded text-center font-semibold transition-colors cursor-pointer"
+                    :style="$store.tierlist.badgePlacement === 'outside' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">Exterior</button>
+                </div>
+              </div>
             </section>
 
+            </div>
           </div>
         </div>
       </div>

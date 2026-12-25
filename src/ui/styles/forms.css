@@ -55,6 +55,13 @@
   z-index: 1;
 }
 
+.power-attribute-card {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+}
+
 .custom-dropdown-wrapper {
   position: relative;
   z-index: 10;
@@ -430,9 +437,11 @@ input[type="number"] {
 }
 
 .form-input::placeholder {
-  color: var(--text-muted);
-  font-style: normal;
-  opacity: 0.4;
+  color: var(--ph-color, inherit);
+  font-style: var(--ph-style, normal);
+  font-weight: var(--ph-weight, normal);
+  text-decoration: var(--ph-decoration, none);
+  opacity: 0.48;
 }
 
 .form-input:focus {
@@ -457,10 +466,13 @@ input[type="number"] {
   min-height: 90px;
 }
 
-.form-textarea::placeholder {
-  color: var(--text-muted);
-  font-style: normal;
-  opacity: 0.4;
+.form-textarea::placeholder,
+.studio-ph-isolated::placeholder {
+  color: var(--ph-color, inherit);
+  font-style: var(--ph-style, normal);
+  font-weight: var(--ph-weight, normal);
+  text-decoration: var(--ph-decoration, none);
+  opacity: 0.48;
 }
 
 .form-textarea:focus,
@@ -498,9 +510,12 @@ input[type="number"] {
 
 .rich-text-editor.is-empty::before {
   content: attr(data-placeholder);
-  float: left;
-  color: var(--text-muted);
-  opacity: 0.45;
+  display: block;
+  width: 100%;
+  height: 0;
+  overflow: visible;
+  color: var(--ph-color, var(--rich-ph-color, var(--text-muted)));
+  opacity: 0.52;
   pointer-events: none;
   user-select: none;
   white-space: pre-wrap;
@@ -508,9 +523,10 @@ input[type="number"] {
   line-height: inherit;
   font-family: inherit;
   font-size: inherit;
-  font-style: normal;
-  height: 0;
-  display: block;
+  font-weight: var(--ph-weight, inherit);
+  font-style: var(--ph-style, inherit);
+  text-decoration: var(--ph-decoration, inherit);
+  text-align: inherit;
 }
 
 .rich-text-editor:focus.is-empty::before {

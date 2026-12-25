@@ -43,31 +43,17 @@ export function renderHeader(): string {
       <nav id="main-nav-tabs" class="hidden md:flex items-center gap-0.5 shrink-0">${MAIN_NAV_TABS.map(renderMainNavTab).join('')}
       </nav>
 
-      <!-- Contexto del Personaje Activo cuando se está en el Editor -->
+      <!-- Contexto del Personaje Activo cuando se está en el Editor (limpio: solo volver + nombre) -->
       <div x-show="$store.app.activeView === 'editor'" class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 overflow-hidden pl-2 border-l"
         style="border-color: var(--wiki-header-divider, rgba(255,255,255,0.12));">
         <button id="btn-back-to-dashboard" type="button"
-          class="wiki-header-action inline-flex !px-1.5"
+          class="wiki-header-action inline-flex !px-1.5 shrink-0"
           @click="$store.app.openDashboardView()" title="Regresar al Archivo de Fichas">
           <i data-lucide="arrow-left" class="w-4 h-4 shrink-0"></i>
           <span class="hidden sm:inline md:hidden">Fichas</span>
         </button>
 
-        <!-- Botón de Secciones para Ficha B (en PC oculta/muestra el panel lateral; en móvil abre el drawer) -->
-        <button id="btn-mobile-sidebar-toggle" type="button"
-          x-show="$store.characters.active?.sheetType === 'classic'"
-          x-cloak
-          @click="$store.app.toggleSidebar()"
-          :aria-expanded="!$store.app.desktopSidebarCollapsed || $store.app.mobileSidebarOpen"
-          aria-controls="app-sidebar"
-          class="wiki-header-action sidebar-toggle-btn inline-flex"
-          :class="{ 'is-active': $store.app.mobileSidebarOpen || $store.app.desktopSidebarCollapsed, 'is-collapsed': $store.app.desktopSidebarCollapsed }"
-          :title="$store.app.desktopSidebarCollapsed ? 'Mostrar panel de secciones' : 'Ocultar o abrir panel de secciones'">
-          <i data-lucide="panel-left" class="sidebar-toggle-icon w-3.5 h-3.5 shrink-0"></i>
-          <span class="hidden min-[400px]:inline">Secciones</span>
-        </button>
-
-        <span class="text-xs font-serif font-semibold text-[var(--wiki-header-text,#eef0f6)] truncate min-w-0 flex-1 max-w-[180px]"
+        <span class="text-xs sm:text-[13px] font-serif font-semibold text-[var(--wiki-header-text,#eef0f6)] truncate min-w-0 flex-1 max-w-[240px]"
           x-text="$store.characters.active?.name || 'Ficha sin título'"></span>
       </div>
 
@@ -83,12 +69,26 @@ export function renderHeader(): string {
       </button>
     </div>
 
-    <!-- Derecha: Estado y Acciones Rápidas -->
+    <!-- Derecha: Secciones (Ficha B), Estado, Acciones esenciales y Menú compacto de Utilidades -->
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
 
-      <!-- Estado y Controles de Ficha Activa (Completitud, Favorita, Bloqueo) -->
+      <!-- Botón de Secciones para Ficha B (ubicado en el espacio liberado del header, separado del nombre) -->
+      <button id="btn-mobile-sidebar-toggle" type="button"
+        x-show="$store.app.activeView === 'editor' && $store.characters.active?.sheetType === 'classic'"
+        x-cloak
+        @click="$store.app.toggleSidebar()"
+        :aria-expanded="!$store.app.desktopSidebarCollapsed || $store.app.mobileSidebarOpen"
+        aria-controls="app-sidebar"
+        class="wiki-header-action sidebar-toggle-btn inline-flex"
+        :class="{ 'is-active': $store.app.mobileSidebarOpen || $store.app.desktopSidebarCollapsed, 'is-collapsed': $store.app.desktopSidebarCollapsed }"
+        :title="$store.app.desktopSidebarCollapsed ? 'Mostrar panel de secciones (Alt + S)' : 'Ocultar o abrir panel de secciones (Alt + S)'">
+        <i data-lucide="panel-left" class="sidebar-toggle-icon w-3.5 h-3.5 shrink-0"></i>
+        <span class="hidden sm:inline">Secciones</span>
+      </button>
+
+      <!-- Estado y Controles rápidos de Ficha Activa (Completitud, Favorita, Bloqueo) -->
       <div x-show="$store.app.activeView === 'editor' && $store.characters.active" x-cloak
-        class="flex items-center gap-1.5 pr-2 border-r shrink-0"
+        class="flex items-center gap-1 pl-1.5 sm:pl-2 pr-1.5 sm:pr-2 border-l border-r shrink-0"
         style="border-color: var(--wiki-header-divider, rgba(255,255,255,0.12));">
         <!-- Barra de Completitud de Ficha -->
         <div id="header-completeness-bar"
@@ -112,7 +112,7 @@ export function renderHeader(): string {
         <button type="button" @click="$store.characters.toggleLocked($store.characters.activeId)"
           class="wiki-header-action inline-flex !p-1.5"
           :class="$store.characters.active?.isLocked ? '!text-amber-300' : ''"
-          :title="$store.characters.active?.isLocked ? 'Ficha protegida contra edición' : 'Proteger ficha contra edición'">
+          :title="$store.characters.active?.isLocked ? 'Ficha protegida contra edición (Alt + L)' : 'Proteger ficha contra edición (Alt + L)'">
           <span x-show="$store.characters.active?.isLocked" x-cloak class="inline-flex items-center justify-center">
             <i data-lucide="lock" class="w-3.5 h-3.5"></i>
           </span>
@@ -121,21 +121,6 @@ export function renderHeader(): string {
           </span>
         </button>
       </div>
-
-      <!-- Exportar Ficha (.JSON en Ficha B / Imagen PNG, PDF o JSON en Ficha A) -->
-      <button id="btn-export-sheet" type="button"
-        x-show="$store.app.activeView === 'editor' && $store.characters.active"
-        @click="$store.app.openExportModal(null)"
-        class="wiki-header-action inline-flex"
-        :title="$store.characters.active?.sheetType === 'classic' ? 'Exportar respaldo portable de Ficha B (.json)' : 'Exportar ficha como imagen legible, PDF o JSON'">
-        <span x-show="$store.characters.active?.sheetType === 'classic'" class="inline-flex items-center shrink-0">
-          <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
-        </span>
-        <span x-show="$store.characters.active?.sheetType !== 'classic'" class="inline-flex items-center shrink-0">
-          <i data-lucide="file-image" class="w-3.5 h-3.5 shrink-0"></i>
-        </span>
-        <span class="hidden lg:inline" x-text="$store.characters.active?.sheetType === 'classic' ? 'Exportar .JSON' : 'Exportar'"></span>
-      </button>
 
       <!-- Estado de Auto-Guardado (formato limpio y uniforme en todos los estados) -->
       <div class="flex items-center no-print shrink-0" x-show="$store.characters.active" x-cloak>
@@ -182,15 +167,128 @@ export function renderHeader(): string {
         </template>
       </div>
 
-      <!-- Utilidades: Consola de comandos & Atajos (ocultos en móvil para despejar el header) -->
-      <button id="btn-dev-console" type="button" @click="$store.devConsole.toggleModal()"
-        class="wiki-header-action hidden md:inline-flex !px-1.5 no-print" title="Consola de Comandos (Ctrl + \`)">
-        <i data-lucide="terminal" class="w-4 h-4"></i>
-      </button>
-      <button id="btn-hotkeys-guide" type="button" @click="$store.app.toggleHotkeysModal()"
-        class="wiki-header-action hidden xl:inline-flex !px-1.5 no-print" title="Guía de Atajos (Shift + ?)">
-        <i data-lucide="keyboard" class="w-4 h-4"></i>
-      </button>
+      <!-- Menú compacto de Utilidades (Exportar, Fondo de ficha, Cambiar tipo, Atajos, Consola) -->
+      <div class="relative no-print shrink-0"
+        x-data="{
+          openUtilities: false,
+          menuTop: 62,
+          menuRight: 12,
+          toggleUtilities() {
+            this.openUtilities = !this.openUtilities;
+            if (this.openUtilities) {
+              const r = this.$refs.utilitiesBtn?.getBoundingClientRect?.();
+              if (r) {
+                this.menuTop = Math.round(r.bottom + 8);
+                this.menuRight = Math.max(8, Math.round(window.innerWidth - r.right));
+              }
+              this.$nextTick(() => window.lucide?.createIcons?.({ root: this.$refs.utilitiesMenu || this.$el }));
+            }
+          }
+        }"
+        @click.outside="openUtilities = false"
+        @resize.window="openUtilities = false"
+        @scroll.window="openUtilities = false">
+        <button id="btn-header-utilities" x-ref="utilitiesBtn" type="button"
+          data-header-utilities-trigger="true"
+          @click="toggleUtilities()"
+          :aria-expanded="openUtilities"
+          aria-haspopup="menu"
+          class="wiki-header-action inline-flex !px-1.5"
+          :class="{ 'is-active': openUtilities }"
+          title="Utilidades, exportación, fondo de ficha y herramientas">
+          <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+        </button>
+
+        <div x-show="openUtilities" x-cloak x-ref="utilitiesMenu"
+          data-header-utilities-menu="true"
+          role="menu"
+          x-transition:enter="transition ease-out duration-150"
+          x-transition:enter-start="opacity-0 -translate-y-1 scale-[0.98]"
+          x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+          x-transition:leave="transition ease-in duration-100"
+          x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+          x-transition:leave-end="opacity-0 -translate-y-1 scale-[0.98]"
+          class="fixed w-64 max-w-[calc(100vw-16px)] p-1.5 rounded-xl border shadow-2xl z-[9999] text-xs space-y-0.5"
+          :style="\`top: \${menuTop}px; right: \${menuRight}px; background-color: var(--wiki-bg-elevated, #181a22); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16)); color: var(--wiki-text-main, #eef0f6);\`">
+
+          <!-- Acciones contextuales de la ficha abierta -->
+          <div x-show="$store.app.activeView === 'editor' && $store.characters.active" class="space-y-0.5 pb-1.5 mb-1 border-b"
+            style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+            <div class="px-2.5 pt-1 pb-0.5 text-[10px] font-mono uppercase tracking-wider opacity-55"
+              style="color: var(--wiki-text-muted, #94a3b8);">
+              Ficha actual
+            </div>
+
+            <button id="btn-export-sheet" type="button" role="menuitem"
+              @click="openUtilities = false; $store.app.openExportModal(null)"
+              class="w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 hover:bg-white/[0.07] transition-colors cursor-pointer"
+              :title="$store.characters.active?.sheetType === 'classic' ? 'Exportar respaldo portable de Ficha B (.json)' : 'Exportar ficha como imagen legible, PDF o JSON'">
+              <span class="flex items-center gap-2 min-w-0">
+                <span x-show="$store.characters.active?.sheetType === 'classic'" class="inline-flex items-center shrink-0 opacity-80">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                </span>
+                <span x-show="$store.characters.active?.sheetType !== 'classic'" class="inline-flex items-center shrink-0 opacity-80">
+                  <i data-lucide="file-image" class="w-3.5 h-3.5"></i>
+                </span>
+                <span class="truncate font-medium" x-text="$store.characters.active?.sheetType === 'classic' ? 'Exportar .JSON' : 'Exportar ficha'"></span>
+              </span>
+              <span class="text-[10px] font-mono opacity-50 shrink-0">Alt+E</span>
+            </button>
+
+            <button id="btn-header-sheet-bg" type="button" role="menuitem"
+              @click="openUtilities = false; $store.settings.openModal('environment', 'character')"
+              class="w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 hover:bg-white/[0.07] transition-colors cursor-pointer"
+              title="Cambiar fondo de pantalla de esta ficha">
+              <span class="flex items-center gap-2 min-w-0">
+                <i data-lucide="image" class="w-3.5 h-3.5 shrink-0 opacity-80"></i>
+                <span class="truncate font-medium">Fondo de la ficha</span>
+              </span>
+            </button>
+
+            <button id="btn-header-convert-sheet" type="button" role="menuitem"
+              @click="openUtilities = false; $store.characters.toggleUnifiedEditMode?.(false); $store.characters.openSheetConverterModal($store.characters.active?.id, $store.characters.active?.sheetType === 'classic' ? 'unified' : 'classic')"
+              class="w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 hover:bg-white/[0.07] transition-colors cursor-pointer"
+              title="Convertir entre Ficha A (Simple) y Ficha B (Compleja) conservando tus datos">
+              <span class="flex items-center gap-2 min-w-0">
+                <i data-lucide="arrow-right-left" class="w-3.5 h-3.5 shrink-0 opacity-80"></i>
+                <span class="truncate font-medium" x-text="$store.characters.active?.sheetType === 'classic' ? 'Cambiar a Ficha A' : 'Cambiar a Ficha B'"></span>
+              </span>
+              <span class="text-[10px] font-mono opacity-50 shrink-0">Alt+M</span>
+            </button>
+          </div>
+
+          <!-- Herramientas globales -->
+          <div class="space-y-0.5">
+            <div class="px-2.5 pt-1 pb-0.5 text-[10px] font-mono uppercase tracking-wider opacity-55"
+              style="color: var(--wiki-text-muted, #94a3b8);">
+              Herramientas
+            </div>
+
+            <button id="btn-hotkeys-guide" type="button" role="menuitem"
+              @click="openUtilities = false; $store.app.toggleHotkeysModal()"
+              class="w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 hover:bg-white/[0.07] transition-colors cursor-pointer"
+              title="Ver atajos de teclado útiles">
+              <span class="flex items-center gap-2 min-w-0">
+                <i data-lucide="keyboard" class="w-3.5 h-3.5 shrink-0 opacity-80"></i>
+                <span class="truncate font-medium">Atajos de teclado</span>
+              </span>
+              <span class="text-[10px] font-mono opacity-50 shrink-0">?</span>
+            </button>
+
+            <button id="btn-dev-console" type="button" role="menuitem"
+              @click="openUtilities = false; $store.devConsole.toggleModal()"
+              class="w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 hover:bg-white/[0.07] transition-colors cursor-pointer"
+              title="Abrir consola de comandos (Ctrl + \`)">
+              <span class="flex items-center gap-2 min-w-0">
+                <i data-lucide="terminal" class="w-3.5 h-3.5 shrink-0 opacity-80"></i>
+                <span class="truncate font-medium">Consola de comandos</span>
+              </span>
+              <span class="text-[10px] font-mono opacity-50 shrink-0">Ctrl+\`</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
 
     </div>
 

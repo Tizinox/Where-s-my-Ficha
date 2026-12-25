@@ -927,7 +927,7 @@ export function renderModalCustomBlock(): string {
                 <h4 class="text-xs font-mono font-bold uppercase tracking-wider text-parchment-cream flex items-center gap-1.5">
                   <i data-lucide="sliders" class="w-4 h-4 text-accent-cyan"></i>
                   <span>Campos y Elementos Definidos</span>
-                  <span class="text-[10px] text-text-muted font-normal" x-text="\`(\${$store.characters.blockBuilderForm.fields.length} campos)\`"></span>
+                  <span class="text-[10px] text-text-muted font-normal" x-text="\`\${$store.characters.blockBuilderForm.fields.length} campos\`"></span>
                 </h4>
                 <p class="text-[11px] text-text-muted">Ajusta la etiqueta, dimensión y placeholder de cada elemento</p>
               </div>

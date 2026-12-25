@@ -10,7 +10,7 @@ export function renderTierlistBoard(): string {
 <!-- ──── TABLERO DE TIER LIST RENDERIZABLE (Render Board) ──── -->
 <div id="tierlist-render-board"
   class="tierlist-board-container relative z-20 w-full rounded-2xl border-2 border-white/15 shadow-[0_25px_60px_rgba(0,0,0,0.85)] flex flex-col divide-y divide-white/10 transition-colors overflow-visible"
-  :style="\`background-color: rgba(6, 8, 11, \${($store.tierlist.rowOpacity ?? 40) / 100}); \${$store.tierlist.toolboxPosition === 'top' ? 'order: 2;' : 'order: 1;'}\`">
+  :style="\`background-color: rgba(6, 8, 11, \${($store.tierlist.rowOpacity ?? 40) / 100}); \${$store.tierlist.toolboxPosition === 'bottom' ? 'order: 1;' : 'order: 2;'}\`">
 
   <!-- Barra de Encabezado Integrada para el Tablero -->
   <div data-tierlist-export-header="true"
@@ -254,8 +254,9 @@ export function renderTierlistBoard(): string {
                 ]"
                 draggable="false"
                 @pointerdown="$store.tierlist.beginPointerDrag($event, item.char.id, { type: 'tier', tierId: tier.id, index: item.index })"
-                @click.stop="$store.tierlist.handleTokenClick($event, item.char.id, () => { if ($store.tierlist.selectedToolId) $store.tierlist.handleCharacterClick(item.char.id); else $store.tierlist.selectSingleCharacter(item.char.id, 'tier:' + tier.id); }, 'tier:' + tier.id)"
-                @contextmenu.prevent="updateBoardMenuPos(); $store.tierlist.toggleBoardQuickMenu(item.char.id)"
+                @click.stop="$store.tierlist.handleTokenClick($event, item.char.id, () => { if ($store.tierlist.selectedToolId) $store.tierlist.handleCharacterClick(item.char.id, $event); else $store.tierlist.selectSingleCharacter(item.char.id, 'tier:' + tier.id); }, 'tier:' + tier.id)"
+                @contextmenu.prevent="if ($store.tierlist.selectedToolId) { $store.tierlist.clearSelectedTool(); } else { updateBoardMenuPos(); $store.tierlist.toggleBoardQuickMenu(item.char.id); }"
+                :style="$store.tierlist.isDragging && $store.tierlist.dragOverTarget?.type === 'badge' && $store.tierlist.dragOverTarget?.charId === item.char.id ? { outline: '2px solid ' + ($store.tierlist.dragOverTarget.color || 'var(--wiki-accent)'), outlineOffset: '2px', borderRadius: '14px' } : {}"
                 :title="\`\${item.char.name || 'Sin Nombre'}\${item.char.role || item.char.basics?.role ? ' • ' + (item.char.role || item.char.basics?.role) : ''}\${item.modifiers?.length ? ' [' + item.modifiers.map(m => m.symbol).join(', ') + ']' : ''} (Clic: seleccionar · Ctrl+Clic: múltiple · Shift+Clic: rango · Clic derecho: opciones)\`">
 
                 <!-- Avatar Wrapper (Avatar + Marco de Steam) -->
@@ -333,6 +334,19 @@ export function renderTierlistBoard(): string {
                         x-text="item.char.name || 'Operativo'"></p>
                     </div>
                   </template>
+
+                  <!-- Insignias Modificadoras Asignadas (ancladas limpiamente al avatar) -->
+                  <div class="tier-character-badges" :class="$store.tierlist.getBadgeContainerClass()"
+                    style="z-index: 45 !important;" x-show="item.modifiers?.length > 0">
+                    <template x-for="mod in item.modifiers" :key="mod.id">
+                      <span class="tier-modifier-badge"
+                        :style="$store.tierlist.getBadgeInlineStyle(mod)"
+                        :title="\`\${mod.symbol} — \${mod.name}: Haz clic para retirar\`"
+                        @click.stop="$store.tierlist.removeCharacterModifier(item.char.id, mod.id)">
+                        <span x-text="mod.symbol"></span>
+                      </span>
+                    </template>
+                  </div>
                 </div>
 
                 <!-- Banner de Nombre DEBAJO del Avatar (DEFAULT: los marcos y banners de Steam quedan 100% visibles y libres!) -->
@@ -344,18 +358,6 @@ export function renderTierlistBoard(): string {
                       x-text="item.char.name || 'Operativo'"></p>
                   </div>
                 </template>
-
-                <!-- Insignias Modificadoras Asignadas (SIEMPRE VISIBLES por encima de avatares y marcos de Steam) -->
-                <div class="tier-character-badges" style="z-index: 45 !important;" x-show="item.modifiers?.length > 0">
-                  <template x-for="mod in item.modifiers" :key="mod.id">
-                    <span class="tier-modifier-badge"
-                      :style="\`color: \${mod.color} !important; border-color: \${mod.color} !important; box-shadow: 0 3px 12px rgba(0,0,0,0.95), 0 0 10px \${mod.color}88 !important; text-shadow: 0 0 8px \${mod.color}; font-size: \${(mod.symbol || '').length <= 2 ? '11px' : ((mod.symbol || '').length <= 4 ? '9px' : ((mod.symbol || '').length <= 6 ? '7.5px' : '6.5px'))} !important; letter-spacing: \${(mod.symbol || '').length >= 5 ? '-0.05em' : 'normal'} !important; max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;\`"
-                      :title="\`\${mod.symbol} — \${mod.name}: Haz clic para retirar\`"
-                      @click.stop="$store.tierlist.removeCharacterModifier(item.char.id, mod.id)">
-                      <span x-text="mod.symbol"></span>
-                    </span>
-                  </template>
-                </div>
 
 
                 <!-- Menú Flotante Rápido de Reasignación en el Tablero (Teletransportado a body para nunca ocultarse detrás de otros tokens) -->
@@ -444,7 +446,9 @@ export function renderTierlistBoard(): string {
                     @mouseenter="$store.tierlist.hoveredCharId = item.rawId"
                     @mouseleave="if ($store.tierlist.hoveredCharId === item.rawId) $store.tierlist.hoveredCharId = null"
                     @click.stop="$store.tierlist.handleTokenClick($event, item.rawId, null, 'tier:' + tier.id)"
-                    :title="\`\${item.tool?.symbol} (\${item.tool?.name || 'Delimitador'}): \${item.tool?.desc || ''} (Clic o Shift+Clic para seleccionar · Backspace para borrar)\`">
+                    @dblclick.stop="$store.tierlist.openOperatorSwapMenu($event, tier.id, item.index, item.rawId)"
+                    @contextmenu.prevent.stop="$store.tierlist.openOperatorSwapMenu($event, tier.id, item.index, item.rawId)"
+                    :title="\`\${item.tool?.symbol} (\${item.tool?.name || 'Delimitador'}): \${item.tool?.desc || ''} (Doble clic o clic derecho: cambiar · Backspace: borrar)\`">
 
                     <!-- Badge de Selección Múltiple -->
                     <template x-if="$store.tierlist.isCharacterSelected(item.rawId)">
@@ -454,32 +458,36 @@ export function renderTierlistBoard(): string {
                       </div>
                     </template>
 
-                    <!-- Brazo Delimitador con Aura y Borde Direccional -->
-                    <div class="tier-bracket-frame"
-                      :class="{
-                        'tier-bracket-open': item.tool?.bracketSide === 'open' && (item.tool?.id.includes('bracket') || item.tool?.id === 'ctx_combo'),
-                        'tier-bracket-close': item.tool?.bracketSide === 'close' && item.tool?.id.includes('bracket'),
-                        'tier-paren-open': item.tool?.bracketSide === 'open' && (item.tool?.id.includes('paren') || item.tool?.id === 'ctx_cond'),
-                        'tier-paren-close': item.tool?.bracketSide === 'close' && item.tool?.id.includes('paren')
-                      }"
-                      :style="\`--bracket-color: \${item.tool?.color || '#38bdf8'}; \${$store.tierlist.isCharacterSelected(item.rawId) ? $store.tierlist.getTokenSelectionBoxStyle(item.rawId) : ''}\`">
+                    <!-- Modo Símbolo (Default): corchete / paréntesis puro y limpio, sin marco neón ni etiqueta PKG -->
+                    <template x-if="($store.tierlist.operatorDisplayMode || 'symbol') === 'symbol'">
+                      <div class="px-1.5 py-1 rounded-lg flex items-center justify-center transition-transform group-hover/op:scale-110"
+                        :style="$store.tierlist.isCharacterSelected(item.rawId) ? $store.tierlist.getTokenSelectionBoxStyle(item.rawId) : ''">
+                        <span class="font-mono font-black text-3xl sm:text-4xl leading-none select-none"
+                          :style="\`color: \${item.tool?.color || '#38bdf8'};\`"
+                          x-text="item.tool?.symbol"></span>
+                      </div>
+                    </template>
 
-                      <!-- Notchs visuales en los extremos del brazo -->
-                      <span class="tier-bracket-notch notch-top"></span>
-
-                      <!-- Símbolo / Glifo Central de Apertura o Cierre -->
-                      <span class="tier-bracket-symbol font-mono font-black text-2xl sm:text-3xl leading-none"
-                        :style="\`color: \${item.tool?.color || '#38bdf8'};\`"
-                        x-text="item.tool?.symbol"></span>
-
-                      <!-- Etiqueta micro de tipo (PKG / CND) - se oculta en modo symbol -->
-                      <span x-show="($store.tierlist.operatorDisplayMode || 'symbol') !== 'symbol'"
-                        class="tier-bracket-tag"
-                        :style="\`color: \${item.tool?.color || '#38bdf8'};\`"
-                        x-text="(item.tool?.id.includes('bracket') || item.tool?.id === 'ctx_combo') ? 'PKG' : 'CND'"></span>
-
-                      <span class="tier-bracket-notch notch-bottom"></span>
-                    </div>
+                    <!-- Modo Bloque: Brazo Delimitador estructurado -->
+                    <template x-if="$store.tierlist.operatorDisplayMode === 'card'">
+                      <div class="tier-bracket-frame"
+                        :class="{
+                          'tier-bracket-open': item.tool?.bracketSide === 'open' && (item.tool?.id.includes('bracket') || item.tool?.id === 'ctx_combo'),
+                          'tier-bracket-close': item.tool?.bracketSide === 'close' && item.tool?.id.includes('bracket'),
+                          'tier-paren-open': item.tool?.bracketSide === 'open' && (item.tool?.id.includes('paren') || item.tool?.id === 'ctx_cond'),
+                          'tier-paren-close': item.tool?.bracketSide === 'close' && item.tool?.id.includes('paren')
+                        }"
+                        :style="\`--bracket-color: \${item.tool?.color || '#38bdf8'}; \${$store.tierlist.isCharacterSelected(item.rawId) ? $store.tierlist.getTokenSelectionBoxStyle(item.rawId) : ''}\`">
+                        <span class="tier-bracket-notch notch-top"></span>
+                        <span class="tier-bracket-symbol font-mono font-black text-2xl sm:text-3xl leading-none"
+                          :style="\`color: \${item.tool?.color || '#38bdf8'};\`"
+                          x-text="item.tool?.symbol"></span>
+                        <span class="tier-bracket-tag"
+                          :style="\`color: \${item.tool?.color || '#38bdf8'};\`"
+                          x-text="(item.tool?.id.includes('bracket') || item.tool?.id === 'ctx_combo') ? 'PKG' : 'CND'"></span>
+                        <span class="tier-bracket-notch notch-bottom"></span>
+                      </div>
+                    </template>
 
                     <!-- Botón de Quitar Delimitador (✕) -->
                     <button type="button" data-export-ignore="true" @click.stop="$store.tierlist.removeRowItem(tier.id, item.index)"
@@ -503,7 +511,9 @@ export function renderTierlistBoard(): string {
                     @mouseenter="$store.tierlist.hoveredCharId = item.rawId"
                     @mouseleave="if ($store.tierlist.hoveredCharId === item.rawId) $store.tierlist.hoveredCharId = null"
                     @click.stop="$store.tierlist.handleTokenClick($event, item.rawId, null, 'tier:' + tier.id)"
-                    :title="\`\${item.tool?.symbol} (\${item.tool?.name || 'Operador'}): \${item.tool?.desc || ''} (Clic o Shift+Clic para seleccionar · Backspace para borrar)\`">
+                    @dblclick.stop="$store.tierlist.openOperatorSwapMenu($event, tier.id, item.index, item.rawId)"
+                    @contextmenu.prevent.stop="$store.tierlist.openOperatorSwapMenu($event, tier.id, item.index, item.rawId)"
+                    :title="\`\${item.tool?.symbol} (\${item.tool?.name || 'Operador'}): \${item.tool?.desc || ''} (Doble clic o clic derecho: cambiar símbolo · Backspace: borrar)\`">
 
                     <!-- Badge de Selección Múltiple -->
                     <template x-if="$store.tierlist.isCharacterSelected(item.rawId)">
@@ -535,6 +545,14 @@ export function renderTierlistBoard(): string {
                           x-text="item.tool?.symbol || '?'"></span>
                       </div>
                     </template>
+
+                    <!-- Botón rápido de Intercambiar (⇄) en hover -->
+                    <button type="button" data-export-ignore="true" @click.stop="$store.tierlist.openOperatorSwapMenu($event, tier.id, item.index, item.rawId)"
+                      x-show="!$store.tierlist.isCharacterSelected(item.rawId)"
+                      class="absolute -bottom-1 -left-1 w-4 h-4 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-200 hover:text-white flex items-center justify-center opacity-0 group-hover/op:opacity-100 transition-all hover:scale-110 cursor-pointer z-30 border border-white/25"
+                      title="Cambiar símbolo o duplicar">
+                      <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+                    </button>
 
                     <!-- Botón de Quitar Operador (✕) -->
                     <button type="button" data-export-ignore="true" @click.stop="$store.tierlist.removeRowItem(tier.id, item.index)"
@@ -767,104 +785,181 @@ export function renderTierlistBoard(): string {
 
 </div>
 
-<!-- ──── CAJA DE HERRAMIENTAS DE CALIFICACIÓN (Opcional desde Configuración) ──── -->
+<!-- ──── CAJA DE HERRAMIENTAS DE CALIFICACIÓN (Dock Compacto / Sticky / Detallado) ──── -->
 <div x-show="!$store.tierlist.isZenMode && $store.settings.enableTierlistToolbox" x-cloak
-  :style="{ order: $store.tierlist.toolboxPosition === 'top' ? 1 : 2 }"
-  class="w-full">
+  :style="{ order: $store.tierlist.toolboxPosition === 'bottom' ? 2 : 1 }"
+  :class="$store.tierlist.toolboxPosition === 'sticky' ? 'sticky top-2 z-30 w-full' : 'w-full'">
 
-  <div class="tierlist-cyber-panel w-full rounded-2xl border shadow-lg transition-all"
-    style="background-color: var(--bg-panel, #14161e); border-color: var(--wiki-border-strong, rgba(255,255,255,0.12));">
+  <div class="tierlist-cyber-panel w-full rounded-2xl border transition-all backdrop-blur-md"
+    :class="$store.tierlist.toolboxPosition === 'sticky' ? 'shadow-2xl' : 'shadow-lg'"
+    style="background-color: color-mix(in srgb, var(--wiki-bg-panel, #14161e) 94%, transparent); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
 
-    <!-- Cabecera compacta de 1 fila -->
-    <div class="px-3.5 py-2.5 flex items-center justify-between gap-2.5 flex-wrap">
-      <!-- Izquierda: Título + Herramienta activa -->
-      <div class="flex items-center gap-2.5 min-w-0 flex-wrap">
+    <!-- Cabecera compacta de 1 fila + acceso rápido inline cuando está plegada -->
+    <div class="px-3.5 py-2 flex items-center justify-between gap-2 flex-wrap">
+      <!-- Izquierda: Título + Herramienta activa + Favoritos/Recientes cuando está plegada -->
+      <div class="flex items-center gap-2.5 min-w-0 flex-wrap flex-1">
         <button type="button" @click="$store.tierlist.toggleRatingToolbox()"
-          class="flex items-center gap-2 text-left cursor-pointer group">
-          <i data-lucide="wrench" class="w-4 h-4 shrink-0" style="color: var(--wiki-accent);"></i>
-          <span class="text-xs sm:text-sm font-semibold tracking-wide" style="color: var(--wiki-text-main);">
+          class="flex items-center text-left cursor-pointer shrink-0">
+          <span class="text-sm sm:text-[15px] font-bold tracking-wide leading-snug"
+            style="color: var(--wiki-text-main); font-family: var(--font-wiki-heading, var(--font-display, inherit));">
             Herramientas
           </span>
         </button>
 
-        <!-- Pill compacto de herramienta activa -->
+        <!-- Micro-barra de favoritos/recientes visible cuando la bandeja está cerrada (cero espacio perdido) -->
+        <div x-show="!$store.tierlist.showRatingToolbox" class="flex items-center gap-1 flex-wrap">
+          <span class="h-3.5 w-px bg-white/15 mr-0.5 hidden sm:inline-block"></span>
+          <template x-for="tool in $store.tierlist.getQuickAccessTools().slice(0, 8)" :key="'mini-' + tool.id">
+            <button type="button"
+              class="min-w-[28px] h-7 px-1.5 rounded-lg font-mono font-black text-xs transition-all cursor-grab active:cursor-grabbing select-none hover:bg-white/[0.08] flex items-center justify-center"
+              :style="$store.tierlist.selectedToolId === tool.id
+                ? { backgroundColor: tool.color + '26', boxShadow: 'inset 0 0 0 1px ' + tool.color, color: tool.color }
+                : { color: tool.color }"
+              :title="tool.name + ' — Clic: pincel · Arrastrar: colocar · Clic der.: fijar'"
+              @pointerdown="$store.tierlist.beginToolPointerDrag($event, tool.id)"
+              @click="$store.tierlist.toggleSelectTool(tool.id)"
+              @contextmenu.prevent="$store.tierlist.togglePinTool(tool.id)"
+              x-text="tool.symbol"></button>
+          </template>
+        </div>
+
+        <!-- Indicador limpio de herramienta activa (+ selector Auto/Fila/Sello si es tipo 'both') -->
         <div x-show="$store.tierlist.selectedToolId" x-cloak
-          class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg border text-[11px] font-mono select-none"
+          class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-[11px] font-mono select-none"
           :style="{
-            backgroundColor: ($store.tierlist.getRatingTool($store.tierlist.selectedToolId)?.color || 'var(--wiki-accent)') + '1f',
-            borderColor: ($store.tierlist.getRatingTool($store.tierlist.selectedToolId)?.color || 'var(--wiki-accent)') + '66',
+            backgroundColor: ($store.tierlist.getRatingTool($store.tierlist.selectedToolId)?.color || 'var(--wiki-accent)') + '1c',
             color: $store.tierlist.getRatingTool($store.tierlist.selectedToolId)?.color || 'var(--wiki-accent)'
           }">
           <span class="font-black" x-text="$store.tierlist.getRatingTool($store.tierlist.selectedToolId)?.symbol"></span>
-          <span class="hidden sm:inline opacity-90"
+          <span class="hidden md:inline opacity-90"
             x-text="($store.tierlist.getRatingTool($store.tierlist.selectedToolId)?.name || '').split('/')[0].trim()"></span>
           <template x-if="$store.tierlist.selectedToolId === 'ctx_combo'">
-            <span class="text-[10px] opacity-80"
+            <span class="text-[10px] opacity-85"
               x-text="$store.tierlist.bracketPairStep?.ctx_combo === 'close' ? '· cerrar ]' : '· abrir ['"></span>
           </template>
           <template x-if="$store.tierlist.selectedToolId === 'ctx_cond'">
-            <span class="text-[10px] opacity-80"
+            <span class="text-[10px] opacity-85"
               x-text="$store.tierlist.bracketPairStep?.ctx_cond === 'close' ? '· cerrar )' : '· abrir ('"></span>
           </template>
+          <template x-if="$store.tierlist.getRatingTool($store.tierlist.selectedToolId)?.type === 'both'">
+            <span class="inline-flex items-center gap-0.5 ml-1 pl-1.5 border-l border-white/15 text-[10px]">
+              <button type="button" @click="$store.tierlist.activeToolPlacementMode = 'auto'"
+                class="px-1 rounded cursor-pointer transition-opacity"
+                :class="$store.tierlist.activeToolPlacementMode === 'auto' ? 'font-bold underline opacity-100' : 'opacity-60 hover:opacity-95'"
+                title="Centro del avatar = insignia · Bordes laterales = fila">Auto</button>
+              <button type="button" @click="$store.tierlist.activeToolPlacementMode = 'row'"
+                class="px-1 rounded cursor-pointer transition-opacity"
+                :class="$store.tierlist.activeToolPlacementMode === 'row' ? 'font-bold underline opacity-100' : 'opacity-60 hover:opacity-95'"
+                title="Colocar siempre entre fichas">Fila</button>
+              <button type="button" @click="$store.tierlist.activeToolPlacementMode = 'badge'"
+                class="px-1 rounded cursor-pointer transition-opacity"
+                :class="$store.tierlist.activeToolPlacementMode === 'badge' ? 'font-bold underline opacity-100' : 'opacity-60 hover:opacity-95'"
+                title="Colocar siempre como insignia sobre el avatar">Sello</button>
+            </span>
+          </template>
           <button type="button" @click="$store.tierlist.clearSelectedTool()"
-            class="ml-0.5 opacity-70 hover:opacity-100 cursor-pointer"
-            title="Soltar herramienta (Esc)">
+            class="ml-0.5 opacity-75 hover:opacity-100 cursor-pointer"
+            title="Soltar herramienta (Esc o clic derecho)">
             <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
           </button>
         </div>
       </div>
 
-      <!-- Derecha: Acciones esenciales -->
-      <div class="flex items-center gap-1.5 shrink-0">
+      <!-- Derecha: Acciones planas sin cajas -->
+      <div class="flex items-center gap-0.5 shrink-0">
+        <!-- Alternar vista Compacta (símbolos) / Detallada (con nombres) -->
+        <button type="button" @click="$store.tierlist.toggleToolboxCompactMode()"
+          x-show="$store.tierlist.showRatingToolbox"
+          class="wiki-flat-btn !p-1.5"
+          :style="!$store.tierlist.toolboxCompactMode ? { color: 'var(--wiki-accent)' } : {}"
+          :title="$store.tierlist.toolboxCompactMode ? 'Cambiar a vista detallada con nombres' : 'Cambiar a vista compacta de símbolos'">
+          <svg x-show="$store.tierlist.toolboxCompactMode" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          <svg x-show="!$store.tierlist.toolboxCompactMode" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+        </button>
+
+        <!-- Mover arriba / abajo del tablero (usa el ícono estándar de dirección arriba/abajo para no confundir con Anclar) -->
+        <button type="button"
+          @click="$store.tierlist.setToolboxPosition($store.tierlist.toolboxPosition === 'bottom' ? 'sticky' : 'bottom')"
+          class="wiki-flat-btn !p-1.5"
+          :title="$store.tierlist.toolboxPosition === 'bottom' ? 'Enviar caja de herramientas arriba del tablero' : 'Enviar caja de herramientas abajo del tablero'">
+          <svg x-show="$store.tierlist.toolboxPosition === 'bottom'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14"/><path d="m18 13-6-6-6 6"/><path d="M12 7v14"/></svg>
+          <svg x-show="$store.tierlist.toolboxPosition !== 'bottom'" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg>
+        </button>
+
         <button type="button" @click="$store.tierlist.openCreateCustomToolModal()"
-          class="px-2.5 py-1.5 rounded-lg border text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer hover:bg-white/[0.06]"
-          style="border-color: var(--wiki-border-strong, rgba(255,255,255,0.14)); color: var(--wiki-accent);"
+          class="wiki-flat-btn !py-1 !px-2 text-xs font-medium"
+          style="color: var(--wiki-accent);"
           title="Crear conector o insignia propia">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
           <span>Crear</span>
         </button>
 
-        <!-- Menú secundario (⋯) para no sobrecargar la barra -->
+        <!-- Menú secundario (⋯) sin marco -->
         <div class="relative" x-data="{ openToolActions: false }">
           <button type="button" @click="openToolActions = !openToolActions"
-            class="p-1.5 rounded-lg border transition-colors cursor-pointer hover:bg-white/[0.06]"
-            style="border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-muted);"
+            class="wiki-flat-btn !p-1.5"
             title="Opciones de la caja de herramientas">
             <i data-lucide="more-horizontal" class="w-4 h-4"></i>
           </button>
 
           <div x-show="openToolActions" @click.outside="openToolActions = false" x-cloak
-            class="absolute right-0 top-full mt-1.5 w-52 p-1.5 rounded-xl border shadow-2xl z-40 text-xs space-y-1"
-            style="background-color: var(--bg-panel, #14161e); border-color: var(--wiki-border-strong, rgba(255,255,255,0.14));">
+            class="absolute right-0 top-full mt-1.5 w-56 p-1.5 rounded-xl border shadow-2xl z-40 text-xs space-y-1"
+            style="background-color: var(--wiki-bg-elevated, var(--bg-panel, #14161e)); border-color: var(--wiki-border-strong, rgba(255,255,255,0.14));">
 
             <!-- Modo de operadores -->
-            <div class="px-2 py-1.5 space-y-1">
-              <span class="text-[10px] font-medium uppercase tracking-wider block" style="color: var(--wiki-text-muted);">
+            <div class="px-2 py-1.5 space-y-1.5">
+              <span class="text-[10px] font-mono uppercase tracking-wider block opacity-70" style="color: var(--wiki-text-muted);">
                 Estilo en fila
               </span>
-              <div class="grid grid-cols-2 gap-1 p-0.5 rounded-lg border text-[11px]"
-                style="background: var(--wiki-bg-elevated, rgba(0,0,0,0.35)); border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+              <div class="flex items-center gap-2 text-[11px]">
                 <button type="button" @click="$store.tierlist.setOperatorDisplayMode('symbol')"
-                  class="py-1 rounded text-center font-semibold cursor-pointer"
-                  :style="($store.tierlist.operatorDisplayMode || 'symbol') === 'symbol' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                  class="flex-1 py-1 text-center font-semibold border-b-2 transition-colors cursor-pointer"
+                  :style="($store.tierlist.operatorDisplayMode || 'symbol') === 'symbol'
+                    ? { color: 'var(--wiki-accent)', borderBottomColor: 'var(--wiki-accent)' }
+                    : { color: 'var(--wiki-text-muted)', borderBottomColor: 'transparent' }">
                   Símbolo
                 </button>
                 <button type="button" @click="$store.tierlist.setOperatorDisplayMode('card')"
-                  class="py-1 rounded text-center font-semibold cursor-pointer"
-                  :style="$store.tierlist.operatorDisplayMode === 'card' ? 'background: var(--wiki-accent); color: #111;' : 'color: var(--wiki-text-muted);'">
+                  class="flex-1 py-1 text-center font-semibold border-b-2 transition-colors cursor-pointer"
+                  :style="$store.tierlist.operatorDisplayMode === 'card'
+                    ? { color: 'var(--wiki-accent)', borderBottomColor: 'var(--wiki-accent)' }
+                    : { color: 'var(--wiki-text-muted)', borderBottomColor: 'transparent' }">
                   Bloque
                 </button>
               </div>
             </div>
 
-            <div class="border-t my-1" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));"></div>
+            <!-- Posición del Dock -->
+            <div class="px-2 py-1.5 space-y-1.5 border-t" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+              <span class="text-[10px] font-mono uppercase tracking-wider block opacity-70" style="color: var(--wiki-text-muted);">
+                Posición del dock
+              </span>
+              <div class="flex items-center gap-1.5 text-[11px]">
+                <button type="button" @click="$store.tierlist.setToolboxPosition('sticky'); openToolActions = false"
+                  class="flex-1 py-1 text-center font-semibold border-b-2 transition-colors cursor-pointer"
+                  :style="$store.tierlist.toolboxPosition === 'sticky'
+                    ? { color: 'var(--wiki-accent)', borderBottomColor: 'var(--wiki-accent)' }
+                    : { color: 'var(--wiki-text-muted)', borderBottomColor: 'transparent' }">
+                  Flotante
+                </button>
+                <button type="button" @click="$store.tierlist.setToolboxPosition('top'); openToolActions = false"
+                  class="flex-1 py-1 text-center font-semibold border-b-2 transition-colors cursor-pointer"
+                  :style="$store.tierlist.toolboxPosition === 'top'
+                    ? { color: 'var(--wiki-accent)', borderBottomColor: 'var(--wiki-accent)' }
+                    : { color: 'var(--wiki-text-muted)', borderBottomColor: 'transparent' }">
+                  Arriba
+                </button>
+                <button type="button" @click="$store.tierlist.setToolboxPosition('bottom'); openToolActions = false"
+                  class="flex-1 py-1 text-center font-semibold border-b-2 transition-colors cursor-pointer"
+                  :style="$store.tierlist.toolboxPosition === 'bottom'
+                    ? { color: 'var(--wiki-accent)', borderBottomColor: 'var(--wiki-accent)' }
+                    : { color: 'var(--wiki-text-muted)', borderBottomColor: 'transparent' }">
+                  Abajo
+                </button>
+              </div>
+            </div>
 
-            <button type="button" @click="$store.tierlist.toggleToolboxPosition(); openToolActions = false"
-              class="w-full px-2.5 py-1.5 rounded-lg text-left flex items-center gap-2 transition-colors cursor-pointer hover:bg-white/[0.06]"
-              style="color: var(--wiki-text-main);">
-              <i :data-lucide="$store.tierlist.toolboxPosition === 'top' ? 'arrow-down-to-line' : 'arrow-up-to-line'" class="w-3.5 h-3.5 opacity-75"></i>
-              <span x-text="$store.tierlist.toolboxPosition === 'top' ? 'Mover abajo del tablero' : 'Mover arriba del tablero'"></span>
-            </button>
+            <div class="border-t my-1" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));"></div>
 
             <button type="button" @click="$store.tierlist.confirmClearAllBoardOperators(); openToolActions = false"
               class="w-full px-2.5 py-1.5 rounded-lg text-left flex items-center gap-2 text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer">
@@ -874,22 +969,24 @@ export function renderTierlistBoard(): string {
           </div>
         </div>
 
-        <!-- Expandir / Colapsar -->
+        <!-- Expandir / Colapsar sin marco (chevron animado) -->
         <button type="button" @click="$store.tierlist.toggleRatingToolbox()"
-          class="px-2.5 py-1.5 rounded-lg border text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer hover:bg-white/[0.06]"
-          style="border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-muted);">
-          <svg x-show="$store.tierlist.showRatingToolbox" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
-          <svg x-show="!$store.tierlist.showRatingToolbox" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          class="wiki-flat-btn !py-1 !px-2 text-xs font-medium">
+          <svg class="w-3.5 h-3.5 transition-transform duration-200"
+            :class="$store.tierlist.showRatingToolbox ? 'rotate-180' : ''"
+            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           <span x-text="$store.tierlist.showRatingToolbox ? 'Ocultar' : 'Abrir'"></span>
         </button>
       </div>
     </div>
 
-    <!-- Bandeja compacta de herramientas -->
-    <div x-show="$store.tierlist.showRatingToolbox" class="px-3.5 pb-3.5 pt-2.5 border-t space-y-3"
-      style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
+    <!-- Bandeja de herramientas con animación suave al abrir y cerrar -->
+    <div x-show="$store.tierlist.showRatingToolbox" x-collapse.duration.200ms class="overflow-hidden">
+    <div class="px-3.5 pb-3.5 pt-2.5 border-t space-y-2.5"
+      style="border-color: var(--wiki-border, rgba(255,255,255,0.08));"
+      x-data="{ hoverTip: null }">
 
-      <!-- Barra de categorías + buscador -->
+      <!-- Barra de categorías planas + buscador + micro-descripción en vivo al pasar cursor -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div class="flex items-center gap-1 flex-wrap" x-init="$nextTick(() => $store.tierlist.refreshIcons())">
           <template x-for="cat in [
@@ -901,24 +998,23 @@ export function renderTierlistBoard(): string {
             { id: 'custom', label: 'Propios', count: ($store.tierlist.customRatingTools || []).length }
           ]" :key="cat.id">
             <button type="button" @click="$store.tierlist.setToolboxCategoryFilter(cat.id)"
-              class="px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer"
+              class="px-2 py-0.5 text-xs font-medium flex items-center gap-1 border-b-2 transition-colors cursor-pointer hover:text-white"
               :style="$store.tierlist.toolboxCategoryFilter === cat.id
-                ? 'background: var(--wiki-accent); color: #111; font-weight: 600;'
-                : 'color: var(--wiki-text-muted);'">
+                ? { color: 'var(--wiki-accent)', borderBottomColor: 'var(--wiki-accent)', fontWeight: '600' }
+                : { color: 'var(--wiki-text-muted)', borderBottomColor: 'transparent' }">
               <span x-text="cat.label"></span>
               <template x-if="cat.count !== undefined && cat.count > 0">
-                <span class="text-[10px] opacity-75" x-text="'(' + cat.count + ')'"></span>
+                <span class="text-[10px] opacity-65 tabular-nums" x-text="cat.count"></span>
               </template>
             </button>
           </template>
         </div>
 
         <div class="relative w-full sm:w-44 shrink-0">
-          <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 opacity-50"></i>
+          <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 opacity-50 pointer-events-none"></i>
           <input type="text" x-model="$store.tierlist.toolboxSearchQuery"
             placeholder="Filtrar..."
-            class="w-full pl-8 pr-6 py-1 rounded-lg border text-xs focus:outline-none transition-colors"
-            style="background: var(--wiki-bg-elevated, rgba(0,0,0,0.35)); border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-main);" />
+            class="no-multiline form-input w-full !pl-8 !pr-6 !py-1 !min-h-0 text-xs" />
           <button x-show="$store.tierlist.toolboxSearchQuery" @click="$store.tierlist.toolboxSearchQuery = ''"
             class="absolute right-2 top-1/2 -translate-y-1/2 opacity-60 hover:opacity-100 cursor-pointer">
             <i data-lucide="x" class="w-3 h-3"></i>
@@ -926,204 +1022,235 @@ export function renderTierlistBoard(): string {
         </div>
       </div>
 
-      <!-- Grupo 1: Relación (Conectores en fila) -->
-      <div x-show="['all', 'relation'].includes($store.tierlist.toolboxCategoryFilter) && $store.tierlist.getRatingToolsForDisplay('relation').length > 0"
-        class="space-y-1.5">
-        <div class="text-[10px] font-semibold uppercase tracking-wider" style="color: var(--wiki-text-muted);">
-          Relación <span class="font-normal opacity-70">· entre fichas</span>
-        </div>
-        <div class="flex flex-wrap gap-1.5">
-          <template x-for="tool in $store.tierlist.getRatingToolsForDisplay('relation')" :key="tool.id">
-            <button type="button"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs transition-all cursor-grab active:cursor-grabbing select-none hover:brightness-110"
-              :class="$store.tierlist.selectedToolId === tool.id ? 'ring-2' : ''"
-              :style="{
-                backgroundColor: tool.bg,
-                borderColor: $store.tierlist.selectedToolId === tool.id ? tool.color : tool.border,
-                '--tw-ring-color': tool.color
-              }"
-              :title="tool.name + ' — ' + tool.desc"
-              draggable="true"
-              @dragstart="$store.tierlist.startDragTool($event, tool.id)"
-              @dragend="$store.tierlist.endDrag()"
-              @click="$store.tierlist.toggleSelectTool(tool.id)">
-              <span class="font-mono font-black text-sm leading-none" :style="{ color: tool.color }" x-text="tool.symbol"></span>
-              <span class="text-[11px] font-medium text-white/90" x-text="tool.name.split('/')[0].trim()"></span>
-            </button>
-          </template>
-        </div>
-      </div>
-
-      <!-- Grupo 2: Sub-niveles (Insignias) -->
-      <div x-show="['all', 'subtier'].includes($store.tierlist.toolboxCategoryFilter) && $store.tierlist.getRatingToolsForDisplay('subtier').length > 0"
-        class="space-y-1.5">
-        <div class="text-[10px] font-semibold uppercase tracking-wider" style="color: var(--wiki-text-muted);">
-          Sub-niveles <span class="font-normal opacity-70">· sobre personaje</span>
-        </div>
-        <div class="flex flex-wrap gap-1.5">
-          <template x-for="tool in $store.tierlist.getRatingToolsForDisplay('subtier')" :key="tool.id">
-            <button type="button"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs transition-all cursor-grab active:cursor-grabbing select-none hover:brightness-110"
-              :class="$store.tierlist.selectedToolId === tool.id ? 'ring-2' : ''"
-              :style="{
-                backgroundColor: tool.bg,
-                borderColor: $store.tierlist.selectedToolId === tool.id ? tool.color : tool.border,
-                '--tw-ring-color': tool.color
-              }"
-              :title="tool.name + ' — ' + tool.desc"
-              draggable="true"
-              @dragstart="$store.tierlist.startDragTool($event, tool.id)"
-              @dragend="$store.tierlist.endDrag()"
-              @click="$store.tierlist.toggleSelectTool(tool.id)">
-              <span class="font-mono font-black text-sm leading-none" :style="{ color: tool.color }" x-text="tool.symbol"></span>
-              <span class="text-[11px] font-medium text-white/90" x-text="tool.name.split('/')[0].trim()"></span>
-            </button>
-          </template>
-        </div>
-      </div>
-
-      <!-- Grupo 3: Contexto y Agrupaciones -->
-      <div x-show="['all', 'context'].includes($store.tierlist.toolboxCategoryFilter) && $store.tierlist.getRatingToolsForDisplay('context').length > 0"
-        class="space-y-1.5">
-        <div class="text-[10px] font-semibold uppercase tracking-wider" style="color: var(--wiki-text-muted);">
-          Contexto y grupos
-        </div>
-        <div class="flex flex-wrap gap-1.5">
-          <template x-for="tool in $store.tierlist.getRatingToolsForDisplay('context')" :key="tool.id">
-            <div class="inline-flex items-center rounded-lg border overflow-hidden transition-all select-none"
-              :class="$store.tierlist.selectedToolId === tool.id ? 'ring-2' : ''"
-              :style="{
-                backgroundColor: tool.bg,
-                borderColor: $store.tierlist.selectedToolId === tool.id ? tool.color : tool.border,
-                '--tw-ring-color': tool.color
-              }">
-              <button type="button"
-                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs cursor-grab active:cursor-grabbing hover:brightness-110"
-                :title="tool.name + ' — ' + tool.desc"
-                draggable="true"
-                @dragstart="$store.tierlist.startDragTool($event, tool.id)"
-                @dragend="$store.tierlist.endDrag()"
-                @click="$store.tierlist.toggleSelectTool(tool.id)">
-                <span class="font-mono font-black text-sm leading-none" :style="{ color: tool.color }" x-text="tool.symbol"></span>
-                <span class="text-[11px] font-medium text-white/90" x-text="tool.name.split('/')[0].trim()"></span>
-              </button>
-
-              <!-- Botones directos compactos para [ / ] -->
-              <template x-if="tool.id === 'ctx_combo'">
-                <div class="flex items-center border-l border-white/10" @click.stop>
-                  <button type="button" draggable="true"
-                    @dragstart.stop="$store.tierlist.startDragTool($event, 'ctx_bracket_open')"
-                    @click.stop="$store.tierlist.selectSubTool('ctx_bracket_open')"
-                    class="px-1.5 py-1.5 text-[11px] font-mono font-black text-sky-300 hover:bg-sky-500/20 cursor-grab"
-                    title="Abrir corchete [">[</button>
-                  <button type="button" draggable="true"
-                    @dragstart.stop="$store.tierlist.startDragTool($event, 'ctx_bracket_close')"
-                    @click.stop="$store.tierlist.selectSubTool('ctx_bracket_close')"
-                    class="px-1.5 py-1.5 text-[11px] font-mono font-black text-sky-300 hover:bg-sky-500/20 cursor-grab border-l border-white/10"
-                    title="Cerrar corchete ]">]</button>
-                </div>
-              </template>
-
-              <!-- Botones directos compactos para ( / ) -->
-              <template x-if="tool.id === 'ctx_cond'">
-                <div class="flex items-center border-l border-white/10" @click.stop>
-                  <button type="button" draggable="true"
-                    @dragstart.stop="$store.tierlist.startDragTool($event, 'ctx_paren_open')"
-                    @click.stop="$store.tierlist.selectSubTool('ctx_paren_open')"
-                    class="px-1.5 py-1.5 text-[11px] font-mono font-black text-purple-300 hover:bg-purple-500/20 cursor-grab"
-                    title="Abrir paréntesis (">(</button>
-                  <button type="button" draggable="true"
-                    @dragstart.stop="$store.tierlist.startDragTool($event, 'ctx_paren_close')"
-                    @click.stop="$store.tierlist.selectSubTool('ctx_paren_close')"
-                    class="px-1.5 py-1.5 text-[11px] font-mono font-black text-purple-300 hover:bg-purple-500/20 cursor-grab border-l border-white/10"
-                    title="Cerrar paréntesis )">)</button>
-                </div>
-              </template>
-            </div>
-          </template>
-        </div>
-      </div>
-
-      <!-- Grupo 4: Meta y Trading -->
-      <div x-show="['all', 'meta'].includes($store.tierlist.toolboxCategoryFilter) && $store.tierlist.getRatingToolsForDisplay('meta').length > 0"
-        class="space-y-1.5">
-        <div class="text-[10px] font-semibold uppercase tracking-wider" style="color: var(--wiki-text-muted);">
-          Meta y tendencias
-        </div>
-        <div class="flex flex-wrap gap-1.5">
-          <template x-for="tool in $store.tierlist.getRatingToolsForDisplay('meta')" :key="tool.id">
-            <button type="button"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs transition-all cursor-grab active:cursor-grabbing select-none hover:brightness-110"
-              :class="$store.tierlist.selectedToolId === tool.id ? 'ring-2' : ''"
-              :style="{
-                backgroundColor: tool.bg,
-                borderColor: $store.tierlist.selectedToolId === tool.id ? tool.color : tool.border,
-                '--tw-ring-color': tool.color
-              }"
-              :title="tool.name + ' — ' + tool.desc"
-              draggable="true"
-              @dragstart="$store.tierlist.startDragTool($event, tool.id)"
-              @dragend="$store.tierlist.endDrag()"
-              @click="$store.tierlist.toggleSelectTool(tool.id)">
-              <span class="font-mono font-black text-sm leading-none" :style="{ color: tool.color }" x-text="tool.symbol"></span>
-              <span class="text-[11px] font-medium text-white/90" x-text="tool.name.split('/')[0].trim()"></span>
-            </button>
-          </template>
-        </div>
-      </div>
-
-      <!-- Grupo 5: Personalizados -->
-      <div x-show="['all', 'custom'].includes($store.tierlist.toolboxCategoryFilter) && ($store.tierlist.getRatingToolsForDisplay('custom').length > 0 || $store.tierlist.toolboxCategoryFilter === 'custom')"
-        class="space-y-1.5">
-        <div class="text-[10px] font-semibold uppercase tracking-wider" style="color: var(--wiki-text-muted);">
-          Propios
-        </div>
-        <div class="flex flex-wrap gap-1.5">
-          <template x-for="tool in $store.tierlist.getRatingToolsForDisplay('custom')" :key="tool.id">
-            <div class="inline-flex items-center rounded-lg border overflow-hidden transition-all select-none"
-              :class="$store.tierlist.selectedToolId === tool.id ? 'ring-2' : ''"
-              :style="{
-                backgroundColor: tool.bg,
-                borderColor: $store.tierlist.selectedToolId === tool.id ? tool.color : tool.border,
-                '--tw-ring-color': tool.color
-              }">
-              <button type="button"
-                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs cursor-grab active:cursor-grabbing hover:brightness-110"
-                :title="(tool.name || tool.symbol) + (tool.desc ? ' — ' + tool.desc : '')"
-                draggable="true"
-                @dragstart="$store.tierlist.startDragTool($event, tool.id)"
-                @dragend="$store.tierlist.endDrag()"
-                @click="$store.tierlist.toggleSelectTool(tool.id)">
-                <span class="font-mono font-black text-xs leading-none" :style="{ color: tool.color }" x-text="tool.symbol"></span>
-                <span class="text-[11px] font-medium text-white/90 max-w-[110px] truncate" x-text="tool.name"></span>
-              </button>
-              <div class="flex items-center border-l border-white/10" @click.stop>
-                <button type="button" @click.stop="$store.tierlist.openEditCustomToolModal(tool.id)"
-                  class="p-1.5 text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer"
-                  title="Editar">
-                  <i data-lucide="pencil" class="w-3 h-3"></i>
-                </button>
-                <button type="button" @click.stop="$store.tierlist.deleteCustomRatingTool(tool.id, true)"
-                  class="p-1.5 text-rose-300 hover:text-rose-100 hover:bg-rose-500/20 cursor-pointer border-l border-white/10"
-                  title="Eliminar">
-                  <i data-lucide="trash-2" class="w-3 h-3"></i>
-                </button>
-              </div>
-            </div>
-          </template>
-
-          <button type="button" @click="$store.tierlist.openCreateCustomToolModal()"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-dashed text-[11px] font-medium transition-colors cursor-pointer hover:bg-white/[0.05]"
-            style="border-color: var(--wiki-border-strong, rgba(255,255,255,0.2)); color: var(--wiki-text-muted);">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-            <span>Nuevo</span>
+      <!-- Acceso rápido: Fijados y Recientes (solo si no hay búsqueda activa y categoría es 'all') -->
+      <div x-show="!$store.tierlist.toolboxSearchQuery && $store.tierlist.toolboxCategoryFilter === 'all'"
+        class="flex items-center gap-1.5 flex-wrap pb-2 border-b"
+        style="border-color: var(--wiki-border, rgba(255,255,255,0.06));">
+        <span class="text-[10px] font-mono uppercase tracking-wider opacity-65 mr-1 shrink-0" style="color: var(--wiki-text-muted);">
+          Rápidos
+        </span>
+        <template x-for="tool in $store.tierlist.getQuickAccessTools()" :key="'quick-' + tool.id">
+          <button type="button"
+            class="relative inline-flex items-center justify-center gap-1 min-w-[30px] h-7 px-2 rounded-lg text-xs transition-all cursor-grab active:cursor-grabbing select-none hover:bg-white/[0.08]"
+            :style="$store.tierlist.selectedToolId === tool.id
+              ? { backgroundColor: tool.color + '26', boxShadow: 'inset 0 0 0 1px ' + tool.color }
+              : { backgroundColor: 'transparent' }"
+            @pointerdown="$store.tierlist.beginToolPointerDrag($event, tool.id)"
+            @click="$store.tierlist.toggleSelectTool(tool.id)"
+            @contextmenu.prevent="$store.tierlist.togglePinTool(tool.id)"
+            @mouseenter="hoverTip = tool"
+            @mouseleave="if (hoverTip?.id === tool.id) hoverTip = null">
+            <span class="font-mono font-black text-sm leading-none" :style="{ color: tool.color }" x-text="tool.symbol"></span>
+            <span x-show="$store.tierlist.isToolPinned(tool.id)" class="w-1 h-1 rounded-full shrink-0" :style="{ backgroundColor: tool.color }" title="Fijada"></span>
           </button>
+        </template>
+      </div>
+
+      <!-- Catálogo organizado (compacto por glifos o detallado con nombres) -->
+      <div class="space-y-2">
+        <!-- Grupo 1: Relación -->
+        <div x-show="['all', 'relation'].includes($store.tierlist.toolboxCategoryFilter) && $store.tierlist.getRatingToolsForDisplay('relation').length > 0"
+          :class="$store.tierlist.toolboxCompactMode ? 'flex items-center gap-2 flex-wrap' : 'space-y-1'">
+          <span class="text-[10px] font-mono uppercase tracking-wider opacity-65 shrink-0"
+            :class="$store.tierlist.toolboxCompactMode ? 'w-20' : 'block'"
+            style="color: var(--wiki-text-muted);">Relación</span>
+          <div class="flex flex-wrap gap-1 flex-1">
+            <template x-for="tool in $store.tierlist.getRatingToolsForDisplay('relation')" :key="tool.id">
+              <button type="button"
+                class="relative inline-flex items-center justify-center gap-1.5 rounded-lg text-xs transition-all cursor-grab active:cursor-grabbing select-none hover:bg-white/[0.08]"
+                :class="$store.tierlist.toolboxCompactMode ? 'min-w-[34px] h-8 px-2' : 'px-2.5 py-1'"
+                :style="$store.tierlist.selectedToolId === tool.id
+                  ? { backgroundColor: tool.color + '24', boxShadow: 'inset 0 0 0 1px ' + tool.color }
+                  : { backgroundColor: 'transparent' }"
+                @pointerdown="$store.tierlist.beginToolPointerDrag($event, tool.id)"
+                @click="$store.tierlist.toggleSelectTool(tool.id)"
+                @contextmenu.prevent="$store.tierlist.togglePinTool(tool.id)"
+                @mouseenter="hoverTip = tool"
+                @mouseleave="if (hoverTip?.id === tool.id) hoverTip = null">
+                <span class="font-mono font-black text-sm leading-none" :style="{ color: tool.color }" x-text="tool.symbol"></span>
+                <span x-show="!$store.tierlist.toolboxCompactMode" class="text-[11.5px] font-medium" style="color: var(--wiki-text-main);" x-text="tool.name.split('/')[0].trim()"></span>
+                <span x-show="$store.tierlist.isToolPinned(tool.id)" class="absolute top-1 right-1 w-1 h-1 rounded-full" :style="{ backgroundColor: tool.color }"></span>
+              </button>
+            </template>
+          </div>
+        </div>
+
+        <!-- Grupo 2: Sub-niveles -->
+        <div x-show="['all', 'subtier'].includes($store.tierlist.toolboxCategoryFilter) && $store.tierlist.getRatingToolsForDisplay('subtier').length > 0"
+          :class="$store.tierlist.toolboxCompactMode ? 'flex items-center gap-2 flex-wrap' : 'space-y-1'">
+          <span class="text-[10px] font-mono uppercase tracking-wider opacity-65 shrink-0"
+            :class="$store.tierlist.toolboxCompactMode ? 'w-20' : 'block'"
+            style="color: var(--wiki-text-muted);">Insignias</span>
+          <div class="flex flex-wrap gap-1 flex-1">
+            <template x-for="tool in $store.tierlist.getRatingToolsForDisplay('subtier')" :key="tool.id">
+              <button type="button"
+                class="relative inline-flex items-center justify-center gap-1.5 rounded-lg text-xs transition-all cursor-grab active:cursor-grabbing select-none hover:bg-white/[0.08]"
+                :class="$store.tierlist.toolboxCompactMode ? 'min-w-[34px] h-8 px-2' : 'px-2.5 py-1'"
+                :style="$store.tierlist.selectedToolId === tool.id
+                  ? { backgroundColor: tool.color + '24', boxShadow: 'inset 0 0 0 1px ' + tool.color }
+                  : { backgroundColor: 'transparent' }"
+                @pointerdown="$store.tierlist.beginToolPointerDrag($event, tool.id)"
+                @click="$store.tierlist.toggleSelectTool(tool.id)"
+                @contextmenu.prevent="$store.tierlist.togglePinTool(tool.id)"
+                @mouseenter="hoverTip = tool"
+                @mouseleave="if (hoverTip?.id === tool.id) hoverTip = null">
+                <span class="font-mono font-black text-sm leading-none" :style="{ color: tool.color }" x-text="tool.symbol"></span>
+                <span x-show="!$store.tierlist.toolboxCompactMode" class="text-[11.5px] font-medium" style="color: var(--wiki-text-main);" x-text="tool.name.split('/')[0].trim()"></span>
+                <span x-show="$store.tierlist.isToolPinned(tool.id)" class="absolute top-1 right-1 w-1 h-1 rounded-full" :style="{ backgroundColor: tool.color }"></span>
+              </button>
+            </template>
+          </div>
+        </div>
+
+        <!-- Grupo 3: Contexto y Agrupaciones -->
+        <div x-show="['all', 'context'].includes($store.tierlist.toolboxCategoryFilter) && $store.tierlist.getRatingToolsForDisplay('context').length > 0"
+          :class="$store.tierlist.toolboxCompactMode ? 'flex items-center gap-2 flex-wrap' : 'space-y-1'">
+          <span class="text-[10px] font-mono uppercase tracking-wider opacity-65 shrink-0"
+            :class="$store.tierlist.toolboxCompactMode ? 'w-20' : 'block'"
+            style="color: var(--wiki-text-muted);">Contexto</span>
+          <div class="flex flex-wrap gap-1 flex-1">
+            <template x-for="tool in $store.tierlist.getRatingToolsForDisplay('context')" :key="tool.id">
+              <div class="inline-flex items-center rounded-lg overflow-hidden transition-all select-none hover:bg-white/[0.06]"
+                :style="$store.tierlist.selectedToolId === tool.id
+                  ? { backgroundColor: tool.color + '24', boxShadow: 'inset 0 0 0 1px ' + tool.color }
+                  : { backgroundColor: 'transparent' }">
+                <button type="button"
+                  class="inline-flex items-center justify-center gap-1.5 text-xs cursor-grab active:cursor-grabbing"
+                  :class="$store.tierlist.toolboxCompactMode ? 'min-w-[34px] h-8 px-2' : 'px-2.5 py-1'"
+                  @pointerdown="$store.tierlist.beginToolPointerDrag($event, tool.id)"
+                  @click="$store.tierlist.toggleSelectTool(tool.id)"
+                  @contextmenu.prevent="$store.tierlist.togglePinTool(tool.id)"
+                  @mouseenter="hoverTip = tool"
+                  @mouseleave="if (hoverTip?.id === tool.id) hoverTip = null">
+                  <span class="font-mono font-black text-sm leading-none" :style="{ color: tool.color }" x-text="tool.symbol"></span>
+                  <span x-show="!$store.tierlist.toolboxCompactMode" class="text-[11.5px] font-medium" style="color: var(--wiki-text-main);" x-text="tool.name.split('/')[0].trim()"></span>
+                </button>
+
+                <template x-if="tool.id === 'ctx_combo'">
+                  <div class="flex items-center border-l border-white/10" @click.stop>
+                    <button type="button"
+                      @pointerdown.stop="$store.tierlist.beginToolPointerDrag($event, 'ctx_bracket_open')"
+                      @click.stop="$store.tierlist.selectSubTool('ctx_bracket_open')"
+                      class="px-1.5 h-8 text-[11px] font-mono font-black text-sky-300 hover:bg-sky-500/20 cursor-grab"
+                      title="Abrir corchete [">[</button>
+                    <button type="button"
+                      @pointerdown.stop="$store.tierlist.beginToolPointerDrag($event, 'ctx_bracket_close')"
+                      @click.stop="$store.tierlist.selectSubTool('ctx_bracket_close')"
+                      class="px-1.5 h-8 text-[11px] font-mono font-black text-sky-300 hover:bg-sky-500/20 cursor-grab"
+                      title="Cerrar corchete ]">]</button>
+                  </div>
+                </template>
+
+                <template x-if="tool.id === 'ctx_cond'">
+                  <div class="flex items-center border-l border-white/10" @click.stop>
+                    <button type="button"
+                      @pointerdown.stop="$store.tierlist.beginToolPointerDrag($event, 'ctx_paren_open')"
+                      @click.stop="$store.tierlist.selectSubTool('ctx_paren_open')"
+                      class="px-1.5 h-8 text-[11px] font-mono font-black text-purple-300 hover:bg-purple-500/20 cursor-grab"
+                      title="Abrir paréntesis (">(</button>
+                    <button type="button"
+                      @pointerdown.stop="$store.tierlist.beginToolPointerDrag($event, 'ctx_paren_close')"
+                      @click.stop="$store.tierlist.selectSubTool('ctx_paren_close')"
+                      class="px-1.5 h-8 text-[11px] font-mono font-black text-purple-300 hover:bg-purple-500/20 cursor-grab"
+                      title="Cerrar paréntesis )">)</button>
+                  </div>
+                </template>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- Grupo 4: Meta y Tendencias -->
+        <div x-show="['all', 'meta'].includes($store.tierlist.toolboxCategoryFilter) && $store.tierlist.getRatingToolsForDisplay('meta').length > 0"
+          :class="$store.tierlist.toolboxCompactMode ? 'flex items-center gap-2 flex-wrap' : 'space-y-1'">
+          <span class="text-[10px] font-mono uppercase tracking-wider opacity-65 shrink-0"
+            :class="$store.tierlist.toolboxCompactMode ? 'w-20' : 'block'"
+            style="color: var(--wiki-text-muted);">Meta</span>
+          <div class="flex flex-wrap gap-1 flex-1">
+            <template x-for="tool in $store.tierlist.getRatingToolsForDisplay('meta')" :key="tool.id">
+              <button type="button"
+                class="relative inline-flex items-center justify-center gap-1.5 rounded-lg text-xs transition-all cursor-grab active:cursor-grabbing select-none hover:bg-white/[0.08]"
+                :class="$store.tierlist.toolboxCompactMode ? 'min-w-[34px] h-8 px-2' : 'px-2.5 py-1'"
+                :style="$store.tierlist.selectedToolId === tool.id
+                  ? { backgroundColor: tool.color + '24', boxShadow: 'inset 0 0 0 1px ' + tool.color }
+                  : { backgroundColor: 'transparent' }"
+                @pointerdown="$store.tierlist.beginToolPointerDrag($event, tool.id)"
+                @click="$store.tierlist.toggleSelectTool(tool.id)"
+                @contextmenu.prevent="$store.tierlist.togglePinTool(tool.id)"
+                @mouseenter="hoverTip = tool"
+                @mouseleave="if (hoverTip?.id === tool.id) hoverTip = null">
+                <span class="font-mono font-black text-sm leading-none" :style="{ color: tool.color }" x-text="tool.symbol"></span>
+                <span x-show="!$store.tierlist.toolboxCompactMode" class="text-[11.5px] font-medium" style="color: var(--wiki-text-main);" x-text="tool.name.split('/')[0].trim()"></span>
+                <span x-show="$store.tierlist.isToolPinned(tool.id)" class="absolute top-1 right-1 w-1 h-1 rounded-full" :style="{ backgroundColor: tool.color }"></span>
+              </button>
+            </template>
+          </div>
+        </div>
+
+        <!-- Grupo 5: Personalizados -->
+        <div x-show="['all', 'custom'].includes($store.tierlist.toolboxCategoryFilter) && ($store.tierlist.getRatingToolsForDisplay('custom').length > 0 || $store.tierlist.toolboxCategoryFilter === 'custom')"
+          :class="$store.tierlist.toolboxCompactMode ? 'flex items-center gap-2 flex-wrap' : 'space-y-1'">
+          <span class="text-[10px] font-mono uppercase tracking-wider opacity-65 shrink-0"
+            :class="$store.tierlist.toolboxCompactMode ? 'w-20' : 'block'"
+            style="color: var(--wiki-text-muted);">Propios</span>
+          <div class="flex flex-wrap items-center gap-1 flex-1">
+            <template x-for="tool in $store.tierlist.getRatingToolsForDisplay('custom')" :key="tool.id">
+              <div class="inline-flex items-center rounded-lg overflow-hidden transition-all select-none group/ctool hover:bg-white/[0.08]"
+                :style="$store.tierlist.selectedToolId === tool.id
+                  ? { backgroundColor: tool.color + '24', boxShadow: 'inset 0 0 0 1px ' + tool.color }
+                  : { backgroundColor: 'transparent' }">
+                <button type="button"
+                  class="inline-flex items-center justify-center gap-1.5 text-xs cursor-grab active:cursor-grabbing"
+                  :class="$store.tierlist.toolboxCompactMode ? 'min-w-[34px] h-8 px-2' : 'px-2.5 py-1'"
+                  @pointerdown="$store.tierlist.beginToolPointerDrag($event, tool.id)"
+                  @click="$store.tierlist.toggleSelectTool(tool.id)"
+                  @contextmenu.prevent="$store.tierlist.togglePinTool(tool.id)"
+                  @mouseenter="hoverTip = tool"
+                  @mouseleave="if (hoverTip?.id === tool.id) hoverTip = null">
+                  <span class="font-mono font-black text-xs leading-none" :style="{ color: tool.color }" x-text="tool.symbol"></span>
+                  <span x-show="!$store.tierlist.toolboxCompactMode" class="text-[11.5px] font-medium max-w-[120px] truncate" style="color: var(--wiki-text-main);" x-text="tool.name"></span>
+                </button>
+                <div class="flex items-center opacity-50 group-hover/ctool:opacity-100 transition-opacity" data-no-tool-drag @click.stop>
+                  <button type="button" @click.stop="$store.tierlist.openEditCustomToolModal(tool.id)"
+                    class="p-1 text-slate-400 hover:text-white cursor-pointer"
+                    title="Editar">
+                    <i data-lucide="pencil" class="w-3 h-3"></i>
+                  </button>
+                  <button type="button" @click.stop="$store.tierlist.deleteCustomRatingTool(tool.id, true)"
+                    class="p-1 text-slate-400 hover:text-rose-400 cursor-pointer"
+                    title="Eliminar">
+                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                  </button>
+                </div>
+              </div>
+            </template>
+
+            <button type="button" @click="$store.tierlist.openCreateCustomToolModal()"
+              class="wiki-flat-btn !py-1 !px-2 text-xs"
+              style="color: var(--wiki-accent);">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Nuevo</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de información contextual en vivo (reemplaza leer 30 nombres a la vez) -->
+      <div class="pt-2 border-t flex items-center justify-between gap-2 text-[11px] min-h-[24px]"
+        style="border-color: var(--wiki-border, rgba(255,255,255,0.06)); color: var(--wiki-text-muted);">
+        <div class="flex items-center gap-2 min-w-0 truncate" x-show="hoverTip">
+          <span class="font-mono font-black text-xs shrink-0" :style="{ color: hoverTip?.color }" x-text="hoverTip?.symbol"></span>
+          <span class="font-semibold shrink-0" style="color: var(--wiki-text-main);" x-text="hoverTip?.name"></span>
+          <span class="opacity-70 truncate hidden sm:inline" x-text="hoverTip?.desc ? '— ' + hoverTip.desc : ''"></span>
+        </div>
+        <div class="opacity-65 truncate" x-show="!hoverTip">
+          Clic: pincel · Arrastrar: colocar con rueda · Clic der.: fijar en rápidos · Doble clic en conector puesto: cambiar
         </div>
       </div>
 
       <!-- Estado vacío al buscar -->
       <div x-show="$store.tierlist.toolboxSearchQuery && !$store.tierlist.getRatingToolsForDisplay('relation').length && !$store.tierlist.getRatingToolsForDisplay('subtier').length && !$store.tierlist.getRatingToolsForDisplay('context').length && !$store.tierlist.getRatingToolsForDisplay('meta').length && !$store.tierlist.getRatingToolsForDisplay('custom').length"
-        class="py-4 text-center text-xs space-y-1.5" style="color: var(--wiki-text-muted);">
+        class="py-3 text-center text-xs space-y-1.5" style="color: var(--wiki-text-muted);">
         <p>Sin resultados para «<span class="font-semibold" style="color: var(--wiki-text-main);" x-text="$store.tierlist.toolboxSearchQuery"></span>».</p>
         <button type="button" @click="$store.tierlist.toolboxSearchQuery = ''; $store.tierlist.toolboxCategoryFilter = 'all'"
           class="text-[11px] underline cursor-pointer" style="color: var(--wiki-accent);">
@@ -1132,8 +1259,64 @@ export function renderTierlistBoard(): string {
       </div>
 
     </div>
+    </div>
   </div>
 </div>
+
+<!-- ──── POPOVER DE INTERCAMBIO RÁPIDO SOBRE OPERADOR COLOCADO (1 CLIC) ──── -->
+<template x-if="$store.tierlist.operatorSwapMenu?.isOpen">
+  <template x-teleport="body">
+    <div id="tierlist-operator-swap-popover"
+      @click.outside="$store.tierlist.closeOperatorSwapMenu()"
+      @keydown.escape.window="$store.tierlist.closeOperatorSwapMenu()"
+      class="fixed z-[999960] w-60 p-2.5 rounded-xl border shadow-2xl select-none space-y-2 animate-scale-in"
+      :style="{
+        left: $store.tierlist.operatorSwapMenu.x + 'px',
+        top: $store.tierlist.operatorSwapMenu.y + 'px',
+        backgroundColor: 'var(--wiki-bg-elevated, #191c25)',
+        borderColor: 'var(--wiki-border-strong, rgba(255,255,255,0.16))',
+        color: 'var(--wiki-text-main, #eef0f6)'
+      }">
+      <div class="flex items-center justify-between gap-2 pb-1.5 border-b"
+        style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+        <span class="text-[10.5px] font-semibold tracking-wide" style="color: var(--wiki-text-muted);">
+          Cambiar símbolo
+        </span>
+        <button type="button" @click="$store.tierlist.closeOperatorSwapMenu()"
+          class="opacity-60 hover:opacity-100 cursor-pointer p-0.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap gap-1 max-h-40 overflow-y-auto custom-scrollbar">
+        <template x-for="sw in $store.tierlist.getSwappableRowTools()" :key="'sw-' + sw.id">
+          <button type="button"
+            @click="$store.tierlist.replaceOperatorAt($store.tierlist.operatorSwapMenu.tierId, $store.tierlist.operatorSwapMenu.index, sw.id)"
+            class="min-w-[32px] h-7 px-1.5 rounded-lg font-mono font-black text-xs transition-all cursor-pointer hover:bg-white/10 active:scale-95 flex items-center justify-center"
+            :style="{ color: sw.color }"
+            :title="sw.name"
+            x-text="sw.symbol"></button>
+        </template>
+      </div>
+
+      <div class="pt-1.5 border-t flex items-center justify-between gap-1"
+        style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
+        <button type="button"
+          @click="$store.tierlist.duplicateOperatorAt($store.tierlist.operatorSwapMenu.tierId, $store.tierlist.operatorSwapMenu.index)"
+          class="wiki-flat-btn !py-1 !px-2 text-[11px]">
+          <i data-lucide="copy" class="w-3 h-3"></i>
+          <span>Duplicar</span>
+        </button>
+        <button type="button"
+          @click="$store.tierlist.removeRowItem($store.tierlist.operatorSwapMenu.tierId, $store.tierlist.operatorSwapMenu.index); $store.tierlist.closeOperatorSwapMenu()"
+          class="wiki-flat-btn is-danger !py-1 !px-2 text-[11px]">
+          <i data-lucide="trash-2" class="w-3 h-3"></i>
+          <span>Quitar</span>
+        </button>
+      </div>
+    </div>
+  </template>
+</template>
 
 </div>
 

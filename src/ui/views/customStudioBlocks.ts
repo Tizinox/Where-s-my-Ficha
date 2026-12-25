@@ -332,8 +332,8 @@ export function renderStudioBlockTemplates(
                     "
                     rows="2"
                     :placeholder="field.placeholder || 'Nota...'"
-                    class="no-rich w-full text-xs leading-relaxed focus:outline-none resize-y"
-                    :style="{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '0', color: 'var(--wiki-text-muted, #cbd5e1)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"></textarea>
+                    class="no-rich studio-ph-isolated w-full text-xs leading-relaxed focus:outline-none resize-y"
+                    :style="{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '0', color: 'var(--wiki-text-muted, #cbd5e1)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, '--ph-color': field.textColor || null, '--ph-weight': field.textBold ? '700' : null, '--ph-style': field.textItalic ? 'italic' : null, '--ph-decoration': (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"></textarea>
                 </template>`
           }
           ${renderInlineCharLinksFooter(isStudio, accentExpr)}
@@ -393,9 +393,9 @@ export function renderStudioBlockTemplates(
                     }
                   "
                   :placeholder="field.placeholder || 'Escribe aquí...'"
-                  class="form-textarea leading-relaxed w-full"
+                  class="form-textarea studio-ph-isolated leading-relaxed w-full"
                   :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
-                  :style="{ color: field.textColor || null, textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"
+                  :style="{ textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, '--ph-color': field.textColor || null, '--ph-weight': field.textBold ? '700' : null, '--ph-style': field.textItalic ? 'italic' : null, '--ph-decoration': (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"
                   :rows="field?.width === 'full' ? 4 : 3"></textarea>
               </template>`
         }
@@ -446,9 +446,9 @@ export function renderStudioBlockTemplates(
                     }
                   "
                   :placeholder="field.placeholder || 'Valor breve...'"
-                  class="no-multiline form-input w-full"
+                  class="no-multiline form-input studio-ph-isolated w-full"
                   :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
-                  :style="{ color: field.textColor || null, textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }" />
+                  :style="{ textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, '--ph-color': field.textColor || null, '--ph-weight': field.textBold ? '700' : null, '--ph-style': field.textItalic ? 'italic' : null, '--ph-decoration': (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }" />
               </template>`
         }
         ${renderInlineCharLinksFooter(isStudio, accentExpr)}
@@ -2172,7 +2172,7 @@ export function renderStudioBlockTemplates(
                         :style="colTag === tf.tag
                           ? \`background: color-mix(in srgb, \${field.cardColor || ${accentExpr}} 18%, transparent); border-color: \${field.cardColor || ${accentExpr}}; color: var(--wiki-text-main);\`
                           : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted);'"
-                        x-text="tf.tag + ' (' + tf.count + ')'"></button>
+                        x-text="tf.tag + ' ' + tf.count"></button>
                     </template>
                   </div>
                 </div>

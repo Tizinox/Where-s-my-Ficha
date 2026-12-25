@@ -403,7 +403,7 @@ export function renderTabMind(): string {
                   :style="categoryFilter === 'all'
                     ? 'background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 20%, transparent); border-color: var(--wiki-accent, #C8AA6E); color: var(--wiki-text-main, #ffffff);'
                     : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted, #94a3b8);'">
-                  Todas (<span x-text="($store.characters.active?.mind?.axes || []).length"></span>)
+                  Todas <span class="opacity-65 tabular-nums ml-0.5" x-text="($store.characters.active?.mind?.axes || []).length"></span>
                 </button>
                 <template x-for="cat in getAvailableCategories()" :key="cat">
                   <button type="button"

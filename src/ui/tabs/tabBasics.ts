@@ -12,12 +12,8 @@ export function renderTabBasics(): string {
               <div class="lg:col-span-4 form-card space-y-4" data-export-component="identity-card" x-data="sheetVisualMedia('classic')">
                 <!-- Título del Panel -->
                 <div class="flex items-center justify-between border-b border-parchment-brown/20 pb-2.5">
-                  <div class="flex items-center gap-2.5">
-                    <div
-                      class="category-header-icon-box !w-8 !h-8 rounded-lg bg-accent-cyan/15 border border-accent-cyan/40 flex items-center justify-center text-accent-cyan shrink-0"
-                      style="box-shadow: 0 0 10px var(--accent-glow);">
-                      <i data-lucide="scan-face" class="w-4 h-4"></i>
-                    </div>
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="scan-face" class="w-5 h-5 shrink-0" style="color: var(--wiki-accent, #C8AA6E);"></i>
                     <h3 class="category-header-title">ID Visual</h3>
                   </div>
                   <span class="text-[10px] font-mono text-ink-slate uppercase tracking-wider">3 Recursos</span>
@@ -418,50 +414,58 @@ export function renderTabBasics(): string {
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label class="form-label">Nombre Completo</label>
-                    <input type="text" class="form-input" x-model="$store.characters.active.basics.fullName"
+                    <input type="text" class="no-multiline form-input" x-model="$store.characters.active.basics.fullName"
+                      @keydown.ctrl.enter.prevent @keydown.meta.enter.prevent @keydown.shift.enter.prevent
                       @input="$store.characters.active.name = $store.characters.active.basics.fullName; $store.characters.scheduleAutoSave()"
                       placeholder="Nombre y apellido..." />
                   </div>
 
                   <div>
                     <label class="form-label">Apodo / Alias / Títulos</label>
-                    <input type="text" class="form-input" x-model="$store.characters.active.basics.nickname"
+                    <input type="text" class="no-multiline form-input" x-model="$store.characters.active.basics.nickname"
+                      @keydown.ctrl.enter.prevent @keydown.meta.enter.prevent @keydown.shift.enter.prevent
                       @input="$store.characters.scheduleAutoSave()" placeholder="Apodo o título conocido..." />
                   </div>
 
                   <div>
                     <label class="form-label">Edad Real</label>
-                    <input type="text" class="form-input" x-model="$store.characters.active.basics.realAge"
+                    <input type="text" class="no-multiline form-input" x-model="$store.characters.active.basics.realAge"
+                      @keydown.ctrl.enter.prevent @keydown.meta.enter.prevent @keydown.shift.enter.prevent
                       @input="$store.characters.scheduleAutoSave()" placeholder="Ej. 28 años" />
                   </div>
 
                   <div>
                     <label class="form-label">Edad Aparente</label>
-                    <input type="text" class="form-input" x-model="$store.characters.active.basics.apparentAge"
+                    <input type="text" class="no-multiline form-input" x-model="$store.characters.active.basics.apparentAge"
+                      @keydown.ctrl.enter.prevent @keydown.meta.enter.prevent @keydown.shift.enter.prevent
                       @input="$store.characters.scheduleAutoSave()" placeholder="Ej. Aparenta unos 25" />
                   </div>
 
                   <div>
                     <label class="form-label">Género y Pronombres</label>
-                    <input type="text" class="form-input" x-model="$store.characters.active.basics.genderPronouns"
+                    <input type="text" class="no-multiline form-input" x-model="$store.characters.active.basics.genderPronouns"
+                      @keydown.ctrl.enter.prevent @keydown.meta.enter.prevent @keydown.shift.enter.prevent
                       @input="$store.characters.scheduleAutoSave()" placeholder="Ej. Masculino (él), Femenino (ella)..." />
                   </div>
 
                   <div>
                     <label class="form-label">Raza / Especie</label>
-                    <input type="text" class="form-input" x-model="$store.characters.active.basics.race"
+                    <input type="text" class="no-multiline form-input" x-model="$store.characters.active.basics.race"
+                      @keydown.ctrl.enter.prevent @keydown.meta.enter.prevent @keydown.shift.enter.prevent
                       @input="$store.characters.scheduleAutoSave()" placeholder="Ej. Humano, Mestizo..." />
                   </div>
 
                   <div>
                     <label class="form-label">Orientación</label>
-                    <input type="text" class="form-input" x-model="$store.characters.active.basics.orientation"
+                    <input type="text" class="no-multiline form-input" x-model="$store.characters.active.basics.orientation"
+                      @keydown.ctrl.enter.prevent @keydown.meta.enter.prevent @keydown.shift.enter.prevent
                       @input="$store.characters.scheduleAutoSave()" placeholder="Orientación o preferencias..." />
                   </div>
 
                   <div>
                     <label class="form-label">Ocupación / Rol</label>
-                    <input type="text" class="form-input" x-model="$store.characters.active.basics.role"
+                    <input type="text" class="no-multiline form-input" x-model="$store.characters.active.basics.role"
+                      @keydown.ctrl.enter.prevent @keydown.meta.enter.prevent @keydown.shift.enter.prevent
                       @input="$store.characters.scheduleAutoSave()" placeholder="Ej. Médico, Investigador, Mercenario..." />
                   </div>
 
@@ -493,7 +497,8 @@ export function renderTabBasics(): string {
                       <!-- Campo de texto para Alineación Personalizada -->
                       <div
                         x-show="!['Legal Bueno', 'Legal Neutral', 'Legal Malvado', 'Neutral Bueno', 'Neutral Absoluto', 'Neutral Malvado', 'Caótico Bueno', 'Caótico Neutral', 'Caótico Malvado'].includes($store.characters.active.basics.alignment)">
-                        <input type="text" class="form-input text-sm"
+                        <input type="text" class="no-multiline form-input text-sm"
+                          @keydown.ctrl.enter.prevent @keydown.meta.enter.prevent @keydown.shift.enter.prevent
                           x-model="$store.characters.active.basics.alignment"
                           @input="$store.characters.scheduleAutoSave()"
                           placeholder="Describe su postura moral o filosofía propia..." />
