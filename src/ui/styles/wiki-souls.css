@@ -1621,6 +1621,89 @@ body.sheet-mode-classic {
   gap: 12px;
   min-width: 0;
   flex: 1 1 240px;
+  position: relative;
+  z-index: 16;
+  transition: transform 0.08s ease-out;
+}
+
+.fandom-community-brand-block.is-hero-positioned {
+  position: absolute;
+  margin: 0 !important;
+  flex: none;
+  width: max-content;
+  max-width: calc(100% - 44px);
+  z-index: 18;
+}
+
+.fandom-community-brand-block.is-hero-stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.fandom-community-brand-block.is-hero-align-center {
+  justify-content: center;
+  text-align: center;
+}
+
+.fandom-community-brand-block.is-hero-align-center.is-hero-stacked {
+  align-items: center;
+}
+
+.fandom-community-brand-block.is-hero-align-center .fandom-community-meta {
+  align-items: center;
+}
+
+.fandom-community-brand-block.is-hero-align-right {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.fandom-community-brand-block.is-hero-align-right.is-hero-stacked {
+  align-items: flex-end;
+}
+
+.fandom-community-brand-block.is-hero-align-right .fandom-community-meta {
+  align-items: flex-end;
+}
+
+.fandom-community-brand-block.is-draggable-frame {
+  padding: 8px 14px;
+  border: 1.5px dashed var(--wiki-accent);
+  background: rgba(8, 10, 14, 0.34);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  transition: none;
+}
+
+.fandom-community-brand-block.is-draggable-frame.is-dragging {
+  cursor: grabbing;
+  background: rgba(8, 10, 14, 0.52);
+  box-shadow: 0 0 0 1px var(--wiki-accent);
+}
+
+.fandom-hero-scale-handle {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 11px;
+  height: 11px;
+  background: var(--wiki-accent);
+  border: 1.5px solid var(--wiki-bg-outer, #0b0d12);
+  cursor: nwse-resize;
+  z-index: 25;
+}
+
+.fandom-community-banner.is-layout-editing .fandom-community-actions > :not(.fandom-masthead-corner-controls) {
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+.fandom-community-banner .fandom-community-banner-content.is-hero-custom-stage {
+  padding: 18px 22px;
+  justify-content: flex-end;
+  align-items: flex-end;
 }
 
 .fandom-community-avatar {

@@ -912,6 +912,25 @@ export function registerSettingsStore(Alpine) {
       if (saved.wikiTitle !== undefined) this.wikiTitle = typeof saved.wikiTitle === 'string' ? saved.wikiTitle : '';
       if (saved.wikiSubtitle !== undefined) this.wikiSubtitle = typeof saved.wikiSubtitle === 'string' ? saved.wikiSubtitle : '';
       if (saved.wikiHideEmblem !== undefined) this.wikiHideEmblem = Boolean(saved.wikiHideEmblem);
+      if (saved.wikiHideTitle !== undefined) this.wikiHideTitle = Boolean(saved.wikiHideTitle);
+      if (['left', 'center', 'right'].includes(saved.wikiHeroAlignX)) this.wikiHeroAlignX = saved.wikiHeroAlignX;
+      if (['top', 'center', 'bottom'].includes(saved.wikiHeroAlignY)) this.wikiHeroAlignY = saved.wikiHeroAlignY;
+      if (saved.wikiHeroStack !== undefined) this.wikiHeroStack = Boolean(saved.wikiHeroStack);
+      if (saved.wikiHeroOffsetX !== undefined && Number.isFinite(Number(saved.wikiHeroOffsetX))) {
+        this.wikiHeroOffsetX = Math.max(-600, Math.min(600, Math.round(Number(saved.wikiHeroOffsetX))));
+      }
+      if (saved.wikiHeroOffsetY !== undefined && Number.isFinite(Number(saved.wikiHeroOffsetY))) {
+        this.wikiHeroOffsetY = Math.max(-240, Math.min(240, Math.round(Number(saved.wikiHeroOffsetY))));
+      }
+      if (saved.wikiHeroHeight !== undefined && Number.isFinite(Number(saved.wikiHeroHeight))) {
+        this.wikiHeroHeight = Math.max(104, Math.min(360, Math.round(Number(saved.wikiHeroHeight))));
+      }
+      if (saved.wikiEmblemSize !== undefined && Number.isFinite(Number(saved.wikiEmblemSize))) {
+        this.wikiEmblemSize = Math.max(28, Math.min(180, Math.round(Number(saved.wikiEmblemSize))));
+      }
+      if (saved.wikiTitleScale !== undefined && Number.isFinite(Number(saved.wikiTitleScale))) {
+        this.wikiTitleScale = Math.max(70, Math.min(180, Math.round(Number(saved.wikiTitleScale))));
+      }
       if (saved.wikiShowLiveQuote !== undefined) this.wikiShowLiveQuote = Boolean(saved.wikiShowLiveQuote);
       if (saved.wikiHeaderCollapsed !== undefined) this.wikiHeaderCollapsed = Boolean(saved.wikiHeaderCollapsed);
       if (saved.wikiCoverPosY !== undefined && Number.isFinite(Number(saved.wikiCoverPosY))) {
@@ -1008,6 +1027,15 @@ export function registerSettingsStore(Alpine) {
           wikiTitle: typeof this.wikiTitle === 'string' ? this.wikiTitle : '',
           wikiSubtitle: typeof this.wikiSubtitle === 'string' ? this.wikiSubtitle : '',
           wikiHideEmblem: Boolean(this.wikiHideEmblem),
+          wikiHideTitle: Boolean(this.wikiHideTitle),
+          wikiHeroAlignX: ['left', 'center', 'right'].includes(this.wikiHeroAlignX) ? this.wikiHeroAlignX : 'left',
+          wikiHeroAlignY: ['top', 'center', 'bottom'].includes(this.wikiHeroAlignY) ? this.wikiHeroAlignY : 'bottom',
+          wikiHeroStack: Boolean(this.wikiHeroStack),
+          wikiHeroOffsetX: Number.isFinite(Number(this.wikiHeroOffsetX)) ? Number(this.wikiHeroOffsetX) : 0,
+          wikiHeroOffsetY: Number.isFinite(Number(this.wikiHeroOffsetY)) ? Number(this.wikiHeroOffsetY) : 0,
+          wikiHeroHeight: Number.isFinite(Number(this.wikiHeroHeight)) ? Number(this.wikiHeroHeight) : 136,
+          wikiEmblemSize: Number.isFinite(Number(this.wikiEmblemSize)) ? Number(this.wikiEmblemSize) : 44,
+          wikiTitleScale: Number.isFinite(Number(this.wikiTitleScale)) ? Number(this.wikiTitleScale) : 100,
           wikiShowLiveQuote: Boolean(this.wikiShowLiveQuote),
           wikiHeaderCollapsed: Boolean(this.wikiHeaderCollapsed),
           wikiCoverPosY: Number.isFinite(Number(this.wikiCoverPosY)) ? Number(this.wikiCoverPosY) : 50,
@@ -1102,6 +1130,97 @@ export function registerSettingsStore(Alpine) {
     toggleWikiHideEmblem() {
       this.wikiHideEmblem = !this.wikiHideEmblem;
       this.saveGlobalSettings();
+    },
+
+    toggleWikiHideTitle() {
+      this.wikiHideTitle = !this.wikiHideTitle;
+      this.saveGlobalSettings();
+    },
+
+    toggleWikiHeroStack() {
+      this.wikiHeroStack = !this.wikiHeroStack;
+      this.saveGlobalSettings();
+    },
+
+    setWikiHeroAnchor(alignX, alignY) {
+      if (['left', 'center', 'right'].includes(alignX)) this.wikiHeroAlignX = alignX;
+      if (['top', 'center', 'bottom'].includes(alignY)) this.wikiHeroAlignY = alignY;
+      this.wikiHeroOffsetX = 0;
+      this.wikiHeroOffsetY = 0;
+      this.saveGlobalSettings();
+    },
+
+    setWikiHeroOffset(x, y, persist = false) {
+      const nx = Math.max(-600, Math.min(600, Math.round(Number(x) || 0)));
+      const ny = Math.max(-240, Math.min(240, Math.round(Number(y) || 0)));
+      // Imán suave de ±8px al pasar por el eje exacto del anclaje
+      this.wikiHeroOffsetX = Math.abs(nx) <= 8 ? 0 : nx;
+      this.wikiHeroOffsetY = Math.abs(ny) <= 8 ? 0 : ny;
+      if (persist) this.saveGlobalSettings();
+    },
+
+    getWikiHeroBrandStyle() {
+      const ax = this.wikiHeroAlignX || 'left';
+      const ay = this.wikiHeroAlignY || 'bottom';
+      const ox = Number(this.wikiHeroOffsetX || 0);
+      const oy = Number(this.wikiHeroOffsetY || 0);
+
+      const leftVal = ax === 'center' ? '50%' : (ax === 'right' ? 'calc(100% - 22px)' : '22px');
+      const topVal = ay === 'center' ? '50%' : (ay === 'bottom' ? 'calc(100% - 18px)' : '18px');
+      const txBase = ax === 'center' ? '-50%' : (ax === 'right' ? '-100%' : '0%');
+      const tyBase = ay === 'center' ? '-50%' : (ay === 'bottom' ? '-100%' : '0%');
+
+      return {
+        left: leftVal,
+        top: topVal,
+        transform: `translate(calc(${txBase} + ${ox}px), calc(${tyBase} + ${oy}px))`,
+      };
+    },
+
+    setWikiHeroHeight(val, persist = false) {
+      const n = Number(val);
+      this.wikiHeroHeight = Number.isFinite(n) ? Math.max(104, Math.min(360, Math.round(n))) : 136;
+      if (persist) this.saveGlobalSettings();
+    },
+
+    setWikiEmblemSize(val, persist = false) {
+      const n = Number(val);
+      this.wikiEmblemSize = Number.isFinite(n) ? Math.max(28, Math.min(180, Math.round(n))) : 44;
+      if (persist) this.saveGlobalSettings();
+    },
+
+    setWikiTitleScale(val, persist = false) {
+      const n = Number(val);
+      this.wikiTitleScale = Number.isFinite(n) ? Math.max(70, Math.min(180, Math.round(n))) : 100;
+      if (persist) this.saveGlobalSettings();
+    },
+
+    resetWikiHeroLayout() {
+      this.wikiHeroAlignX = 'left';
+      this.wikiHeroAlignY = 'bottom';
+      this.wikiHeroStack = false;
+      this.wikiHeroOffsetX = 0;
+      this.wikiHeroOffsetY = 0;
+      this.wikiHeroHeight = 136;
+      this.wikiEmblemSize = 44;
+      this.wikiTitleScale = 100;
+      this.wikiHideTitle = false;
+      this.saveGlobalSettings();
+      Alpine.store('app')?.toast?.('Posición y escala de la cabecera restablecidas.', 'info');
+    },
+
+    isWikiHeroCustomLayout() {
+      return (
+        (this.wikiHeroAlignX && this.wikiHeroAlignX !== 'left') ||
+        (this.wikiHeroAlignY && this.wikiHeroAlignY !== 'bottom') ||
+        Boolean(this.wikiHeroStack) ||
+        Number(this.wikiHeroOffsetX || 0) !== 0 ||
+        Number(this.wikiHeroOffsetY || 0) !== 0 ||
+        Number(this.wikiHeroHeight || 136) !== 136 ||
+        Number(this.wikiEmblemSize || 44) !== 44 ||
+        Number(this.wikiTitleScale || 100) !== 100 ||
+        Boolean(this.wikiHideTitle)
+      );
     },
 
     toggleWikiShowLiveQuote() {

@@ -7,6 +7,15 @@ export const DEFAULT_SETTINGS = {
   wikiTitle: '',
   wikiSubtitle: '',
   wikiHideEmblem: false,
+  wikiHideTitle: false,
+  wikiHeroAlignX: 'left', // 'left' | 'center' | 'right'
+  wikiHeroAlignY: 'bottom', // 'top' | 'center' | 'bottom'
+  wikiHeroStack: false,
+  wikiHeroOffsetX: 0, // -40..40 (%)
+  wikiHeroOffsetY: 0, // -40..40 (%)
+  wikiHeroHeight: 136, // 110..340 (px)
+  wikiEmblemSize: 44, // 28..160 (px)
+  wikiTitleScale: 100, // 70..180 (%)
   wikiShowLiveQuote: false,
   wikiHeaderCollapsed: false,
   wikiCoverPosY: 50,

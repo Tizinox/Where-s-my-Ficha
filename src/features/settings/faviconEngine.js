@@ -17,8 +17,25 @@ import {
 import { ls } from '@core/db/storage.ts';
 
 const RECENT_FAVICONS_KEY = 'sys_recent_favicons';
-const MAX_RECENT_FAVICONS = 6;
+const MAX_RECENT_FAVICONS = 8;
+const MAX_RECENT_DATAURL_CHARS = 95 * 1024;
 const PAGE_SIZE = 24;
+
+function sanitizeUploadedFaviconName(filename) {
+  const raw = String(filename || '').replace(/\.[^.]+$/, '').trim();
+  if (!raw) return 'Icono propio';
+  const normalized = raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  if (
+    /^(sin\s*titulo|untitled|image|img|photo|captura|screenshot|descarga|download|background[-_\s]*rem|bg[-_\s]*rem|pasted)/i.test(normalized) ||
+    /^[0-9a-f_-]{12,}$/i.test(normalized)
+  ) {
+    return 'Icono propio';
+  }
+  return raw.slice(0, 32);
+}
 
 function inferFaviconMimeType(url) {
   if (!url || typeof url !== 'string') return 'image/png';
@@ -167,10 +184,29 @@ export function createFaviconEngineMethods() {
 
     _recordRecentFavicon(name, url, mode = this.faviconEngineMode) {
       if (!url || url === '/favicon.png') return;
-      const cleanName = String(name || 'Personalizado').trim();
+      // Evitar saturar localStorage si es un GIF muy grande
+      if (url.startsWith('data:') && url.length > MAX_RECENT_DATAURL_CHARS) return;
+      const cleanName = String(name || 'Icono propio').trim();
       const filtered = (this.recentFavicons || []).filter(item => item.url !== url);
       this.recentFavicons = [{ name: cleanName, url, mode }, ...filtered].slice(0, MAX_RECENT_FAVICONS);
       ls.setJSON(RECENT_FAVICONS_KEY, this.recentFavicons);
+    },
+
+    removeRecentFavicon(url) {
+      if (!url) return;
+      this.recentFavicons = (this.recentFavicons || []).filter(item => item.url !== url);
+      ls.setJSON(RECENT_FAVICONS_KEY, this.recentFavicons);
+    },
+
+    clearRecentFavicons() {
+      this.recentFavicons = [];
+      ls.remove(RECENT_FAVICONS_KEY);
+      window.Alpine?.store('app')?.toast('Historial de iconos recientes limpiado.', 'info');
+    },
+
+    setFaviconCategory(catId) {
+      const next = catId || 'all';
+      this.searchCustomHeads(this.customHeadSearch, next, true);
     },
 
     _commitFavicon(url, name, toastMsg = null) {
@@ -461,15 +497,14 @@ export function createFaviconEngineMethods() {
       this.faviconStatusMessage = `✓ Skin ${style.toUpperCase()} de "${target}" aplicada`;
     },
 
-    handleFaviconFileUpload(event) {
-      const file = event?.target?.files?.[0];
+    handleFaviconFile(file) {
       if (!file) return;
       if (!file.type || !file.type.startsWith('image/')) {
-        window.Alpine?.store('app')?.toast('Selecciona un archivo de imagen válido (PNG, JPG, WebP, GIF o SVG).', 'warning');
+        window.Alpine?.store('app')?.toast('Selecciona o arrastra una imagen válida (PNG, JPG, WebP, GIF o SVG).', 'warning');
         return;
       }
 
-      const baseName = file.name.replace(/\.[^.]+$/, '').slice(0, 32) || 'Icono propio';
+      const baseName = sanitizeUploadedFaviconName(file.name);
       this.pendingFaviconUploadName = baseName;
 
       // Guardar copia del archivo original en memoria para poder reencuadrar luego sin volver a subir
@@ -487,7 +522,35 @@ export function createFaviconEngineMethods() {
       } else {
         this.processCroppedFavicon(file);
       }
+    },
+
+    handleFaviconFileUpload(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      this.handleFaviconFile(file);
       if (event.target) event.target.value = '';
+    },
+
+    handleFaviconDrop(event) {
+      const file = event?.dataTransfer?.files?.[0];
+      if (!file) return;
+      this.handleFaviconFile(file);
+    },
+
+    handleFaviconPaste(event) {
+      const items = event?.clipboardData?.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item.kind === 'file' && item.type && item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            event.preventDefault();
+            this.handleFaviconFile(file);
+          }
+          return;
+        }
+      }
     },
 
     recropUploadedFavicon() {
