@@ -111,7 +111,11 @@ function renderSheetCardSectionHtml(tabExpr = 'currentTabObj', imgDragVar = 'isD
                   <div class="studio-column-pane gap-3.5"
                     :style="{ '--col-weight': colPane.width || 50 }">
                     <template x-for="(field, subIdx) in (colPane.fields || []).filter(Boolean)" :key="field?.id || subIdx">
-                      <div class="relative space-y-1.5" :class="$store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : ''">
+                      <div class="relative space-y-1.5"
+                        :class="[
+                          $store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : '',
+                          (field?.type === 'textarea' && subIdx === ((colPane.fields || []).filter(Boolean).length - 1)) ? 'is-col-stretch-textarea' : ''
+                        ]">
                         ${fieldLabelHtml}
                         ${renderStudioBlockTemplates('sheet', tabExpr, imgDragVar, { nested: true })}
                       </div>
@@ -210,7 +214,11 @@ function renderSheetTabsSectionHtml(tabExpr = 'currentTabObj', imgDragVar = 'isD
                     <div class="studio-column-pane gap-3.5"
                       :style="{ '--col-weight': colPane.width || 50 }">
                       <template x-for="(field, subIdx) in (colPane.fields || []).filter(Boolean)" :key="field?.id || subIdx">
-                        <div class="relative space-y-1.5" :class="$store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : ''">
+                        <div class="relative space-y-1.5"
+                          :class="[
+                            $store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : '',
+                            (field?.type === 'textarea' && subIdx === ((colPane.fields || []).filter(Boolean).length - 1)) ? 'is-col-stretch-textarea' : ''
+                          ]">
                           ${fieldLabelHtml}
                           ${renderStudioBlockTemplates('sheet', tabExpr, imgDragVar, { nested: true })}
                         </div>
@@ -296,12 +304,16 @@ export function renderCustomSectionGroupsHtml(tabExpr = 'currentTabObj', imgDrag
                           <div class="studio-column-pane gap-5"
                             :style="{ '--col-weight': colPane.width || 50 }">
                             <template x-for="(field, cFieldIdx) in (colPane.fields || []).filter(Boolean)" :key="field?.id || cFieldIdx">
-                              <div>
+                              <div :class="(cFieldIdx === ((colPane.fields || []).filter(Boolean).length - 1) && (field?.type === 'card' || field?.type === 'textarea')) ? 'is-col-stretch-slot' : ''">
                                 <template x-if="field?.type === 'card'">
                                   ${sheetCardSectionHtml}
                                 </template>
                                 <template x-if="field?.type !== 'card'">
-                                  <div class="form-card !p-5 relative space-y-1.5" :class="$store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : ''">
+                                  <div class="form-card !p-5 relative space-y-1.5"
+                                    :class="[
+                                      $store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : '',
+                                      (field?.type === 'textarea' && cFieldIdx === ((colPane.fields || []).filter(Boolean).length - 1)) ? 'is-col-stretch-textarea' : ''
+                                    ]">
                                     ${fieldLabelHtml}
                                     ${renderStudioBlockTemplates('sheet', tabExpr, imgDragVar, { nested: true })}
                                   </div>
@@ -340,7 +352,11 @@ export function renderCustomSectionGroupsHtml(tabExpr = 'currentTabObj', imgDrag
                                       <div class="studio-column-pane gap-4"
                                         :style="{ '--col-weight': colPane.width || 50 }">
                                         <template x-for="(field, cFieldIdx) in (colPane.fields || []).filter(Boolean)" :key="field?.id || cFieldIdx">
-                                          <div class="relative space-y-1.5" :class="$store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : ''">
+                                          <div class="relative space-y-1.5"
+                                            :class="[
+                                              $store.characters.isStudioFieldLocked(field) ? 'studio-field-locked' : '',
+                                              (field?.type === 'textarea' && cFieldIdx === ((colPane.fields || []).filter(Boolean).length - 1)) ? 'is-col-stretch-textarea' : ''
+                                            ]">
                                             ${fieldLabelHtml}
                                             ${renderStudioBlockTemplates('sheet', tabExpr, imgDragVar, { nested: true })}
                                           </div>

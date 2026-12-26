@@ -344,7 +344,7 @@ export function renderStudioBlockTemplates(
 
     <!-- 4. RESPUESTA LARGA (TEXTAREA — en Estudio edita el placeholder o texto fijo si está protegido; en Ficha B el valor + soporte @ficha) -->
     <template x-if="field?.type === 'textarea'">
-      <div x-data="{ mentionOpen: false, mentionQuery: '', mentionFromText: false }" class="space-y-0.5">
+      <div x-data="{ mentionOpen: false, mentionQuery: '', mentionFromText: false }" data-studio-textarea-wrap="true" class="space-y-0.5">
         ${
           isStudio
             ? `<template x-if="!$store.characters.isStudioFieldLocked(field)">
@@ -377,7 +377,7 @@ export function renderStudioBlockTemplates(
                 <div data-sheet-locked-readonly="textarea"
                   class="p-3 rounded-xl border leading-relaxed whitespace-pre-line"
                   :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
-                  :style="{ background: 'rgba(0,0,0,0.2)', borderColor: 'var(--wiki-border, rgba(255,255,255,0.1))', color: field.textColor || 'var(--wiki-text-main, #e2e8f0)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"
+                  :style="{ background: 'rgba(0,0,0,0.2)', borderColor: 'var(--wiki-border, rgba(255,255,255,0.1))', color: field.textColor || 'var(--wiki-text-main, #e2e8f0)', minHeight: (Number(field.customHeight) >= 48 ? (Math.round(Number(field.customHeight)) + 'px') : null), textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"
                   x-html="$store.characters.formatStudioRichText(field.value || field.placeholder || '')"></div>
               </template>
               <template x-if="!$store.characters.isStudioFieldLocked(field)">

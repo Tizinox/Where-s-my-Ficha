@@ -70,7 +70,7 @@ function renderSidebarBlockRow(): string {
 function renderNestedContainerChildren(listExpr: string, emptyHint: string, allowBentoGrid = false): string {
   const gridContainerClass = allowBentoGrid
     ? 'grid grid-cols-1 md:grid-cols-12 gap-x-4 gap-y-3.5 flex-1'
-    : 'space-y-3.5 flex-1';
+    : 'flex flex-col gap-3.5 flex-1';
   const itemSpanExpr = allowBentoGrid
     ? `['heading', 'text_block', 'callout', 'divider', 'spacer', 'matrix', 'columns', 'collection'].includes(field?.type)
         ? 'col-span-12'
@@ -81,6 +81,9 @@ function renderNestedContainerChildren(listExpr: string, emptyHint: string, allo
           : field?.width === 'three-quarters' ? 'col-span-12 md:col-span-9'
           : 'col-span-12')`
     : `''`;
+  const stretchClassExpr = allowBentoGrid
+    ? `''`
+    : `(field?.type === 'textarea' && cFieldIdx === ((${listExpr}).length - 1)) ? 'is-col-stretch-textarea' : ''`;
 
   return `
     <!-- BLOQUES APILADOS O EN GRILLA 12 COLS DENTRO DEL CONTENEDOR -->
@@ -96,6 +99,7 @@ function renderNestedContainerChildren(listExpr: string, emptyHint: string, allo
           @focusin.stop="selectBlock(field)"
           :class="[
             ${itemSpanExpr},
+            ${stretchClassExpr},
             isBlockSelected(field?.id) ? 'studio-block-selected' : '',
             (draggedColRef?.colBlockId === colBlockId && (draggedColRef?.colIdx ?? null) === (colIdx ?? null) && draggedColRef?.fieldIdx === cFieldIdx) ? 'opacity-35' : ''
           ]">
@@ -151,12 +155,12 @@ function renderNestedContainerChildren(listExpr: string, emptyHint: string, allo
                     <div class="studio-columns-row">
                       <template x-for="(subPane, subIdx) in (field.columns || [])" :key="subPane.id || subIdx">
                         <div class="contents">
-                          <div class="studio-column-pane rounded-lg border p-2 space-y-2.5"
+                          <div class="studio-column-pane rounded-lg border p-2.5 gap-3.5"
                             :data-studio-pane-block="innerColId"
                             :data-studio-pane-col="subIdx"
                             :style="\`--col-weight: \${subPane.width || 50}; border-color: var(--wiki-border, rgba(255,255,255,0.09));\`">
                             <template x-for="(field, subFIdx) in (subPane.fields || [])" :key="field?.id || subFIdx">
-                              <div class="group/cblock space-y-1 rounded-md transition-all"
+                              <div class="group/subblock studio-col-item relative flex flex-col gap-1 rounded-md transition-all"
                                 :data-flip-key="field?.id || ('sc-' + subFIdx)"
                                 :data-studio-child-block="innerColId"
                                 :data-studio-child-col="subIdx"
@@ -164,14 +168,24 @@ function renderNestedContainerChildren(listExpr: string, emptyHint: string, allo
                                 draggable="false"
                                 @mousedown.stop="selectBlock(field)"
                                 @focusin.stop="selectBlock(field)"
-                                :class="isBlockSelected(field?.id) ? 'studio-block-selected' : ''">
-                                <div class="flex items-center justify-between gap-1" x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type)">
+                                :class="[
+                                  isBlockSelected(field?.id) ? 'studio-block-selected' : '',
+                                  (field?.type === 'textarea' && subFIdx === ((subPane.fields || []).length - 1)) ? 'is-col-stretch-textarea' : ''
+                                ]">
+                                <div class="flex items-center justify-between gap-1 shrink-0"
+                                  x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type) && isFieldLabelVisible(field)">
                                   <span @pointerdown.stop="startStudioPointerDrag($event, { kind: 'column', colBlockId: innerColId, colIdx: subIdx, fieldIdx: subFIdx, field })"
-                                    class="w-4 h-5 rounded flex items-center justify-center opacity-0 group-hover/cblock:opacity-80 hover:!opacity-100 hover:bg-white/10 text-slate-400 hover:text-white cursor-grab active:cursor-grabbing select-none shrink-0 transition-opacity touch-none"
+                                    class="w-4 h-5 rounded flex items-center justify-center opacity-0 group-hover/subblock:opacity-80 hover:!opacity-100 hover:bg-white/10 text-slate-400 hover:text-white cursor-grab active:cursor-grabbing select-none shrink-0 transition-opacity touch-none"
                                     title="Arrastra para mover este bloque">
                                     <i data-lucide="grip-vertical" class="w-3 h-3"></i>
                                   </span>
-                                  <input type="text" x-model="field.label" @input="$store.characters.scheduleAutoSave()" placeholder="Campo..."
+                                  <input type="text" x-model="field.label"
+                                    :data-studio-label-input="field.id"
+                                    @focus="editingEmptyLabelId = field.id"
+                                    @blur="handleLabelBlur(field)"
+                                    @keydown.enter.prevent="$el.blur()"
+                                    @input="$store.characters.scheduleAutoSave()"
+                                    placeholder="Campo..."
                                     class="no-multiline flex-1 min-w-0 bg-transparent border-none text-[11.5px] font-semibold focus:outline-none placeholder-white/25"
                                     style="color: var(--wiki-text-main, #f1f5f9);" />
                                   <div class="flex items-center gap-0.5 shrink-0">
@@ -182,17 +196,47 @@ function renderNestedContainerChildren(listExpr: string, emptyHint: string, allo
                                     <button type="button"
                                       data-studio-nested-delete="true"
                                       @click.stop="$store.characters.removeStudioColumnField(innerColId, subIdx, subFIdx)"
-                                      class="p-0.5 rounded opacity-0 group-hover/cblock:opacity-75 hover:!opacity-100 hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer transition-opacity"
+                                      class="p-0.5 rounded opacity-0 group-hover/subblock:opacity-75 hover:!opacity-100 hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer transition-opacity"
                                       title="Eliminar bloque">
                                       <i data-lucide="trash-2" class="w-3 h-3"></i>
                                     </button>
                                   </div>
                                 </div>
+                                <!-- Píldora compacta interna arriba-derecha cuando no hay etiqueta (sin solapar el bloque superior) -->
+                                <div x-show="!$store.characters.studioReadOnly && !['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type) && !isFieldLabelVisible(field)" x-cloak
+                                  data-studio-empty-label-bar="true"
+                                  class="absolute top-1.5 right-1.5 z-20 inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 border shadow-md backdrop-blur-sm opacity-0 pointer-events-none group-hover/subblock:opacity-100 group-hover/subblock:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto transition-opacity"
+                                  :class="(isBlockSelected(field?.id) || $store.characters.isStudioFieldLocked(field)) ? '!opacity-95 !pointer-events-auto' : ''"
+                                  style="background: color-mix(in srgb, var(--wiki-bg-panel, #16181f) 90%, transparent); border-color: var(--wiki-border, rgba(255,255,255,0.14));">
+                                  <span @pointerdown.stop="startStudioPointerDrag($event, { kind: 'column', colBlockId: innerColId, colIdx: subIdx, fieldIdx: subFIdx, field })"
+                                    class="w-4 h-4 rounded inline-flex items-center justify-center hover:bg-white/10 text-slate-400 hover:text-white cursor-grab active:cursor-grabbing select-none shrink-0 touch-none"
+                                    title="Arrastra para mover este bloque">
+                                    <i data-lucide="grip-vertical" class="w-3 h-3"></i>
+                                  </span>
+                                  <button type="button"
+                                    data-studio-add-label-btn="true"
+                                    @click.stop="openEmptyLabelEditor(field)"
+                                    class="px-1 py-0 text-[10px] font-medium leading-4 rounded hover:bg-white/10 text-slate-200 hover:text-white cursor-pointer transition-colors"
+                                    title="Añadir título a este campo">
+                                    + Etiqueta
+                                  </button>
+                                  <span x-show="$store.characters.isStudioFieldLocked(field)" x-cloak
+                                    class="w-4 h-4 inline-flex items-center justify-center text-amber-300/85 shrink-0" title="Bloque protegido">
+                                    <i data-lucide="lock" class="w-2.5 h-2.5"></i>
+                                  </span>
+                                  <button type="button"
+                                    data-studio-nested-delete="true"
+                                    @click.stop="$store.characters.removeStudioColumnField(innerColId, subIdx, subFIdx)"
+                                    class="w-4 h-4 rounded inline-flex items-center justify-center hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer transition-colors"
+                                    title="Eliminar bloque">
+                                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                  </button>
+                                </div>
                                 ${renderStudioBlockTemplates('studio', 'studioTab', 'isDraggingStudioImg', { nested: true, scope: { colBlockId: 'innerColId', colIdx: 'subIdx', fieldIdx: 'subFIdx' } })}
                               </div>
                             </template>
                             <button type="button" @click.stop="openSidebarForColumn(innerColId, subIdx, null)"
-                              class="w-full py-1 rounded border border-dashed text-[10px] opacity-60 hover:opacity-100 cursor-pointer flex items-center justify-center gap-1"
+                              class="w-full py-1 mt-auto rounded border border-dashed text-[10px] opacity-60 hover:opacity-100 cursor-pointer flex items-center justify-center gap-1 shrink-0"
                               style="border-color: var(--wiki-border, rgba(255,255,255,0.12)); color: var(--wiki-text-muted);">
                               <i data-lucide="plus" class="w-3 h-3"></i><span>Bloque</span>
                             </button>
@@ -211,10 +255,10 @@ function renderNestedContainerChildren(listExpr: string, emptyHint: string, allo
           }
 
           <template x-if="field?.type !== 'columns'">
-            <div>
-              <!-- Cabecera limpia de bloque hijo (solo arrastre + etiqueta + candado pasivo; formato/ancho/acciones en la cinta superior) -->
-              <div class="flex items-center gap-1 mb-1"
-                x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type)">
+            <div class="studio-cblock-body relative">
+              <!-- Cabecera limpia de bloque hijo (se colapsa a 0px si la etiqueta está vacía para paridad 1:1 con Ficha B) -->
+              <div class="flex items-center gap-1 mb-1 shrink-0"
+                x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type) && isFieldLabelVisible(field)">
                 <span @pointerdown.stop="startStudioPointerDrag($event, { kind: 'column', colBlockId, colIdx, fieldIdx: cFieldIdx, field })"
                   class="w-4 h-5 rounded flex items-center justify-center opacity-0 group-hover/cblock:opacity-80 hover:!opacity-100 hover:bg-white/10 text-slate-400 hover:text-white cursor-grab active:cursor-grabbing select-none shrink-0 transition-opacity touch-none"
                   title="Arrastra para mover este bloque dentro o fuera del contenedor">
@@ -223,6 +267,10 @@ function renderNestedContainerChildren(listExpr: string, emptyHint: string, allo
                 <input type="text"
                   x-model="field.label"
                   :data-studio-focus="field.id"
+                  :data-studio-label-input="field.id"
+                  @focus="editingEmptyLabelId = field.id"
+                  @blur="handleLabelBlur(field)"
+                  @keydown.enter.prevent="$el.blur()"
                   @input="$store.characters.scheduleAutoSave()"
                   placeholder="Nombre del campo..."
                   class="no-multiline flex-1 min-w-[60px] bg-transparent border-none text-xs font-semibold tracking-wide focus:outline-none placeholder-white/25"
@@ -242,15 +290,46 @@ function renderNestedContainerChildren(listExpr: string, emptyHint: string, allo
                 </div>
               </div>
 
+              <!-- Píldora compacta interna arriba-derecha cuando la etiqueta está vacía (sin solapar bloques vecinos) -->
+              <div x-show="!$store.characters.studioReadOnly && !['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type) && !isFieldLabelVisible(field)" x-cloak
+                data-studio-empty-label-bar="true"
+                class="absolute top-1.5 right-1.5 z-20 inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 border shadow-md backdrop-blur-sm opacity-0 pointer-events-none group-hover/cblock:opacity-100 group-hover/cblock:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto transition-opacity"
+                :class="(isBlockSelected(field?.id) || $store.characters.isStudioFieldLocked(field)) ? '!opacity-95 !pointer-events-auto' : ''"
+                style="background: color-mix(in srgb, var(--wiki-bg-panel, #16181f) 90%, transparent); border-color: var(--wiki-border, rgba(255,255,255,0.14));">
+                <span @pointerdown.stop="startStudioPointerDrag($event, { kind: 'column', colBlockId, colIdx, fieldIdx: cFieldIdx, field })"
+                  class="w-4 h-4 rounded inline-flex items-center justify-center hover:bg-white/10 text-slate-400 hover:text-white cursor-grab active:cursor-grabbing select-none shrink-0 touch-none"
+                  title="Arrastra para mover este bloque dentro o fuera del contenedor">
+                  <i data-lucide="grip-vertical" class="w-3 h-3"></i>
+                </span>
+                <button type="button"
+                  data-studio-add-label-btn="true"
+                  @click.stop="openEmptyLabelEditor(field)"
+                  class="px-1 py-0 text-[10px] font-medium leading-4 rounded hover:bg-white/10 text-slate-200 hover:text-white cursor-pointer transition-colors"
+                  title="Añadir título a este campo">
+                  + Etiqueta
+                </button>
+                <span x-show="$store.characters.isStudioFieldLocked(field)" x-cloak
+                  class="w-4 h-4 inline-flex items-center justify-center text-amber-300/85 shrink-0" title="Bloque protegido (gestionable desde la cinta superior)">
+                  <i data-lucide="lock" class="w-2.5 h-2.5"></i>
+                </span>
+                <button type="button"
+                  data-studio-nested-delete="true"
+                  @click.stop="$store.characters.removeStudioColumnField(colBlockId, colIdx, cFieldIdx)"
+                  class="w-4 h-4 rounded inline-flex items-center justify-center hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer transition-colors"
+                  title="Eliminar bloque">
+                  <i data-lucide="trash-2" class="w-3 h-3"></i>
+                </button>
+              </div>
+
               <!-- Tirador compacto de arrastre + borrado discreto para bloques inline (heading/text/callout/divider/accent_bar) -->
-              <div class="flex items-start gap-1">
+              <div class="studio-cblock-content flex items-start gap-1">
                 <span x-show="['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type)"
                   @pointerdown.stop="startStudioPointerDrag($event, { kind: 'column', colBlockId, colIdx, fieldIdx: cFieldIdx, field })"
                   class="w-4 h-5 mt-0.5 rounded flex items-center justify-center opacity-0 group-hover/cblock:opacity-80 hover:!opacity-100 hover:bg-white/10 text-slate-400 hover:text-white cursor-grab active:cursor-grabbing select-none shrink-0 touch-none"
                   title="Arrastra para mover este bloque">
                   <i data-lucide="grip-vertical" class="w-3 h-3"></i>
                 </span>
-                <div class="flex-1 min-w-0">
+                <div class="studio-cblock-inner flex-1 min-w-0">
                   ${renderStudioBlockTemplates('studio', 'studioTab', 'isDraggingStudioImg', { nested: true })}
                 </div>
                 <button type="button"
@@ -324,6 +403,7 @@ export function renderCustomSectionStudio(): string {
     selectedBlockRef: null,
     selectedBlockIds: [],
     bulkMoveMenuOpen: false,
+    editingEmptyLabelId: null,
     lastFocusedInputEl: null,
     sidebarQuery: '',
     sidebarInsertAfter: null,
@@ -1107,7 +1187,7 @@ export function renderCustomSectionStudio(): string {
         return;
       }
       if (source.kind === 'catalog') {
-        this.insertCatalogAt(source.blockId, pos === 'before' ? targetIdx - 1 : targetIdx);
+        this.insertCatalogAt(source.blockId, pos === 'before' ? targetIdx - 1 : targetIdx, pos);
       } else if (source.kind === 'root' && source.index !== targetIdx) {
         $store.characters.moveStudioFieldRelative(source.index, targetIdx, pos);
       } else if (source.kind === 'column') {
@@ -1244,7 +1324,7 @@ export function renderCustomSectionStudio(): string {
 
       if (!wasActive || !source) return;
       if (source.kind === 'catalog') {
-        this.insertCatalogAt(source.blockId, null);
+        this.insertCatalogAt(source.blockId, null, 'bottom');
       } else if (source.kind === 'root' && this.studioFields.length > 0 && source.index < this.studioFields.length - 1) {
         $store.characters.moveStudioFieldRelative(source.index, this.studioFields.length - 1, 'after');
       } else if (source.kind === 'column') {
@@ -1727,7 +1807,7 @@ export function renderCustomSectionStudio(): string {
             }
             if (res.kind === 'bottom') {
               if (source.kind === 'catalog') {
-                this.insertCatalogAt(source.blockId, null);
+                this.insertCatalogAt(source.blockId, null, 'bottom');
               } else if (source.kind === 'root' && this.studioFields.length > 0 && source.index < this.studioFields.length - 1) {
                 $store.characters.moveStudioFieldRelative(source.index, this.studioFields.length - 1, 'after');
               } else if (source.kind === 'column') {
@@ -1737,7 +1817,7 @@ export function renderCustomSectionStudio(): string {
             }
             if (res.kind === 'root') {
               if (source.kind === 'catalog') {
-                this.insertCatalogAt(source.blockId, res.pos === 'before' ? res.targetIdx - 1 : res.targetIdx);
+                this.insertCatalogAt(source.blockId, res.pos === 'before' ? res.targetIdx - 1 : res.targetIdx, res.pos);
               } else if (source.kind === 'root' && source.index !== res.targetIdx) {
                 $store.characters.moveStudioFieldRelative(source.index, res.targetIdx, res.pos);
               } else if (source.kind === 'column') {
@@ -1765,6 +1845,24 @@ export function renderCustomSectionStudio(): string {
         char_link: '@Ficha', accent_bar: 'Barra', divider: 'Divisor', spacer: 'Espaciador',
       };
       return map[type] || 'Bloque';
+    },
+    isFieldLabelVisible(field) {
+      if (!field) return false;
+      return String(field.label || '').trim().length > 0 || this.editingEmptyLabelId === field.id;
+    },
+    openEmptyLabelEditor(field) {
+      if (!field?.id) return;
+      this.editingEmptyLabelId = field.id;
+      this.$nextTick(() => {
+        const input = $el.querySelector('[data-studio-label-input=&quot;' + field.id + '&quot;]');
+        if (input && typeof input.focus === 'function') input.focus();
+      });
+    },
+    handleLabelBlur(field) {
+      if (!field) return;
+      if (!String(field.label || '').trim() && this.editingEmptyLabelId === field.id) {
+        this.editingEmptyLabelId = null;
+      }
     },
     focusInsertedField(newId) {
       if (!newId) return;
@@ -1903,10 +2001,10 @@ export function renderCustomSectionStudio(): string {
       if (newId) this.selectedBlockRef = { fieldId: newId };
       this.focusInsertedField(newId);
     },
-    insertCatalogAt(blockId, afterIndex = null) {
+    insertCatalogAt(blockId, afterIndex = null, dropIntent = null) {
       if (!blockId) return;
       this.commitFreeText(false);
-      const newId = $store.characters.insertStudioField(blockId, afterIndex);
+      const newId = $store.characters.insertStudioField(blockId, afterIndex, dropIntent);
       this.resetDragState();
       this.sidebarInsertAfter = null;
       this.sidebarColTarget = null;
@@ -2658,17 +2756,27 @@ export function renderCustomSectionStudio(): string {
                     :style="{ background: accentColor, color: '#111' }"
                     x-text="$store.characters.getStudioWidthLabel(field.width)"></div>
 
-                  <!-- CONTROLES DEL BLOQUE (anclados a la esquina superior derecha del propio bloque para jamás solaparse con bloques vecinos a la izquierda) -->
+                  <!-- CONTROLES DEL BLOQUE (anclados a la esquina superior derecha; unificados con + Etiqueta si está vacía) -->
                   <div x-show="!$store.characters.studioReadOnly"
                     data-studio-block-controls="true"
-                    class="hidden sm:flex items-center gap-0.5 absolute opacity-0 group-hover/sblock:opacity-100 group-focus-within/sblock:opacity-100 transition-opacity z-20 rounded-md px-0.5 py-0.5 border shadow-sm backdrop-blur-sm"
+                    class="flex items-center gap-0.5 absolute opacity-0 pointer-events-none group-hover/sblock:opacity-100 group-hover/sblock:pointer-events-auto group-focus-within/sblock:opacity-100 group-focus-within/sblock:pointer-events-auto transition-opacity z-20 rounded-md px-0.5 py-0.5 border shadow-sm backdrop-blur-sm"
                     style="background: color-mix(in srgb, var(--wiki-bg-panel, #16181f) 92%, transparent); border-color: var(--wiki-border, rgba(255,255,255,0.12));"
                     :class="[
                       ['columns', 'card', 'toggle', 'tabs'].includes(field.type)
                         ? '-top-3 right-2'
-                        : (['heading', 'divider', 'spacer'].includes(field.type) ? 'top-0.5 right-0.5' : '-top-1 right-0'),
-                      isBlockSelected(field?.id) ? '!opacity-95' : ''
+                        : (['heading', 'divider', 'spacer'].includes(field.type)
+                          ? 'top-0.5 right-0.5'
+                          : (isFieldLabelVisible(field) ? '-top-1 right-0' : 'top-1.5 right-1.5')),
+                      isBlockSelected(field?.id) ? '!opacity-95 !pointer-events-auto' : ''
                     ]">
+                    <button type="button"
+                      x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar', 'columns', 'toggle', 'card', 'tabs'].includes(field.type) && !isFieldLabelVisible(field)" x-cloak
+                      data-studio-add-label-btn="true"
+                      @click.stop="openEmptyLabelEditor(field)"
+                      class="px-1.5 py-0 text-[10px] font-medium leading-5 rounded hover:bg-white/10 text-slate-200 hover:text-white cursor-pointer transition-colors"
+                      title="Añadir título a este campo">
+                      + Etiqueta
+                    </button>
                     <span @pointerdown.stop="startStudioPointerDrag($event, { kind: 'root', index: fIndex, field })"
                       class="w-5 h-5 rounded flex items-center justify-center hover:bg-white/10 text-slate-400 hover:text-white cursor-grab active:cursor-grabbing select-none touch-none"
                       title="Arrastra desde aquí para mover este bloque">
@@ -3193,13 +3301,17 @@ export function renderCustomSectionStudio(): string {
                       </div>
                     </template>
 
-                    <!-- ETIQUETA LIMPIA DEL BLOQUE (Ancho, candado, @ficha, duplicar y eliminar ahora viven en la cinta Inicio) -->
-                    <div x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar', 'columns', 'toggle', 'card', 'tabs'].includes(field.type)"
+                    <!-- ETIQUETA LIMPIA DEL BLOQUE (colapsa a 0px si está vacía para paridad exacta con Ficha B) -->
+                    <div x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar', 'columns', 'toggle', 'card', 'tabs'].includes(field.type) && isFieldLabelVisible(field)"
                       class="flex items-center justify-between gap-2 mb-1.5 pr-16 min-w-0">
                       <div class="flex items-center gap-1.5 flex-1 min-w-0">
                         <input type="text"
                           x-model="field.label"
                           :data-studio-focus="field.id"
+                          :data-studio-label-input="field.id"
+                          @focus="editingEmptyLabelId = field.id"
+                          @blur="handleLabelBlur(field)"
+                          @keydown.enter.prevent="$el.blur()"
                           @input="$store.characters.scheduleAutoSave()"
                           placeholder="Nombre del campo..."
                           class="no-multiline w-full bg-transparent border-none text-xs font-semibold tracking-wide focus:outline-none placeholder-white/25"
@@ -3210,6 +3322,13 @@ export function renderCustomSectionStudio(): string {
                         <i data-lucide="lock" class="w-3.5 h-3.5"></i>
                       </span>
                     </div>
+
+                    <!-- Insignia pasiva de bloqueo cuando el bloque raíz está protegido y sin etiqueta -->
+                    <span x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar', 'columns', 'toggle', 'card', 'tabs'].includes(field.type) && !isFieldLabelVisible(field) && $store.characters.isStudioFieldLocked(field)" x-cloak
+                      class="absolute top-2 right-2 z-10 inline-flex items-center justify-center w-5 h-5 rounded-md bg-black/55 backdrop-blur-[2px] text-amber-300/85 pointer-events-none select-none group-hover/sblock:opacity-0 transition-opacity"
+                      title="Bloque protegido">
+                      <i data-lucide="lock" class="w-2.5 h-2.5"></i>
+                    </span>
 
                     <!-- RENDERIZADOR COMPARTIDO DE LOS TIPOS DE BLOQUE (EXCLUYE CONTENEDORES) -->
                     <template x-if="!['columns', 'toggle', 'card', 'tabs'].includes(field?.type)">

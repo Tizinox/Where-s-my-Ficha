@@ -10,6 +10,7 @@ import type { TierlistVisualScale } from '@features/tierlist/tierlistVisualExpor
 export type ClassicExportFormat = 'zip-png' | 'zip-webp' | 'pdf' | 'png-single';
 export type ClassicExportTheme = 'theme' | 'dark' | 'light';
 export type ClassicExportBackground = 'sheet' | 'solid' | 'transparent';
+export type ClassicExportOrientation = 'portrait' | 'landscape';
 
 export interface ClassicExportSectionItem {
   /** ID de sección del sistema ('basics', 'body', ...) o ID de customTab ('ct_...') */
@@ -35,6 +36,7 @@ export interface ClassicExportOptions {
   /** IDs de secciones a incluir; si se omite, se usan las preseleccionadas con contenido */
   sectionIds?: string[];
   format?: ClassicExportFormat;
+  orientation?: ClassicExportOrientation;
   theme?: ClassicExportTheme;
   background?: ClassicExportBackground;
   scale?: TierlistVisualScale;
@@ -100,26 +102,112 @@ function countCustomFieldList(fields: unknown): number {
   for (const f of fields) {
     if (!f || typeof f !== 'object') continue;
     const rec = f as Record<string, unknown>;
-    if (cleanStr(rec.value)) total++;
+    const type = String(rec.type || '');
+
+    if (type === 'divider' || type === 'spacer') {
+      continue;
+    }
+
+    if (type === 'card' || type === 'group' || type === 'toggle') {
+      const innerCount = countCustomFieldList(rec.fields);
+      if (innerCount > 0) total += innerCount;
+      else if (cleanStr(rec.cardSubtitle)) total++;
+      continue;
+    }
+
+    if (type === 'columns') {
+      if (Array.isArray(rec.columns)) {
+        for (const col of rec.columns as Array<Record<string, unknown>>) {
+          total += countCustomFieldList(col?.fields);
+        }
+      }
+      continue;
+    }
+
+    if (type === 'tabs') {
+      if (Array.isArray(rec.tabs)) {
+        for (const tab of rec.tabs as Array<Record<string, unknown>>) {
+          total += countCustomFieldList(tab?.fields);
+        }
+      }
+      continue;
+    }
+
+    if (type === 'heading') {
+      if (cleanStr(rec.label)) total++;
+      continue;
+    }
+
+    if (type === 'stat') {
+      if (rec.current !== undefined || rec.max !== undefined) total++;
+      continue;
+    }
+
+    if (type === 'scale' || type === 'rating') {
+      if (rec.value !== undefined && rec.value !== null && rec.value !== '') total++;
+      continue;
+    }
+
+    if (type === 'checklist' || type === 'ranking') {
+      if (Array.isArray(rec.items) && rec.items.some((it: any) => cleanStr(it?.text ?? it))) total++;
+      continue;
+    }
+
+    if (type === 'matrix') {
+      const rows = Array.isArray(rec.rows) ? rec.rows : [];
+      const hasMatrixData = rows.some(
+        (r: any) =>
+          cleanStr(r?.label) ||
+          (Array.isArray(r?.cells) && r.cells.some((c: unknown) => Boolean(cleanStr(c))))
+      );
+      if (hasMatrixData) total++;
+      continue;
+    }
+
+    if (type === 'color_palette') {
+      if (Array.isArray(rec.swatches) && rec.swatches.length > 0) total++;
+      continue;
+    }
+
+    if (type === 'gallery') {
+      if (Array.isArray(rec.items) && rec.items.some((it: any) => Boolean(cleanStr(typeof it === 'string' ? it : it?.url || it?.dataUrl)))) {
+        total++;
+      }
+      continue;
+    }
+
+    if (type === 'image') {
+      if (cleanStr(rec.imageUrl) || cleanStr(rec.value) || cleanStr(rec.dataUrl)) total++;
+      continue;
+    }
+
+    if (type === 'time_cost') {
+      if (cleanStr(rec.td) || cleanStr(rec.cd) || cleanStr(rec.cost)) total++;
+      continue;
+    }
+
+    if (type === 'char_link') {
+      if (Array.isArray(rec.links) && rec.links.length > 0) total++;
+      else if (cleanStr(rec.value)) total++;
+      continue;
+    }
+
+    if (type === 'collection') {
+      if (Array.isArray(rec.items)) {
+        for (const it of rec.items as Array<Record<string, unknown>>) {
+          const itemInner = countCustomFieldList(it?.fields);
+          if (itemInner > 0) total += itemInner;
+          else if (cleanStr(it?.title) || cleanStr(it?.subtitle) || cleanStr(it?.description) || cleanStr(it?.imageUrl)) total++;
+        }
+      }
+      continue;
+    }
+
+    if (cleanStr(rec.value) || (rec.locked && cleanStr(rec.placeholder))) total++;
+    else if (cleanStr(rec.customNote)) total++;
     else if (Array.isArray(rec.selectedValues) && rec.selectedValues.length > 0) total++;
     else if (typeof rec.imageUrl === 'string' && rec.imageUrl.trim()) total++;
-    if (Array.isArray(rec.fields)) total += countCustomFieldList(rec.fields);
-    if (Array.isArray(rec.columns)) {
-      for (const col of rec.columns as Array<Record<string, unknown>>) {
-        total += countCustomFieldList(col?.fields);
-      }
-    }
-    if (Array.isArray(rec.tabs)) {
-      for (const tab of rec.tabs as Array<Record<string, unknown>>) {
-        total += countCustomFieldList(tab?.fields);
-      }
-    }
-    if (Array.isArray(rec.items)) {
-      for (const it of rec.items as Array<Record<string, unknown>>) {
-        if (cleanStr(it?.title) || cleanStr(it?.subtitle)) total++;
-        total += countCustomFieldList(it?.fields);
-      }
-    }
+    else if (Array.isArray(rec.links) && rec.links.length > 0) total++;
   }
   return total;
 }

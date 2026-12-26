@@ -80,12 +80,14 @@ export function createExportMethods() {
     classicExportSelectedIds: [],
     classicExportActiveSectionId: '',
     classicExportFormat: 'zip-png', // 'zip-png' | 'zip-webp' | 'pdf' | 'png-single'
+    classicExportOrientation: 'portrait', // 'portrait' | 'landscape'
     classicExportTheme: 'theme', // 'theme' | 'dark' | 'light'
     classicExportBackground: 'sheet', // 'sheet' | 'solid' | 'transparent'
     classicExportScale: 2, // 1 | 2 | 3
     classicExportIncludeImages: true,
     classicExportShowPageNumbers: true,
     classicExportPreviewHtml: '',
+    classicExportStageWidth: 820,
     classicExportRunning: false,
     classicExportProgress: { phase: 'preparing', current: 0, total: 0, sectionLabel: '' },
     classicExportError: '',
@@ -164,6 +166,31 @@ export function createExportMethods() {
         }
         if (typeof savedPdfPrefs.includeImages === 'boolean') {
           this.exportPdfIncludeImages = savedPdfPrefs.includeImages;
+        }
+      }
+
+      const savedClassicPrefs = ls?.getJSON?.('superficha_classic_export_prefs');
+      if (savedClassicPrefs && typeof savedClassicPrefs === 'object') {
+        if (['zip-png', 'zip-webp', 'pdf', 'png-single'].includes(savedClassicPrefs.format)) {
+          this.classicExportFormat = savedClassicPrefs.format;
+        }
+        if (savedClassicPrefs.orientation === 'portrait' || savedClassicPrefs.orientation === 'landscape') {
+          this.classicExportOrientation = savedClassicPrefs.orientation;
+        }
+        if (['theme', 'dark', 'light'].includes(savedClassicPrefs.theme)) {
+          this.classicExportTheme = savedClassicPrefs.theme;
+        }
+        if (['sheet', 'solid', 'transparent'].includes(savedClassicPrefs.background)) {
+          this.classicExportBackground = savedClassicPrefs.background;
+        }
+        if ([1, 2, 3].includes(Number(savedClassicPrefs.scale))) {
+          this.classicExportScale = Number(savedClassicPrefs.scale);
+        }
+        if (typeof savedClassicPrefs.includeImages === 'boolean') {
+          this.classicExportIncludeImages = savedClassicPrefs.includeImages;
+        }
+        if (typeof savedClassicPrefs.showPageNumbers === 'boolean') {
+          this.classicExportShowPageNumbers = savedClassicPrefs.showPageNumbers;
         }
       }
 
@@ -358,11 +385,21 @@ export function createExportMethods() {
 
     setClassicExportOption(key, value) {
       if (key === 'format') this.classicExportFormat = value;
+      else if (key === 'orientation') this.classicExportOrientation = value === 'landscape' ? 'landscape' : 'portrait';
       else if (key === 'theme') this.classicExportTheme = value;
       else if (key === 'background') this.classicExportBackground = value;
       else if (key === 'scale') this.classicExportScale = Number(value) || 2;
       else if (key === 'includeImages') this.classicExportIncludeImages = Boolean(value);
       else if (key === 'showPageNumbers') this.classicExportShowPageNumbers = Boolean(value);
+      ls?.setJSON?.('superficha_classic_export_prefs', {
+        format: this.classicExportFormat,
+        orientation: this.classicExportOrientation,
+        theme: this.classicExportTheme,
+        background: this.classicExportBackground,
+        scale: this.classicExportScale,
+        includeImages: this.classicExportIncludeImages,
+        showPageNumbers: this.classicExportShowPageNumbers,
+      });
       void this.refreshClassicExportPreview();
     },
 
@@ -383,12 +420,14 @@ export function createExportMethods() {
       const pageIdx = Math.max(0, pageList.findIndex((s) => s.id === active.id));
       try {
         const exporter = await loadClassicVisualExporter();
-        const { html } = exporter.buildClassicSectionStageHtml(targetChar, active, pageIdx, Math.max(1, pageList.length), {
+        const { html, width } = exporter.buildClassicSectionStageHtml(targetChar, active, pageIdx, Math.max(1, pageList.length), {
+          orientation: this.classicExportOrientation,
           theme: this.classicExportTheme,
           background: this.classicExportBackground,
           includeImages: this.classicExportIncludeImages,
           showPageNumbers: this.classicExportShowPageNumbers,
         });
+        this.classicExportStageWidth = width || 820;
         this.classicExportPreviewHtml = html;
       } catch (err) {
         console.error('[export] Error generando vista previa Ficha B:', err);
@@ -433,6 +472,7 @@ export function createExportMethods() {
         const result = await exporter.exportClassicSheetVisual(targetChar, {
           sectionIds: selectedIds,
           format: this.classicExportFormat,
+          orientation: this.classicExportOrientation,
           theme: this.classicExportTheme,
           background: this.classicExportBackground,
           scale: this.classicExportScale,

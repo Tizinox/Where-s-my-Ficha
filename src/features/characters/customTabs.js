@@ -672,9 +672,12 @@ export function createCustomTabMethods() {
     applyStudioTextareaHeight(el, field, isStudio = false) {
       if (!el || !field) return;
       const h = Math.round(Number(field.customHeight) || 0);
+      const inStretchedCol = !isStudio && Boolean(el.closest?.('.is-col-stretch-textarea'));
       if (h >= 48) {
         const px = `${h}px`;
-        el.style.height = px;
+        // En columnas estiradas de Ficha B dejamos height libre para que flex: 1 0 auto iguale la base entre columnas,
+        // respetando siempre el alto elegido como minHeight.
+        el.style.height = inStretchedCol ? '' : px;
         // En el Estudio no fijamos minHeight para que el usuario pueda volver a encoger el cuadro libremente;
         // en Ficha B sí fijamos minHeight para que el editor enriquecido respete la altura diseñada y pueda crecer si escribe más.
         el.style.minHeight = isStudio ? '' : px;

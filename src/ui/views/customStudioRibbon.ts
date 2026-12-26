@@ -652,6 +652,17 @@ export function renderStudioWordRibbon(): string {
             <div x-show="Boolean(selectedField)" x-cloak class="studio-ribbon-group !border-r-0 !pr-0 !mr-0">
               <div class="studio-ribbon-group-content">
                 <button type="button"
+                  x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar', 'columns', 'toggle', 'card', 'tabs'].includes(selectedField?.type) && !isFieldLabelVisible(selectedField)"
+                  data-ribbon-add-label-btn="true"
+                  @click="hideRibbonTip(); openEmptyLabelEditor(selectedField)"
+                  @mouseenter="showRibbonTip($el, 'Añadir etiqueta', 'Muestra el campo de título sobre este bloque (cómodo en escritorio y móvil).')"
+                  @mouseleave="hideRibbonTip()"
+                  class="studio-ribbon-btn !px-2 !py-1.5 text-[11px]">
+                  <i data-lucide="tag" class="w-3.5 h-3.5"></i>
+                  <span>+ Etiqueta</span>
+                </button>
+
+                <button type="button"
                   x-show="selectedField?.type !== 'image' && !['heading', 'divider', 'spacer', 'columns', 'toggle', 'card', 'tabs'].includes(selectedField?.type)"
                   data-toggle-block-lock="true"
                   @click="$store.characters.toggleStudioFieldLocked(selectedField)"

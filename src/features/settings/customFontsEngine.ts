@@ -26,6 +26,7 @@ export interface CustomLocalFont {
   dataUrl: string;
   sizeBytes: number;
   createdAt: number;
+  favorite?: boolean;
 }
 
 export const CUSTOM_FONTS_DB_KEY = 'custom_local_fonts';
@@ -246,6 +247,7 @@ export async function saveCustomFontsToDb(fonts: CustomLocalFont[]): Promise<voi
     dataUrl: String(f.dataUrl || ''),
     sizeBytes: Number(f.sizeBytes) || 0,
     createdAt: Number(f.createdAt) || Date.now(),
+    favorite: Boolean(f.favorite),
   }));
 
   cacheCustomFontNamesToLs(plain);

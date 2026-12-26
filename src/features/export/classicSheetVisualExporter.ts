@@ -30,6 +30,7 @@ import {
   buildClassicSectionPageFilename,
   type ClassicExportFormat,
   type ClassicExportOptions,
+  type ClassicExportOrientation,
   type ClassicExportPageArtifact,
   type ClassicExportResult,
   type ClassicExportSectionItem,
@@ -128,7 +129,8 @@ export function buildClassicSectionStageHtml(
   const tokens = resolveThemeTokens(options.theme || 'theme');
   const includeImages = options.includeImages !== false;
   const showPageNumbers = options.showPageNumbers !== false;
-  const width = 920;
+  const orientation: ClassicExportOrientation = options.orientation === 'landscape' ? 'landscape' : 'portrait';
+  const width = orientation === 'landscape' ? 1160 : 820;
 
   const charNameHtml = richInline(char?.basics?.fullName || char?.basics?.name || char?.name || 'Expediente');
   const sectionLabelHtml = richInline(section.label);
@@ -147,11 +149,11 @@ export function buildClassicSectionStageHtml(
       : '';
 
   const bodyHtml =
-    renderClassicSectionBodyHtml(char, section, tokens, includeImages) ||
+    renderClassicSectionBodyHtml(char, section, tokens, includeImages, orientation) ||
     `<div style="padding:20px;text-align:center;font-size:12px;color:${tokens.textDim};border:1px dashed ${tokens.border};">Esta sección no tiene contenido registrado.</div>`;
 
-  const html = `<div data-classic-export-stage="true" data-section-id="${escapeHtml(section.id)}"
-    style="position:relative;width:${width}px;box-sizing:border-box;padding:28px 32px;background:${rootBg};color:${tokens.textMain};font-family:${tokens.fontBody};overflow:hidden;">
+  const html = `<div data-classic-export-stage="true" data-section-id="${escapeHtml(section.id)}" data-orientation="${orientation}"
+    style="position:relative;width:${width}px;box-sizing:border-box;padding:${orientation === 'landscape' ? '26px 34px' : '28px 30px'};background:${rootBg};color:${tokens.textMain};font-family:${tokens.fontBody};overflow:hidden;">
     ${bgLayer}
     <div style="position:relative;z-index:1;display:flex;flex-direction:column;gap:18px;">
       <header style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid ${tokens.border};padding-bottom:12px;">

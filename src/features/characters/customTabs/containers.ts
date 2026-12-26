@@ -165,7 +165,7 @@ export function createCustomTabContainerMethods(): Record<string, any> & ThisTyp
     },
 
 
-    _applySmartRowBreak(fields: any, placedIdx: any) {
+    _applySmartRowBreak(fields: any, placedIdx: any, dropIntent: 'before' | 'after' | 'bottom' | null = null) {
       if (!Array.isArray(fields) || placedIdx < 0 || placedIdx >= fields.length) return;
       const placed = fields[placedIdx];
       if (!placed) return;
@@ -177,6 +177,18 @@ export function createCustomTabContainerMethods(): Record<string, any> & ThisTyp
 
       const prev = placedIdx > 0 ? fields[placedIdx - 1] : null;
       const prevCols = prev ? this.getStudioFieldCols(prev) : 12;
+      const next = placedIdx < fields.length - 1 ? fields[placedIdx + 1] : null;
+      const nextCols = next ? this.getStudioFieldCols(next) : 12;
+
+      // Si el usuario soltó explícitamente en una línea HORIZONTAL (arriba / abajo / final),
+      // respetar siempre su intención de fila nueva en lugar de emparejar el bloque al costado.
+      if (dropIntent === 'after' || dropIntent === 'bottom' || dropIntent === 'before') {
+        if (prev && prevCols < 12) {
+          prev.breakAfter = true;
+        }
+        placed.breakAfter = Boolean(next && nextCols < 12);
+        return;
+      }
 
       // Si el bloque anterior era una fila parcial aislada y ambos caben juntos, emparejarlos limpiamente
       if (prev && prevCols < 12 && prev.breakAfter && prevCols + placedCols <= 12) {
@@ -200,7 +212,7 @@ export function createCustomTabContainerMethods(): Record<string, any> & ThisTyp
     },
 
 
-    insertStudioField(type = 'textarea', afterIndex: any = null) {
+    insertStudioField(type = 'textarea', afterIndex: any = null, dropIntent: 'before' | 'after' | 'bottom' | null = null) {
       const tab = this.getStudioTab();
       if (!tab) return null;
       const root = this.ensureStudioPageRoot(tab);
@@ -222,7 +234,7 @@ export function createCustomTabContainerMethods(): Record<string, any> & ThisTyp
         root.fields.push(field);
         insertedIdx = root.fields.length - 1;
       }
-      this._applySmartRowBreak(root.fields, insertedIdx);
+      this._applySmartRowBreak(root.fields, insertedIdx, dropIntent);
       this.scheduleAutoSave();
       setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 50);
       return field.id;
@@ -297,7 +309,7 @@ export function createCustomTabContainerMethods(): Record<string, any> & ThisTyp
       const [moved] = fields.splice(fromIndex, 1);
       moved.breakAfter = false;
       fields.splice(destIdx, 0, moved);
-      this._applySmartRowBreak(fields, destIdx);
+      this._applySmartRowBreak(fields, destIdx, position === 'before' ? 'before' : 'after');
       this.scheduleAutoSave();
       setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 60);
     },
@@ -697,7 +709,7 @@ export function createCustomTabContainerMethods(): Record<string, any> & ThisTyp
       }
 
       fields.splice(insertIdx, 0, moved);
-      this._applySmartRowBreak(fields, insertIdx);
+      this._applySmartRowBreak(fields, insertIdx, targetRootIdx === null ? 'bottom' : (pos === 'before' ? 'before' : 'after'));
       this.scheduleAutoSave();
       setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 60);
       return moved.id;

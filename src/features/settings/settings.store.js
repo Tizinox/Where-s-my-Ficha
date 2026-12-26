@@ -463,25 +463,78 @@ export function registerSettingsStore(Alpine) {
     customFontsEasterEggUnlocked: false,
     showCustomFontsModal: false,
     customFontsSearchQuery: '',
+    customFontsFilter: 'all',
+    customFontsPreviewText: '',
+    customFontsPreviewSize: 20,
     customLocalFonts: [],
     customFontsUploading: false,
     customFontsDragActive: false,
     customFontsError: '',
 
+    isCustomLocalFontUsedInSlot(fontName, slot) {
+      const target = String(fontName || '').trim().toLowerCase();
+      if (!target) return false;
+      const eq = (val) => String(val || '').trim().toLowerCase() === target;
+      if (slot === 'display') return eq(this.fontDisplay);
+      if (slot === 'hud') return eq(this.fontHud);
+      if (slot === 'input') return eq(this.fontInput);
+      if (slot === 'tierlist') return eq(this.fontTierlist);
+      if (slot === 'all') {
+        return eq(this.fontDisplay) && eq(this.fontHud) && eq(this.fontInput) && eq(this.fontTierlist);
+      }
+      return false;
+    },
+
+    isCustomLocalFontUsed(fontName) {
+      const target = String(fontName || '').trim().toLowerCase();
+      if (!target) return false;
+      const eq = (val) => String(val || '').trim().toLowerCase() === target;
+      return eq(this.fontDisplay) || eq(this.fontHud) || eq(this.fontInput) || eq(this.fontTierlist);
+    },
+
+    isLocalFontAssignedToSlot(slot) {
+      const val = slot === 'display' ? this.fontDisplay
+        : slot === 'hud' ? this.fontHud
+        : slot === 'input' ? this.fontInput
+        : slot === 'tierlist' ? this.fontTierlist : '';
+      const norm = String(val || '').trim().toLowerCase();
+      if (!norm) return false;
+      return (this.customLocalFonts || []).some((f) => String(f?.name || '').trim().toLowerCase() === norm);
+    },
+
+    isAnyCustomLocalFontActive() {
+      return (this.customLocalFonts || []).some((f) => this.isCustomLocalFontUsed(f?.name));
+    },
+
+    get customLocalFontsActiveCount() {
+      const list = Array.isArray(this.customLocalFonts) ? this.customLocalFonts : [];
+      return list.filter((f) => this.isCustomLocalFontUsed(f?.name)).length;
+    },
+
+    get customLocalFontsFavoriteCount() {
+      const list = Array.isArray(this.customLocalFonts) ? this.customLocalFonts : [];
+      return list.filter((f) => Boolean(f?.favorite)).length;
+    },
+
     get filteredCustomLocalFonts() {
       const list = Array.isArray(this.customLocalFonts) ? this.customLocalFonts : [];
       const q = String(this.customFontsSearchQuery || '').trim().toLowerCase();
-      if (!q) return list;
-      return list.filter((f) =>
-        String(f?.name || '').toLowerCase().includes(q)
-        || String(f?.fileName || '').toLowerCase().includes(q)
-        || String(f?.ext || '').toLowerCase().includes(q),
-      );
+      const filterMode = this.customFontsFilter || 'all';
+      const filtered = list.filter((f) => {
+        if (filterMode === 'active' && !this.isCustomLocalFontUsed(f?.name)) return false;
+        if (filterMode === 'favorites' && !f?.favorite) return false;
+        if (!q) return true;
+        return String(f?.name || '').toLowerCase().includes(q)
+          || String(f?.fileName || '').toLowerCase().includes(q)
+          || String(f?.ext || '').toLowerCase().includes(q);
+      });
+      return [...filtered].sort((a, b) => Number(Boolean(b?.favorite)) - Number(Boolean(a?.favorite)));
     },
 
     openCustomFontsModal() {
       this.customFontsError = '';
       this.customFontsSearchQuery = '';
+      this.customFontsFilter = 'all';
       this.showCustomFontsModal = true;
       setTimeout(() => { if (typeof window !== 'undefined') window.lucide?.createIcons?.(); }, 40);
     },
@@ -702,6 +755,56 @@ export function registerSettingsStore(Alpine) {
         `Fuente «${clean}» aplicada a ${targetLabels[target] || 'toda la interfaz'}.`,
         'success',
       );
+    },
+
+    async toggleCustomLocalFontFavorite(fontId) {
+      const idx = (this.customLocalFonts || []).findIndex((f) => f.id === fontId);
+      if (idx === -1) return false;
+      const updated = this.customLocalFonts.map((f) => (f.id === fontId ? { ...f, favorite: !f.favorite } : f));
+      this.customLocalFonts = updated;
+      await saveCustomFontsToDb(updated);
+      return Boolean(updated[idx].favorite);
+    },
+
+    resetCustomLocalFontSlot(target = 'all') {
+      if (target === 'display') {
+        this.fontDisplay = DEFAULT_SETTINGS.fontDisplay;
+      } else if (target === 'hud') {
+        this.fontHud = DEFAULT_SETTINGS.fontHud;
+      } else if (target === 'input') {
+        this.fontInput = DEFAULT_SETTINGS.fontInput;
+      } else if (target === 'tierlist') {
+        this.fontTierlist = DEFAULT_SETTINGS.fontTierlist;
+      } else {
+        if (this.isLocalFontAssignedToSlot('display')) this.fontDisplay = DEFAULT_SETTINGS.fontDisplay;
+        if (this.isLocalFontAssignedToSlot('hud')) this.fontHud = DEFAULT_SETTINGS.fontHud;
+        if (this.isLocalFontAssignedToSlot('input')) this.fontInput = DEFAULT_SETTINGS.fontInput;
+        if (this.isLocalFontAssignedToSlot('tierlist')) this.fontTierlist = DEFAULT_SETTINGS.fontTierlist;
+      }
+      this._lastLoadedFontsKey = '';
+      this.applySettings();
+      this.saveGlobalSettingsDebounced();
+      const slotLabels = {
+        display: 'Títulos',
+        hud: 'HUD',
+        input: 'Campos',
+        tierlist: 'Tier List',
+        all: 'todas las tipografías locales',
+      };
+      window.Alpine?.store('app')?.toast?.(
+        `Restablecido: ${slotLabels[target] || 'tipografías locales'}.`,
+        'info',
+      );
+    },
+
+    toggleCustomLocalFont(fontName, target = 'all') {
+      const clean = normalizeFontFamilyName(fontName);
+      if (!clean) return;
+      if (this.isCustomLocalFontUsedInSlot(clean, target)) {
+        this.resetCustomLocalFontSlot(target);
+      } else {
+        this.applyCustomLocalFont(clean, target);
+      }
     },
 
     init() {
