@@ -82,15 +82,19 @@ export class MultilineInputEngine {
    */
   autoResizeTextarea(textarea) {
     if (!textarea || textarea.tagName.toLowerCase() !== 'textarea') return;
-    if (!textarea.classList.contains('form-textarea-auto') && !textarea.classList.contains('form-input')) return;
+    if (textarea.getAttribute('aria-hidden') === 'true' || textarea.dataset?.hasRichCompanion === 'true') return;
+    const isEditorial = Boolean(textarea.closest?.('.wiki-editorial-fields'));
+    if (!isEditorial && !textarea.classList.contains('form-textarea-auto') && !textarea.classList.contains('form-input')) return;
 
     if (textarea._resizeRafId) cancelAnimationFrame(textarea._resizeRafId);
     textarea._resizeRafId = requestAnimationFrame(() => {
       textarea._resizeRafId = null;
       textarea.style.height = 'auto';
       const scrollH = textarea.scrollHeight;
-      const minH = textarea.dataset.minHeight ? parseInt(textarea.dataset.minHeight, 10) : 38;
-      textarea.style.height = `${Math.max(minH, scrollH)}px`;
+      const minH = textarea.dataset.minHeight ? parseInt(textarea.dataset.minHeight, 10) : (isEditorial ? 44 : 38);
+      if (scrollH > 0) {
+        textarea.style.height = `${Math.max(minH, scrollH)}px`;
+      }
     });
   }
 
@@ -220,6 +224,8 @@ export class MultilineInputEngine {
         this.morphInputToTextarea(input, false);
       }
     });
+    const editorialTas = document.querySelectorAll('.wiki-editorial-fields textarea:not([aria-hidden="true"])');
+    editorialTas.forEach((ta) => this.autoResizeTextarea(ta));
   }
 }
 

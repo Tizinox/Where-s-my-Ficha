@@ -38,7 +38,9 @@ export function renderClassicSheet(): string {
   ).join('');
 
   return `
-        <div id="tab-content" class="min-h-[600px] min-h-[60vh]" x-show="!$store.characters.loading && !$store.app.isSheetLoading" x-cloak>
+        <div id="tab-content" class="min-h-[600px] min-h-[60vh] wiki-editorial-fields"
+          @click="(() => { const lbl = $event.target?.closest?.('label.form-label'); if (!lbl) return; const sel = '.rich-text-editor, input.form-input, select.form-select, textarea.form-textarea:not([aria-hidden=&quot;true&quot;])'; const t = lbl.parentElement?.querySelector?.(sel) || lbl.parentElement?.parentElement?.querySelector?.(sel); if (t && typeof t.focus === 'function') t.focus(); })()"
+          x-show="!$store.characters.loading && !$store.app.isSheetLoading" x-cloak>
           <!-- Encabezado de sección -->
           <div class="section-header-bar flex items-center justify-between gap-3 flex-wrap">
             <template x-for="tab in $store.app.activeTabObjects" :key="tab.id">

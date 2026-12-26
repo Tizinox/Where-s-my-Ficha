@@ -1059,19 +1059,19 @@
   padding: 0;
 }
 
-/* Módulo Amplio de Daño Principal y Efectos Especiales */
+/* Módulo Amplio de Daño Principal y Efectos Especiales (libre, sin caja cerrada) */
 .weapon-damage-box {
-  background: var(--wiki-bg-elevated, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--wiki-border, rgba(255, 255, 255, 0.1));
+  background: transparent;
+  border: none;
   border-left: 2px solid var(--weapon-accent-color, var(--wiki-accent, #C8AA6E));
-  border-radius: 8px;
-  padding: 0.7rem 0.9rem;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  border-radius: 0;
+  padding: 0.15rem 0 0.15rem 0.75rem;
+  transition: border-color 0.15s ease;
 }
 
 .weapon-damage-box:focus-within {
-  border-color: var(--weapon-accent-color, var(--wiki-accent, #C8AA6E));
-  background: var(--wiki-bg-infobox, rgba(255, 255, 255, 0.05));
+  border-left-color: var(--weapon-accent-color, var(--wiki-accent, #C8AA6E));
+  background: transparent;
 }
 
 .weapon-damage-textarea {
@@ -1083,36 +1083,37 @@
   font-weight: 500;
   color: var(--wiki-text-main, #f1f5f9);
   line-height: 1.5;
-  padding: 0 !important;
+  padding: 4px 2px 6px 2px !important;
   box-shadow: none !important;
-  resize: vertical;
-  min-height: 54px;
+  resize: none;
+  min-height: 44px;
   font-family: inherit;
 }
 
 .weapon-damage-textarea::placeholder {
-  color: var(--wiki-text-dim, #717589);
+  color: color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 62%, transparent);
   font-weight: 400;
   font-size: 0.8rem;
+  font-style: italic;
   line-height: 1.4;
 }
 
-/* Stat Tile Interactivo de Combate (usado por Armas y Habilidades) */
+/* Stat Tile Interactivo de Combate (usado por Armas y Habilidades — libre, sin caja) */
 .weapon-stat-tile {
-  background: var(--wiki-bg-elevated, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--wiki-border, rgba(255, 255, 255, 0.09));
-  border-radius: 8px;
-  padding: 0.55rem 0.75rem;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0.15rem 0;
+  transition: border-color 0.15s ease;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  min-height: 58px;
+  min-height: 0;
 }
 
 .weapon-stat-tile:focus-within {
-  border-color: var(--wiki-accent, #C8AA6E);
-  background: var(--wiki-bg-infobox, rgba(255, 255, 255, 0.05));
+  border: none;
+  background: transparent;
 }
 
 .weapon-stat-tile-label {
@@ -1135,27 +1136,43 @@
   width: 100%;
   background: transparent !important;
   border: none !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--wiki-border-strong, rgba(255, 255, 255, 0.24)) 90%, transparent) !important;
+  border-radius: 3px 3px 0 0 !important;
   outline: none !important;
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--wiki-text-main, #f1f5f9);
-  padding: 0 !important;
+  padding: 5px 4px 5px 2px !important;
   line-height: 1.35;
   box-shadow: none !important;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.weapon-stat-tile-input:hover {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border-bottom-color: color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 45%, transparent) !important;
+}
+
+.weapon-stat-tile-input:focus {
+  background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 6%, rgba(255, 255, 255, 0.015)) !important;
+  border-bottom-color: var(--wiki-accent, #C8AA6E) !important;
+  box-shadow: 0 1px 0 0 color-mix(in srgb, var(--wiki-accent, #C8AA6E) 65%, transparent) !important;
 }
 
 .weapon-stat-tile-input::placeholder {
-  color: var(--wiki-text-dim, #717589);
+  color: color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 62%, transparent);
   font-weight: 400;
   font-size: 0.78rem;
+  font-style: italic;
 }
 
-/* Stat Tile en Modo Lectura */
+/* Stat Tile en Modo Lectura (libre, sin caja) */
 .weapon-stat-display-tile {
-  background: var(--wiki-bg-elevated, rgba(255, 255, 255, 0.03));
-  border: 1px solid var(--wiki-border, rgba(255, 255, 255, 0.09));
-  border-radius: 8px;
-  padding: 0.65rem 0.85rem;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--wiki-border, rgba(255, 255, 255, 0.09));
+  border-radius: 0;
+  padding: 0.35rem 0;
   display: flex;
   flex-direction: column;
   justify-content: center;

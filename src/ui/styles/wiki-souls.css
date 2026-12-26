@@ -3984,6 +3984,223 @@ body.hide-icons-labels #modals-root label svg {
   color: #f1f5f9;
 }
 
+/* ==========================================================================
+   CAMPOS EDITORIALES LIBRES (1 + 3 — FICHA B, FICHA A Y VISTA PREVIA)
+   - Estudio de secciones, Configuración y Modales mantienen sus cajas intactas.
+   - Cortos (input / select): renglón inferior fino siempre visible.
+   - Largos (textarea / .rich-text-editor): adaptativo tipo Notion:
+     * Auto-crecimiento real sin barra de desplazamiento JAMÁS.
+     * Vacío: renglón punteado suave + placeholder claro (62% contraste).
+     * Con texto: 100% libre sobre el fondo, como texto editorial.
+     * Hover / Focus: velo sutil + renglón iluminado en color de acento.
+   ========================================================================== */
+#app .wiki-editorial-fields .form-label,
+#modals-root .wiki-editorial-fields .form-label {
+  cursor: pointer;
+  transition: color 0.15s ease, opacity 0.15s ease;
+}
+
+/* ── Campos cortos (Opción 3: renglón inferior fino) ── */
+#app .wiki-editorial-fields input.form-input:not([data-keep-box="true"]),
+#app .wiki-editorial-fields select.form-select:not([data-keep-box="true"]),
+#app .wiki-editorial-fields input.souls-input:not([data-keep-box="true"]),
+#app .wiki-editorial-fields select.souls-select:not([data-keep-box="true"]),
+#modals-root .wiki-editorial-fields input.form-input:not([data-keep-box="true"]),
+#modals-root .wiki-editorial-fields select.form-select:not([data-keep-box="true"]) {
+  background-color: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--wiki-border-strong, rgba(255, 255, 255, 0.24)) 90%, transparent) !important;
+  border-radius: 3px 3px 0 0 !important;
+  clip-path: none !important;
+  box-shadow: none !important;
+  padding: 6px 4px 6px 2px !important;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+#app .wiki-editorial-fields input.form-input:not([data-keep-box="true"]):hover,
+#app .wiki-editorial-fields select.form-select:not([data-keep-box="true"]):hover,
+#app .wiki-editorial-fields input.souls-input:not([data-keep-box="true"]):hover,
+#app .wiki-editorial-fields select.souls-select:not([data-keep-box="true"]):hover,
+#modals-root .wiki-editorial-fields input.form-input:not([data-keep-box="true"]):hover,
+#modals-root .wiki-editorial-fields select.form-select:not([data-keep-box="true"]):hover {
+  background-color: rgba(255, 255, 255, 0.03) !important;
+  border-bottom-color: color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 45%, transparent) !important;
+}
+
+#app .wiki-editorial-fields input.form-input:not([data-keep-box="true"]):focus,
+#app .wiki-editorial-fields select.form-select:not([data-keep-box="true"]):focus,
+#app .wiki-editorial-fields input.souls-input:not([data-keep-box="true"]):focus,
+#app .wiki-editorial-fields select.souls-select:not([data-keep-box="true"]):focus,
+#modals-root .wiki-editorial-fields input.form-input:not([data-keep-box="true"]):focus,
+#modals-root .wiki-editorial-fields select.form-select:not([data-keep-box="true"]):focus {
+  background-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 6%, rgba(255, 255, 255, 0.015)) !important;
+  border-bottom-color: var(--wiki-accent, #C8AA6E) !important;
+  box-shadow: 0 1px 0 0 color-mix(in srgb, var(--wiki-accent, #C8AA6E) 65%, transparent) !important;
+  outline: none !important;
+}
+
+/* ── Campos largos (Opción 1: adaptativo tipo Notion + auto-crecimiento sin scroll) ── */
+#app .wiki-editorial-fields textarea.form-textarea:not([data-keep-box="true"]),
+#app .wiki-editorial-fields textarea.souls-input:not([data-keep-box="true"]),
+#app .wiki-editorial-fields .rich-text-editor:not(.rpg-lined-area):not([data-keep-box="true"]),
+#modals-root .wiki-editorial-fields textarea.form-textarea:not([data-keep-box="true"]),
+#modals-root .wiki-editorial-fields .rich-text-editor:not(.rpg-lined-area):not([data-keep-box="true"]) {
+  background-color: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid transparent !important;
+  border-radius: 4px 4px 0 0 !important;
+  clip-path: none !important;
+  box-shadow: none !important;
+  resize: none !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: hidden !important;
+  field-sizing: content;
+  padding: 6px 4px 8px 4px !important;
+  line-height: 1.6 !important;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+#app .wiki-editorial-fields .rich-text-editor.rpg-lined-area,
+#app .wiki-editorial-fields textarea.rpg-lined-area {
+  height: auto !important;
+  max-height: none !important;
+  overflow: hidden !important;
+  resize: none !important;
+}
+
+#app .wiki-editorial-fields .rich-text-editor:not([data-custom-height="true"]):not(.rpg-lined-area),
+#modals-root .wiki-editorial-fields .rich-text-editor:not([data-custom-height="true"]):not(.rpg-lined-area) {
+  min-height: 44px !important;
+}
+
+#app .wiki-editorial-fields .rich-text-editor.min-h-\[90px\]:not([data-custom-height="true"]),
+#modals-root .wiki-editorial-fields .rich-text-editor.min-h-\[90px\]:not([data-custom-height="true"]) {
+  min-height: 76px !important;
+}
+
+/* Estado VACÍO: renglón punteado + placeholder nítido que auto-adapta la altura sin scrollbar */
+#app .wiki-editorial-fields .rich-text-editor.is-empty:not(.rpg-lined-area),
+#app .wiki-editorial-fields textarea.form-textarea:placeholder-shown,
+#app .wiki-editorial-fields textarea.souls-input:placeholder-shown,
+#app .wiki-editorial-fields textarea.weapon-damage-textarea:placeholder-shown,
+#modals-root .wiki-editorial-fields .rich-text-editor.is-empty:not(.rpg-lined-area),
+#modals-root .wiki-editorial-fields textarea.form-textarea:placeholder-shown {
+  border-bottom: 1px dashed color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 34%, transparent) !important;
+}
+
+#app .wiki-editorial-fields .rich-text-editor.is-empty:not(:focus)::before,
+#modals-root .wiki-editorial-fields .rich-text-editor.is-empty:not(:focus)::before {
+  position: static !important;
+  display: block !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+
+#app .wiki-editorial-fields .rich-text-editor.is-empty:focus::before,
+#modals-root .wiki-editorial-fields .rich-text-editor.is-empty:focus::before {
+  position: absolute !important;
+  top: 6px;
+  left: 4px;
+  right: 4px;
+  width: auto !important;
+  height: auto !important;
+  color: var(--ph-color, color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 42%, transparent)) !important;
+  opacity: 1 !important;
+}
+
+/* Placeholder más claro y legible sobre fondos oscuros / grises */
+#app .wiki-editorial-fields .rich-text-editor.is-empty::before,
+#app .wiki-editorial-fields input.form-input::placeholder,
+#app .wiki-editorial-fields input.souls-input::placeholder,
+#app .wiki-editorial-fields textarea.form-textarea::placeholder,
+#app .wiki-editorial-fields textarea.souls-input::placeholder,
+#modals-root .wiki-editorial-fields .rich-text-editor.is-empty::before,
+#modals-root .wiki-editorial-fields input.form-input::placeholder,
+#modals-root .wiki-editorial-fields textarea.form-textarea::placeholder {
+  color: var(--ph-color, color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 62%, transparent)) !important;
+  opacity: 1 !important;
+  font-style: italic;
+}
+
+/* Hover sobre cualquier campo largo (vacío o con texto) */
+#app .wiki-editorial-fields textarea.form-textarea:not([data-keep-box="true"]):hover,
+#app .wiki-editorial-fields textarea.souls-input:not([data-keep-box="true"]):hover,
+#app .wiki-editorial-fields .rich-text-editor:not(.rpg-lined-area):not([data-keep-box="true"]):hover,
+#modals-root .wiki-editorial-fields textarea.form-textarea:not([data-keep-box="true"]):hover,
+#modals-root .wiki-editorial-fields .rich-text-editor:not(.rpg-lined-area):not([data-keep-box="true"]):hover {
+  background-color: rgba(255, 255, 255, 0.03) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--wiki-border-strong, rgba(255, 255, 255, 0.34)) 92%, transparent) !important;
+}
+
+/* Foco activo: renglón iluminado en color de acento */
+#app .wiki-editorial-fields textarea.form-textarea:not([data-keep-box="true"]):focus,
+#app .wiki-editorial-fields textarea.souls-input:not([data-keep-box="true"]):focus,
+#app .wiki-editorial-fields .rich-text-editor:not(.rpg-lined-area):not([data-keep-box="true"]):focus,
+#modals-root .wiki-editorial-fields textarea.form-textarea:not([data-keep-box="true"]):focus,
+#modals-root .wiki-editorial-fields .rich-text-editor:not(.rpg-lined-area):not([data-keep-box="true"]):focus {
+  background-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 6%, rgba(255, 255, 255, 0.015)) !important;
+  border-bottom: 1px solid var(--wiki-accent, #C8AA6E) !important;
+  box-shadow: 0 1px 0 0 color-mix(in srgb, var(--wiki-accent, #C8AA6E) 65%, transparent) !important;
+  outline: none !important;
+}
+
+/* Liberar cajas de métricas en Arsenal y Habilidades (.weapon-damage-box / .weapon-stat-tile) */
+#app .wiki-editorial-fields .weapon-damage-box {
+  background: transparent !important;
+  border: none !important;
+  border-left: 2px solid var(--weapon-accent-color, var(--wiki-accent, #C8AA6E)) !important;
+  border-radius: 0 !important;
+  padding: 2px 0 2px 12px !important;
+  box-shadow: none !important;
+}
+
+#app .wiki-editorial-fields .weapon-damage-box:focus-within {
+  background: transparent !important;
+  border-color: var(--weapon-accent-color, var(--wiki-accent, #C8AA6E)) !important;
+}
+
+#app .wiki-editorial-fields .weapon-stat-tile {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 2px 0 !important;
+  min-height: 0 !important;
+  box-shadow: none !important;
+}
+
+#app .wiki-editorial-fields .weapon-stat-tile:focus-within {
+  background: transparent !important;
+  border: none !important;
+}
+
+#app .wiki-editorial-fields .weapon-stat-tile-input {
+  background-color: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--wiki-border-strong, rgba(255, 255, 255, 0.24)) 90%, transparent) !important;
+  border-radius: 3px 3px 0 0 !important;
+  padding: 5px 4px 5px 2px !important;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+#app .wiki-editorial-fields .weapon-stat-tile-input:hover {
+  background-color: rgba(255, 255, 255, 0.03) !important;
+  border-bottom-color: color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 45%, transparent) !important;
+}
+
+#app .wiki-editorial-fields .weapon-stat-tile-input:focus {
+  background-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 6%, rgba(255, 255, 255, 0.015)) !important;
+  border-bottom-color: var(--wiki-accent, #C8AA6E) !important;
+  box-shadow: 0 1px 0 0 color-mix(in srgb, var(--wiki-accent, #C8AA6E) 65%, transparent) !important;
+}
+
+#app .wiki-editorial-fields .weapon-stat-tile-input::placeholder,
+#app .wiki-editorial-fields .weapon-damage-textarea::placeholder {
+  color: color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 62%, transparent) !important;
+  opacity: 1 !important;
+  font-style: italic;
+}
+
 #studio-block-sidebar {
   overflow: hidden;
   width: 18rem;

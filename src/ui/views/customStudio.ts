@@ -2558,6 +2558,7 @@ export function renderCustomSectionStudio(): string {
 
             <!-- Renderizador idéntico a Ficha B (inyectado bajo demanda e inicializado síncronamente con Alpine.initTree al abrir Vista Previa) -->
             <div data-studio-live-preview-body="true"
+              class="wiki-editorial-fields"
               x-init="window._wimsfMountStudioLivePreview?.($el)"></div>
           </div>
           </template>

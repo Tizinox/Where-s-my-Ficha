@@ -1261,7 +1261,9 @@ export function renderUnifiedSheet(): string {
   return `<!-- ==============================================================
      FICHA DE PERSONAJE UNIFICADA (FICHA A · 3 COLUMNAS EDITABLES)
      ============================================================== -->
-<div class="rpg-sheet-shell" id="unified-character-sheet" x-data="sheetVisualMedia('unified')" @mouseup.window="dragArmedBoxId = null">
+<div class="rpg-sheet-shell" id="unified-character-sheet"
+  :class="!$store.characters.unifiedEditMode ? 'wiki-editorial-fields' : ''"
+  x-data="sheetVisualMedia('unified')" @mouseup.window="dragArmedBoxId = null">
   ${renderTopActionBar()}
 
   <!-- Franja de Ficha Protegida contra edición (paridad con Ficha B) -->

@@ -1043,7 +1043,7 @@ export function renderTabWeapons(): string {
                   </label>
                   <select class="form-select text-xs py-1.5" x-model="weapon.linkedSkillId"
                     @change="$store.characters.scheduleAutoSave()">
-                    <option value="">— Ninguna (Sin vincular) —</option>
+                    <option value="">Ninguna (Sin vincular)</option>
                     <template x-for="sk in ($store.characters.active?.skills || [])" :key="sk.id">
                       <option :value="sk.id"
                         x-text="\`\${sk.title || 'Habilidad sin nombre'} (\${$store.app.getSkillTypeLabel(sk.type)})\`">
