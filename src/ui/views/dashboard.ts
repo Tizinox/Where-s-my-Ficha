@@ -76,6 +76,30 @@ function renderCommunityBanner(): string {
           this.editingTitle = false;
           this.editingSubtitle = false;
           this.layoutEditMode = true;
+          this.$nextTick(() => this.clampHeroPosition(false));
+        },
+        getHeroStageBounds() {
+          const stageEl = this.$refs.heroContentStage;
+          const brandEl = this.$refs.heroBrandBlock;
+          if (!stageEl || !brandEl) return null;
+          const stageWidth = stageEl.clientWidth || 0;
+          const stageHeight = stageEl.clientHeight || 0;
+          const brandWidth = brandEl.offsetWidth || 0;
+          const brandHeight = brandEl.offsetHeight || 0;
+          if (!(stageWidth > 0 && stageHeight > 0)) return null;
+          return { stageWidth, stageHeight, brandWidth, brandHeight };
+        },
+        clampHeroPosition(persist = false) {
+          if (!$store.settings.isWikiHeroCustomLayout() && !this.layoutEditMode) return;
+          const bounds = this.getHeroStageBounds();
+          if (!bounds) return;
+          $store.settings.clampWikiHeroOffsetToBounds(
+            bounds.stageWidth,
+            bounds.stageHeight,
+            bounds.brandWidth,
+            bounds.brandHeight,
+            persist
+          );
         },
         startHeroDrag(ev) {
           if (!this.layoutEditMode) return;
@@ -88,12 +112,14 @@ function renderCommunityBanner(): string {
           const onMove = (m) => {
             const dx = m.clientX - startX;
             const dy = m.clientY - startY;
-            $store.settings.setWikiHeroOffset(initOX + dx, initOY + dy, false);
+            const bounds = this.getHeroStageBounds();
+            $store.settings.setWikiHeroOffset(initOX + dx, initOY + dy, false, bounds);
           };
           const onUp = () => {
             this.isDraggingHero = false;
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
+            this.clampHeroPosition(false);
             $store.settings.saveGlobalSettings();
           };
           window.addEventListener('pointermove', onMove);
@@ -110,23 +136,45 @@ function renderCommunityBanner(): string {
           this.isScalingHero = true;
           const onMove = (m) => {
             const delta = ((m.clientX - startX) + (m.clientY - startY)) * 0.5;
+            const stageH = this.$refs.heroContentStage?.clientHeight || Number($store.settings.wikiHeroHeight || 136);
+            const maxEmblemForStage = Math.max(28, Math.min(180, stageH - 20));
             if (!$store.settings.wikiHideEmblem) {
-              $store.settings.setWikiEmblemSize(initEmblem + delta * 0.6, false);
+              $store.settings.setWikiEmblemSize(Math.min(maxEmblemForStage, initEmblem + delta * 0.6), false);
             }
             if (!$store.settings.wikiHideTitle) {
               $store.settings.setWikiTitleScale(initTitle + delta * 0.45, false);
             }
+            this.$nextTick(() => this.clampHeroPosition(false));
           };
           const onUp = () => {
             this.isScalingHero = false;
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
+            this.clampHeroPosition(false);
             $store.settings.saveGlobalSettings();
           };
           window.addEventListener('pointermove', onMove);
           window.addEventListener('pointerup', onUp);
+        },
+        _heroResizeObserver: null,
+        initHeroBoundsObserver() {
+          this.$nextTick(() => this.clampHeroPosition(false));
+          if (typeof ResizeObserver !== 'undefined') {
+            this._heroResizeObserver?.disconnect?.();
+            this._heroResizeObserver = new ResizeObserver(() => {
+              this.clampHeroPosition(false);
+            });
+            if (this.$refs.heroContentStage) this._heroResizeObserver.observe(this.$refs.heroContentStage);
+            if (this.$refs.heroBrandBlock) this._heroResizeObserver.observe(this.$refs.heroBrandBlock);
+          }
+        },
+        destroy() {
+          this._heroResizeObserver?.disconnect?.();
+          this._heroResizeObserver = null;
         }
       }"
+      x-init="initHeroBoundsObserver()"
+      @resize.window.debounce.80ms="clampHeroPosition(false)"
       :class="{
         'has-cover': Boolean($store.settings.wikiCoverUrl) && !$store.settings.wikiHeaderCollapsed,
         'is-collapsed': $store.settings.wikiHeaderCollapsed,
@@ -143,48 +191,50 @@ function renderCommunityBanner(): string {
         accept="image/*,image/gif,.webp,.gif"
         @change="$store.settings.uploadWikiEmblemImage($event)" />
 
-      <!-- Capa de Portada + Franja de acento (recortada internamente para no recortar el popover) -->
-      <div class="fandom-masthead-cover-wrap" x-show="!$store.settings.wikiHeaderCollapsed">
-        <div class="fandom-masthead-accent-bar" x-show="$store.settings.wikiShowAccentBar" x-cloak></div>
-        <img x-show="Boolean($store.settings.wikiCoverUrl)" x-cloak
-          :src="$store.settings.wikiCoverUrl"
-          class="fandom-masthead-cover-img"
-          :style="($store.settings.wikiCoverCropStyle ? $store.settings.wikiCoverCropStyle + ' ' : '') + \`opacity: \${($store.settings.wikiCoverOpacity ?? 65) / 100};\`"
-          alt="" />
-        <div class="fandom-masthead-cover-scrim" x-show="Boolean($store.settings.wikiCoverUrl)" x-cloak></div>
-      </div>
+      <!-- Contenedor relativo del bloque superior (permite popover sin recorte mientras el hero recorta portada y marca exactamente en su área) -->
+      <div class="relative" x-show="!$store.settings.wikiHeaderCollapsed">
+        <div x-ref="heroVisualStage" data-masthead-hero-shell="true" class="fandom-masthead-hero-shell">
+          <!-- Capa de Portada + Franja de acento (exactamente del tamaño del escenario visible, sin extenderse tras el subnav) -->
+          <div class="fandom-masthead-cover-wrap">
+            <div class="fandom-masthead-accent-bar" x-show="$store.settings.wikiShowAccentBar" x-cloak></div>
+            <img x-show="Boolean($store.settings.wikiCoverUrl)" x-cloak
+              :src="$store.settings.wikiCoverUrl"
+              class="fandom-masthead-cover-img"
+              :style="($store.settings.wikiCoverCropStyle ? $store.settings.wikiCoverCropStyle + ' ' : '') + \`opacity: \${($store.settings.wikiCoverOpacity ?? 65) / 100};\`"
+              alt="" />
+            <div class="fandom-masthead-cover-scrim" x-show="Boolean($store.settings.wikiCoverUrl)" x-cloak></div>
+          </div>
 
-      <!-- Cuerpo principal de la cabecera (se oculta en modo compacto) -->
-      <div x-ref="heroContentStage"
-        class="fandom-community-banner-content"
-        x-show="!$store.settings.wikiHeaderCollapsed"
-        :class="{
-          'is-hero-custom-stage': $store.settings.isWikiHeroCustomLayout() || layoutEditMode
-        }"
-        :style="(Boolean($store.settings.wikiCoverUrl) || $store.settings.isWikiHeroCustomLayout() || layoutEditMode)
-          ? { minHeight: ($store.settings.wikiHeroHeight || 136) + 'px' }
-          : {}">
+          <!-- Cuerpo principal de la cabecera -->
+          <div x-ref="heroContentStage"
+            class="fandom-community-banner-content"
+            :class="{
+              'is-hero-custom-stage': $store.settings.isWikiHeroCustomLayout() || layoutEditMode
+            }"
+            :style="(Boolean($store.settings.wikiCoverUrl) || $store.settings.isWikiHeroCustomLayout() || layoutEditMode)
+              ? { minHeight: ($store.settings.wikiHeroHeight || 136) + 'px' }
+              : {}">
 
-        <!-- Guías centrales geométricas reales (left-1/2, top-1/2) estilo Steam -->
-        <div x-show="layoutEditMode" x-cloak class="pointer-events-none absolute inset-0 z-10">
-          <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px transition-opacity duration-150"
-            :style="{ background: 'var(--wiki-accent)', opacity: ($store.settings.wikiHeroAlignX === 'center' && Number($store.settings.wikiHeroOffsetX || 0) === 0) ? 0.75 : 0.18 }"></div>
-          <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px transition-opacity duration-150"
-            :style="{ background: 'var(--wiki-accent)', opacity: ($store.settings.wikiHeroAlignY === 'center' && Number($store.settings.wikiHeroOffsetY || 0) === 0) ? 0.75 : 0.18 }"></div>
-        </div>
+            <!-- Guías centrales geométricas reales (left-1/2, top-1/2) -->
+            <div x-show="layoutEditMode" x-cloak class="pointer-events-none absolute inset-0 z-10">
+              <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px transition-opacity duration-150"
+                :style="{ background: 'var(--wiki-accent)', opacity: ($store.settings.wikiHeroCenteredX || ($store.settings.wikiHeroAlignX === 'center' && Number($store.settings.wikiHeroOffsetX || 0) === 0)) ? 0.78 : 0.18 }"></div>
+              <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-px transition-opacity duration-150"
+                :style="{ background: 'var(--wiki-accent)', opacity: ($store.settings.wikiHeroCenteredY || ($store.settings.wikiHeroAlignY === 'center' && Number($store.settings.wikiHeroOffsetY || 0) === 0)) ? 0.78 : 0.18 }"></div>
+            </div>
 
-        <!-- Blasón propio, Título y Lema editable del Proyecto / Universo (posicionamiento real exacto estilo Steam) -->
-        <div class="fandom-community-brand-block"
-          @pointerdown="startHeroDrag($event)"
-          :class="{
-            'is-hero-positioned': $store.settings.isWikiHeroCustomLayout() || layoutEditMode,
-            'is-hero-stacked': $store.settings.wikiHeroStack,
-            'is-hero-align-center': $store.settings.wikiHeroAlignX === 'center',
-            'is-hero-align-right': $store.settings.wikiHeroAlignX === 'right',
-            'is-draggable-frame': layoutEditMode,
-            'is-dragging': isDraggingHero
-          }"
-          :style="($store.settings.isWikiHeroCustomLayout() || layoutEditMode) ? $store.settings.getWikiHeroBrandStyle() : {}">
+            <!-- Blasón propio, Título y Lema editable del Proyecto / Universo (posicionamiento acotado a la cabecera) -->
+            <div x-ref="heroBrandBlock" class="fandom-community-brand-block"
+              @pointerdown="startHeroDrag($event)"
+              :class="{
+                'is-hero-positioned': $store.settings.isWikiHeroCustomLayout() || layoutEditMode,
+                'is-hero-stacked': $store.settings.wikiHeroStack,
+                'is-hero-align-center': $store.settings.wikiHeroAlignX === 'center',
+                'is-hero-align-right': $store.settings.wikiHeroAlignX === 'right',
+                'is-draggable-frame': layoutEditMode,
+                'is-dragging': isDraggingHero
+              }"
+              :style="($store.settings.isWikiHeroCustomLayout() || layoutEditMode) ? $store.settings.getWikiHeroBrandStyle() : {}">
           <button type="button"
             x-show="!$store.settings.wikiHideEmblem"
             @click="if (!layoutEditMode) $refs.wikiEmblemInput.click()"
@@ -267,7 +317,7 @@ function renderCommunityBanner(): string {
             </div>
           </div>
 
-          <!-- Tirador de escala estilo Steam en la esquina del bloque -->
+          <!-- Tirador de escala en la esquina del bloque -->
           <div x-show="layoutEditMode" x-cloak
             @pointerdown="startHeroScaleDrag($event)"
             class="fandom-hero-scale-handle"
@@ -357,7 +407,7 @@ function renderCommunityBanner(): string {
               data-masthead-layout-trigger="true"
               @click.stop="openLayoutEditor()"
               class="fandom-masthead-micro-btn"
-              title="Mover, anclar y escalar el logo y título sobre la portada (estilo Steam)">
+              title="Mover, anclar y escalar el logo y título sobre la portada">
               <i data-lucide="move" class="w-3.5 h-3.5"></i>
               <span class="hidden sm:inline">Posición</span>
             </button>
@@ -385,8 +435,10 @@ function renderCommunityBanner(): string {
             <span>Crear Ficha</span>
           </button>
         </div>
+          </div> <!-- fin heroContentStage -->
+        </div> <!-- fin heroVisualStage (overflow-hidden) -->
 
-        <!-- Popover flotante de personalización de cabecera (abre justo debajo para ver el cambio de portada en vivo) -->
+        <!-- Popover flotante de personalización de cabecera (fuera de overflow-hidden para nunca recortarse) -->
         <div x-show="customizeOpen" x-cloak
           data-masthead-customize-popover="true"
           @click.outside="customizeOpen = false"
@@ -481,7 +533,7 @@ function renderCommunityBanner(): string {
               <span class="text-xs text-[var(--wiki-text-main)]">Ocultar emblema</span>
               <button type="button" role="switch"
                 :aria-checked="String(Boolean($store.settings.wikiHideEmblem))"
-                @click="$store.settings.toggleWikiHideEmblem()"
+                @click="$store.settings.toggleWikiHideEmblem(); $nextTick(() => clampHeroPosition(true))"
                 class="fandom-masthead-switch"
                 :class="$store.settings.wikiHideEmblem ? 'is-on' : ''"
                 data-protect-radius="true">
@@ -527,7 +579,7 @@ function renderCommunityBanner(): string {
               <button type="button" @click="openLayoutEditor()"
                 class="wiki-flat-btn is-primary !px-0 text-[11px]">
                 <i data-lucide="move" class="w-3.5 h-3.5"></i>
-                <span>Ajustar posición y escala (estilo Steam)</span>
+                <span>Ajustar posición y escala</span>
               </button>
             </div>
           </div>
@@ -535,17 +587,16 @@ function renderCommunityBanner(): string {
 
       </div>
 
-      <!-- Barra de edición de posición y escala estilo Biblioteca de Steam (visible solo al ajustar) -->
+      <!-- Barra de edición de posición y escala (plana, sin cajas, visible solo al ajustar) -->
       <div x-show="layoutEditMode && !$store.settings.wikiHeaderCollapsed" x-cloak
         data-masthead-layout-bar="true"
         @keydown.escape.window="layoutEditMode = false"
-        class="relative z-30 px-4 py-3 border-t flex flex-wrap items-center gap-x-5 gap-y-3"
-        style="background: var(--wiki-bg-elevated); border-color: var(--wiki-accent);">
+        class="relative z-30 px-5 py-2.5 border-t flex flex-wrap items-center gap-x-5 gap-y-2.5"
+        style="background: var(--wiki-bg-elevated); border-color: var(--wiki-border-strong);">
 
-        <!-- Grilla de anclaje 3×3 estilo Steam -->
-        <div class="flex items-center gap-2.5 shrink-0">
-          <div class="grid grid-cols-3 gap-1 p-1 border" style="border-color: var(--wiki-border-strong); background: var(--wiki-bg-canvas);"
-            title="Posición de anclaje sobre la portada">
+        <!-- Matriz de anclaje 3×3 sin caja -->
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="grid grid-cols-3 gap-1" title="Anclaje rápido dentro de la cabecera">
             <template x-for="pt in [
               { x: 'left', y: 'top', t: 'Arriba izquierda' },
               { x: 'center', y: 'top', t: 'Arriba centro' },
@@ -558,24 +609,21 @@ function renderCommunityBanner(): string {
               { x: 'right', y: 'bottom', t: 'Abajo derecha' }
             ]" :key="pt.x + '-' + pt.y">
               <button type="button"
-                @click="$store.settings.setWikiHeroAnchor(pt.x, pt.y)"
+                @click="$store.settings.setWikiHeroAnchor(pt.x, pt.y); $nextTick(() => clampHeroPosition(true))"
                 :title="pt.t"
                 class="w-3.5 h-3.5 flex items-center justify-center cursor-pointer transition-transform hover:scale-125">
                 <span class="w-2 h-2 rounded-sm transition-colors"
                   :style="($store.settings.wikiHeroAlignX === pt.x && $store.settings.wikiHeroAlignY === pt.y)
-                    ? 'background: var(--wiki-accent); box-shadow: 0 0 6px var(--wiki-accent);'
+                    ? 'background: var(--wiki-accent);'
                     : 'background: var(--wiki-border-strong);'"></span>
               </button>
             </template>
           </div>
-          <div class="space-y-0.5 text-[11px]">
-            <div class="font-semibold" style="color: var(--wiki-text-main);">Arrastra el bloque en el banner</div>
-            <div class="text-[10px]" style="color: var(--wiki-text-muted);">O elige un anclaje 3×3 y ajusta escalas</div>
-          </div>
+          <span class="wiki-flat-divider !h-6"></span>
         </div>
 
         <!-- Sliders de Escala de Emblema, Escala de Título y Alto de Portada -->
-        <div class="flex-1 min-w-[260px] grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="flex-1 min-w-[260px] grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="space-y-1">
             <div class="flex justify-between text-[10.5px]">
               <span style="color: var(--wiki-text-muted);">Emblema</span>
@@ -583,8 +631,8 @@ function renderCommunityBanner(): string {
             </div>
             <input type="range" min="28" max="180" step="2"
               :value="$store.settings.wikiEmblemSize || 44"
-              @input="$store.settings.setWikiEmblemSize($event.target.value, false)"
-              @change="$store.settings.saveGlobalSettings()"
+              @input="$store.settings.setWikiEmblemSize($event.target.value, false); $nextTick(() => clampHeroPosition(false))"
+              @change="clampHeroPosition(false); $store.settings.saveGlobalSettings()"
               class="wiki-range" />
           </div>
 
@@ -595,8 +643,8 @@ function renderCommunityBanner(): string {
             </div>
             <input type="range" min="70" max="180" step="5"
               :value="$store.settings.wikiTitleScale || 100"
-              @input="$store.settings.setWikiTitleScale($event.target.value, false)"
-              @change="$store.settings.saveGlobalSettings()"
+              @input="$store.settings.setWikiTitleScale($event.target.value, false); $nextTick(() => clampHeroPosition(false))"
+              @change="clampHeroPosition(false); $store.settings.saveGlobalSettings()"
               class="wiki-range" />
           </div>
 
@@ -607,28 +655,28 @@ function renderCommunityBanner(): string {
             </div>
             <input type="range" min="104" max="360" step="4"
               :value="$store.settings.wikiHeroHeight || 136"
-              @input="$store.settings.setWikiHeroHeight($event.target.value, false)"
-              @change="$store.settings.saveGlobalSettings()"
+              @input="$store.settings.setWikiHeroHeight($event.target.value, false); $nextTick(() => clampHeroPosition(false))"
+              @change="clampHeroPosition(false); $store.settings.saveGlobalSettings()"
               class="wiki-range" />
           </div>
         </div>
 
-        <!-- Toggles rápidos (Apilado, Solo Logo) + Restablecer + Listo -->
+        <!-- Toggles planos + Restablecer + Listo -->
         <div class="flex items-center gap-2 shrink-0 flex-wrap">
-          <button type="button" @click="$store.settings.toggleWikiHeroStack()"
+          <button type="button" @click="$store.settings.toggleWikiHeroStack(); $nextTick(() => clampHeroPosition(true))"
             class="wiki-flat-tab !py-1 !px-2 text-[11px]"
             :class="{ 'is-active': $store.settings.wikiHeroStack }"
             title="Colocar emblema arriba del título o al lado">
             <span x-text="$store.settings.wikiHeroStack ? 'Apilado' : 'En línea'"></span>
           </button>
-          <button type="button" @click="$store.settings.toggleWikiHideTitle()"
+          <button type="button" @click="$store.settings.toggleWikiHideTitle(); $nextTick(() => clampHeroPosition(true))"
             class="wiki-flat-tab !py-1 !px-2 text-[11px]"
             :class="{ 'is-active': $store.settings.wikiHideTitle }"
             title="Ocultar el título de texto (ideal si tu emblema ya es un logo completo)">
             <span>Solo emblema</span>
           </button>
           <span class="wiki-flat-divider"></span>
-          <button type="button" @click="$store.settings.resetWikiHeroLayout()"
+          <button type="button" @click="$store.settings.resetWikiHeroLayout(); $nextTick(() => clampHeroPosition(true))"
             class="wiki-flat-btn text-[11px]" title="Restablecer posición y escalas">
             <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
             <span>Restablecer</span>

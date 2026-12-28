@@ -501,6 +501,7 @@ export function createStorageHealthMethods() {
           this.dashboardBgUrl,
           this.tierlistBgUrl,
           this.wikiCoverUrl,
+          this.wikiCoverSourceUrl,
           this.wikiEmblemUrl,
         ]);
         cleanedItemsCount += gcResult.removedCount || 0;

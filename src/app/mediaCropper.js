@@ -6,6 +6,7 @@
 import { parseMediaUrl, fetchImageAsFileFromUrl } from '@core/media/mediaUrlEngine.js';
 import { inferImageMime, isAnimatedImageFile } from '@core/media/imageCompressor.js';
 import { isMediaGifUrl, isMediaWebpUrl, isMediaJpegUrl } from '@core/db/mediaBlobStore.ts';
+import { computeWikiCoverTargetAspect } from '@features/settings/headerLayoutMath.ts';
 
 let _cropperModulePromise = null;
 async function loadCropperModule() {
@@ -27,7 +28,10 @@ export function createCropperMethods() {
     cropperTargetCharId: null,
     cropperIsGif: false,
     cropperRawDataUrl: null,
-    cropperAspectRatioMode: 'horizontal', // 'horizontal' | 'vertical' | 'tall' | 'square' | 'free'
+    cropperIsFreshSource: false,
+    cropperAspectRatioMode: 'horizontal', // 'horizontal' | 'vertical' | 'tall' | 'square' | 'free' | 'header' | 'banner'
+    cropperLiveAspectRatio: 5,
+    cropperLiveDimensionLabel: '',
     scaleX: 1,
     scaleY: 1,
 
@@ -166,9 +170,10 @@ export function createCropperMethods() {
       await this.openCropper(url, targetType, targetCharId);
     },
 
-    async openCropper(fileOrUrl, targetType, targetCharId = null) {
+    async openCropper(fileOrUrl, targetType, targetCharId = null, options = null) {
       if (!fileOrUrl) return;
 
+      const isFreshUpload = Boolean(options?.isFreshUpload ?? (typeof fileOrUrl !== 'string'));
       let file = fileOrUrl;
       if (typeof fileOrUrl === 'string') {
         file = await this.urlToFile(fileOrUrl);
@@ -196,15 +201,29 @@ export function createCropperMethods() {
       if (isAnimated && file.size > 10 * 1024 * 1024) {
         const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
         this.triggerGifWeightWarning(sizeMB, () => {
-          this._loadCropperFile(file, targetType, targetCharId, isAnimated);
+          this._loadCropperFile(file, targetType, targetCharId, isAnimated, isFreshUpload);
         });
         return;
       }
 
-      this._loadCropperFile(file, targetType, targetCharId, isAnimated);
+      this._loadCropperFile(file, targetType, targetCharId, isAnimated, isFreshUpload);
     },
 
-    _loadCropperFile(file, targetType, targetCharId, isGif) {
+    _measureLiveWikiCoverAspect() {
+      const settingsStore = window.Alpine?.store('settings');
+      const heroShell =
+        document.querySelector('[data-masthead-hero-shell]') ||
+        document.querySelector('.fandom-community-banner-content');
+      const rect = heroShell?.getBoundingClientRect?.();
+      return computeWikiCoverTargetAspect({
+        stageWidth: rect?.width || 0,
+        stageHeight: rect?.height || 0,
+        heroHeight: settingsStore?.wikiHeroHeight || 136,
+        viewportWidth: typeof window !== 'undefined' ? window.innerWidth : 1280,
+      });
+    },
+
+    _loadCropperFile(file, targetType, targetCharId, isGif, isFreshUpload = false) {
       const reader = new FileReader();
       reader.onload = (e) => {
         this.showCropper = true;
@@ -212,8 +231,18 @@ export function createCropperMethods() {
         this.cropperTargetCharId = targetCharId;
         this.cropperIsGif = isGif;
         this.cropperRawDataUrl = e.target.result;
+        this.cropperIsFreshSource = Boolean(isFreshUpload);
         this.scaleX = 1;
         this.scaleY = 1;
+
+        if (targetType === 'wiki_cover') {
+          const live = this._measureLiveWikiCoverAspect();
+          this.cropperLiveAspectRatio = live.ratio;
+          this.cropperLiveDimensionLabel = live.label;
+        } else {
+          this.cropperLiveAspectRatio = 5;
+          this.cropperLiveDimensionLabel = '';
+        }
 
         // Inspeccionar dimensiones naturales de la imagen para sugerir orientación
         const imgProbe = new Image();
@@ -240,83 +269,99 @@ export function createCropperMethods() {
           }
           this.cropperAspectRatioMode = initialOrientation;
 
-          setTimeout(async () => {
+          const initCropper = async () => {
             const image = document.getElementById('cropper-image');
-            if (image) {
-              image.src = e.target.result;
-              if (this.cropperInstance) {
-                this.cropperInstance.destroy();
-              }
+            if (!image || !this.showCropper) return;
 
-              // Aspect ratio según tipo de destino
-              let aspectRatio = NaN;
-              if (targetType === 'avatar') {
-                aspectRatio = 3 / 4; // 3:4 Vertical Retrato para Avatar
-              } else if (targetType === 'icon' || targetType === 'tierlist_icon' || targetType === 'folder_icon' || targetType === 'custom_emoji' || targetType === 'favicon' || targetType === 'custom_tab_icon' || targetType === 'wiki_emblem') {
-                aspectRatio = 1; // 1:1 Cuadrado para Ícono, Emblema, Carpetas, Emoticonos, Favicon e Ícono de Sección
-              } else if (targetType === 'wiki_cover') {
-                if (this.cropperAspectRatioMode === 'banner') aspectRatio = 16 / 5;
-                else if (this.cropperAspectRatioMode === 'free') aspectRatio = NaN;
-                else {
-                  aspectRatio = 5 / 1;
-                  this.cropperAspectRatioMode = 'header';
-                }
-              } else if (targetType === 'tierlist_guest') {
-                if (this.cropperAspectRatioMode === 'standard') aspectRatio = 4 / 3;
-                else if (this.cropperAspectRatioMode === 'vertical') aspectRatio = 3 / 4;
-                else if (this.cropperAspectRatioMode === 'horizontal') aspectRatio = 16 / 9;
-                else if (this.cropperAspectRatioMode === 'free') aspectRatio = NaN;
-                else aspectRatio = 1;
-              } else if (targetType === 'banner') {
-                aspectRatio = 16 / 5; // 16:5 Banner Panorámico Horizontal
-              } else if (targetType === 'bg_dashboard' || targetType === 'bg_tierlist' || targetType === 'bg_character') {
-                if (this.cropperAspectRatioMode === 'ultrawide') {
-                  aspectRatio = 21 / 9;
-                } else if (this.cropperAspectRatioMode === 'standard') {
-                  aspectRatio = 4 / 3;
-                } else if (this.cropperAspectRatioMode === 'free') {
-                  aspectRatio = NaN;
-                } else {
-                  aspectRatio = 16 / 9;
-                  this.cropperAspectRatioMode = 'horizontal';
-                }
-              } else if (targetType === 'weapon') {
-                if (this.cropperAspectRatioMode === 'vertical') {
-                  aspectRatio = 3 / 4; // 3:4 Vertical Retrato para Arma
-                } else if (this.cropperAspectRatioMode === 'tall') {
-                  aspectRatio = 9 / 16; // 9:16 Alargado
-                } else if (this.cropperAspectRatioMode === 'square') {
-                  aspectRatio = 1; // 1:1 Cuadrado
-                } else if (this.cropperAspectRatioMode === 'free') {
-                  aspectRatio = NaN; // Libre
-                } else {
-                  aspectRatio = 16 / 9; // 16:9 Panorámico Horizontal
-                  this.cropperAspectRatioMode = 'horizontal';
-                }
-              } else if (targetType === 'skill' || targetType === 'custom_field') {
-                aspectRatio = 16 / 9; // 16:9 Panorámico para Habilidades y Secciones Modulares
-              }
-
-              try {
-                const CropperClass = await loadCropperModule();
-                this.cropperInstance = new CropperClass(image, {
-                  viewMode: 1,
-                  dragMode: 'move',
-                  aspectRatio: aspectRatio,
-                  autoCropArea: (targetType === 'tierlist_guest' && this.cropperAspectRatioMode === 'free') ? 1 : 0.9,
-                  restore: false,
-                  guides: true,
-                  center: true,
-                  highlight: false,
-                  cropBoxMovable: true,
-                  cropBoxResizable: true,
-                  toggleDragModeOnDblclick: false,
-                });
-              } catch (err) {
-                console.error('[mediaCropper] Error al inicializar Cropper:', err);
-              }
+            image.src = e.target.result;
+            if (this.cropperInstance) {
+              this.cropperInstance.destroy();
+              this.cropperInstance = null;
             }
-          }, 150);
+
+            // Aspect ratio según tipo de destino
+            let aspectRatio = NaN;
+            if (targetType === 'avatar') {
+              aspectRatio = 3 / 4; // 3:4 Vertical Retrato para Avatar
+            } else if (targetType === 'icon' || targetType === 'tierlist_icon' || targetType === 'folder_icon' || targetType === 'custom_emoji' || targetType === 'favicon' || targetType === 'custom_tab_icon' || targetType === 'wiki_emblem') {
+              aspectRatio = 1; // 1:1 Cuadrado
+            } else if (targetType === 'wiki_cover') {
+              if (this.cropperAspectRatioMode === 'banner') aspectRatio = 5 / 1;
+              else if (this.cropperAspectRatioMode === 'free') aspectRatio = NaN;
+              else {
+                aspectRatio = this.cropperLiveAspectRatio || (5 / 1);
+                this.cropperAspectRatioMode = 'header';
+              }
+            } else if (targetType === 'tierlist_guest') {
+              if (this.cropperAspectRatioMode === 'standard') aspectRatio = 4 / 3;
+              else if (this.cropperAspectRatioMode === 'vertical') aspectRatio = 3 / 4;
+              else if (this.cropperAspectRatioMode === 'horizontal') aspectRatio = 16 / 9;
+              else if (this.cropperAspectRatioMode === 'free') aspectRatio = NaN;
+              else aspectRatio = 1;
+            } else if (targetType === 'banner') {
+              aspectRatio = 16 / 5; // 16:5 Banner Panorámico Horizontal
+            } else if (targetType === 'bg_dashboard' || targetType === 'bg_tierlist' || targetType === 'bg_character') {
+              if (this.cropperAspectRatioMode === 'ultrawide') {
+                aspectRatio = 21 / 9;
+              } else if (this.cropperAspectRatioMode === 'standard') {
+                aspectRatio = 4 / 3;
+              } else if (this.cropperAspectRatioMode === 'free') {
+                aspectRatio = NaN;
+              } else {
+                aspectRatio = 16 / 9;
+                this.cropperAspectRatioMode = 'horizontal';
+              }
+            } else if (targetType === 'weapon') {
+              if (this.cropperAspectRatioMode === 'vertical') {
+                aspectRatio = 3 / 4;
+              } else if (this.cropperAspectRatioMode === 'tall') {
+                aspectRatio = 9 / 16;
+              } else if (this.cropperAspectRatioMode === 'square') {
+                aspectRatio = 1;
+              } else if (this.cropperAspectRatioMode === 'free') {
+                aspectRatio = NaN;
+              } else {
+                aspectRatio = 16 / 9;
+                this.cropperAspectRatioMode = 'horizontal';
+              }
+            } else if (targetType === 'skill' || targetType === 'custom_field') {
+              aspectRatio = 16 / 9;
+            }
+
+            try {
+              const CropperClass = await loadCropperModule();
+              if (!this.showCropper) return;
+              this.cropperInstance = new CropperClass(image, {
+                viewMode: 1,
+                dragMode: 'move',
+                aspectRatio,
+                autoCropArea: (targetType === 'tierlist_guest' && this.cropperAspectRatioMode === 'free') ? 1 : 0.94,
+                background: false,
+                responsive: true,
+                minContainerWidth: 320,
+                minContainerHeight: 320,
+                restore: false,
+                guides: true,
+                center: true,
+                highlight: false,
+                cropBoxMovable: true,
+                cropBoxResizable: true,
+                toggleDragModeOnDblclick: false,
+              });
+              if (window.lucide?.createIcons) {
+                setTimeout(() => window.lucide.createIcons(), 30);
+              }
+            } catch (err) {
+              console.error('[mediaCropper] Error al inicializar Cropper:', err);
+            }
+          };
+
+          // Esperar a que Alpine haga visible el modal y calcule su tamaño real antes de montar Cropper.js
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              setTimeout(initCropper, 60);
+            });
+          });
         };
         imgProbe.onerror = () => {
           this.cancelCropper();
@@ -332,8 +377,8 @@ export function createCropperMethods() {
       if (!this.cropperInstance) return;
       let ratio = NaN;
       if (mode === 'horizontal') ratio = 16 / 9;
-      else if (mode === 'header') ratio = 5 / 1;
-      else if (mode === 'banner') ratio = 16 / 5;
+      else if (mode === 'header') ratio = this.cropperTargetType === 'wiki_cover' ? (this.cropperLiveAspectRatio || 5) : 5 / 1;
+      else if (mode === 'banner') ratio = this.cropperTargetType === 'wiki_cover' ? 5 / 1 : 16 / 5;
       else if (mode === 'ultrawide') ratio = 21 / 9;
       else if (mode === 'standard') ratio = 4 / 3;
       else if (mode === 'vertical') ratio = 3 / 4;
@@ -343,10 +388,19 @@ export function createCropperMethods() {
       this.cropperInstance.setAspectRatio(ratio);
     },
 
+    cropperReset() {
+      if (!this.cropperInstance) return;
+      this.scaleX = 1;
+      this.scaleY = 1;
+      this.cropperInstance.reset();
+    },
+
     cancelCropper() {
       this.showCropper = false;
       this.cropperIsGif = false;
       this.cropperRawDataUrl = null;
+      this.cropperIsFreshSource = false;
+      this.cropperLiveDimensionLabel = '';
       this.cropperAspectRatioMode = 'horizontal';
       if (this.cropperInstance) {
         this.cropperInstance.destroy();
@@ -408,7 +462,7 @@ export function createCropperMethods() {
         const sx = data.scaleX || 1;
         const sy = data.scaleY || 1;
 
-        const cssTransform = `position:absolute; width:${wPct.toFixed(2)}%; height:${hPct.toFixed(2)}%; left:${leftPct.toFixed(2)}%; top:${topPct.toFixed(2)}%; max-width:none!important; max-height:none!important; transform:rotate(${rot}deg) scaleX(${sx}) scaleY(${sy}); transform-origin:center center; pointer-events:none!important; user-select:none!important; -webkit-user-drag:none!important; user-drag:none!important;`;
+        const cssTransform = `position:absolute; width:${wPct.toFixed(2)}%; height:${hPct.toFixed(2)}%; left:${leftPct.toFixed(2)}%; top:${topPct.toFixed(2)}%; right:auto!important; bottom:auto!important; max-width:none!important; max-height:none!important; transform:rotate(${rot}deg) scaleX(${sx}) scaleY(${sy}); transform-origin:center center; pointer-events:none!important; user-select:none!important; -webkit-user-drag:none!important; user-drag:none!important;`;
 
         if (this.cropperTargetType === 'avatar') {
           await charsStore.processCroppedAvatarGif(this.cropperRawDataUrl, cssTransform);
@@ -479,6 +533,8 @@ export function createCropperMethods() {
 
       // Procesamiento canvático estándar para imágenes estáticas (PNG, JPG, WebP) preservando canal alfa
       const canvas = this.cropperInstance.getCroppedCanvas({
+        maxWidth: 2560,
+        maxHeight: 1440,
         fillColor: 'transparent',
         imageSmoothingEnabled: true,
         imageSmoothingQuality: 'high',
@@ -489,6 +545,10 @@ export function createCropperMethods() {
         this.cancelCropper();
         return;
       }
+
+      const rawSourceForCover = (this.cropperTargetType === 'wiki_cover' && this.cropperIsFreshSource)
+        ? this.cropperRawDataUrl
+        : null;
 
       // Lo pasamos a blob y luego delegamos al store de characters
       canvas.toBlob(async (blob) => {
@@ -551,7 +611,7 @@ export function createCropperMethods() {
         } else if (this.cropperTargetType === 'wiki_cover') {
           const settingsStore = window.Alpine?.store('settings');
           if (settingsStore) {
-            await settingsStore.processCroppedWikiCover(file);
+            await settingsStore.processCroppedWikiCover(file, rawSourceForCover);
           }
         } else if (this.cropperTargetType === 'wiki_emblem') {
           const settingsStore = window.Alpine?.store('settings');

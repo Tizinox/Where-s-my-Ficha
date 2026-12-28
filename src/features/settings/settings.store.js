@@ -33,6 +33,7 @@ import {
 } from './constants.js';
 import { createFaviconEngineMethods } from './faviconEngine.js';
 import { createThemeDesignerMethods } from './themeDesigner.js';
+import { computeClampedHeroOffset } from './headerLayoutMath.ts';
 import { createStorageHealthMethods } from './storageHealth.js';
 import {
   normalizeFontFamilyName,
@@ -1214,9 +1215,12 @@ export function registerSettingsStore(Alpine) {
 
     // ── Personalización de la Cabecera del Panel Principal ───────────────
     wikiCoverUrl: '',
+    wikiCoverSourceUrl: '',
     wikiCoverCropStyle: '',
     wikiEmblemUrl: '',
     wikiEmblemCropStyle: '',
+    wikiHeroCenteredX: false,
+    wikiHeroCenteredY: false,
 
     setWikiTitle(val) {
       const clean = typeof val === 'string' ? val.replace(/[\r\n]+/g, ' ').trim().slice(0, 60) : '';
@@ -1250,16 +1254,65 @@ export function registerSettingsStore(Alpine) {
       if (['top', 'center', 'bottom'].includes(alignY)) this.wikiHeroAlignY = alignY;
       this.wikiHeroOffsetX = 0;
       this.wikiHeroOffsetY = 0;
+      this.wikiHeroCenteredX = this.wikiHeroAlignX === 'center';
+      this.wikiHeroCenteredY = this.wikiHeroAlignY === 'center';
       this.saveGlobalSettings();
     },
 
-    setWikiHeroOffset(x, y, persist = false) {
+    setWikiHeroOffset(x, y, persist = false, bounds = null) {
+      if (bounds && bounds.stageWidth > 0 && bounds.stageHeight > 0) {
+        const res = computeClampedHeroOffset({
+          alignX: this.wikiHeroAlignX || 'left',
+          alignY: this.wikiHeroAlignY || 'bottom',
+          offsetX: x,
+          offsetY: y,
+          stageWidth: bounds.stageWidth,
+          stageHeight: bounds.stageHeight,
+          brandWidth: bounds.brandWidth || 0,
+          brandHeight: bounds.brandHeight || 0,
+          snapThreshold: bounds.snapThreshold ?? 6,
+        });
+        this.wikiHeroOffsetX = res.offsetX;
+        this.wikiHeroOffsetY = res.offsetY;
+        this.wikiHeroCenteredX = res.isCenteredX;
+        this.wikiHeroCenteredY = res.isCenteredY;
+        if (persist) this.saveGlobalSettings();
+        return res;
+      }
+
       const nx = Math.max(-600, Math.min(600, Math.round(Number(x) || 0)));
       const ny = Math.max(-240, Math.min(240, Math.round(Number(y) || 0)));
-      // Imán suave de ±8px al pasar por el eje exacto del anclaje
-      this.wikiHeroOffsetX = Math.abs(nx) <= 8 ? 0 : nx;
-      this.wikiHeroOffsetY = Math.abs(ny) <= 8 ? 0 : ny;
+      // Imán suave de ±6px al pasar por el eje exacto del anclaje
+      this.wikiHeroOffsetX = Math.abs(nx) <= 6 ? 0 : nx;
+      this.wikiHeroOffsetY = Math.abs(ny) <= 6 ? 0 : ny;
+      this.wikiHeroCenteredX = this.wikiHeroAlignX === 'center' && this.wikiHeroOffsetX === 0;
+      this.wikiHeroCenteredY = this.wikiHeroAlignY === 'center' && this.wikiHeroOffsetY === 0;
       if (persist) this.saveGlobalSettings();
+      return null;
+    },
+
+    clampWikiHeroOffsetToBounds(stageWidth, stageHeight, brandWidth, brandHeight, persist = false) {
+      if (!(stageWidth > 0 && stageHeight > 0)) return null;
+      const prevX = Number(this.wikiHeroOffsetX || 0);
+      const prevY = Number(this.wikiHeroOffsetY || 0);
+      const res = computeClampedHeroOffset({
+        alignX: this.wikiHeroAlignX || 'left',
+        alignY: this.wikiHeroAlignY || 'bottom',
+        offsetX: prevX,
+        offsetY: prevY,
+        stageWidth,
+        stageHeight,
+        brandWidth: brandWidth || 0,
+        brandHeight: brandHeight || 0,
+        snapThreshold: 0,
+      });
+      const changed = res.offsetX !== prevX || res.offsetY !== prevY;
+      this.wikiHeroOffsetX = res.offsetX;
+      this.wikiHeroOffsetY = res.offsetY;
+      this.wikiHeroCenteredX = res.isCenteredX;
+      this.wikiHeroCenteredY = res.isCenteredY;
+      if (persist && changed) this.saveGlobalSettings();
+      return res;
     },
 
     getWikiHeroBrandStyle() {
@@ -1362,6 +1415,7 @@ export function registerSettingsStore(Alpine) {
             const hydrated = JSON.parse(JSON.stringify(entry.value));
             await hydrateMediaBlobs(hydrated);
             if (typeof hydrated.wikiCoverUrl === 'string') this.wikiCoverUrl = hydrated.wikiCoverUrl;
+            if (typeof hydrated.wikiCoverSourceUrl === 'string') this.wikiCoverSourceUrl = hydrated.wikiCoverSourceUrl;
             if (typeof hydrated.wikiCoverCropStyle === 'string') this.wikiCoverCropStyle = hydrated.wikiCoverCropStyle;
             if (typeof hydrated.wikiEmblemUrl === 'string') this.wikiEmblemUrl = hydrated.wikiEmblemUrl;
             if (typeof hydrated.wikiEmblemCropStyle === 'string') this.wikiEmblemCropStyle = hydrated.wikiEmblemCropStyle;
@@ -1375,6 +1429,7 @@ export function registerSettingsStore(Alpine) {
     async _saveDashboardHeaderMedia() {
       const toSave = {
         wikiCoverUrl: typeof this.wikiCoverUrl === 'string' ? this.wikiCoverUrl : '',
+        wikiCoverSourceUrl: typeof this.wikiCoverSourceUrl === 'string' ? this.wikiCoverSourceUrl : '',
         wikiCoverCropStyle: typeof this.wikiCoverCropStyle === 'string' ? this.wikiCoverCropStyle : '',
         wikiEmblemUrl: typeof this.wikiEmblemUrl === 'string' ? this.wikiEmblemUrl : '',
         wikiEmblemCropStyle: typeof this.wikiEmblemCropStyle === 'string' ? this.wikiEmblemCropStyle : '',
@@ -1393,6 +1448,9 @@ export function registerSettingsStore(Alpine) {
             if (this.wikiCoverUrl && swaps.has(this.wikiCoverUrl)) {
               this.wikiCoverUrl = swaps.get(this.wikiCoverUrl);
             }
+            if (this.wikiCoverSourceUrl && swaps.has(this.wikiCoverSourceUrl)) {
+              this.wikiCoverSourceUrl = swaps.get(this.wikiCoverSourceUrl);
+            }
             if (this.wikiEmblemUrl && swaps.has(this.wikiEmblemUrl)) {
               this.wikiEmblemUrl = swaps.get(this.wikiEmblemUrl);
             }
@@ -1404,8 +1462,9 @@ export function registerSettingsStore(Alpine) {
     },
 
     openCropperForWikiCover() {
-      if (!this.wikiCoverUrl) return;
-      Alpine.store('app')?.openCropper?.(this.wikiCoverUrl, 'wiki_cover');
+      const src = this.wikiCoverSourceUrl || this.wikiCoverUrl;
+      if (!src) return;
+      Alpine.store('app')?.openCropper?.(src, 'wiki_cover', null, { isFreshUpload: false });
     },
 
     openCropperForWikiEmblem() {
@@ -1424,7 +1483,7 @@ export function registerSettingsStore(Alpine) {
       }
       const appStore = Alpine.store('app');
       if (typeof appStore?.openCropper === 'function') {
-        appStore.openCropper(file, 'wiki_cover');
+        appStore.openCropper(file, 'wiki_cover', null, { isFreshUpload: true });
         if (event?.target) event.target.value = '';
         return;
       }
@@ -1432,6 +1491,7 @@ export function registerSettingsStore(Alpine) {
         const animated = await isAnimatedImageFile(file);
         if (animated) {
           this.wikiCoverUrl = await readFileAsDataUrl(file);
+          this.wikiCoverSourceUrl = '';
           this.wikiCoverCropStyle = '';
         } else {
           await this.processCroppedWikiCover(file);
@@ -1447,10 +1507,13 @@ export function registerSettingsStore(Alpine) {
       }
     },
 
-    async processCroppedWikiCover(file) {
+    async processCroppedWikiCover(file, sourceDataUrl = null) {
       try {
-        const { dataUrl } = await compressImageWithStats(file, 1600, 560);
+        const { dataUrl } = await compressImageWithStats(file, 1920, 720);
         this.wikiCoverUrl = dataUrl;
+        if (typeof sourceDataUrl === 'string' && sourceDataUrl.startsWith('data:image/')) {
+          this.wikiCoverSourceUrl = sourceDataUrl;
+        }
         this.wikiCoverCropStyle = '';
         await this._saveDashboardHeaderMedia();
         Alpine.store('app')?.toast?.('Portada de cabecera aplicada ✓', 'success');
@@ -1462,6 +1525,7 @@ export function registerSettingsStore(Alpine) {
 
     async processCroppedWikiCoverGif(dataUrl, cssTransform) {
       this.wikiCoverUrl = dataUrl;
+      this.wikiCoverSourceUrl = '';
       this.wikiCoverCropStyle = cssTransform || '';
       await this._saveDashboardHeaderMedia();
       Alpine.store('app')?.toast?.('Portada GIF encuadrada y aplicada ✓', 'success');
@@ -1469,6 +1533,7 @@ export function registerSettingsStore(Alpine) {
 
     async removeWikiCoverImage() {
       this.wikiCoverUrl = '';
+      this.wikiCoverSourceUrl = '';
       this.wikiCoverCropStyle = '';
       await this._saveDashboardHeaderMedia();
       Alpine.store('app')?.toast?.('Portada de cabecera eliminada.', 'info');
