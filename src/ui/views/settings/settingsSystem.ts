@@ -44,9 +44,8 @@ export function renderSettingsSystem(): string {
       </div>
     </div>
 
-    <div class="text-[11px] leading-relaxed pt-1" style="color: var(--wiki-text-dim);">
-      <span x-show="!$store.i18n.isSwitching">${t('settings.system.languageNote')}</span>
-      <span x-show="$store.i18n.isSwitching" x-cloak style="color: var(--wiki-accent);">${t('settings.system.languageSwitching')}</span>
+    <div x-show="$store.i18n.isSwitching" x-cloak class="text-[11px] leading-relaxed pt-1" style="color: var(--wiki-accent);">
+      ${t('settings.system.languageSwitching')}
     </div>
   </section>
 

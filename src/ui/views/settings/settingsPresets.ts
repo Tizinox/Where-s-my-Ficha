@@ -9,7 +9,46 @@ import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
 
 export function renderSettingsPresets(): string {
   return `<!-- SUB-PESTAÑA 2: TEMAS Y KITS (PREVISUALIZACIÓN INTEGRADA EN CADA TEMA) -->
-<div class="space-y-5" x-data x-init="$store.settings.preloadAllKitFonts()">
+<div class="space-y-5"
+  x-data="{
+    kitPage: 1,
+    kitsPerPage: 6,
+    get totalKitPages() {
+      const len = ($store.settings.filteredThemeKits || []).length;
+      return Math.max(1, Math.ceil(len / this.kitsPerPage));
+    },
+    get safeKitPage() {
+      return Math.min(Math.max(1, this.kitPage), this.totalKitPages);
+    },
+    get pagedThemeKits() {
+      const list = $store.settings.filteredThemeKits || [];
+      const start = (this.safeKitPage - 1) * this.kitsPerPage;
+      return list.slice(start, start + this.kitsPerPage);
+    },
+    get pageRangeStart() {
+      const len = ($store.settings.filteredThemeKits || []).length;
+      return len === 0 ? 0 : ((this.safeKitPage - 1) * this.kitsPerPage) + 1;
+    },
+    get pageRangeEnd() {
+      const len = ($store.settings.filteredThemeKits || []).length;
+      return Math.min(len, this.safeKitPage * this.kitsPerPage);
+    },
+    goToKitPage(page) {
+      const target = Math.min(Math.max(1, page), this.totalKitPages);
+      this.kitPage = target;
+      this.$nextTick(() => {
+        window.lucide?.createIcons?.({ root: this.$refs.kitsGrid || this.$el });
+      });
+    },
+    prevKitPage() {
+      if (this.safeKitPage > 1) this.goToKitPage(this.safeKitPage - 1);
+    },
+    nextKitPage() {
+      if (this.safeKitPage < this.totalKitPages) this.goToKitPage(this.safeKitPage + 1);
+    }
+  }"
+  x-init="$store.settings.preloadAllKitFonts()"
+  x-effect="if (kitPage > totalKitPages) kitPage = 1">
 
   <div class="wiki-settings-pane-head flex flex-wrap items-end justify-between gap-3">
     <div>
@@ -89,32 +128,53 @@ export function renderSettingsPresets(): string {
       <i data-lucide="search" class="w-3.5 h-3.5 absolute left-1 top-1/2 -translate-y-1/2 pointer-events-none"
         style="color: var(--wiki-text-dim);"></i>
       <input type="text" x-model="$store.settings.kitSearchQuery"
+        @input="kitPage = 1"
         placeholder="${escapeHtmlAttr(t('settings.presets.searchPlaceholder'))}"
         class="wiki-flat-input w-full !pl-6 !pr-6" />
       <button type="button" x-show="$store.settings.kitSearchQuery"
-        @click="$store.settings.kitSearchQuery = ''"
+        @click="$store.settings.kitSearchQuery = ''; kitPage = 1"
         class="absolute right-1 top-1/2 -translate-y-1/2 cursor-pointer"
         style="color: var(--wiki-text-muted);" title="${escapeHtmlAttr(t('common.clear'))}">
         <i data-lucide="x" class="w-3.5 h-3.5"></i>
       </button>
     </div>
 
-    <div class="flex items-center gap-1">
-      <button type="button" @click="$store.settings.kitCategoryFilter = 'all'"
+    <div class="flex items-center gap-1 flex-wrap">
+      <button type="button" @click="$store.settings.kitCategoryFilter = 'all'; kitPage = 1"
         :class="{ 'is-active': $store.settings.kitCategoryFilter === 'all' }"
         class="wiki-flat-tab">${t('common.all')}</button>
-      <button type="button" @click="$store.settings.kitCategoryFilter = 'system'"
+      <button type="button" @click="$store.settings.kitCategoryFilter = 'system'; kitPage = 1"
         :class="{ 'is-active': $store.settings.kitCategoryFilter === 'system' }"
         class="wiki-flat-tab">${t('settings.presets.filterSystem')}</button>
-      <button type="button" @click="$store.settings.kitCategoryFilter = 'custom'"
+      <button type="button" @click="$store.settings.kitCategoryFilter = 'custom'; kitPage = 1"
         :class="{ 'is-active': $store.settings.kitCategoryFilter === 'custom' }"
         class="wiki-flat-tab">${t('settings.presets.filterCustom')}</button>
+
+      <!-- Mini-navegador de catálogo compacto (solo si supera 6 temas) -->
+      <template x-if="totalKitPages > 1">
+        <div class="inline-flex items-center gap-1 ml-1 pl-2 border-l" style="border-color: var(--wiki-border);">
+          <button type="button" @click="prevKitPage()" :disabled="safeKitPage <= 1"
+            class="wiki-flat-btn !p-1 disabled:opacity-30 disabled:cursor-not-allowed"
+            title="${escapeHtmlAttr(t('settings.presets.prevPage'))}"
+            aria-label="${escapeHtmlAttr(t('settings.presets.prevPage'))}">
+            <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+          </button>
+          <span class="text-[11px] font-mono tabular-nums px-1 select-none" style="color: var(--wiki-text-muted);"
+            x-text="safeKitPage + ' / ' + totalKitPages"></span>
+          <button type="button" @click="nextKitPage()" :disabled="safeKitPage >= totalKitPages"
+            class="wiki-flat-btn !p-1 disabled:opacity-30 disabled:cursor-not-allowed"
+            title="${escapeHtmlAttr(t('settings.presets.nextPage'))}"
+            aria-label="${escapeHtmlAttr(t('settings.presets.nextPage'))}">
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </template>
     </div>
   </div>
 
-  <!-- CUADRÍCULA UNIFICADA DE TEMAS CON PREVISUALIZACIÓN EDITORIAL EN VIVO -->
-  <div id="theme-kits-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-    <template x-for="kit in $store.settings.filteredThemeKits" :key="kit.id || kit.name">
+  <!-- CUADRÍCULA UNIFICADA DE TEMAS CON PREVISUALIZACIÓN EDITORIAL EN VIVO (GRUPOS DE 6) -->
+  <div id="theme-kits-grid" x-ref="kitsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <template x-for="kit in pagedThemeKits" :key="kit.id || kit.name">
       <article class="wiki-settings-section wiki-theme-kit-card !p-0 overflow-visible flex flex-col justify-between relative transition-all"
         x-data="{ kitMenuOpen: false, get pv() { return $store.settings.getKitPreviewTokens(kit); } }"
         :class="{ 'is-menu-open': kitMenuOpen }"
@@ -285,12 +345,45 @@ export function renderSettingsPresets(): string {
     </template>
   </div>
 
+  <!-- Pie de paginación del mini-catálogo (solo cuando hay más de 6 temas) -->
+  <div x-show="totalKitPages > 1" x-cloak
+    class="flex items-center justify-between gap-3 pt-3 border-t text-xs"
+    style="border-color: var(--wiki-border);">
+    <span class="font-mono text-[11px] tabular-nums" style="color: var(--wiki-text-dim);"
+      x-text="$store.i18n.t('settings.presets.rangeIndicator', { start: pageRangeStart, end: pageRangeEnd, total: ($store.settings.filteredThemeKits || []).length })"></span>
+
+    <div class="flex items-center gap-1.5">
+      <button type="button" @click="prevKitPage()" :disabled="safeKitPage <= 1"
+        class="wiki-flat-btn !px-2 !py-1 disabled:opacity-30 disabled:cursor-not-allowed"
+        title="${escapeHtmlAttr(t('settings.presets.prevPage'))}"
+        aria-label="${escapeHtmlAttr(t('settings.presets.prevPage'))}">
+        <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+      </button>
+
+      <div class="flex items-center gap-1">
+        <template x-for="p in totalKitPages" :key="'kit-pg-' + p">
+          <button type="button" @click="goToKitPage(p)"
+            class="wiki-flat-tab !py-0.5 !px-2 text-[11px] font-mono tabular-nums"
+            :class="{ 'is-active': safeKitPage === p }"
+            x-text="p"></button>
+        </template>
+      </div>
+
+      <button type="button" @click="nextKitPage()" :disabled="safeKitPage >= totalKitPages"
+        class="wiki-flat-btn !px-2 !py-1 disabled:opacity-30 disabled:cursor-not-allowed"
+        title="${escapeHtmlAttr(t('settings.presets.nextPage'))}"
+        aria-label="${escapeHtmlAttr(t('settings.presets.nextPage'))}">
+        <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+  </div>
+
   <!-- Estado vacío -->
   <template x-if="$store.settings.filteredThemeKits.length === 0">
     <div class="py-10 text-center space-y-2">
       <p class="text-sm m-0" style="color: var(--wiki-text-muted);">${t('settings.presets.emptySearch')}</p>
       <button type="button"
-        @click="$store.settings.kitSearchQuery = ''; $store.settings.kitCategoryFilter = 'all'"
+        @click="$store.settings.kitSearchQuery = ''; $store.settings.kitCategoryFilter = 'all'; kitPage = 1"
         class="wiki-flat-btn is-primary mt-1">
         ${t('settings.presets.viewAllThemes')}
       </button>

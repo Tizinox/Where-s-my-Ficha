@@ -143,7 +143,10 @@
       "moreOptions": "Mais opções do kit",
       "exportJson": "Exportar JSON",
       "emptySearch": "Nenhum tema corresponde à sua busca.",
-      "viewAllThemes": "Ver todos os temas"
+      "viewAllThemes": "Ver todos os temas",
+      "prevPage": "Página anterior",
+      "nextPage": "Próxima página",
+      "rangeIndicator": "{{start}}–{{end}} de {{total}}"
     },
     "identity": {
       "title": "Interface",
@@ -507,7 +510,6 @@
       "languageDesc": "Altera os menus e controles do programa sem modificar o conteúdo das suas fichas.",
       "languageSelectAria": "Selecionar idioma da interface",
       "languageAuto": "Automático ({{detected}})",
-      "languageNote": "Aplicado imediatamente com uma recarga rápida preservando todo o seu trabalho. Tradução progressiva ativa (Fase 3: navegação, painel principal, configurações e editor de fichas A/B).",
       "languageSwitching": "Aplicando idioma...",
       "startupSection": "Inicialização e tela de carregamento",
       "loadingScreenTitle": "Mostrar tela de carregamento ao abrir",

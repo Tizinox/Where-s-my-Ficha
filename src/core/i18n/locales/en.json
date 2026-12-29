@@ -143,7 +143,10 @@
       "moreOptions": "More kit options",
       "exportJson": "Export JSON",
       "emptySearch": "No themes match your search.",
-      "viewAllThemes": "Show all themes"
+      "viewAllThemes": "Show all themes",
+      "prevPage": "Previous page",
+      "nextPage": "Next page",
+      "rangeIndicator": "{{start}}–{{end}} of {{total}}"
     },
     "identity": {
       "title": "Interface",
@@ -507,7 +510,6 @@
       "languageDesc": "Changes app menus and controls without modifying any text written inside your sheets.",
       "languageSelectAria": "Select interface language",
       "languageAuto": "Automatic ({{detected}})",
-      "languageNote": "Applies immediately via a quick reload while preserving all your data. Progressive translation active (Phase 3: navigation, dashboard, settings & A/B sheet editors).",
       "languageSwitching": "Applying language...",
       "startupSection": "Startup & loading screen",
       "loadingScreenTitle": "Show loading screen on startup",
