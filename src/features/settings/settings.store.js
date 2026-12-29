@@ -209,9 +209,15 @@ export function buildThemeTokens(state) {
     '--border-strong': `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.55)`,
     '--bg-panel-custom': surface,
     '--bg-panel-rgb': `${surfRgb.r}, ${surfRgb.g}, ${surfRgb.b}`,
-    '--bg-panel': `rgba(${surfRgb.r}, ${surfRgb.g}, ${surfRgb.b}, 0.95)`,
-    '--bg-panel-2': `rgba(${clampByte(surfRgb.r + 7)}, ${clampByte(surfRgb.g + 8)}, ${clampByte(surfRgb.b + 11)}, 0.96)`,
-    '--bg-panel-3': `rgba(${clampByte(surfRgb.r + 14)}, ${clampByte(surfRgb.g + 16)}, ${clampByte(surfRgb.b + 22)}, 0.98)`,
+    '--bg-panel': isLight
+      ? `rgba(${surfRgb.r}, ${surfRgb.g}, ${surfRgb.b}, 0.97)`
+      : `rgba(${surfRgb.r}, ${surfRgb.g}, ${surfRgb.b}, 0.95)`,
+    '--bg-panel-2': isLight
+      ? `rgba(${clampByte(surfRgb.r - 8)}, ${clampByte(surfRgb.g - 7)}, ${clampByte(surfRgb.b - 5)}, 0.98)`
+      : `rgba(${clampByte(surfRgb.r + 7)}, ${clampByte(surfRgb.g + 8)}, ${clampByte(surfRgb.b + 11)}, 0.96)`,
+    '--bg-panel-3': isLight
+      ? `rgba(${clampByte(surfRgb.r - 14)}, ${clampByte(surfRgb.g - 13)}, ${clampByte(surfRgb.b - 10)}, 0.98)`
+      : `rgba(${clampByte(surfRgb.r + 14)}, ${clampByte(surfRgb.g + 16)}, ${clampByte(surfRgb.b + 22)}, 0.98)`,
     '--bg-base': surface,
     '--border-custom': border,
     '--border-custom-rgb': `${bordRgb.r}, ${bordRgb.g}, ${bordRgb.b}`,
@@ -320,6 +326,7 @@ export function registerSettingsStore(Alpine) {
     hideAnimatedFrames: cached.hideAnimatedFrames !== undefined ? cached.hideAnimatedFrames : (DEFAULT_SETTINGS.hideAnimatedFrames || false),
     hideKeyboardBadges: cached.hideKeyboardBadges !== undefined ? cached.hideKeyboardBadges : (DEFAULT_SETTINGS.hideKeyboardBadges || false),
     disableSettingsInteractiveGrid: cached.disableSettingsInteractiveGrid !== undefined ? cached.disableSettingsInteractiveGrid : (DEFAULT_SETTINGS.disableSettingsInteractiveGrid || false),
+    showLoadingScreen: cached.showLoadingScreen !== undefined ? Boolean(cached.showLoadingScreen) : Boolean(DEFAULT_SETTINGS.showLoadingScreen ?? true),
     loadingScreenUseCharacters: cached.loadingScreenUseCharacters !== undefined ? Boolean(cached.loadingScreenUseCharacters) : Boolean(DEFAULT_SETTINGS.loadingScreenUseCharacters ?? true),
     bannerScrimOpacity: cached.bannerScrimOpacity !== undefined ? Math.max(0, Math.min(100, Number(cached.bannerScrimOpacity))) : (DEFAULT_SETTINGS.bannerScrimOpacity ?? 100),
     hidePowerScalingTierBadge: cached.hidePowerScalingTierBadge !== undefined ? cached.hidePowerScalingTierBadge : (DEFAULT_SETTINGS.hidePowerScalingTierBadge || false),
@@ -1061,6 +1068,7 @@ export function registerSettingsStore(Alpine) {
       if (saved.hideAnimatedFrames !== undefined) this.hideAnimatedFrames = saved.hideAnimatedFrames;
       if (saved.hideKeyboardBadges !== undefined) this.hideKeyboardBadges = saved.hideKeyboardBadges;
       if (saved.disableSettingsInteractiveGrid !== undefined) this.disableSettingsInteractiveGrid = saved.disableSettingsInteractiveGrid;
+      if (saved.showLoadingScreen !== undefined) this.showLoadingScreen = Boolean(saved.showLoadingScreen);
       if (saved.loadingScreenUseCharacters !== undefined) this.loadingScreenUseCharacters = Boolean(saved.loadingScreenUseCharacters);
       if (saved.bannerScrimOpacity !== undefined && Number.isFinite(Number(saved.bannerScrimOpacity))) {
         this.bannerScrimOpacity = Math.max(0, Math.min(100, Math.round(Number(saved.bannerScrimOpacity))));
@@ -1178,6 +1186,7 @@ export function registerSettingsStore(Alpine) {
           hideAnimatedFrames: this.hideAnimatedFrames,
           hideKeyboardBadges: this.hideKeyboardBadges,
           disableSettingsInteractiveGrid: this.disableSettingsInteractiveGrid,
+          showLoadingScreen: Boolean(this.showLoadingScreen),
           loadingScreenUseCharacters: Boolean(this.loadingScreenUseCharacters),
           bannerScrimOpacity: this.bannerScrimOpacity,
           hidePowerScalingTierBadge: this.hidePowerScalingTierBadge,
@@ -1616,7 +1625,7 @@ export function registerSettingsStore(Alpine) {
     },
 
     openModal(subTab = null, envSurface = null) {
-      if (subTab && ['identity', 'presets', 'environment', 'emojis', 'data', 'extras', 'credits'].includes(subTab)) {
+      if (subTab && ['identity', 'presets', 'environment', 'emojis', 'data', 'extras', 'system', 'credits'].includes(subTab)) {
         this.activeSubTab = subTab;
         if (!Array.isArray(this.visitedSubTabs)) this.visitedSubTabs = [];
         if (!this.visitedSubTabs.includes(subTab)) this.visitedSubTabs.push(subTab);
@@ -1634,7 +1643,7 @@ export function registerSettingsStore(Alpine) {
     },
 
     setSubTab(subTab) {
-      if (['identity', 'presets', 'environment', 'emojis', 'data', 'extras', 'credits'].includes(subTab)) {
+      if (['identity', 'presets', 'environment', 'emojis', 'data', 'extras', 'system', 'credits'].includes(subTab)) {
         this.activeSubTab = subTab;
         if (!Array.isArray(this.visitedSubTabs)) this.visitedSubTabs = [];
         if (!this.visitedSubTabs.includes(subTab)) this.visitedSubTabs.push(subTab);
@@ -1718,6 +1727,7 @@ export function registerSettingsStore(Alpine) {
       this.hideAnimatedFrames = DEFAULT_SETTINGS.hideAnimatedFrames || false;
       this.hideKeyboardBadges = DEFAULT_SETTINGS.hideKeyboardBadges ?? true;
       this.disableSettingsInteractiveGrid = DEFAULT_SETTINGS.disableSettingsInteractiveGrid || false;
+      this.showLoadingScreen = Boolean(DEFAULT_SETTINGS.showLoadingScreen ?? true);
       this.loadingScreenUseCharacters = Boolean(DEFAULT_SETTINGS.loadingScreenUseCharacters ?? true);
       this.bannerScrimOpacity = DEFAULT_SETTINGS.bannerScrimOpacity ?? 100;
       this.hidePowerScalingTierBadge = DEFAULT_SETTINGS.hidePowerScalingTierBadge || false;
@@ -2054,6 +2064,17 @@ export function registerSettingsStore(Alpine) {
       }
       Alpine.store('app')?.toast?.(
         this.disableSettingsInteractiveGrid ? 'Fondo estático en Ajustes activado.' : 'Fondo interactivo en Ajustes activado.',
+        'info'
+      );
+    },
+
+    toggleShowLoadingScreen() {
+      this.showLoadingScreen = !this.showLoadingScreen;
+      this.saveGlobalSettings();
+      Alpine.store('app')?.toast?.(
+        this.showLoadingScreen
+          ? 'Pantalla de carga activada al abrir el programa.'
+          : 'Pantalla de carga desactivada: la app entrará directo al abrir.',
         'info'
       );
     },
@@ -3182,9 +3203,23 @@ export function registerSettingsStore(Alpine) {
     },
 
     cloneDashboardBgToAll() {
+      const charStore = Alpine.store('characters');
+      const dynamicFallbackUrl =
+        charStore?.active?.presentation?.background?.image ||
+        charStore?.active?.basics?.bannerDataUrl ||
+        '';
+      const resolvedUrl =
+        this.dashboardBgMode === 'dynamic'
+          ? (dynamicFallbackUrl || this.dashboardBgUrl)
+          : this.dashboardBgUrl;
+      const resolvedMode =
+        this.dashboardBgMode === 'dynamic'
+          ? (resolvedUrl ? 'custom' : 'pattern')
+          : this.dashboardBgMode;
+
       // 1. Tier List
-      this.tierlistBgMode = this.dashboardBgMode === 'dynamic' ? 'custom' : this.dashboardBgMode;
-      this.tierlistBgUrl = this.dashboardBgUrl;
+      this.tierlistBgMode = resolvedMode;
+      this.tierlistBgUrl = resolvedUrl;
       this.tierlistBgBlur = this.dashboardBgBlur;
       this.tierlistBgOpacity = this.dashboardBgOpacity;
       this.tierlistBgZoom = this.dashboardBgZoom ?? 100;
@@ -3193,12 +3228,11 @@ export function registerSettingsStore(Alpine) {
       this.saveTierlistBgSettings(true);
 
       // 2. Personaje Activo (si hay)
-      const charStore = Alpine.store('characters');
       if (charStore && charStore.active) {
         if (!charStore.active.presentation) charStore.active.presentation = {};
         if (!charStore.active.presentation.background) charStore.active.presentation.background = {};
-        charStore.active.presentation.background.mode = this.dashboardBgMode === 'dynamic' ? 'custom' : this.dashboardBgMode;
-        charStore.active.presentation.background.image = this.dashboardBgUrl;
+        charStore.active.presentation.background.mode = resolvedMode;
+        charStore.active.presentation.background.image = resolvedUrl;
         charStore.active.presentation.background.blur = this.dashboardBgBlur;
         charStore.active.presentation.background.scrim = this.dashboardBgOpacity;
         charStore.active.presentation.background.zoom = this.dashboardBgZoom ?? 100;
@@ -3207,7 +3241,8 @@ export function registerSettingsStore(Alpine) {
         charStore.scheduleAutoSave();
       }
 
-      Alpine.store('app')?.toast?.('Ajustes y fondo del Panel Principal clonados a Tier List y Ficha.', 'success');
+      const targetText = charStore?.active ? 'Tier List y ficha seleccionada' : 'Tier List';
+      Alpine.store('app')?.toast?.(`Fondo del Panel aplicado a ${targetText}.`, 'success');
     },
 
     applyPresetToPanel(panel, presetKey) {
@@ -3276,7 +3311,7 @@ export function registerSettingsStore(Alpine) {
         charStore.removeBackgroundImage();
         charStore.resetBackgroundFrame();
       }
-      Alpine.store('app')?.toast?.('Todos los fondos restablecidos a Trama HUD por defecto.', 'info');
+      Alpine.store('app')?.toast?.('Fondos del Panel, Tier List y ficha seleccionada restablecidos a Cuadrícula simple.', 'info');
     },
 
     // ── Control Global de Placeholders ───────────────────────────

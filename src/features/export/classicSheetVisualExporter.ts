@@ -11,6 +11,7 @@
 
 import { zipSync, strToU8 } from 'fflate';
 import { escapeHtml } from '@core/security/sanitize.ts';
+import { getEmojiDisplaySizeCss } from '@features/emojis/emojiHelpers.ts';
 import {
   resolveCharacterSheetBackground,
 } from './unifiedSheetVisualExporter.ts';
@@ -153,8 +154,12 @@ export function buildClassicSectionStageHtml(
     renderClassicSectionBodyHtml(char, section, tokens, includeImages, orientation) ||
     `<div style="padding:20px;text-align:center;font-size:12px;color:${tokens.textDim};border:1px dashed ${tokens.border};">Esta sección no tiene contenido registrado.</div>`;
 
+  const emojiSizeCss =
+    (typeof window !== 'undefined' && (window as any)?.Alpine?.store?.('customEmojis')?.getDisplaySizeCssValue?.()) ||
+    getEmojiDisplaySizeCss('normal');
+
   const html = `<div data-classic-export-stage="true" data-section-id="${escapeHtml(section.id)}" data-orientation="${orientation}"
-    style="position:relative;width:${width}px;box-sizing:border-box;padding:${orientation === 'landscape' ? '26px 34px' : '28px 30px'};background:${rootBg};color:${tokens.textMain};font-family:${tokens.fontBody};overflow:hidden;">
+    style="position:relative;width:${width}px;box-sizing:border-box;padding:${orientation === 'landscape' ? '26px 34px' : '28px 30px'};background:${rootBg};color:${tokens.textMain};font-family:${tokens.fontBody};overflow:hidden;--custom-emoji-size:${emojiSizeCss};">
     ${bgLayer}
     <div style="position:relative;z-index:1;display:flex;flex-direction:column;gap:18px;">
       <header style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid ${tokens.border};padding-bottom:12px;">

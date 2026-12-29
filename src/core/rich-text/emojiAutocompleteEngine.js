@@ -8,6 +8,7 @@
  */
 
 import { escapeHtml, sanitizeImageUrl } from '@core/security/sanitize.ts';
+import { createInlineEmojiElement, sanitizeEmojiCropTransform } from '@features/emojis/emojiHelpers.ts';
 
 class EmojiAutocompleteEngine {
   constructor() {
@@ -303,10 +304,16 @@ class EmojiAutocompleteEngine {
       const safeUrl = escapeHtml(sanitizeImageUrl(emoji.url));
       const safeCode = escapeHtml(emoji.shortcode || '');
       const safeCategory = escapeHtml(emoji.category || 'General');
+      const safeCrop = sanitizeEmojiCropTransform(emoji.cropTransform);
+      const thumbHtml = safeUrl
+        ? (safeCrop
+            ? `<span class="w-5 h-5 relative overflow-hidden inline-block shrink-0"><img src="${safeUrl}" alt="${safeCode}" style="${escapeHtml(safeCrop)}" loading="lazy" /></span>`
+            : `<img src="${safeUrl}" alt="${safeCode}" class="w-5 h-5 object-contain shrink-0" loading="lazy" />`)
+        : '';
 
       item.innerHTML = `
         <div class="flex items-center gap-2 min-w-0">
-          ${safeUrl ? `<img src="${safeUrl}" alt="${safeCode}" class="w-5 h-5 object-contain shrink-0" loading="lazy" />` : ''}
+          ${thumbHtml}
           <span class="font-mono text-xs font-semibold truncate" style="color: ${isSelected ? 'var(--wiki-accent, #cda869)' : 'var(--wiki-text-main, #f0f1f5)'};">:${safeCode}:</span>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -358,7 +365,17 @@ class EmojiAutocompleteEngine {
     const heroCat = this.popupEl.querySelector('#ea-hero-cat');
     const heroGifBadge = this.popupEl.querySelector('#ea-hero-gif-badge');
 
-    if (heroImg) heroImg.src = sanitizeImageUrl(emoji.url);
+    if (heroImg) {
+      heroImg.src = sanitizeImageUrl(emoji.url);
+      const safeCrop = sanitizeEmojiCropTransform(emoji.cropTransform);
+      if (safeCrop) {
+        heroImg.className = 'block';
+        heroImg.setAttribute('style', safeCrop);
+      } else {
+        heroImg.className = 'w-full h-full object-contain';
+        heroImg.removeAttribute('style');
+      }
+    }
     if (heroCode) heroCode.textContent = `:${emoji.shortcode}:`;
     if (heroName) heroName.textContent = emoji.name || emoji.shortcode;
     if (heroCat) heroCat.textContent = emoji.category || 'General';
@@ -520,25 +537,18 @@ class EmojiAutocompleteEngine {
         const before = text.substring(0, startOffset);
         const after = text.substring(endOffset);
 
-        const safeUrl = sanitizeImageUrl(emoji.url);
-        if (!safeUrl) {
+        const emojiEl = createInlineEmojiElement(emoji);
+        if (!emojiEl) {
           this.hide();
           return;
         }
-        const img = document.createElement('img');
-        img.className = 'custom-inline-emoji';
-        img.src = safeUrl;
-        img.alt = `:${emoji.shortcode}:`;
-        img.title = `:${emoji.shortcode}:`;
-        img.dataset.shortcode = emoji.shortcode;
-        img.loading = 'lazy';
 
         const parent = node.parentNode;
         const textBeforeNode = document.createTextNode(before);
         const textAfterNode = document.createTextNode('\u200B ' + after);
 
         parent.insertBefore(textBeforeNode, node);
-        parent.insertBefore(img, node);
+        parent.insertBefore(emojiEl, node);
         parent.insertBefore(textAfterNode, node);
         parent.removeChild(node);
 

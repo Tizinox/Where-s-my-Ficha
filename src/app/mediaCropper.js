@@ -258,6 +258,8 @@ export function createCropperMethods() {
             }
           } else if (targetType === 'wiki_cover') {
             initialOrientation = 'header';
+          } else if (targetType === 'custom_emoji') {
+            initialOrientation = 'square';
           } else if (targetType === 'tierlist_guest') {
             const tierlistStore = window.Alpine?.store('tierlist');
             const activeRatio = tierlistStore?.tokenAspectRatio || 'square';
@@ -283,7 +285,9 @@ export function createCropperMethods() {
             let aspectRatio = NaN;
             if (targetType === 'avatar') {
               aspectRatio = 3 / 4; // 3:4 Vertical Retrato para Avatar
-            } else if (targetType === 'icon' || targetType === 'tierlist_icon' || targetType === 'folder_icon' || targetType === 'custom_emoji' || targetType === 'favicon' || targetType === 'custom_tab_icon' || targetType === 'wiki_emblem') {
+            } else if (targetType === 'custom_emoji') {
+              aspectRatio = (!isGif && this.cropperAspectRatioMode === 'free') ? NaN : 1;
+            } else if (targetType === 'icon' || targetType === 'tierlist_icon' || targetType === 'folder_icon' || targetType === 'favicon' || targetType === 'custom_tab_icon' || targetType === 'wiki_emblem') {
               aspectRatio = 1; // 1:1 Cuadrado
             } else if (targetType === 'wiki_cover') {
               if (this.cropperAspectRatioMode === 'banner') aspectRatio = 5 / 1;

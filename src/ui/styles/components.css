@@ -291,7 +291,7 @@
   border-radius: 6px;
   overflow: hidden;
   border: 1px solid var(--wiki-border, var(--border-subtle));
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--wiki-bg-elevated, rgba(0, 0, 0, 0.38));
   flex-shrink: 0;
   position: relative;
   cursor: pointer;
@@ -356,7 +356,7 @@
   border-radius: 8px;
   overflow: hidden;
   border: 1px dashed var(--wiki-border-strong, var(--border-accent));
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--wiki-bg-elevated, rgba(0, 0, 0, 0.28));
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -992,7 +992,7 @@
   aspect-ratio: 16 / 9;
   border-radius: 8px;
   overflow: hidden;
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--wiki-bg-elevated, rgba(0, 0, 0, 0.28));
   border: 1px dashed var(--wiki-border-strong, rgba(255, 255, 255, 0.16));
   transition: border-color 0.2s ease, box-shadow 0.2s ease, aspect-ratio 0.25s ease, max-width 0.25s ease;
 }
@@ -1226,14 +1226,14 @@
 
 /* Caja de Lore / Trasfondo */
 .weapon-lore-card {
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--wiki-bg-elevated, rgba(0, 0, 0, 0.28));
   border-left: 3px solid var(--accent, #f59e0b);
   border-radius: 0 4px 4px 0;
   padding: 0.85rem 1rem;
   font-style: italic;
   font-size: 0.86rem;
   line-height: 1.6;
-  color: #cbd5e1;
+  color: var(--wiki-text-muted, #cbd5e1);
 }
 
 /* ── Indicadores Visuales de Inserción y Reordenación (Pizarra Bento) ── */

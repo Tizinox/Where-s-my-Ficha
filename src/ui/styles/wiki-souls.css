@@ -836,6 +836,18 @@ html:not(.sheet-mode-classic) #app-content {
   border-color: var(--wiki-accent);
 }
 
+.wiki-emoji-tile.is-dragging {
+  opacity: 0.45;
+  border-style: dashed;
+  border-color: var(--wiki-accent);
+}
+
+.wiki-flat-tab.is-drag-over {
+  color: var(--wiki-accent) !important;
+  border-bottom-color: var(--wiki-accent) !important;
+  background: var(--wiki-accent-dim) !important;
+}
+
 #app-header .souls-btn:not(#main-nav-tabs .souls-btn) {
   padding: 5px 9px;
   font-size: 0.74rem;
@@ -3243,9 +3255,22 @@ a.wiki-settings-card:hover {
 [data-corner-style="chamfer"] .toast,
 [data-corner-style="chamfer"] #tactical-floating-text-toolbar,
 [data-corner-style="chamfer"] #tf-color-popover,
-[data-corner-style="chamfer"] :is(#app, #modals-root, #tactical-floating-text-toolbar, #tactical-toast-container) [class*="rounded"]:not(.rounded-full):not([data-protect-circle]):not([data-protect-radius]):not([data-avatar-container]):not(.tier-token-avatar-box):not(.steam-avatar-frame-overlay):not(.tf-color-swatch):not(.tf-color-dot):not(.sanity-dot):not(.animate-spin):not(.cropper-point):not([style*="border-radius"]),
-[data-corner-style="chamfer"] :is(#app, #modals-root) button.rounded-full[class*="px-"]:not([data-protect-circle]):not([data-protect-radius]):not(.tf-color-swatch):not(.tf-color-dot):not([style*="border-radius"]) {
+[data-corner-style="chamfer"] :is(#app, #modals-root, #tactical-floating-text-toolbar, #tactical-toast-container) [class*="rounded"]:not(.rounded-full):not([data-protect-circle]):not([data-protect-radius]):not([data-avatar-container]):not(.tier-token-avatar-box):not(.steam-avatar-frame-overlay):not(.tf-color-swatch):not(.tf-color-dot):not(.sanity-dot):not(.animate-spin):not(.cropper-point):not([style*="border-radius"]) {
   border-radius: 0 !important;
+}
+
+/* Pastillas, chips y badges con borde 1px en modo bisel: esquinas nítidas (2px) sin clip-path destructivo */
+[data-corner-style="chamfer"] [data-quick-chips] button,
+[data-corner-style="chamfer"] .fandom-banner-meta-pill,
+[data-corner-style="chamfer"] .wiki-settings-kbd,
+[data-corner-style="chamfer"] .tactical-kbd,
+[data-corner-style="chamfer"] .kbd-badge,
+[data-corner-style="chamfer"] .tier-collapse-pill,
+[data-corner-style="chamfer"] .brand-tag,
+[data-corner-style="chamfer"] body:not(.sheet-mode-classic) .mode-badge,
+[data-corner-style="chamfer"] :is(#app, #modals-root) :is(button, span, div).rounded-full[class*="px-"]:not([data-protect-circle]):not([data-protect-radius]):not(.tf-color-swatch):not(.tf-color-dot):not([style*="border-radius"]) {
+  border-radius: 2px !important;
+  clip-path: none !important;
 }
 
 /* Bisel amplio en contenedores mayores, cabeceras y modales */
@@ -3336,21 +3361,14 @@ a.wiki-settings-card:hover {
   );
 }
 
-/* Micro-bisel octogonal en switches, badges y pills */
+/* Micro-bisel octogonal en switches y badges sólidos (sin borde 1px cortado) */
 [data-corner-style="chamfer"] .wiki-switch,
 [data-corner-style="chamfer"] .wiki-switch-thumb,
 [data-corner-style="chamfer"] [role="switch"],
 [data-corner-style="chamfer"] [role="switch"] > *,
 [data-corner-style="chamfer"] .wiki-segmented-btn,
 [data-corner-style="chamfer"] .wiki-settings-nav-item,
-[data-corner-style="chamfer"] .fandom-banner-meta-pill,
-[data-corner-style="chamfer"] .wiki-settings-kbd,
-[data-corner-style="chamfer"] .tactical-kbd,
-[data-corner-style="chamfer"] .kbd-badge,
-[data-corner-style="chamfer"] .tier-modifier-badge,
-[data-corner-style="chamfer"] .tier-collapse-pill,
-[data-corner-style="chamfer"] .brand-tag,
-[data-corner-style="chamfer"] body:not(.sheet-mode-classic) .mode-badge {
+[data-corner-style="chamfer"] .tier-modifier-badge {
   clip-path: polygon(
     4px 0,
     calc(100% - 4px) 0,
@@ -4031,7 +4049,7 @@ body.hide-icons-labels #modals-root label svg {
 #app .wiki-editorial-fields select.souls-select:not([data-keep-box="true"]):hover,
 #modals-root .wiki-editorial-fields input.form-input:not([data-keep-box="true"]):hover,
 #modals-root .wiki-editorial-fields select.form-select:not([data-keep-box="true"]):hover {
-  background-color: rgba(255, 255, 255, 0.03) !important;
+  background-color: color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 4%, transparent) !important;
   border-bottom-color: color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 45%, transparent) !important;
 }
 
@@ -4041,7 +4059,7 @@ body.hide-icons-labels #modals-root label svg {
 #app .wiki-editorial-fields select.souls-select:not([data-keep-box="true"]):focus,
 #modals-root .wiki-editorial-fields input.form-input:not([data-keep-box="true"]):focus,
 #modals-root .wiki-editorial-fields select.form-select:not([data-keep-box="true"]):focus {
-  background-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 6%, rgba(255, 255, 255, 0.015)) !important;
+  background-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 7%, transparent) !important;
   border-bottom-color: var(--wiki-accent, #C8AA6E) !important;
   box-shadow: 0 1px 0 0 color-mix(in srgb, var(--wiki-accent, #C8AA6E) 65%, transparent) !important;
   outline: none !important;
@@ -4082,12 +4100,17 @@ body.hide-icons-labels #modals-root label svg {
 
 #app .wiki-editorial-fields .rich-text-editor:not([data-custom-height="true"]):not(.rpg-lined-area),
 #modals-root .wiki-editorial-fields .rich-text-editor:not([data-custom-height="true"]):not(.rpg-lined-area) {
-  min-height: 44px !important;
+  min-height: max(44px, var(--editorial-ph-height, 0px)) !important;
 }
 
 #app .wiki-editorial-fields .rich-text-editor.min-h-\[90px\]:not([data-custom-height="true"]),
 #modals-root .wiki-editorial-fields .rich-text-editor.min-h-\[90px\]:not([data-custom-height="true"]) {
-  min-height: 76px !important;
+  min-height: max(76px, var(--editorial-ph-height, 0px)) !important;
+}
+
+#app .wiki-editorial-fields .rich-text-editor[data-custom-height="true"].is-empty:focus,
+#modals-root .wiki-editorial-fields .rich-text-editor[data-custom-height="true"].is-empty:focus {
+  min-height: max(var(--editorial-base-min-h, 44px), var(--editorial-ph-height, 0px)) !important;
 }
 
 /* Estado VACÍO: renglón punteado + placeholder nítido que auto-adapta la altura sin scrollbar */
@@ -4111,7 +4134,10 @@ body.hide-icons-labels #modals-root label svg {
 #app .wiki-editorial-fields .rich-text-editor.is-empty:focus::before,
 #modals-root .wiki-editorial-fields .rich-text-editor.is-empty:focus::before {
   position: absolute !important;
-  inset: 0 !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: auto !important;
   padding: inherit !important;
   width: auto !important;
   height: auto !important;
@@ -4140,7 +4166,7 @@ body.hide-icons-labels #modals-root label svg {
 #app .wiki-editorial-fields .rich-text-editor:not(.rpg-lined-area):not([data-keep-box="true"]):hover,
 #modals-root .wiki-editorial-fields textarea.form-textarea:not([data-keep-box="true"]):hover,
 #modals-root .wiki-editorial-fields .rich-text-editor:not(.rpg-lined-area):not([data-keep-box="true"]):hover {
-  background-color: rgba(255, 255, 255, 0.03) !important;
+  background-color: color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 4%, transparent) !important;
   border-bottom: 1px solid color-mix(in srgb, var(--wiki-border-strong, rgba(255, 255, 255, 0.34)) 92%, transparent) !important;
 }
 
@@ -4150,7 +4176,7 @@ body.hide-icons-labels #modals-root label svg {
 #app .wiki-editorial-fields .rich-text-editor:not(.rpg-lined-area):not([data-keep-box="true"]):focus,
 #modals-root .wiki-editorial-fields textarea.form-textarea:not([data-keep-box="true"]):focus,
 #modals-root .wiki-editorial-fields .rich-text-editor:not(.rpg-lined-area):not([data-keep-box="true"]):focus {
-  background-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 6%, rgba(255, 255, 255, 0.015)) !important;
+  background-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 7%, transparent) !important;
   border-bottom: 1px solid var(--wiki-accent, #C8AA6E) !important;
   box-shadow: 0 1px 0 0 color-mix(in srgb, var(--wiki-accent, #C8AA6E) 65%, transparent) !important;
   outline: none !important;

@@ -9,6 +9,7 @@
 import { renderStudioBlockTemplates } from './customStudioBlocks';
 import { renderStudioWordRibbon } from './customStudioRibbon';
 import { renderCustomSectionGroupsHtml } from '@ui/tabs/tabCustom';
+import { renderCyberColorPopover } from '@ui/views/settings/cyberColorPopover';
 
 let _cachedStudioPreviewHtml: string | null = null;
 function getStudioLivePreviewGroupsHtml(): string {
@@ -3540,148 +3541,12 @@ export function renderCustomSectionStudio(): string {
       });
       window._wimsfStudioColorReady = true;
     ">
-    <template x-teleport="body">
-      <div x-show="isOpen" x-cloak
-        @click.outside="if (!isPickingEyeDropper && !window._wimsfEyeDropperActive) close()"
-        @keydown.escape.window="if (isOpen && !isPickingEyeDropper && !window._wimsfEyeDropperActive) close()">
-      <div
-        data-protect-contrast="true"
-        :style="popoverStyle"
-        @click.stop
-        class="cyber-color-popover w-72 max-w-[94vw] p-3.5 rounded-2xl flex flex-col gap-2.5 bg-[#0b0e14]/98 backdrop-blur-xl border border-white/20 shadow-[0_24px_60px_rgba(0,0,0,0.98)]">
-
-        <!-- Encabezado -->
-        <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-5 h-5 rounded-full border border-white/60 shadow-inner shrink-0"
-              data-swatch data-protect-circle data-protect-radius
-              :style="\`background-color: \${currentHex};\`"></span>
-            <span class="text-xs font-semibold text-white tracking-wide font-sans truncate" x-text="label"></span>
-          </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button type="button"
-              @click="if (window._wimsfStudioColorCfg?.setHex) window._wimsfStudioColorCfg.setHex(''); close();"
-              class="text-[10.5px] font-medium font-sans text-white/75 hover:text-white px-2 py-0.5 rounded-md bg-white/5 hover:bg-white/15 border border-white/15 transition-colors cursor-pointer"
-              title="Usar color del tema actual">Tema</button>
-            <button type="button" @click="close()"
-              class="p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-              title="Cerrar (Esc)">
-              <i data-lucide="x" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- Cuadro 2D: Saturación y Brillo (SV Box) -->
-        <div class="w-full h-28 rounded-lg relative overflow-hidden cursor-crosshair border border-white/20 select-none touch-none"
-          :style="\`background-color: hsl(\${h}, 100%, 50%); background-image: linear-gradient(to bottom, transparent, #000000), linear-gradient(to right, #ffffff, transparent);\`"
-          @pointerdown="handleSvPointerDown($event)">
-          <div class="absolute w-4 h-4 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.9),0_0_4px_rgba(0,0,0,0.8)] -translate-x-1/2 -translate-y-1/2 pointer-events-none bg-transparent"
-            data-protect-circle data-protect-radius
-            :style="\`left: \${s}%; top: \${100 - v}%;\`"></div>
-        </div>
-
-        <!-- Barra Horizontal: Hue (Tono 0 - 360°) -->
-        <div class="flex flex-col gap-1">
-          <div class="flex items-center justify-between text-[10px] text-white/50 font-mono">
-            <span>Tono</span>
-            <span x-text="\`\${h}°\`"></span>
-          </div>
-          <div class="w-full h-3.5 rounded-full relative cursor-pointer border border-black/70 select-none touch-none"
-            style="background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);"
-            @pointerdown="handleHuePointerDown($event)">
-            <div class="absolute top-1/2 -translate-y-1/2 w-4.5 h-4.5 rounded-full bg-white border border-black/80 shadow-[0_0_4px_rgba(0,0,0,0.8)] -translate-x-1/2 pointer-events-none"
-              data-protect-circle data-protect-radius
-              :style="\`left: \${(h / 360) * 100}%;\`"></div>
-          </div>
-        </div>
-
-        <!-- Fila de Inputs Multimodo (HEX / RGB / HSL) + Pipeta + Copiar -->
-        <div class="flex items-center gap-1.5 p-1 rounded-xl bg-[#06080d] border border-white/15">
-          <div x-show="mode === 'hex'" class="flex-1 flex items-center gap-1.5 px-2">
-            <span class="text-[10px] font-mono font-bold text-amber-400 select-none">HEX</span>
-            <input type="text" class="no-multiline w-full px-1 py-0.5 rounded bg-transparent border-none text-xs font-mono font-bold text-white focus:outline-none text-center uppercase"
-              maxlength="7"
-              x-model="hexInput"
-              @input="onHexInput($event)"
-              @keydown.enter.prevent="applyColor()"
-              spellcheck="false" />
-          </div>
-
-          <div x-show="mode === 'rgb'" class="flex-1 flex items-center justify-between gap-1 px-1">
-            <div class="flex flex-col items-center flex-1">
-              <input type="number" min="0" max="255" class="no-multiline w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
-                x-model.number="rgbR" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
-              <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">R</span>
-            </div>
-            <div class="flex flex-col items-center flex-1">
-              <input type="number" min="0" max="255" class="no-multiline w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
-                x-model.number="rgbG" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
-              <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">G</span>
-            </div>
-            <div class="flex flex-col items-center flex-1">
-              <input type="number" min="0" max="255" class="no-multiline w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
-                x-model.number="rgbB" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
-              <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">B</span>
-            </div>
-          </div>
-
-          <div x-show="mode === 'hsl'" class="flex-1 flex items-center justify-between gap-1 px-1">
-            <div class="flex flex-col items-center flex-1">
-              <input type="number" min="0" max="360" class="no-multiline w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
-                x-model.number="hslH" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
-              <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">H°</span>
-            </div>
-            <div class="flex flex-col items-center flex-1">
-              <input type="number" min="0" max="100" class="no-multiline w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
-                x-model.number="hslS" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
-              <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">S%</span>
-            </div>
-            <div class="flex flex-col items-center flex-1">
-              <input type="number" min="0" max="100" class="no-multiline w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
-                x-model.number="hslL" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
-              <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">L%</span>
-            </div>
-          </div>
-
-          <button type="button" @click="pickWithEyeDropper()"
-            class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 active:scale-95 text-white/70 hover:text-amber-300 transition-all flex items-center justify-center cursor-pointer shrink-0 border border-white/10"
-            title="Cuentagotas: Tomar color de la pantalla">
-            <i data-lucide="pipette" class="w-3.5 h-3.5"></i>
-          </button>
-          <button type="button" @click="copyColor()"
-            class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 active:scale-95 text-white/70 hover:text-white transition-all flex items-center justify-center cursor-pointer shrink-0 border border-white/10"
-            title="Copiar código actual">
-            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-          </button>
-          <button type="button" @click="cycleMode()"
-            class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 active:scale-95 text-white/70 hover:text-white transition-all flex items-center justify-center cursor-pointer shrink-0 border border-white/10"
-            title="Cambiar formato: HEX / RGB / HSL">
-            <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
-          </button>
-        </div>
-
-        <!-- Paleta de Colores Rápidos -->
-        <template x-if="swatches && swatches.length > 0">
-          <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/10">
-            <template x-for="swatch in swatches" :key="swatch.color">
-              <button type="button" data-swatch data-protect-circle data-protect-radius
-                class="w-5 h-5 rounded-full border border-black/50 hover:scale-125 transition-transform cursor-pointer shadow-sm"
-                :style="\`background-color: \${swatch.color};\`"
-                :title="swatch.title || swatch.color"
-                @click.prevent="setFromHex(swatch.color, true)"></button>
-            </template>
-          </div>
-        </template>
-
-        <!-- Botón Aplicar Color -->
-        <button type="button" @click="applyColor()"
-          class="w-full py-1.5 px-3 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 border border-amber-500/60 text-amber-300 hover:text-white text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer shadow-sm">
-          <i data-lucide="check" class="w-3.5 h-3.5 stroke-[2.5]"></i>
-          <span>Aplicar color</span>
-        </button>
-      </div>
-      </div>
-    </template>
+    ${renderCyberColorPopover({
+      resetLabel: 'Tema',
+      resetTitle: 'Usar color del tema actual',
+      resetClickExpr: "if (window._wimsfStudioColorCfg?.setHex) window._wimsfStudioColorCfg.setHex(''); close();",
+      applyLabel: 'Aplicar',
+    })}
   </div>
 </div>
 </template>

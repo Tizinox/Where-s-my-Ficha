@@ -17,6 +17,9 @@ const LIBRARIES_USED: ExternalResourceLink[] = [
   { name: 'Dexie.js', role: 'Base de datos local en IndexedDB (guardado offline)', url: 'https://dexie.org' },
   { name: 'Lucide Icons', role: 'Catálogo de iconografía vectorial', url: 'https://lucide.dev' },
   { name: 'Cropper.js', role: 'Recorte, zoom y encuadre de imágenes', url: 'https://fengyuanchen.github.io/cropperjs/' },
+  { name: 'SnapDOM', role: 'Captura visual fiel de fichas y Tier Lists a PNG/WebP', url: 'https://github.com/zumerlab/snapdom' },
+  { name: 'pdf-lib', role: 'Generación de dossiers y exportaciones en PDF sin pérdida', url: 'https://pdf-lib.js.org' },
+  { name: 'fflate', role: 'Compresión y empaquetado de copias .wimsf.zip', url: 'https://github.com/101arrowz/fflate' },
   { name: 'Vitest', role: 'Suite de pruebas automatizadas', url: 'https://vitest.dev' },
 ];
 

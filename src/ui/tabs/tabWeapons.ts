@@ -2,6 +2,8 @@
  * @file src/ui/tabs/tabWeapons.ts
  */
 
+import { renderCyberColorPopoverBody } from '@ui/views/settings/cyberColorPopover';
+
 export function renderTabWeapons(): string {
   return `<!-- =========================================================
      PESTAÑA 8: ARMAS Y ARTEFACTOS (REDDISEÑO MODULAR DINÁMICO)
@@ -1193,7 +1195,6 @@ export function renderTabWeapons(): string {
     class="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm no-print"
     role="dialog" aria-modal="true" aria-label="Selector de color de aura de arma">
     <div
-      data-protect-contrast="true"
       x-data="cyberColorPicker({
         label: 'Color de Aura',
         defaultColor: '#38bdf8',
@@ -1214,147 +1215,16 @@ export function renderTabWeapons(): string {
         }
       })"
       @click.stop
-      class="cyber-color-popover w-80 max-w-[94vw] p-4 rounded-2xl flex flex-col gap-3 bg-[#0b0e14]/98 backdrop-blur-xl border border-white/20 shadow-[0_24px_60px_rgba(0,0,0,0.98)]">
-
-      <!-- Encabezado -->
-      <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <span class="w-6 h-6 rounded-full border border-white/60 shadow-inner shrink-0"
-            data-swatch data-protect-circle data-protect-radius
-            :style="\`background-color: \${currentHex};\`"></span>
-          <div class="min-w-0">
-            <span class="text-xs font-semibold text-white tracking-wide font-sans block leading-tight">Color de Aura</span>
-            <span class="text-[10px] font-mono text-slate-400 truncate block"
-              x-text="activeColorWeapon?.name || 'Arma / Artefacto'"></span>
-          </div>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button"
-            @click="if (colorPickerWeaponId) { $store.characters.setWeaponRarityColor(colorPickerWeaponId, ''); } closeWeaponColorPicker();"
-            class="text-[11px] font-medium font-sans text-white/75 hover:text-white px-2.5 py-1 rounded-md bg-white/5 hover:bg-white/15 border border-white/15 transition-colors cursor-pointer"
-            title="Restablecer al color automático según la rareza">Auto</button>
-          <button type="button" @click="closeWeaponColorPicker()"
-            class="p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-            title="Cerrar (Esc)">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </div>
-      </div>
-
-      <!-- Cuadro 2D: Saturación y Brillo (SV Box) -->
-      <div class="w-full h-32 rounded-lg relative overflow-hidden cursor-crosshair border border-white/20 select-none touch-none"
-        :style="\`background-color: hsl(\${h}, 100%, 50%); background-image: linear-gradient(to bottom, transparent, #000000), linear-gradient(to right, #ffffff, transparent);\`"
-        @pointerdown="handleSvPointerDown($event)">
-        <div class="absolute w-4 h-4 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.9),0_0_4px_rgba(0,0,0,0.8)] -translate-x-1/2 -translate-y-1/2 pointer-events-none bg-transparent"
-          data-protect-circle data-protect-radius
-          :style="\`left: \${s}%; top: \${100 - v}%;\`"></div>
-      </div>
-
-      <!-- Barra Horizontal: Hue (Tono 0 - 360°) -->
-      <div class="flex flex-col gap-1">
-        <div class="flex items-center justify-between text-[10px] text-white/50 font-mono">
-          <span>Tono</span>
-          <span x-text="\`\${h}°\`"></span>
-        </div>
-        <div class="w-full h-3.5 rounded-full relative cursor-pointer border border-black/70 select-none touch-none"
-          style="background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);"
-          @pointerdown="handleHuePointerDown($event)">
-          <div class="absolute top-1/2 -translate-y-1/2 w-4.5 h-4.5 rounded-full bg-white border border-black/80 shadow-[0_0_4px_rgba(0,0,0,0.8)] -translate-x-1/2 pointer-events-none"
-            data-protect-circle data-protect-radius
-            :style="\`left: \${(h / 360) * 100}%;\`"></div>
-        </div>
-      </div>
-
-      <!-- Fila de Inputs Multimodo (HEX / RGB / HSL) + Pipeta + Copiar -->
-      <div class="flex items-center gap-1.5 p-1 rounded-xl bg-[#06080d] border border-white/15">
-        <!-- Modo HEX -->
-        <div x-show="mode === 'hex'" class="flex-1 flex items-center gap-1.5 px-2">
-          <span class="text-[10px] font-mono font-bold text-amber-400 select-none">HEX</span>
-          <input type="text" class="w-full px-1.5 py-0.5 rounded bg-transparent border-none text-xs font-mono font-bold text-white focus:outline-none text-center"
-            maxlength="7"
-            x-model="hexInput"
-            @input="onHexInput($event)"
-            @keydown.enter.prevent="applyColor()"
-            spellcheck="false" />
-        </div>
-
-        <!-- Modo RGB -->
-        <div x-show="mode === 'rgb'" class="flex-1 flex items-center justify-between gap-1 px-1">
-          <div class="flex flex-col items-center flex-1">
-            <input type="number" min="0" max="255" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
-              x-model.number="rgbR" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
-            <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">R</span>
-          </div>
-          <div class="flex flex-col items-center flex-1">
-            <input type="number" min="0" max="255" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
-              x-model.number="rgbG" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
-            <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">G</span>
-          </div>
-          <div class="flex flex-col items-center flex-1">
-            <input type="number" min="0" max="255" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
-              x-model.number="rgbB" @input="onRgbInput()" @keydown.enter.prevent="applyColor()" />
-            <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">B</span>
-          </div>
-        </div>
-
-        <!-- Modo HSL -->
-        <div x-show="mode === 'hsl'" class="flex-1 flex items-center justify-between gap-1 px-1">
-          <div class="flex flex-col items-center flex-1">
-            <input type="number" min="0" max="360" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
-              x-model.number="hslH" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
-            <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">H°</span>
-          </div>
-          <div class="flex flex-col items-center flex-1">
-            <input type="number" min="0" max="100" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
-              x-model.number="hslS" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
-            <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">S%</span>
-          </div>
-          <div class="flex flex-col items-center flex-1">
-            <input type="number" min="0" max="100" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-amber-400 focus:outline-none"
-              x-model.number="hslL" @input="onHslInput()" @keydown.enter.prevent="applyColor()" />
-            <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">L%</span>
-          </div>
-        </div>
-
-        <!-- Cuentagotas -->
-        <button type="button" @click="pickWithEyeDropper()"
-          class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 active:scale-95 text-white/70 hover:text-amber-300 transition-all flex items-center justify-center cursor-pointer shrink-0 border border-white/10"
-          title="Cuentagotas: Tomar color de la pantalla">
-          <i data-lucide="pipette" class="w-3.5 h-3.5"></i>
-        </button>
-
-        <!-- Copiar -->
-        <button type="button" @click="copyColor()"
-          class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 active:scale-95 text-white/70 hover:text-white transition-all flex items-center justify-center cursor-pointer shrink-0 border border-white/10"
-          title="Copiar código actual">
-          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-        </button>
-
-        <!-- Cambiar modo -->
-        <button type="button" @click="cycleMode()"
-          class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 active:scale-95 text-white/70 hover:text-white transition-all flex items-center justify-center cursor-pointer shrink-0 border border-white/10"
-          title="Cambiar formato: HEX / RGB / HSL">
-          <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
-        </button>
-      </div>
-
-      <!-- Paleta de Colores Rápidos (Rarezas + Acentos) -->
-      <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-white/10">
-        <template x-for="swatch in swatches" :key="swatch.color">
-          <button type="button" data-swatch data-protect-circle data-protect-radius
-            class="w-5 h-5 rounded-full border border-black/50 hover:scale-125 transition-transform cursor-pointer shadow-sm"
-            :style="\`background-color: \${swatch.color};\`"
-            :title="swatch.title"
-            @click.prevent="setFromHex(swatch.color, true)"></button>
-        </template>
-      </div>
-
-      <!-- Botón Aplicar Color -->
-      <button type="button" @click="applyColor()"
-        class="w-full py-2 px-3 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 border border-amber-500/60 text-amber-300 hover:text-white text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer shadow-sm mt-0.5">
-        <i data-lucide="check" class="w-3.5 h-3.5 stroke-[2.5]"></i>
-        <span>Aplicar Color</span>
-      </button>
+      class="cyber-color-popover w-80 max-w-[94vw] p-3.5 flex flex-col gap-2.5 border shadow-2xl"
+      style="background-color: var(--wiki-bg-canvas, #141720); border-color: var(--wiki-border-strong, rgba(255,255,255,0.2)); border-radius: var(--wiki-radius-sm, 2px); color: var(--wiki-text-main, #f1f5f9);">
+      ${renderCyberColorPopoverBody({
+        resetLabel: 'Auto',
+        resetTitle: 'Restablecer al color automático según la rareza',
+        resetClickExpr: "if (colorPickerWeaponId) { $store.characters.setWeaponRarityColor(colorPickerWeaponId, ''); } closeWeaponColorPicker();",
+        closeClickExpr: 'closeWeaponColorPicker()',
+        subtitleExpr: "activeColorWeapon?.name || 'Arma / Artefacto'",
+        applyLabel: 'Aplicar',
+      })}
     </div>
   </div>
 

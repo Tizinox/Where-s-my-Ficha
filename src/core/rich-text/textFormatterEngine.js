@@ -8,7 +8,19 @@
  * almacenamiento en Alpine.js y persistencia en JSON/localStorage.
  */
 
-import { escapeHtml, sanitizeHexColor, sanitizeImageUrl } from '@core/security/sanitize.ts';
+import { escapeHtml, sanitizeHexColor } from '@core/security/sanitize.ts';
+import { buildInlineEmojiHtml, createInlineEmojiElement } from '@features/emojis/emojiHelpers.ts';
+import {
+  parseFlexibleColorInput,
+  computeFloatingPopoverPosition,
+  getRecentColors,
+  recordRecentColor,
+  extractTextOffsetsInEditor,
+  restoreRangeFromTextOffsets,
+  applyColorToDomRange,
+  removeColorFromDomRange,
+} from '@core/ui/colorPickerHelpers.ts';
+import { pickColorFromScreen } from '@core/ui/screenPipette.ts';
 
 /**
  * Convierte valores de color a formato Hexadecimal limpio (#rrggbb)
@@ -353,10 +365,8 @@ function applyInlineMarkdown(escapedText) {
     try {
       const emoji = window.Alpine?.store('customEmojis')?.getEmojiByShortcode(code);
       if (emoji && emoji.url) {
-        const safeUrl = sanitizeImageUrl(emoji.url);
-        if (!safeUrl) return match;
-        const safeCode = escapeHtml(emoji.shortcode || code);
-        return `<img class="custom-inline-emoji" src="${escapeHtml(safeUrl)}" alt=":${safeCode}:" title=":${safeCode}:" data-shortcode="${safeCode}" loading="lazy" />`;
+        const html = buildInlineEmojiHtml(emoji);
+        if (html) return html;
       }
     } catch { }
     return match;
@@ -577,6 +587,12 @@ export function serializeHtmlToMarkdown(source) {
             blockJustEnded = false;
             endedWithBr = true;
             hasEmittedAnything = true;
+          } else if (child.classList?.contains('custom-inline-emoji-frame')) {
+            const rawCode = child.getAttribute('data-shortcode') || child.querySelector('img')?.getAttribute('data-shortcode') || '';
+            const code = rawCode.trim();
+            if (code) {
+              appendText(`:${code}:`, { color: null, bold: false, italic: false, underline: false, strike: false, align: state.align || null });
+            }
           } else if (tag === 'IMG') {
             const rawCode = child.getAttribute('data-shortcode') || (child.getAttribute('alt') || '').replace(/^:|:$/g, '');
             const code = rawCode.trim();
@@ -624,6 +640,8 @@ export function serializeHtmlToMarkdown(source) {
 
   // Fallback mínimo para entornos sin DOM (SSR / Node puro)
   return cleanedHtml
+    .replace(/<span\b[^>]*class="[^"]*custom-inline-emoji-frame[^"]*"[^>]*data-shortcode="([^"]+)"[^>]*>[\s\S]*?<\/span>/gi, ':$1:')
+    .replace(/<img\b[^>]*data-shortcode="([^"]+)"[^>]*\/?>/gi, ':$1:')
     .replace(/<div\b[^>]*>\s*(?:<(?:span|b|strong|i|em|u|font)\b[^>]*>\s*)*<br\s*\/?>\s*(?:<\/(?:span|b|strong|i|em|u|font)>\s*)*<\/div>/gi, '\n')
     .replace(/<div\b[^>]*>([\s\S]*?)<\/div>/gi, '\n$1')
     .replace(/<p\b[^>]*>([\s\S]*?)<\/p>/gi, '\n$1')
@@ -641,6 +659,94 @@ export function formatRichText(text) {
   return parseMarkdownToHtml(text);
 }
 
+let _phMeasureMirrorEl = null;
+
+function _getPlaceholderMeasureMirror() {
+  if (typeof document === 'undefined' || !document.body) return null;
+  if (_phMeasureMirrorEl && _phMeasureMirrorEl.isConnected) return _phMeasureMirrorEl;
+  const el = document.createElement('div');
+  el.setAttribute('aria-hidden', 'true');
+  el.style.cssText = [
+    'position: fixed',
+    'top: -99999px',
+    'left: -99999px',
+    'visibility: hidden',
+    'pointer-events: none',
+    'z-index: -1',
+    'box-sizing: border-box',
+    'white-space: pre-wrap',
+    'word-wrap: break-word',
+    'overflow-wrap: anywhere',
+    'word-break: break-word',
+    'height: auto',
+    'min-height: 0',
+    'max-height: none',
+  ].join('; ');
+  document.body.appendChild(el);
+  _phMeasureMirrorEl = el;
+  return el;
+}
+
+/**
+ * Mide la altura border-box exacta (px) necesaria para mostrar íntegro el placeholder
+ * multilínea de un `.rich-text-editor.is-empty` sin saltos ni recortes al enfocarlo.
+ */
+export function measureRichEditorPlaceholderHeight(editor) {
+  if (!editor || typeof window === 'undefined' || !editor.classList?.contains('is-empty')) return 0;
+
+  // Sin foco, `::before` está en flujo normal (`position: static; height: auto`), así que
+  // el propio bounding rect del editor refleja con precisión sub-píxel la altura del placeholder.
+  if (typeof document !== 'undefined' && document.activeElement !== editor) {
+    const rectH = editor.getBoundingClientRect ? editor.getBoundingClientRect().height : 0;
+    if (rectH > 0) return Math.ceil(rectH);
+  }
+
+  const cs = window.getComputedStyle(editor);
+  const borderY = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+  const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+
+  let phCs = null;
+  try {
+    phCs = window.getComputedStyle(editor, '::before');
+  } catch {
+    phCs = null;
+  }
+
+  const rawPhH = phCs ? parseFloat(phCs.height) : NaN;
+  if (Number.isFinite(rawPhH) && rawPhH > 0) {
+    const phBoxH = phCs.boxSizing === 'border-box' ? rawPhH : rawPhH + padY;
+    return Math.ceil(phBoxH + borderY);
+  }
+
+  // Fallback seguro si getComputedStyle(::before).height devuelve 'auto' o 0
+  const phText = editor.getAttribute('data-placeholder') || '';
+  if (!phText) return 0;
+
+  const width = editor.clientWidth || (editor.getBoundingClientRect ? editor.getBoundingClientRect().width : 0);
+  const mirror = _getPlaceholderMeasureMirror();
+  if (!mirror || !(width > 0)) return 0;
+
+  mirror.style.width = `${width}px`;
+  mirror.style.paddingTop = cs.paddingTop;
+  mirror.style.paddingRight = cs.paddingRight;
+  mirror.style.paddingBottom = cs.paddingBottom;
+  mirror.style.paddingLeft = cs.paddingLeft;
+  mirror.style.fontFamily = (phCs && phCs.fontFamily) || cs.fontFamily;
+  mirror.style.fontSize = (phCs && phCs.fontSize) || cs.fontSize;
+  mirror.style.fontWeight = (phCs && phCs.fontWeight) || cs.fontWeight;
+  mirror.style.fontStyle = (phCs && phCs.fontStyle) || cs.fontStyle || 'italic';
+  mirror.style.lineHeight = (phCs && phCs.lineHeight) || cs.lineHeight;
+  mirror.style.letterSpacing = (phCs && phCs.letterSpacing) || cs.letterSpacing;
+  mirror.style.wordSpacing = (phCs && phCs.wordSpacing) || cs.wordSpacing;
+  mirror.style.textTransform = (phCs && phCs.textTransform) || cs.textTransform;
+  mirror.textContent = phText;
+
+  const mirrorH = (mirror.getBoundingClientRect ? mirror.getBoundingClientRect().height : 0) || mirror.offsetHeight || 0;
+  mirror.textContent = '';
+
+  return mirrorH > 0 ? Math.ceil(mirrorH + borderY) : 0;
+}
+
 /**
  * Motor Global de Formato de Texto
  */
@@ -655,10 +761,22 @@ class TextFormatterEngine {
     this.savedSelectionEnd = 0;
     this.isVisible = false;
     this.toolbarEl = null;
+    this.colorPopoverEl = null;
+    this.selectionGhostEl = null;
     this._enhancedTextareas = new WeakSet();
     this._isScanning = false;
     this._isColorPopoverOpen = false;
     this._selectionRafId = null;
+
+    // Sesión activa de coloración (permite vista previa en vivo + conservación de rango + revertir en Esc)
+    this._colorSessionActive = false;
+    this._colorSessionDirty = false;
+    this._colorSessionEditor = null;
+    this._colorSessionOriginalHtml = '';
+    this._colorSessionOffsets = null;
+    this._colorSessionInput = null;
+    this._colorSessionInputStart = 0;
+    this._colorSessionInputEnd = 0;
 
     // Estado interno del selector de color interactivo
     this._pickerH = 0;
@@ -671,6 +789,7 @@ class TextFormatterEngine {
     this._onKeyDown = this._onKeyDown.bind(this);
     this._onWindowClick = this._onWindowClick.bind(this);
     this._onScroll = this._onScroll.bind(this);
+    this._onResize = this._onResize.bind(this);
   }
 
   init() {
@@ -683,7 +802,8 @@ class TextFormatterEngine {
     document.addEventListener('keydown', this._onKeyDown);
     document.addEventListener('mousedown', this._onWindowClick);
     window.addEventListener('scroll', this._onScroll, { capture: true, passive: true });
-    window.addEventListener('resize', () => this.hide(), { passive: true });
+    window.addEventListener('resize', this._onResize, { passive: true });
+    window.addEventListener('wimsf-recent-colors-updated', () => this._renderRecentSwatches());
 
     // Escanear y elevar textareas a editores enriquecidos
     this.scanAndEnhance();
@@ -700,10 +820,24 @@ class TextFormatterEngine {
             const node = added[j];
             if (node.nodeType === 1) { // Node.ELEMENT_NODE
               // Ignorar mutaciones disparadas por nuestros propios componentes para evitar bucles
-              if (node.classList?.contains('rich-text-editor') || node.classList?.contains('rich-formatted') || node.id === 'tactical-floating-text-toolbar' || node.id === 'tactical-emoji-autocomplete-popup') {
+              if (
+                node.classList?.contains('rich-text-editor') ||
+                node.classList?.contains('rich-formatted') ||
+                node.id === 'tactical-floating-text-toolbar' ||
+                node.id === 'tf-color-popover' ||
+                node.id === 'tf-selection-ghost-layer' ||
+                node.id === 'tactical-emoji-autocomplete-popup'
+              ) {
                 continue;
               }
-              if (node.closest && (node.closest('.rich-formatted') || node.closest('.rich-text-editor') || node.closest('#tactical-floating-text-toolbar') || node.closest('#tactical-emoji-autocomplete-popup'))) {
+              if (
+                node.closest &&
+                (node.closest('.rich-formatted') ||
+                  node.closest('.rich-text-editor') ||
+                  node.closest('#tactical-floating-text-toolbar') ||
+                  node.closest('#tf-color-popover') ||
+                  node.closest('#tactical-emoji-autocomplete-popup'))
+              ) {
                 continue;
               }
               if (node.tagName === 'TEXTAREA' || (node.querySelector && node.querySelector('textarea:not(.no-rich)'))) {
@@ -756,182 +890,204 @@ class TextFormatterEngine {
   _createToolbar() {
     if (this.toolbarEl) return;
 
+    // 1. Capa visual ligera que mantiene resaltado el texto mientras el selector de color está abierto
+    const ghostLayer = document.createElement('div');
+    ghostLayer.id = 'tf-selection-ghost-layer';
+    ghostLayer.style.cssText = 'position:fixed;inset:0;z-index:999990;pointer-events:none;display:none;';
+    document.body.appendChild(ghostLayer);
+    this.selectionGhostEl = ghostLayer;
+
+    // 2. Barra flotante editorial plana (100% íconos Lucide, sin cajas ni glows excesivos)
     const bar = document.createElement('div');
     bar.id = 'tactical-floating-text-toolbar';
-    bar.className = 'fixed z-[9999999] flex items-center gap-1 p-1 rounded-xl transition-all duration-150 select-none pointer-events-auto opacity-0 scale-95 pointer-events-none';
-    bar.setAttribute('data-protect-contrast', 'true');
+    bar.className = 'fixed z-[1000005] flex items-center gap-0.5 px-1.5 py-1 transition-[opacity,transform] duration-150 select-none opacity-0 scale-95 pointer-events-none';
     bar.style.top = '-9999px';
     bar.style.left = '-9999px';
     bar.style.visibility = 'hidden';
-    bar.style.backgroundColor = '#0b0e14';
-    bar.style.borderWidth = 'var(--border-width, 1px)';
+    bar.style.backgroundColor = 'var(--wiki-bg-canvas, #141720)';
+    bar.style.color = 'var(--wiki-text-main, #f1f5f9)';
+    bar.style.borderWidth = '1px';
     bar.style.borderStyle = 'solid';
-    bar.style.borderColor = 'var(--border-accent, rgba(211, 193, 146, 0.55))';
-    bar.style.boxShadow = '0 14px 38px rgba(0, 0, 0, 0.98), 0 0 0 1px rgba(255, 255, 255, 0.08)';
+    bar.style.borderColor = 'var(--wiki-border-strong, rgba(255, 255, 255, 0.2))';
+    bar.style.borderRadius = 'var(--wiki-radius-sm, 2px)';
+    bar.style.boxShadow = '0 10px 28px rgba(0, 0, 0, 0.55)';
     bar.setAttribute('role', 'toolbar');
     bar.setAttribute('aria-label', 'Formato de Texto');
 
     bar.innerHTML = `
-      <button type="button" data-format="bold" class="tf-btn px-2.5 py-1 rounded-lg text-xs font-bold text-parchment-cream hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center font-serif cursor-pointer" title="Negrita / Grueso (Bold) [Ctrl+B]">
-        <span class="font-extrabold text-sm leading-none" style="text-shadow: 0 0 1px currentColor;">B</span>
+      <button type="button" data-format="bold" class="tf-btn wiki-flat-btn !p-1.5" title="Negrita [Ctrl+B]">
+        <i data-lucide="bold" class="w-3.5 h-3.5"></i>
       </button>
-      <button type="button" data-format="italic" class="tf-btn px-2.5 py-1 rounded-lg text-xs font-medium italic text-parchment-cream hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center font-serif cursor-pointer" title="Cursiva (Italic) [Ctrl+I]">
-        <span class="italic text-sm leading-none">I</span>
+      <button type="button" data-format="italic" class="tf-btn wiki-flat-btn !p-1.5" title="Cursiva [Ctrl+I]">
+        <i data-lucide="italic" class="w-3.5 h-3.5"></i>
       </button>
-      <button type="button" data-format="underline" class="tf-btn px-2.5 py-1 rounded-lg text-xs font-medium underline text-parchment-cream hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center font-serif cursor-pointer" title="Subrayado (Underline) [Ctrl+U]">
-        <span class="underline text-sm leading-none">U</span>
+      <button type="button" data-format="underline" class="tf-btn wiki-flat-btn !p-1.5" title="Subrayado [Ctrl+U]">
+        <i data-lucide="underline" class="w-3.5 h-3.5"></i>
       </button>
-      <button type="button" data-format="strikethrough" class="tf-btn px-2.5 py-1 rounded-lg text-xs font-medium line-through text-parchment-cream hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center font-serif cursor-pointer" title="Tachado (Strikethrough) [Ctrl+Shift+S]">
-        <span class="line-through text-sm leading-none opacity-80">S</span>
+      <button type="button" data-format="strikethrough" class="tf-btn wiki-flat-btn !p-1.5" title="Tachado [Ctrl+Shift+S]">
+        <i data-lucide="strikethrough" class="w-3.5 h-3.5"></i>
       </button>
 
-      <div class="w-[1px] h-4 bg-white/20 mx-0.5 self-center"></div>
+      <span class="wiki-flat-divider mx-1"></span>
 
-      <!-- Botón de color (bolita con halo de color activo) -->
-      <div class="relative flex items-center">
-        <button type="button" id="tf-color-btn" class="tf-color-trigger px-2 py-1 rounded-lg hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer group" title="Color de Texto Personalizado">
-          <span id="tf-color-dot" data-protect-circle data-protect-radius class="w-3.5 h-3.5 rounded-full bg-white border border-black/50 shadow-[0_0_8px_rgba(255,255,255,0.7)] group-hover:scale-110 transition-transform pointer-events-none"></span>
-        </button>
+      <button type="button" id="tf-color-btn" class="tf-color-trigger wiki-flat-btn !px-1.5 !py-1 gap-1.5" title="Color de texto">
+        <span id="tf-color-dot" data-protect-circle data-protect-radius class="w-3.5 h-3.5 rounded-full border border-white/50 pointer-events-none shrink-0" style="background-color: #ffffff;"></span>
+        <i data-lucide="palette" class="w-3.5 h-3.5 pointer-events-none"></i>
+      </button>
 
-        <!-- Popover flotante del Selector de Color Profesional -->
-        <div id="tf-color-popover" class="absolute top-full right-0 mt-2 p-3.5 rounded-2xl flex flex-col gap-2.5 transition-all duration-150 z-[99999999] opacity-0 scale-95 pointer-events-none w-72" style="display: none; background-color: #0b0e14; border-width: var(--border-width, 1px); border-style: solid; border-color: var(--border-accent, rgba(211, 193, 146, 0.55)); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.98), 0 0 0 1px rgba(255, 255, 255, 0.1);">
-          
-          <!-- Encabezado con muestra y botón Quitar -->
-          <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
-            <div class="flex items-center gap-2">
-              <span id="tf-picker-preview" class="w-6 h-6 rounded-full border border-white/60 shadow-inner shrink-0" data-protect-circle data-protect-radius style="background-color: #ffffff;"></span>
-              <span class="text-xs font-semibold text-white tracking-wide font-sans">Color de Texto</span>
-            </div>
-            <button type="button" id="tf-reset-color-btn" class="text-[11px] font-medium font-sans text-white/70 hover:text-white px-2.5 py-0.5 rounded-md bg-white/5 hover:bg-white/15 border border-white/15 transition-colors cursor-pointer" title="Restablecer al color por defecto">Quitar</button>
-          </div>
+      <span class="tf-align-sep wiki-flat-divider mx-1"></span>
 
-          <!-- Cuadro 2D: Saturación y Brillo -->
-          <div id="tf-sv-box" class="w-full h-28 rounded-lg relative overflow-hidden cursor-crosshair border border-white/20 select-none touch-none" style="background-color: hsl(0, 100%, 50%); background-image: linear-gradient(to bottom, transparent, #000000), linear-gradient(to right, #ffffff, transparent);">
-            <div id="tf-sv-handle" class="absolute w-4 h-4 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.9),0_0_4px_rgba(0,0,0,0.8)] -translate-x-1/2 -translate-y-1/2 pointer-events-none bg-transparent" data-protect-circle data-protect-radius style="left: 0%; top: 0%;"></div>
-          </div>
+      <button type="button" data-align="left" class="tf-align-btn wiki-flat-btn !p-1.5" title="Alinear a la izquierda [Ctrl+Shift+L]">
+        <i data-lucide="align-left" class="w-3.5 h-3.5"></i>
+      </button>
+      <button type="button" data-align="center" class="tf-align-btn wiki-flat-btn !p-1.5" title="Centrar texto [Ctrl+Shift+E]">
+        <i data-lucide="align-center" class="w-3.5 h-3.5"></i>
+      </button>
+      <button type="button" data-align="right" class="tf-align-btn wiki-flat-btn !p-1.5" title="Alinear a la derecha [Ctrl+Shift+R]">
+        <i data-lucide="align-right" class="w-3.5 h-3.5"></i>
+      </button>
+      <button type="button" data-align="justify" class="tf-align-btn wiki-flat-btn !p-1.5" title="Justificar texto [Ctrl+Shift+J]">
+        <i data-lucide="align-justify" class="w-3.5 h-3.5"></i>
+      </button>
 
-          <!-- Barra Horizontal: Hue (Tono 0 - 360°) -->
-          <div class="flex flex-col gap-1">
-            <div class="flex items-center justify-between text-[10px] text-white/50 font-mono">
-              <span>Tono</span>
-              <span id="tf-hue-val">0°</span>
-            </div>
-            <div id="tf-hue-slider" data-protect-radius class="w-full h-3.5 rounded-full relative cursor-pointer border border-black/70 select-none touch-none" style="background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);">
-              <div id="tf-hue-handle" class="absolute top-1/2 -translate-y-1/2 w-4.5 h-4.5 rounded-full bg-white border border-black/80 shadow-[0_0_4px_rgba(0,0,0,0.8)] -translate-x-1/2 pointer-events-none" data-protect-circle data-protect-radius style="left: 0%;"></div>
-            </div>
-          </div>
+      <span class="wiki-flat-divider mx-1"></span>
 
-          <!-- Fila de Inputs Multimodo (HEX / RGB / HSL) con selector de formato -->
-          <div class="flex items-center gap-1.5 p-1 rounded-xl bg-[#06080d] border border-white/15">
-            
-            <!-- Modo HEX -->
-            <div id="tf-mode-hex" class="flex-1 flex items-center gap-1.5 px-2">
-              <span class="text-[10px] font-mono font-bold text-accent-gold select-none">HEX</span>
-              <input type="text" id="tf-hex-input" class="w-full px-1.5 py-0.5 rounded bg-transparent border-none text-xs font-mono font-bold text-white focus:outline-none text-center" maxlength="7" value="#FFFFFF" spellcheck="false" />
-            </div>
+      <button type="button" id="tf-emoji-btn" class="wiki-flat-btn !p-1.5" title="Insertar emoji personalizado">
+        <i data-lucide="smile" class="w-3.5 h-3.5"></i>
+      </button>
+    `;
 
-            <!-- Modo RGB -->
-            <div id="tf-mode-rgb" class="flex-1 hidden items-center justify-between gap-1 px-1">
-              <div class="flex flex-col items-center flex-1">
-                <input type="number" id="tf-rgb-r" min="0" max="255" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-accent-gold focus:outline-none" value="255" />
-                <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">R</span>
-              </div>
-              <div class="flex flex-col items-center flex-1">
-                <input type="number" id="tf-rgb-g" min="0" max="255" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-accent-gold focus:outline-none" value="255" />
-                <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">G</span>
-              </div>
-              <div class="flex flex-col items-center flex-1">
-                <input type="number" id="tf-rgb-b" min="0" max="255" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-accent-gold focus:outline-none" value="255" />
-                <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">B</span>
-              </div>
-            </div>
+    // 3. Portal independiente del Selector de Color montado directo en document.body (100% sólido, sin recortes ni z-index rotos)
+    const popover = document.createElement('div');
+    popover.id = 'tf-color-popover';
+    popover.className = 'fixed z-[1000015] p-3 flex flex-col gap-2.5 w-72 max-w-[94vw] transition-[opacity,transform] duration-150 opacity-0 scale-95 pointer-events-none select-none';
+    popover.style.display = 'none';
+    popover.style.backgroundColor = 'var(--wiki-bg-canvas, #141720)';
+    popover.style.color = 'var(--wiki-text-main, #f1f5f9)';
+    popover.style.borderWidth = '1px';
+    popover.style.borderStyle = 'solid';
+    popover.style.borderColor = 'var(--wiki-border-strong, rgba(255, 255, 255, 0.2))';
+    popover.style.borderRadius = 'var(--wiki-radius-sm, 2px)';
+    popover.style.boxShadow = '0 18px 44px rgba(0, 0, 0, 0.65)';
 
-            <!-- Modo HSL -->
-            <div id="tf-mode-hsl" class="flex-1 hidden items-center justify-between gap-1 px-1">
-              <div class="flex flex-col items-center flex-1">
-                <input type="number" id="tf-hsl-h" min="0" max="360" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-accent-gold focus:outline-none" value="0" />
-                <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">H°</span>
-              </div>
-              <div class="flex flex-col items-center flex-1">
-                <input type="number" id="tf-hsl-s" min="0" max="100" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-accent-gold focus:outline-none" value="100" />
-                <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">S%</span>
-              </div>
-              <div class="flex flex-col items-center flex-1">
-                <input type="number" id="tf-hsl-l" min="0" max="100" class="w-full px-1 py-0.5 rounded bg-white/10 border border-white/15 text-xs font-mono font-bold text-white text-center focus:border-accent-gold focus:outline-none" value="50" />
-                <span class="text-[9px] font-mono text-white/50 mt-0.5 select-none">L%</span>
-              </div>
-            </div>
-
-            <!-- Botón Copiar Código de Color -->
-            <button type="button" id="tf-copy-color-btn" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 active:scale-95 text-white/70 hover:text-white transition-all flex items-center justify-center cursor-pointer shrink-0 border border-white/10" title="Copiar código actual al portapapeles">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-              </svg>
-            </button>
-
-            <!-- Botón Conmutador de Formato (↕) -->
-            <button type="button" id="tf-mode-switch-btn" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 active:scale-95 text-white/70 hover:text-white transition-all flex items-center justify-center cursor-pointer shrink-0 border border-white/10" title="Cambiar formato de color: HEX / RGB / HSL">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="7 15 12 20 17 15"></polyline>
-                <polyline points="7 9 12 4 17 9"></polyline>
-              </svg>
-            </button>
-          </div>
-
-          <!-- Paleta de Colores Rápidos -->
-          <div class="flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-white/10">
-            <button type="button" class="tf-color-swatch w-5 h-5 rounded-full bg-white border border-black/50 hover:scale-125 transition-transform cursor-pointer shadow-sm" data-protect-circle data-protect-radius data-color="#ffffff" title="Blanco"></button>
-            <button type="button" class="tf-color-swatch w-5 h-5 rounded-full bg-[#d3c192] border border-black/50 hover:scale-125 transition-transform cursor-pointer shadow-sm" data-protect-circle data-protect-radius data-color="#d3c192" title="Oro"></button>
-            <button type="button" class="tf-color-swatch w-5 h-5 rounded-full bg-[#f59e0b] border border-black/50 hover:scale-125 transition-transform cursor-pointer shadow-sm" data-protect-circle data-protect-radius data-color="#f59e0b" title="Ámbar"></button>
-            <button type="button" class="tf-color-swatch w-5 h-5 rounded-full bg-[#00f0ff] border border-black/50 hover:scale-125 transition-transform cursor-pointer shadow-sm" data-protect-circle data-protect-radius data-color="#00f0ff" title="Cian"></button>
-            <button type="button" class="tf-color-swatch w-5 h-5 rounded-full bg-[#38bdf8] border border-black/50 hover:scale-125 transition-transform cursor-pointer shadow-sm" data-protect-circle data-protect-radius data-color="#38bdf8" title="Azul Celeste"></button>
-            <button type="button" class="tf-color-swatch w-5 h-5 rounded-full bg-[#ef4444] border border-black/50 hover:scale-125 transition-transform cursor-pointer shadow-sm" data-protect-circle data-protect-radius data-color="#ef4444" title="Rubí / Rojo"></button>
-            <button type="button" class="tf-color-swatch w-5 h-5 rounded-full bg-[#ec4899] border border-black/50 hover:scale-125 transition-transform cursor-pointer shadow-sm" data-protect-circle data-protect-radius data-color="#ec4899" title="Rosa"></button>
-            <button type="button" class="tf-color-swatch w-5 h-5 rounded-full bg-[#10b981] border border-black/50 hover:scale-125 transition-transform cursor-pointer shadow-sm" data-protect-circle data-protect-radius data-color="#10b981" title="Esmeralda"></button>
-            <button type="button" class="tf-color-swatch w-5 h-5 rounded-full bg-[#a855f7] border border-black/50 hover:scale-125 transition-transform cursor-pointer shadow-sm" data-protect-circle data-protect-radius data-color="#a855f7" title="Púrpura"></button>
-            <button type="button" class="tf-color-swatch w-5 h-5 rounded-full bg-[#94a3b8] border border-black/50 hover:scale-125 transition-transform cursor-pointer shadow-sm" data-protect-circle data-protect-radius data-color="#94a3b8" title="Plata"></button>
-          </div>
-
-          <!-- Botón de Confirmación -->
-          <button type="button" id="tf-apply-color-btn" class="w-full py-2 px-3 rounded-xl bg-accent-gold/25 hover:bg-accent-gold/35 border border-accent-gold/60 text-accent-gold hover:text-white text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer shadow-sm mt-0.5">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="20 6 9 17 4 12"></polyline>
-            </svg>
-            Aplicar Color
+    popover.innerHTML = `
+      <!-- Encabezado plano -->
+      <div class="flex items-center justify-between gap-2 pb-2 border-b" style="border-color: var(--wiki-border, rgba(255,255,255,0.12));">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="tf-picker-preview" class="w-4 h-4 rounded-full border border-white/60 shrink-0" data-protect-circle data-protect-radius style="background-color: #ffffff;"></span>
+          <span class="text-xs font-semibold tracking-wide truncate" style="color: var(--wiki-text-main, #f1f5f9);">Color de texto</span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" id="tf-reset-color-btn" class="wiki-flat-btn !py-0.5 !px-1.5 text-[11px]" title="Quitar color del texto seleccionado">
+            <i data-lucide="eraser" class="w-3 h-3"></i>
+            <span>Quitar</span>
           </button>
-
+          <button type="button" id="tf-cancel-color-btn" class="wiki-flat-btn !p-1" title="Cancelar y restaurar (Esc)">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
         </div>
       </div>
 
-      <div class="tf-align-sep w-[1px] h-4 bg-white/20 mx-0.5 self-center"></div>
+      <!-- Cuadro 2D: Saturación y Brillo -->
+      <div id="tf-sv-box" class="w-full h-28 relative overflow-hidden cursor-crosshair border select-none touch-none" style="border-color: var(--wiki-border-strong, rgba(255,255,255,0.22)); background-color: hsl(0, 100%, 50%); background-image: linear-gradient(to bottom, transparent, #000000), linear-gradient(to right, #ffffff, transparent);">
+        <div id="tf-sv-handle" class="absolute w-3.5 h-3.5 rounded-full border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.9)] -translate-x-1/2 -translate-y-1/2 pointer-events-none bg-transparent" data-protect-circle data-protect-radius style="left: 0%; top: 0%;"></div>
+      </div>
 
-      <!-- Botones de Alineación de Texto (Izquierda / Centrado / Derecha / Justificado) -->
-      <button type="button" data-align="left" class="tf-align-btn px-1.5 py-1 rounded-lg text-parchment-cream hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer" title="Alinear a la izquierda [Ctrl+Shift+L]">
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="3" y2="6"/><line x1="15" y1="12" x2="3" y2="12"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
-      </button>
-      <button type="button" data-align="center" class="tf-align-btn px-1.5 py-1 rounded-lg text-parchment-cream hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer" title="Centrar texto [Ctrl+Shift+E]">
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="3" y2="6"/><line x1="17" y1="12" x2="7" y2="12"/><line x1="19" y1="18" x2="5" y2="18"/></svg>
-      </button>
-      <button type="button" data-align="right" class="tf-align-btn px-1.5 py-1 rounded-lg text-parchment-cream hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer" title="Alinear a la derecha [Ctrl+Shift+R]">
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="12" x2="9" y2="12"/><line x1="21" y1="18" x2="7" y2="18"/></svg>
-      </button>
-      <button type="button" data-align="justify" class="tf-align-btn px-1.5 py-1 rounded-lg text-parchment-cream hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer" title="Justificar texto [Ctrl+Shift+J]">
-        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="12" x2="3" y2="12"/><line x1="21" y1="18" x2="3" y2="18"/></svg>
-      </button>
+      <!-- Barra Horizontal: Tono (0 - 360°) -->
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center justify-between text-[10px] font-mono" style="color: var(--wiki-text-muted, #94a3b8);">
+          <span>Tono</span>
+          <span id="tf-hue-val">0°</span>
+        </div>
+        <div id="tf-hue-slider" data-protect-radius class="w-full h-3 rounded-full relative cursor-pointer border border-black/60 select-none touch-none" style="background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);">
+          <div id="tf-hue-handle" class="absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-white border border-black/80 shadow -translate-x-1/2 pointer-events-none" data-protect-circle data-protect-radius style="left: 0%;"></div>
+        </div>
+      </div>
 
-      <div class="w-[1px] h-4 bg-white/20 mx-0.5 self-center"></div>
+      <!-- Inputs Multimodo (HEX / RGB / HSL) + Pipeta + Copiar + Formato -->
+      <div class="flex items-center gap-1 pb-1 border-b" style="border-color: var(--wiki-border, rgba(255,255,255,0.12));">
+        <div id="tf-mode-hex" class="flex-1 flex items-center gap-1.5 min-w-0">
+          <span class="text-[10px] font-mono font-bold select-none shrink-0" style="color: var(--wiki-accent, #cda869);">HEX</span>
+          <input type="text" id="tf-hex-input" class="wiki-flat-input !py-0.5 !px-1 !border-b-0 w-full text-xs font-mono font-semibold text-center uppercase" maxlength="32" value="#FFFFFF" spellcheck="false" title="Pega #HEX, RGB o HSL directamente" />
+        </div>
 
-      <!-- Botón de emoticonos / emojis -->
-      <button type="button" id="tf-emoji-btn" class="px-2 py-1 rounded-lg text-sm hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer group" title="Insertar Emoticono Personalizado">
-        <span class="group-hover:scale-110 transition-transform">😊</span>
-      </button>
+        <div id="tf-mode-rgb" class="flex-1 hidden items-center gap-1 min-w-0">
+          <div class="flex flex-col items-center flex-1 min-w-0">
+            <input type="number" id="tf-rgb-r" min="0" max="255" class="wiki-flat-input !py-0.5 !px-0.5 w-full text-[11px] font-mono text-center" value="255" />
+            <span class="text-[9px] font-mono opacity-60 select-none">R</span>
+          </div>
+          <div class="flex flex-col items-center flex-1 min-w-0">
+            <input type="number" id="tf-rgb-g" min="0" max="255" class="wiki-flat-input !py-0.5 !px-0.5 w-full text-[11px] font-mono text-center" value="255" />
+            <span class="text-[9px] font-mono opacity-60 select-none">G</span>
+          </div>
+          <div class="flex flex-col items-center flex-1 min-w-0">
+            <input type="number" id="tf-rgb-b" min="0" max="255" class="wiki-flat-input !py-0.5 !px-0.5 w-full text-[11px] font-mono text-center" value="255" />
+            <span class="text-[9px] font-mono opacity-60 select-none">B</span>
+          </div>
+        </div>
+
+        <div id="tf-mode-hsl" class="flex-1 hidden items-center gap-1 min-w-0">
+          <div class="flex flex-col items-center flex-1 min-w-0">
+            <input type="number" id="tf-hsl-h" min="0" max="360" class="wiki-flat-input !py-0.5 !px-0.5 w-full text-[11px] font-mono text-center" value="0" />
+            <span class="text-[9px] font-mono opacity-60 select-none">H°</span>
+          </div>
+          <div class="flex flex-col items-center flex-1 min-w-0">
+            <input type="number" id="tf-hsl-s" min="0" max="100" class="wiki-flat-input !py-0.5 !px-0.5 w-full text-[11px] font-mono text-center" value="100" />
+            <span class="text-[9px] font-mono opacity-60 select-none">S%</span>
+          </div>
+          <div class="flex flex-col items-center flex-1 min-w-0">
+            <input type="number" id="tf-hsl-l" min="0" max="100" class="wiki-flat-input !py-0.5 !px-0.5 w-full text-[11px] font-mono text-center" value="50" />
+            <span class="text-[9px] font-mono opacity-60 select-none">L%</span>
+          </div>
+        </div>
+
+        <span class="wiki-flat-divider mx-0.5"></span>
+
+        <button type="button" id="tf-pipette-btn" class="wiki-flat-btn !p-1 shrink-0" title="Cuentagotas: capturar color de la pantalla">
+          <i data-lucide="pipette" class="w-3.5 h-3.5"></i>
+        </button>
+        <button type="button" id="tf-copy-color-btn" class="wiki-flat-btn !p-1 shrink-0" title="Copiar código actual">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+        </button>
+        <button type="button" id="tf-mode-switch-btn" class="wiki-flat-btn !p-1 shrink-0" title="Cambiar formato: HEX / RGB / HSL">
+          <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+
+      <!-- Colores recientes compartidos -->
+      <div id="tf-recent-section" class="hidden flex-col gap-1">
+        <span class="text-[10px] font-mono uppercase tracking-wider" style="color: var(--wiki-text-muted, #94a3b8);">Recientes</span>
+        <div id="tf-recent-swatches" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+
+      <!-- Paleta rápida -->
+      <div class="flex flex-wrap items-center justify-between gap-1">
+        <button type="button" class="tf-color-swatch w-5 h-5 border border-black/40 hover:scale-115 transition-transform cursor-pointer" data-color="#ffffff" style="background-color:#ffffff;" title="Blanco"></button>
+        <button type="button" class="tf-color-swatch w-5 h-5 border border-black/40 hover:scale-115 transition-transform cursor-pointer" data-color="#d3c192" style="background-color:#d3c192;" title="Oro"></button>
+        <button type="button" class="tf-color-swatch w-5 h-5 border border-black/40 hover:scale-115 transition-transform cursor-pointer" data-color="#f59e0b" style="background-color:#f59e0b;" title="Ámbar"></button>
+        <button type="button" class="tf-color-swatch w-5 h-5 border border-black/40 hover:scale-115 transition-transform cursor-pointer" data-color="#00f0ff" style="background-color:#00f0ff;" title="Cian"></button>
+        <button type="button" class="tf-color-swatch w-5 h-5 border border-black/40 hover:scale-115 transition-transform cursor-pointer" data-color="#38bdf8" style="background-color:#38bdf8;" title="Azul Celeste"></button>
+        <button type="button" class="tf-color-swatch w-5 h-5 border border-black/40 hover:scale-115 transition-transform cursor-pointer" data-color="#ef4444" style="background-color:#ef4444;" title="Rubí"></button>
+        <button type="button" class="tf-color-swatch w-5 h-5 border border-black/40 hover:scale-115 transition-transform cursor-pointer" data-color="#ec4899" style="background-color:#ec4899;" title="Rosa"></button>
+        <button type="button" class="tf-color-swatch w-5 h-5 border border-black/40 hover:scale-115 transition-transform cursor-pointer" data-color="#10b981" style="background-color:#10b981;" title="Esmeralda"></button>
+        <button type="button" class="tf-color-swatch w-5 h-5 border border-black/40 hover:scale-115 transition-transform cursor-pointer" data-color="#a855f7" style="background-color:#a855f7;" title="Púrpura"></button>
+        <button type="button" class="tf-color-swatch w-5 h-5 border border-black/40 hover:scale-115 transition-transform cursor-pointer" data-color="#94a3b8" style="background-color:#94a3b8;" title="Plata"></button>
+      </div>
+
+      <!-- Pie de confirmación plano -->
+      <div class="flex items-center justify-end gap-2 pt-2 border-t" style="border-color: var(--wiki-border, rgba(255,255,255,0.12));">
+        <button type="button" id="tf-cancel-footer-btn" class="wiki-flat-btn text-xs">Cancelar</button>
+        <button type="button" id="tf-apply-color-btn" class="wiki-flat-btn is-primary text-xs">
+          <i data-lucide="check" class="w-3.5 h-3.5"></i>
+          <span>Aplicar</span>
+        </button>
+      </div>
     `;
 
     // Botones de formato B, I, U, S
     bar.querySelectorAll('.tf-btn[data-format]').forEach(btn => {
       btn.addEventListener('mousedown', (e) => {
-        e.preventDefault(); // Mantiene el foco en el editor activo
+        e.preventDefault();
       });
       btn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -942,7 +1098,7 @@ class TextFormatterEngine {
       });
     });
 
-    // Botones de alineación de texto (Izquierda, Centro, Derecha, Justificado)
+    // Botones de alineación de texto
     bar.querySelectorAll('.tf-align-btn[data-align]').forEach(btn => {
       btn.addEventListener('mousedown', (e) => {
         e.preventDefault();
@@ -970,35 +1126,35 @@ class TextFormatterEngine {
       });
     }
 
-    // Toggle de la paleta de colores
-    const colorBtn = bar.querySelector('#tf-color-btn');
-    const popover = bar.querySelector('#tf-color-popover');
-
-    // Evitar pérdida de selección en el editor al hacer clic dentro del popover (salvo inputs de texto)
+    // Evitar pérdida de selección al interactuar con áreas no-input del popover
     popover.addEventListener('mousedown', (e) => {
       if (e.target.tagName !== 'INPUT') {
         e.preventDefault();
       }
     });
 
+    const colorBtn = bar.querySelector('#tf-color-btn');
     colorBtn.addEventListener('mousedown', (e) => {
       e.preventDefault();
-      this._saveCurrentSelection();
+      if (!this._isColorPopoverOpen) {
+        this._saveCurrentSelection();
+      }
     });
     colorBtn.addEventListener('click', (e) => {
       e.preventDefault();
       this._toggleColorPopover();
     });
 
-    // Control 2D: Saturación y Brillo (SV Box)
+    // Control 2D: Saturación y Brillo (SV Box) con vista previa en vivo
     const svBox = popover.querySelector('#tf-sv-box');
     const updateSvFromEvent = (e) => {
       const rect = svBox.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
       const clientX = Math.max(rect.left, Math.min(rect.right, e.clientX));
       const clientY = Math.max(rect.top, Math.min(rect.bottom, e.clientY));
       const s = Math.round(((clientX - rect.left) / rect.width) * 100);
       const v = Math.round((1 - ((clientY - rect.top) / rect.height)) * 100);
-      this._updatePickerColor(this._pickerH, s, v, 'sv');
+      this._updatePickerColor(this._pickerH, s, v, 'sv', { preview: true });
     };
 
     svBox.addEventListener('pointerdown', (e) => {
@@ -1019,13 +1175,14 @@ class TextFormatterEngine {
       svBox.addEventListener('pointercancel', onUp);
     });
 
-    // Control Horizontal: Hue Slider
+    // Control Horizontal: Hue Slider con vista previa en vivo
     const hueSlider = popover.querySelector('#tf-hue-slider');
     const updateHueFromEvent = (e) => {
       const rect = hueSlider.getBoundingClientRect();
+      if (rect.width <= 0) return;
       const clientX = Math.max(rect.left, Math.min(rect.right, e.clientX));
       const h = Math.round(((clientX - rect.left) / rect.width) * 360) % 360;
-      this._updatePickerColor(h, this._pickerS, this._pickerV, 'hue');
+      this._updatePickerColor(h, this._pickerS, this._pickerV, 'hue', { preview: true });
     };
 
     hueSlider.addEventListener('pointerdown', (e) => {
@@ -1046,6 +1203,28 @@ class TextFormatterEngine {
       hueSlider.addEventListener('pointercancel', onUp);
     });
 
+    // Cuentagotas (Pipeta) en barra de texto
+    const pipetteBtn = popover.querySelector('#tf-pipette-btn');
+    if (pipetteBtn) {
+      pipetteBtn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        const picked = await pickColorFromScreen({
+          initialHex: this._pickerHex || '#ffffff',
+          onHideUi: () => {
+            if (this.colorPopoverEl) this.colorPopoverEl.style.visibility = 'hidden';
+            if (this.toolbarEl) this.toolbarEl.style.visibility = 'hidden';
+          },
+          onRestoreUi: () => {
+            if (this.toolbarEl && this.isVisible) this.toolbarEl.style.visibility = 'visible';
+            if (this.colorPopoverEl && this._isColorPopoverOpen) this.colorPopoverEl.style.visibility = 'visible';
+          },
+        });
+        if (picked) {
+          this._setPickerFromHex(picked, { preview: true, syncHexInput: true });
+        }
+      });
+    }
+
     // Conmutador de formato de color (HEX / RGB / HSL)
     const modeSwitchBtn = popover.querySelector('#tf-mode-switch-btn');
     if (modeSwitchBtn) {
@@ -1064,7 +1243,7 @@ class TextFormatterEngine {
       });
     }
 
-    // Input manual Hex (#RRGGBB)
+    // Input flexible HEX (acepta #HEX, HEX sin #, #RGB, rgb(...) y hsl(...)) sin perder la selección del editor
     const hexInput = popover.querySelector('#tf-hex-input');
     if (hexInput) {
       hexInput.addEventListener('focus', () => hexInput.select());
@@ -1072,23 +1251,24 @@ class TextFormatterEngine {
         e.stopPropagation();
         hexInput.select();
       });
-      const parseAndSetHex = () => {
-        let val = hexInput.value.trim();
-        if (!val.startsWith('#') && /^[0-9a-fA-F]{3,6}$/.test(val)) val = '#' + val;
-        if (/^#[0-9a-fA-F]{3}$/.test(val)) {
-          val = '#' + val[1] + val[1] + val[2] + val[2] + val[3] + val[3];
-          this._setPickerFromHex(val);
-        } else if (/^#[0-9a-fA-F]{6}$/.test(val)) {
-          this._setPickerFromHex(val);
+      const parseAndPreviewHex = (fromPaste = false) => {
+        const parsed = parseFlexibleColorInput(hexInput.value);
+        if (parsed) {
+          this._setPickerFromHex(parsed, { preview: true, syncHexInput: fromPaste });
         }
       };
-      hexInput.addEventListener('input', parseAndSetHex);
-      hexInput.addEventListener('paste', () => setTimeout(parseAndSetHex, 10));
+      hexInput.addEventListener('input', () => parseAndPreviewHex(false));
+      hexInput.addEventListener('paste', () => setTimeout(() => parseAndPreviewHex(true), 0));
       hexInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
-          this.applyColor(this._pickerHex);
-          this._toggleColorPopover(false);
+          const parsed = parseFlexibleColorInput(hexInput.value);
+          if (parsed) this._setPickerFromHex(parsed, { preview: true, syncHexInput: true });
+          this._commitColorSession({ restoreFocus: true });
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          this._cancelColorSession();
         }
       });
     }
@@ -1102,34 +1282,32 @@ class TextFormatterEngine {
       const g = Math.max(0, Math.min(255, parseInt(rgbG?.value, 10) || 0));
       const b = Math.max(0, Math.min(255, parseInt(rgbB?.value, 10) || 0));
       const hsv = rgbToHsv(r, g, b);
-      this._updatePickerColor(hsv.h, hsv.s, hsv.v, 'rgb');
+      this._updatePickerColor(hsv.h, hsv.s, hsv.v, 'rgb', { preview: true });
     };
 
     [rgbR, rgbG, rgbB].forEach(input => {
       if (!input) return;
       input.addEventListener('focus', () => input.select());
-      input.addEventListener('dblclick', (e) => {
-        e.stopPropagation();
-        input.select();
-      });
       input.addEventListener('input', updateFromRgbInputs);
       input.addEventListener('paste', () => {
         setTimeout(() => {
-          const val = input.value;
-          const match = val.match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+          const match = (input.value || '').match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
           if (match) {
             if (rgbR) rgbR.value = match[1];
             if (rgbG) rgbG.value = match[2];
             if (rgbB) rgbB.value = match[3];
           }
           updateFromRgbInputs();
-        }, 10);
+        }, 0);
       });
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
-          this.applyColor(this._pickerHex);
-          this._toggleColorPopover(false);
+          this._commitColorSession({ restoreFocus: true });
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          this._cancelColorSession();
         }
       });
     });
@@ -1144,69 +1322,81 @@ class TextFormatterEngine {
       const l = Math.max(0, Math.min(100, parseInt(hslL?.value, 10) || 0));
       const rgb = hslToRgb(h, s, l);
       const hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
-      this._updatePickerColor(hsv.h, hsv.s, hsv.v, 'hsl');
+      this._updatePickerColor(hsv.h, hsv.s, hsv.v, 'hsl', { preview: true });
     };
 
     [hslH, hslS, hslL].forEach(input => {
       if (!input) return;
       input.addEventListener('focus', () => input.select());
-      input.addEventListener('dblclick', (e) => {
-        e.stopPropagation();
-        input.select();
-      });
       input.addEventListener('input', updateFromHslInputs);
       input.addEventListener('paste', () => {
         setTimeout(() => {
-          const val = input.value;
-          const match = val.match(/(\d+)\s*,\s*(\d+)%?\s*,\s*(\d+)%?/);
+          const match = (input.value || '').match(/(\d+)\s*,\s*(\d+)%?\s*,\s*(\d+)%?/);
           if (match) {
             if (hslH) hslH.value = match[1];
             if (hslS) hslS.value = match[2];
             if (hslL) hslL.value = match[3];
           }
           updateFromHslInputs();
-        }, 10);
+        }, 0);
       });
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
-          this.applyColor(this._pickerHex);
-          this._toggleColorPopover(false);
+          this._commitColorSession({ restoreFocus: true });
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          this._cancelColorSession();
         }
       });
     });
 
-    // Swatches de selección rápida
+    // Swatches de selección rápida (vista previa + aplicar en 1 clic)
     popover.querySelectorAll('.tf-color-swatch').forEach(swatch => {
       swatch.addEventListener('click', (e) => {
         e.preventDefault();
         const color = swatch.getAttribute('data-color');
         if (color) {
-          this._setPickerFromHex(color);
-          this.applyColor(color);
-          this._toggleColorPopover(false);
+          this._setPickerFromHex(color, { preview: true, syncHexInput: true });
+          this._commitColorSession({ restoreFocus: true });
         }
       });
     });
 
     // Botón Quitar Color
     const resetBtn = popover.querySelector('#tf-reset-color-btn');
-    resetBtn.addEventListener('click', (e) => {
+    resetBtn?.addEventListener('click', (e) => {
       e.preventDefault();
       this.removeColor();
-      this._toggleColorPopover(false);
+      this._closeColorPopoverOnly();
+    });
+
+    // Botones Cancelar (revierten vista previa en vivo)
+    popover.querySelector('#tf-cancel-color-btn')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      this._cancelColorSession();
+    });
+    popover.querySelector('#tf-cancel-footer-btn')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      this._cancelColorSession();
     });
 
     // Botón Aplicar Color
-    const applyBtn = popover.querySelector('#tf-apply-color-btn');
-    applyBtn.addEventListener('click', (e) => {
+    popover.querySelector('#tf-apply-color-btn')?.addEventListener('click', (e) => {
       e.preventDefault();
-      this.applyColor(this._pickerHex);
-      this._toggleColorPopover(false);
+      this._commitColorSession({ restoreFocus: true });
     });
 
     document.body.appendChild(bar);
+    document.body.appendChild(popover);
     this.toolbarEl = bar;
+    this.colorPopoverEl = popover;
+
+    try {
+      window.lucide?.createIcons?.({ root: bar });
+      window.lucide?.createIcons?.({ root: popover });
+    } catch {}
   }
 
   /**
@@ -1302,6 +1492,7 @@ class TextFormatterEngine {
     // Copiar dimensiones inline si existen
     if (textarea.style.minHeight) {
       editor.style.minHeight = textarea.style.minHeight;
+      editor.style.setProperty('--editorial-base-min-h', textarea.style.minHeight);
       editor.dataset.customHeight = 'true';
     } else if (textarea.rows) {
       const computedMinH = Math.max(56, textarea.rows * 24 + 18);
@@ -1356,10 +1547,25 @@ class TextFormatterEngine {
     };
     editor._flushSync = () => syncEditorToTextarea(true);
 
+    // Capturar altura natural del placeholder ANTES de que :focus saque ::before del flujo normal
+    // (evita que el campo "salte" hacia arriba o recorte placeholders multilínea al hacer clic)
+    editor.addEventListener('pointerdown', () => {
+      if (document.activeElement !== editor && editor.classList.contains('is-empty')) {
+        this._syncEditorialPlaceholderFloor(editor, { keepExistingIfLarger: false });
+        requestAnimationFrame(() => {
+          if (document.activeElement !== editor) {
+            editor.style.removeProperty('--editorial-ph-height');
+          }
+        });
+      }
+    });
+
     editor.addEventListener('focus', () => {
       if (this._isEditorEmpty(editor)) {
         editor.innerHTML = '';
         editor.classList.add('is-empty');
+        // Cubre también foco por teclado (Tab), clic en <label> o focus() programático
+        this._syncEditorialPlaceholderFloor(editor, { keepExistingIfLarger: true });
         const sel = window.getSelection();
         if (sel) {
           const range = document.createRange();
@@ -1385,6 +1591,9 @@ class TextFormatterEngine {
 
     editor.addEventListener('compositionend', () => {
       this._toggleEmptyState(editor, { ignoreWhitespace: false });
+      if (document.activeElement === editor && editor.classList.contains('is-empty')) {
+        this._syncEditorialPlaceholderFloor(editor, { keepExistingIfLarger: false });
+      }
     });
 
     editor.addEventListener('input', () => {
@@ -1392,10 +1601,14 @@ class TextFormatterEngine {
       this._toggleEmptyState(editor, { ignoreWhitespace: false });
       this._checkInlineMarkdownConversion(editor);
       this._toggleEmptyState(editor, { ignoreWhitespace: false });
+      if (document.activeElement === editor && editor.classList.contains('is-empty')) {
+        this._syncEditorialPlaceholderFloor(editor, { keepExistingIfLarger: false });
+      }
       syncEditorToTextarea(false);
     });
 
     editor.addEventListener('blur', () => {
+      editor.style.removeProperty('--editorial-ph-height');
       if (this._isEditorEmpty(editor)) {
         editor.innerHTML = '';
         editor.classList.add('is-empty');
@@ -1474,6 +1687,27 @@ class TextFormatterEngine {
   }
 
   /**
+   * Calcula y fija `--editorial-ph-height` en editores vacíos para que al recibir foco
+   * (cuando `::before` pasa a `position: absolute` para ubicar el cursor en línea 1)
+   * nunca colapsen ni recorten placeholders multilínea.
+   */
+  _syncEditorialPlaceholderFloor(editor, { keepExistingIfLarger = false } = {}) {
+    if (!editor || typeof window === 'undefined') return 0;
+    if (!editor.classList.contains('is-empty')) return 0;
+    if (!editor.closest?.('.wiki-editorial-fields')) return 0;
+
+    const measured = measureRichEditorPlaceholderHeight(editor);
+    const existing = parseFloat(editor.style.getPropertyValue('--editorial-ph-height')) || 0;
+    const target = keepExistingIfLarger ? Math.max(existing, measured) : measured;
+
+    if (target > 0) {
+      editor.style.setProperty('--editorial-ph-height', `${Math.ceil(target)}px`);
+      return Math.ceil(target);
+    }
+    return existing;
+  }
+
+  /**
    * Re-hidrata todos los editores enriquecidos cuando se cargan o modifican emojis personalizados
    * (ej. al terminar la lectura asíncrona desde IndexedDB tras recargar la página).
    */
@@ -1487,7 +1721,7 @@ class TextFormatterEngine {
       const editor = ta._richEditor;
       if (!editor || document.activeElement === editor) return;
       const val = ta.value || '';
-      if (!val.includes(':') && !editor.querySelector('img.custom-inline-emoji')) return;
+      if (!val.includes(':') && !editor.querySelector('img.custom-inline-emoji, .custom-inline-emoji-frame')) return;
       const parsed = parseMarkdownToHtml(val);
       if (editor.innerHTML !== parsed) {
         editor.innerHTML = parsed;
@@ -1549,25 +1783,19 @@ class TextFormatterEngine {
       const code = emojiMatch[1];
       const emoji = window.Alpine?.store('customEmojis')?.getEmojiByShortcode(code);
       if (emoji && emoji.url) {
+        const emojiEl = createInlineEmojiElement(emoji);
+        if (!emojiEl) return;
         const matchedStr = emojiMatch[0];
         const startIdx = offset - matchedStr.length;
         const before = text.substring(0, startIdx);
         const after = text.substring(offset);
-
-        const img = document.createElement('img');
-        img.className = 'custom-inline-emoji';
-        img.src = emoji.url;
-        img.alt = `:${emoji.shortcode}:`;
-        img.title = `:${emoji.shortcode}:`;
-        img.dataset.shortcode = emoji.shortcode;
-        img.loading = 'lazy';
 
         const parent = node.parentNode;
         const textBeforeNode = document.createTextNode(before);
         const textAfterNode = document.createTextNode('\u200B ' + after);
 
         parent.insertBefore(textBeforeNode, node);
-        parent.insertBefore(img, node);
+        parent.insertBefore(emojiEl, node);
         parent.insertBefore(textAfterNode, node);
         parent.removeChild(node);
 
@@ -1666,17 +1894,28 @@ class TextFormatterEngine {
   _saveCurrentSelection() {
     const sel = window.getSelection();
     if (sel && sel.rangeCount && !sel.isCollapsed) {
-      this.savedRange = sel.getRangeAt(0).cloneRange();
-      const container = this.savedRange.commonAncestorContainer;
+      const candidate = sel.getRangeAt(0);
+      const container = candidate.commonAncestorContainer;
       const el = container.nodeType === Node.ELEMENT_NODE ? container : container.parentElement;
-      this.savedEditor = el ? el.closest('.rich-text-editor') : null;
+      const richEditor = el ? el.closest('.rich-text-editor') : null;
+      if (richEditor) {
+        this.savedRange = candidate.cloneRange();
+        this.savedEditor = richEditor;
+      }
     }
     const active = document.activeElement;
     if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) {
-      if (this.toolbarEl && this.toolbarEl.contains(active)) return;
-      this.savedActiveInput = active;
-      this.savedSelectionStart = active.selectionStart;
-      this.savedSelectionEnd = active.selectionEnd;
+      if (
+        (this.toolbarEl && this.toolbarEl.contains(active)) ||
+        (this.colorPopoverEl && this.colorPopoverEl.contains(active))
+      ) {
+        return;
+      }
+      if (typeof active.selectionStart === 'number' && typeof active.selectionEnd === 'number' && active.selectionEnd > active.selectionStart) {
+        this.savedActiveInput = active;
+        this.savedSelectionStart = active.selectionStart;
+        this.savedSelectionEnd = active.selectionEnd;
+      }
     }
   }
 
@@ -1684,14 +1923,273 @@ class TextFormatterEngine {
     const dot = this.toolbarEl?.querySelector('#tf-color-dot');
     if (dot) {
       dot.style.backgroundColor = hex;
-      dot.style.borderColor = hex.toLowerCase() === '#ffffff' ? 'rgba(0,0,0,0.5)' : hex;
-      dot.style.boxShadow = hex.toLowerCase() === '#ffffff' 
-        ? '0 0 8px rgba(255,255,255,0.7)' 
-        : `0 0 10px ${hex}`;
+      dot.style.borderColor = hex.toLowerCase() === '#ffffff' ? 'rgba(255,255,255,0.65)' : hex;
     }
   }
 
-  _updatePickerColor(h, s, v, source = 'all') {
+  _renderSelectionGhost(range) {
+    if (!this.selectionGhostEl) return;
+    if (!range || range.collapsed) {
+      this._clearSelectionGhost();
+      return;
+    }
+    let rects = [];
+    try {
+      rects = Array.from(range.getClientRects()).filter(r => r.width > 0.5 && r.height > 0.5);
+    } catch {
+      rects = [];
+    }
+    if (rects.length === 0) {
+      this._clearSelectionGhost();
+      return;
+    }
+    this.selectionGhostEl.innerHTML = '';
+    for (const r of rects) {
+      const box = document.createElement('div');
+      box.style.cssText = `
+        position: fixed;
+        left: ${Math.round(r.left)}px;
+        top: ${Math.round(r.top)}px;
+        width: ${Math.max(2, Math.round(r.width))}px;
+        height: ${Math.max(4, Math.round(r.height))}px;
+        background: color-mix(in srgb, var(--wiki-accent, #cda869) 22%, transparent);
+        border-bottom: 1.5px solid var(--wiki-accent, #cda869);
+        pointer-events: none;
+      `;
+      this.selectionGhostEl.appendChild(box);
+    }
+    this.selectionGhostEl.style.display = 'block';
+  }
+
+  _clearSelectionGhost() {
+    if (!this.selectionGhostEl) return;
+    this.selectionGhostEl.innerHTML = '';
+    this.selectionGhostEl.style.display = 'none';
+  }
+
+  _renderRecentSwatches() {
+    const popover = this.colorPopoverEl;
+    if (!popover) return;
+    const section = popover.querySelector('#tf-recent-section');
+    const container = popover.querySelector('#tf-recent-swatches');
+    if (!section || !container) return;
+
+    const recents = getRecentColors();
+    if (recents.length === 0) {
+      section.classList.add('hidden');
+      section.classList.remove('flex');
+      container.innerHTML = '';
+      return;
+    }
+
+    section.classList.remove('hidden');
+    section.classList.add('flex');
+    container.innerHTML = '';
+    for (const hex of recents) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'w-5 h-5 border border-black/40 hover:scale-115 transition-transform cursor-pointer';
+      btn.style.backgroundColor = hex;
+      btn.title = `Reciente: ${hex.toUpperCase()}`;
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        this._setPickerFromHex(hex, { preview: true, syncHexInput: true });
+        this._commitColorSession({ restoreFocus: true });
+      });
+      container.appendChild(btn);
+    }
+  }
+
+  _positionColorPopover() {
+    const popover = this.colorPopoverEl;
+    if (!popover || !this.toolbarEl) return;
+    const colorBtn = this.toolbarEl.querySelector('#tf-color-btn') || this.toolbarEl;
+    const anchorRect = colorBtn.getBoundingClientRect();
+    const measuredH = popover.offsetHeight || 360;
+    const measuredW = popover.offsetWidth || 288;
+    const pos = computeFloatingPopoverPosition(
+      anchorRect,
+      { width: measuredW, height: measuredH },
+      { width: window.innerWidth, height: window.innerHeight },
+      { align: 'center', gap: 8, margin: 12 }
+    );
+    popover.style.left = `${pos.left}px`;
+    popover.style.top = `${pos.top}px`;
+  }
+
+  _repositionOpenColorUi() {
+    if (!this._isColorPopoverOpen) return;
+    const editor = this._colorSessionEditor || this.savedEditor || this.activeEditor;
+    if (editor && this._colorSessionOffsets) {
+      const liveRange = restoreRangeFromTextOffsets(editor, this._colorSessionOffsets);
+      if (liveRange) {
+        this.savedRange = liveRange;
+        this._renderSelectionGhost(liveRange);
+        const rect = liveRange.getBoundingClientRect();
+        if (rect && rect.height > 0 && rect.bottom > 10 && rect.top < window.innerHeight - 10) {
+          this._updatePositionFromRange(liveRange);
+        }
+      }
+    }
+    this._positionColorPopover();
+  }
+
+  _previewColorLive(hex) {
+    if (!this._colorSessionActive || !hex) return;
+    const cleanHex = parseFlexibleColorInput(hex);
+    if (!cleanHex) return;
+
+    this._colorSessionDirty = true;
+    this._updateColorDot(cleanHex);
+
+    const editor = this._colorSessionEditor;
+    if (editor && this._colorSessionOffsets) {
+      editor.innerHTML = this._colorSessionOriginalHtml;
+      const range = restoreRangeFromTextOffsets(editor, this._colorSessionOffsets);
+      if (range) {
+        const coloredRange = applyColorToDomRange(editor, range, cleanHex);
+        if (coloredRange) {
+          this.savedRange = coloredRange;
+          this._renderSelectionGhost(coloredRange);
+        }
+      }
+    }
+  }
+
+  _clearColorSessionState() {
+    this._colorSessionActive = false;
+    this._colorSessionDirty = false;
+    this._colorSessionEditor = null;
+    this._colorSessionOriginalHtml = '';
+    this._colorSessionOffsets = null;
+    this._colorSessionInput = null;
+    this._colorSessionInputStart = 0;
+    this._colorSessionInputEnd = 0;
+    this._clearSelectionGhost();
+  }
+
+  _closeColorPopoverOnly() {
+    const popover = this.colorPopoverEl;
+    this._clearColorSessionState();
+    this._isColorPopoverOpen = false;
+    if (!popover) return;
+    popover.classList.remove('opacity-100', 'scale-100', 'pointer-events-auto');
+    popover.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+    setTimeout(() => {
+      if (!this._isColorPopoverOpen) {
+        popover.style.display = 'none';
+      }
+    }, 150);
+  }
+
+  _commitColorSession({ restoreFocus = true } = {}) {
+    const hex = parseFlexibleColorInput(this._pickerHex) || rgbToHex(this._pickerHex || '#ffffff');
+    const editor = this._colorSessionEditor || this.savedEditor || this.activeEditor;
+    const offsets = this._colorSessionOffsets;
+
+    if (editor) {
+      if (this._colorSessionActive && offsets) {
+        editor.innerHTML = this._colorSessionOriginalHtml;
+        const range = restoreRangeFromTextOffsets(editor, offsets);
+        if (range) {
+          const coloredRange = applyColorToDomRange(editor, range, hex);
+          if (coloredRange) {
+            this.savedRange = coloredRange;
+          }
+        }
+      } else if (this.savedRange && editor.contains(this.savedRange.startContainer)) {
+        const coloredRange = applyColorToDomRange(editor, this.savedRange, hex);
+        if (coloredRange) {
+          this.savedRange = coloredRange;
+        }
+      }
+
+      this._updateColorDot(hex);
+      recordRecentColor(hex);
+
+      if (editor._companionTextarea) {
+        const md = serializeHtmlToMarkdown(editor);
+        editor._companionTextarea.value = md;
+        editor._companionTextarea.dispatchEvent(new Event('input', { bubbles: true }));
+        editor._companionTextarea.dispatchEvent(new Event('change', { bubbles: true }));
+        window.Alpine?.store('characters')?.scheduleAutoSave?.();
+      }
+      this._toggleEmptyState(editor);
+
+      const finalRange = this.savedRange;
+      this._closeColorPopoverOnly();
+
+      if (restoreFocus && finalRange && editor.contains(finalRange.startContainer)) {
+        try {
+          editor.focus();
+          const sel = window.getSelection();
+          if (sel) {
+            sel.removeAllRanges();
+            sel.addRange(finalRange);
+          }
+          this._updatePositionFromRange(finalRange);
+        } catch {}
+      }
+      return;
+    }
+
+    // Fallback para <input> / <textarea> tradicional
+    const el = this._colorSessionInput || this.activeInput || this.savedActiveInput;
+    const start = this._colorSessionInput ? this._colorSessionInputStart : this.savedSelectionStart;
+    const end = this._colorSessionInput ? this._colorSessionInputEnd : this.savedSelectionEnd;
+    this._closeColorPopoverOnly();
+
+    if (el && typeof start === 'number' && typeof end === 'number' && end > start) {
+      const val = el.value || '';
+      const selected = val.substring(start, end);
+      const formatted = `<span style="color: ${hex};">${selected}</span>`;
+      el.value = val.substring(0, start) + formatted + val.substring(end);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      window.Alpine?.store('characters')?.scheduleAutoSave?.();
+      recordRecentColor(hex);
+      this._updateColorDot(hex);
+      if (restoreFocus) {
+        el.focus();
+        el.setSelectionRange(start, start + formatted.length);
+      }
+    }
+  }
+
+  _cancelColorSession() {
+    const editor = this._colorSessionEditor;
+    const offsets = this._colorSessionOffsets;
+    const originalHtml = this._colorSessionOriginalHtml;
+    const wasDirty = this._colorSessionDirty;
+
+    this._closeColorPopoverOnly();
+
+    if (editor && wasDirty) {
+      editor.innerHTML = originalHtml;
+      this._toggleEmptyState(editor);
+    }
+
+    if (editor && offsets) {
+      const restored = restoreRangeFromTextOffsets(editor, offsets);
+      if (restored) {
+        this.savedRange = restored;
+        try {
+          editor.focus();
+          const sel = window.getSelection();
+          if (sel) {
+            sel.removeAllRanges();
+            sel.addRange(restored);
+          }
+          const origColor = this._detectSelectionColor(restored, editor);
+          this._updateColorDot(origColor || '#ffffff');
+          this._updatePositionFromRange(restored);
+        } catch {}
+      }
+    }
+  }
+
+  _updatePickerColor(h, s, v, source = 'all', { preview = false } = {}) {
     this._pickerH = Math.max(0, Math.min(359, Math.round(h)));
     this._pickerS = Math.max(0, Math.min(100, Math.round(s)));
     this._pickerV = Math.max(0, Math.min(100, Math.round(v)));
@@ -1701,23 +2199,20 @@ class TextFormatterEngine {
     const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
     this._pickerHex = hex;
 
-    const popover = this.toolbarEl?.querySelector('#tf-color-popover');
+    const popover = this.colorPopoverEl;
     if (!popover) return;
 
-    // Actualizar fondo del SV box según Hue
     const svBox = popover.querySelector('#tf-sv-box');
     if (svBox) {
       svBox.style.backgroundColor = `hsl(${this._pickerH}, 100%, 50%)`;
     }
 
-    // Actualizar posición de la mirilla SV
     const svHandle = popover.querySelector('#tf-sv-handle');
     if (svHandle) {
       svHandle.style.left = `${this._pickerS}%`;
       svHandle.style.top = `${100 - this._pickerV}%`;
     }
 
-    // Actualizar posición del deslizador de Hue
     const hueHandle = popover.querySelector('#tf-hue-handle');
     if (hueHandle) {
       hueHandle.style.left = `${(this._pickerH / 360) * 100}%`;
@@ -1727,19 +2222,16 @@ class TextFormatterEngine {
       hueVal.textContent = `${this._pickerH}°`;
     }
 
-    // Actualizar previsualización de color
-    const preview = popover.querySelector('#tf-picker-preview');
-    if (preview) {
-      preview.style.backgroundColor = hex;
+    const previewEl = popover.querySelector('#tf-picker-preview');
+    if (previewEl) {
+      previewEl.style.backgroundColor = hex;
     }
 
-    // Actualizar input HEX si no se está editando activamente
     if (source !== 'hex') {
       const hexInput = popover.querySelector('#tf-hex-input');
       if (hexInput) hexInput.value = hex.toUpperCase();
     }
 
-    // Actualizar inputs RGB si no se están editando activamente
     if (source !== 'rgb') {
       const rgbR = popover.querySelector('#tf-rgb-r');
       const rgbG = popover.querySelector('#tf-rgb-g');
@@ -1749,7 +2241,6 @@ class TextFormatterEngine {
       if (rgbB) rgbB.value = rgb.b;
     }
 
-    // Actualizar inputs HSL si no se están editando activamente
     if (source !== 'hsl') {
       const hslH = popover.querySelector('#tf-hsl-h');
       const hslS = popover.querySelector('#tf-hsl-s');
@@ -1758,11 +2249,15 @@ class TextFormatterEngine {
       if (hslS) hslS.value = hsl.s;
       if (hslL) hslL.value = hsl.l;
     }
+
+    if (preview) {
+      this._previewColorLive(hex);
+    }
   }
 
   _setColorMode(mode) {
     this._colorMode = mode;
-    const popover = this.toolbarEl?.querySelector('#tf-color-popover');
+    const popover = this.colorPopoverEl;
     if (!popover) return;
 
     const hexContainer = popover.querySelector('#tf-mode-hex');
@@ -1884,22 +2379,22 @@ class TextFormatterEngine {
     return null;
   }
 
-  _setPickerFromHex(hex) {
+  _setPickerFromHex(hex, { preview = false, syncHexInput = true } = {}) {
     if (!hex) return;
-    const cleanHex = rgbToHex(hex);
+    const cleanHex = parseFlexibleColorInput(hex) || rgbToHex(hex);
     const hsv = hexToHsv(cleanHex);
-    this._updatePickerColor(hsv.h, hsv.s, hsv.v, 'hex');
+    this._updatePickerColor(hsv.h, hsv.s, hsv.v, 'hex', { preview: false });
 
     // Preservar el código HEX/RGB/HSL exacto sin deriva de redondeo al pasar por HSV
     if (/^#[0-9a-f]{6}$/i.test(cleanHex)) {
       const exactHex = cleanHex.toLowerCase();
       this._pickerHex = exactHex;
-      const popover = this.toolbarEl?.querySelector('#tf-color-popover');
+      const popover = this.colorPopoverEl;
       if (popover) {
-        const preview = popover.querySelector('#tf-picker-preview');
-        if (preview) preview.style.backgroundColor = exactHex;
+        const previewEl = popover.querySelector('#tf-picker-preview');
+        if (previewEl) previewEl.style.backgroundColor = exactHex;
         const hexInput = popover.querySelector('#tf-hex-input');
-        if (hexInput) hexInput.value = exactHex.toUpperCase();
+        if (hexInput && syncHexInput) hexInput.value = exactHex.toUpperCase();
 
         const r = parseInt(exactHex.slice(1, 3), 16);
         const g = parseInt(exactHex.slice(3, 5), 16);
@@ -1920,72 +2415,86 @@ class TextFormatterEngine {
         if (hslS) hslS.value = hsl.s;
         if (hslL) hslL.value = hsl.l;
       }
+
+      if (preview) {
+        this._previewColorLive(exactHex);
+      }
     }
   }
 
   _toggleColorPopover(forceState) {
-    const popover = this.toolbarEl?.querySelector('#tf-color-popover');
+    const popover = this.colorPopoverEl;
     if (!popover) return;
 
-    const isOpen = popover.style.display !== 'none' && !popover.classList.contains('opacity-0');
+    const isOpen = this._isColorPopoverOpen;
     const shouldOpen = typeof forceState === 'boolean' ? forceState : !isOpen;
 
     if (shouldOpen) {
       this._saveCurrentSelection();
 
+      // Abrir sesión de coloración (permite vista previa en vivo + conservación de selección + Esc reversible)
+      const editor = this.savedEditor || this.activeEditor;
+      if (editor && this.savedRange && !this.savedRange.collapsed) {
+        const offsets = extractTextOffsetsInEditor(editor, this.savedRange);
+        this._colorSessionActive = Boolean(offsets);
+        this._colorSessionDirty = false;
+        this._colorSessionEditor = editor;
+        this._colorSessionOriginalHtml = editor.innerHTML;
+        this._colorSessionOffsets = offsets;
+        this._colorSessionInput = null;
+        this._renderSelectionGhost(this.savedRange);
+      } else {
+        const inputEl = this.activeInput || this.savedActiveInput;
+        this._colorSessionActive = Boolean(inputEl);
+        this._colorSessionDirty = false;
+        this._colorSessionEditor = null;
+        this._colorSessionOriginalHtml = '';
+        this._colorSessionOffsets = null;
+        this._colorSessionInput = inputEl || null;
+        this._colorSessionInputStart =
+          inputEl && typeof inputEl.selectionStart === 'number' && inputEl.selectionEnd > inputEl.selectionStart
+            ? inputEl.selectionStart
+            : this.savedSelectionStart;
+        this._colorSessionInputEnd =
+          inputEl && typeof inputEl.selectionEnd === 'number' && inputEl.selectionEnd > inputEl.selectionStart
+            ? inputEl.selectionEnd
+            : this.savedSelectionEnd;
+      }
+
       // Sincronizar el selector con el color real de la selección actual
       let currentColor = null;
-      if (this.savedRange) {
-        currentColor = this._detectSelectionColor(this.savedRange, this.savedEditor || this.activeEditor);
-      } else if (this.activeInput || this.savedActiveInput) {
-        const inputEl = this.activeInput || this.savedActiveInput;
-        const start = typeof inputEl.selectionStart === 'number' ? inputEl.selectionStart : this.savedSelectionStart;
-        const end = typeof inputEl.selectionEnd === 'number' ? inputEl.selectionEnd : this.savedSelectionEnd;
-        currentColor = this._detectInputSelectionColor(inputEl, start, end);
+      if (this.savedRange && editor) {
+        currentColor = this._detectSelectionColor(this.savedRange, editor);
+      } else if (this._colorSessionInput) {
+        currentColor = this._detectInputSelectionColor(
+          this._colorSessionInput,
+          this._colorSessionInputStart,
+          this._colorSessionInputEnd
+        );
       }
       const resolvedColor = currentColor || '#ffffff';
       this._updateColorDot(resolvedColor);
-      this._setPickerFromHex(resolvedColor);
+      this._setPickerFromHex(resolvedColor, { preview: false, syncHexInput: true });
       this._setColorMode(this._colorMode || 'hex');
-
-      // Comprobar espacio vertical para abrir arriba o abajo (el popover mide ~310px)
-      const barRect = this.toolbarEl.getBoundingClientRect();
-      const popoverHeight = 310;
-      if (barRect.bottom + popoverHeight > window.innerHeight && barRect.top > popoverHeight) {
-        popover.classList.remove('top-full', 'mt-2');
-        popover.classList.add('bottom-full', 'mb-2');
-      } else {
-        popover.classList.remove('bottom-full', 'mb-2');
-        popover.classList.add('top-full', 'mt-2');
-      }
-
-      // Evitar que se desborde horizontalmente de la pantalla
-      if (barRect.left < 140) {
-        popover.style.left = '0px';
-        popover.style.right = 'auto';
-      } else if (barRect.right > window.innerWidth - 140) {
-        popover.style.left = 'auto';
-        popover.style.right = '0px';
-      } else {
-        popover.style.left = 'auto';
-        popover.style.right = '-20px';
-      }
+      this._renderRecentSwatches();
 
       popover.style.display = 'flex';
+      popover.style.visibility = 'visible';
+      this._positionColorPopover();
+      this._isColorPopoverOpen = true;
+
       requestAnimationFrame(() => {
+        if (!this._isColorPopoverOpen) return;
+        this._positionColorPopover();
         popover.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
         popover.classList.add('opacity-100', 'scale-100', 'pointer-events-auto');
       });
-      this._isColorPopoverOpen = true;
     } else {
-      popover.classList.remove('opacity-100', 'scale-100', 'pointer-events-auto');
-      popover.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
-      setTimeout(() => {
-        if (!this._isColorPopoverOpen) {
-          popover.style.display = 'none';
-        }
-      }, 150);
-      this._isColorPopoverOpen = false;
+      if (this._colorSessionActive && this._colorSessionDirty) {
+        this._cancelColorSession();
+      } else {
+        this._closeColorPopoverOnly();
+      }
     }
   }
 
@@ -2024,87 +2533,50 @@ class TextFormatterEngine {
       document.body.removeChild(ta);
     }
 
-    // Feedback visual en el botón de copiar
-    const copyBtn = this.toolbarEl?.querySelector('#tf-copy-color-btn');
+    const copyBtn = this.colorPopoverEl?.querySelector('#tf-copy-color-btn');
     if (copyBtn) {
-      const originalHtml = copyBtn.innerHTML;
-      copyBtn.innerHTML = `
-        <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="20 6 9 17 4 12"></polyline>
-        </svg>
-      `;
-      copyBtn.classList.add('border-emerald-500/50', 'bg-emerald-500/10');
+      copyBtn.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #10b981);"></i>';
+      try { window.lucide?.createIcons?.({ root: copyBtn }); } catch {}
       setTimeout(() => {
         if (copyBtn) {
-          copyBtn.innerHTML = originalHtml;
-          copyBtn.classList.remove('border-emerald-500/50', 'bg-emerald-500/10');
+          copyBtn.innerHTML = '<i data-lucide="copy" class="w-3.5 h-3.5"></i>';
+          try { window.lucide?.createIcons?.({ root: copyBtn }); } catch {}
         }
-      }, 1500);
+      }, 1400);
     }
   }
 
   /**
-   * Elimina cualquier color aplicado a la selección actual y restablece el estilo original
+   * Elimina cualquier color aplicado únicamente a la selección actual (sin afectar texto vecino)
    */
   removeColor() {
-    let sel = window.getSelection();
-    let editor = this.activeEditor || (sel && sel.anchorNode && sel.anchorNode.parentElement?.closest('.rich-text-editor')) || this.savedEditor;
+    const editor = this._colorSessionEditor || this.savedEditor || this.activeEditor;
 
     if (editor) {
-      editor.focus();
-      if (this.savedRange && (!sel || sel.isCollapsed || !sel.rangeCount)) {
-        sel.removeAllRanges();
-        sel.addRange(this.savedRange);
+      if (this._colorSessionActive && this._colorSessionOffsets) {
+        editor.innerHTML = this._colorSessionOriginalHtml;
       }
-      sel = window.getSelection();
-      if (sel && sel.rangeCount && !sel.isCollapsed) {
-        const range = sel.getRangeAt(0);
-        const container = range.commonAncestorContainer;
-        const root = container.nodeType === Node.ELEMENT_NODE ? container : container.parentElement;
 
-        // Limpiar color en ancestros coloreados si están contenidos dentro del editor
-        let current = root;
-        while (current && current !== editor) {
-          if (current.style && current.style.color) {
-            current.style.color = '';
-            if (current.tagName === 'SPAN' && !current.getAttribute('style') && !current.className) {
-              const parent = current.parentNode;
-              if (parent) {
-                while (current.firstChild) {
-                  parent.insertBefore(current.firstChild, current);
-                }
-                parent.removeChild(current);
-              }
-            }
-          }
-          current = current.parentElement;
+      let range = this._colorSessionOffsets
+        ? restoreRangeFromTextOffsets(editor, this._colorSessionOffsets)
+        : null;
+
+      if (!range) {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount && !sel.isCollapsed && editor.contains(sel.getRangeAt(0).startContainer)) {
+          range = sel.getRangeAt(0);
+        } else if (this.savedRange && editor.contains(this.savedRange.startContainer)) {
+          range = this.savedRange;
         }
+      }
 
-        // Limpiar color en elementos descendientes dentro de la selección
-        if (root) {
-          const coloredDescendants = root.querySelectorAll('[style*="color"], font[color]');
-          coloredDescendants.forEach(el => {
-            if (sel.containsNode(el, true)) {
-              el.style.color = '';
-              if (el.tagName === 'FONT') {
-                el.removeAttribute('color');
-              }
-              if (el.tagName === 'SPAN' && !el.getAttribute('style') && !el.className) {
-                const parent = el.parentNode;
-                if (parent) {
-                  while (el.firstChild) {
-                    parent.insertBefore(el.firstChild, el);
-                  }
-                  parent.removeChild(el);
-                }
-              }
-            }
-          });
+      if (range && !range.collapsed) {
+        const cleanedRange = removeColorFromDomRange(editor, range);
+        if (cleanedRange) {
+          this.savedRange = cleanedRange;
         }
-
         this._updateColorDot('#ffffff');
 
-        // Sincronizar inmediatamente al textarea compañero
         if (editor._companionTextarea) {
           const md = serializeHtmlToMarkdown(editor);
           editor._companionTextarea.value = md;
@@ -2113,22 +2585,32 @@ class TextFormatterEngine {
           window.Alpine?.store('characters')?.scheduleAutoSave?.();
         }
         this._toggleEmptyState(editor);
+
+        if (this.savedRange && editor.contains(this.savedRange.startContainer)) {
+          try {
+            editor.focus();
+            const sel = window.getSelection();
+            if (sel) {
+              sel.removeAllRanges();
+              sel.addRange(this.savedRange);
+            }
+          } catch {}
+        }
         return;
       }
     }
 
     // Input tradicional fallback
-    const el = this.activeInput || this.savedActiveInput;
+    const el = this._colorSessionInput || this.activeInput || this.savedActiveInput;
     if (el) {
-      const start = typeof el.selectionStart === 'number' ? el.selectionStart : this.savedSelectionStart;
-      const end = typeof el.selectionEnd === 'number' ? el.selectionEnd : this.savedSelectionEnd;
+      const start = this._colorSessionInput ? this._colorSessionInputStart : (typeof el.selectionStart === 'number' ? el.selectionStart : this.savedSelectionStart);
+      const end = this._colorSessionInput ? this._colorSessionInputEnd : (typeof el.selectionEnd === 'number' ? el.selectionEnd : this.savedSelectionEnd);
       if (typeof start !== 'number' || typeof end !== 'number' || start === end) return;
 
       const val = el.value || '';
       const selected = val.substring(start, end);
       const unwrapped = selected.replace(/<span\s+style="color:[^"]*">([\s\S]*?)<\/span>/gi, '$1');
-      const newVal = val.substring(0, start) + unwrapped + val.substring(end);
-      el.value = newVal;
+      el.value = val.substring(0, start) + unwrapped + val.substring(end);
       el.dispatchEvent(new Event('input', { bubbles: true }));
       el.dispatchEvent(new Event('change', { bubbles: true }));
       window.Alpine?.store('characters')?.scheduleAutoSave?.();
@@ -2147,12 +2629,16 @@ class TextFormatterEngine {
   }
 
   _handleSelectionChange() {
-    // Si el usuario está interactuando con la propia barra o popover de color, no intervenir
+    if (window._wimsfEyeDropperActive) return;
+    // Si el usuario está interactuando con la barra o con el portal de color, no intervenir
     const activeDocEl = document.activeElement;
-    if (this.toolbarEl && activeDocEl && this.toolbarEl.contains(activeDocEl)) {
+    if (
+      activeDocEl &&
+      ((this.toolbarEl && this.toolbarEl.contains(activeDocEl)) ||
+        (this.colorPopoverEl && this.colorPopoverEl.contains(activeDocEl)))
+    ) {
       return;
     }
-    // Si el popover de color está abierto, el usuario está manipulando o copiando colores; no cerrar
     if (this._isColorPopoverOpen) {
       return;
     }
@@ -2184,7 +2670,12 @@ class TextFormatterEngine {
 
     // Caso B: Selección dentro de un input estándar (fallback)
     if (activeDocEl && (activeDocEl.tagName === 'INPUT' || activeDocEl.tagName === 'TEXTAREA')) {
-      if (this.toolbarEl && this.toolbarEl.contains(activeDocEl)) return;
+      if (
+        (this.toolbarEl && this.toolbarEl.contains(activeDocEl)) ||
+        (this.colorPopoverEl && this.colorPopoverEl.contains(activeDocEl))
+      ) {
+        return;
+      }
       const start = activeDocEl.selectionStart;
       const end = activeDocEl.selectionEnd;
       if (typeof start === 'number' && typeof end === 'number' && start !== end) {
@@ -2280,7 +2771,13 @@ class TextFormatterEngine {
 
   hide() {
     if (!this.toolbarEl || !this.isVisible) return;
-    this._toggleColorPopover(false);
+    if (this._isColorPopoverOpen) {
+      if (this._colorSessionDirty) {
+        this._commitColorSession({ restoreFocus: false });
+      } else {
+        this._closeColorPopoverOnly();
+      }
+    }
     this.toolbarEl.classList.remove('opacity-100', 'scale-100', 'pointer-events-auto');
     this.toolbarEl.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
     this.toolbarEl.style.visibility = 'hidden';
@@ -2289,18 +2786,44 @@ class TextFormatterEngine {
     this.isVisible = false;
   }
 
+  _onResize() {
+    const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+    if (activeEl && activeEl.classList?.contains('rich-text-editor') && activeEl.classList.contains('is-empty')) {
+      this._syncEditorialPlaceholderFloor(activeEl, { keepExistingIfLarger: false });
+    }
+    if (this._isColorPopoverOpen) {
+      this._repositionOpenColorUi();
+      return;
+    }
+    this.hide();
+  }
+
   _onScroll(e) {
     if (!this.isVisible) return;
-    const popover = this.toolbarEl?.querySelector('#tf-color-popover');
-    if (popover && e?.target && popover.contains(e.target)) return;
+    if (this.colorPopoverEl && e?.target && this.colorPopoverEl.contains(e.target)) return;
+    // Mientras el selector de color está abierto, NO cerrar por scroll accidental: reposicionar suavemente
+    if (this._isColorPopoverOpen) {
+      this._repositionOpenColorUi();
+      return;
+    }
     this.hide();
   }
 
   _onWindowClick(e) {
-    if (!this.isVisible) return;
-    const popover = this.toolbarEl?.querySelector('#tf-color-popover');
-    if (popover && popover.contains(e.target)) return;
+    if (!this.isVisible || window._wimsfEyeDropperActive) return;
+    if (this.colorPopoverEl && this.colorPopoverEl.contains(e.target)) return;
     if (this.toolbarEl && this.toolbarEl.contains(e.target)) return;
+    if (this._isColorPopoverOpen) {
+      if (this._colorSessionDirty) {
+        this._commitColorSession({ restoreFocus: false });
+      } else {
+        this._closeColorPopoverOnly();
+      }
+      if (this.activeEditor && this.activeEditor.contains(e.target)) return;
+      if (this.activeInput && this.activeInput === e.target) return;
+      this.hide();
+      return;
+    }
     if (this.activeEditor && this.activeEditor.contains(e.target)) return;
     if (this.activeInput && this.activeInput === e.target) return;
     this.hide();
@@ -2309,7 +2832,7 @@ class TextFormatterEngine {
   _onKeyDown(e) {
     if (e.key === 'Escape' && this.isVisible) {
       if (this._isColorPopoverOpen) {
-        this._toggleColorPopover(false);
+        this._cancelColorSession();
         return;
       }
       this.hide();
@@ -2372,9 +2895,7 @@ class TextFormatterEngine {
     const current = _normalizeAlignValue(activeAlign) || 'left';
     this.toolbarEl.querySelectorAll('.tf-align-btn[data-align]').forEach((btn) => {
       const isMatch = btn.getAttribute('data-align') === current;
-      btn.classList.toggle('bg-white/15', isMatch);
-      btn.classList.toggle('text-accent-gold', isMatch);
-      btn.classList.toggle('text-parchment-cream', !isMatch);
+      btn.classList.toggle('is-active', isMatch);
     });
   }
 
@@ -2663,37 +3184,41 @@ class TextFormatterEngine {
   }
 
   /**
-   * Aplica un color de texto visual al rango seleccionado (enriquecido con span style="color: ...")
-   * @param {string} color Código de color hexadecimal o rgb
+   * Aplica un color de texto visual al rango seleccionado de forma determinista
+   * (inmune a pérdida de foco hacia inputs HEX/RGB/HSL).
+   * @param {string} color Código de color hexadecimal, rgb o hsl
    */
   applyColor(color) {
     if (!color) return;
-    const hex = rgbToHex(color.trim());
+    const hex = parseFlexibleColorInput(color) || rgbToHex(color.trim());
+    if (!/^#[0-9a-f]{6}$/i.test(hex)) return;
 
-    // 1. Restaurar selección previa si la selección colapsó (ej. al interactuar con el color picker)
-    let sel = window.getSelection();
-    let editor = this.activeEditor || (sel && sel.anchorNode && sel.anchorNode.parentElement?.closest('.rich-text-editor')) || this.savedEditor;
+    const sel = window.getSelection();
+    const selInsideRich =
+      sel && sel.rangeCount && !sel.isCollapsed
+        ? (sel.anchorNode?.nodeType === Node.ELEMENT_NODE ? sel.anchorNode : sel.anchorNode?.parentElement)?.closest?.('.rich-text-editor')
+        : null;
+    const editor = this._colorSessionEditor || this.savedEditor || this.activeEditor || selInsideRich;
 
     if (editor) {
-      editor.focus();
-
-      if (this.savedRange && (!sel || sel.isCollapsed || !sel.rangeCount)) {
-        sel.removeAllRanges();
-        sel.addRange(this.savedRange);
+      let range = null;
+      if (this._colorSessionActive && this._colorSessionOffsets) {
+        editor.innerHTML = this._colorSessionOriginalHtml;
+        range = restoreRangeFromTextOffsets(editor, this._colorSessionOffsets);
+      } else if (selInsideRich === editor && sel && sel.rangeCount && !sel.isCollapsed) {
+        range = sel.getRangeAt(0);
+      } else if (this.savedRange && editor.contains(this.savedRange.startContainer) && !this.savedRange.collapsed) {
+        range = this.savedRange;
       }
 
-      sel = window.getSelection();
-      if (sel && sel.rangeCount && !sel.isCollapsed) {
-        try {
-          document.execCommand('styleWithCSS', false, true);
-        } catch (e) {}
-
-        document.execCommand('foreColor', false, hex);
-
-        // Actualizar la bolita en la barra con el color activo
+      if (range && !range.collapsed) {
+        const coloredRange = applyColorToDomRange(editor, range, hex);
+        if (coloredRange) {
+          this.savedRange = coloredRange;
+        }
         this._updateColorDot(hex);
+        recordRecentColor(hex);
 
-        // Sincronizar inmediatamente al textarea compañero
         if (editor._companionTextarea) {
           const md = serializeHtmlToMarkdown(editor);
           editor._companionTextarea.value = md;
@@ -2703,34 +3228,41 @@ class TextFormatterEngine {
         }
         this._toggleEmptyState(editor);
 
-        // Actualizar rango guardado y reubicar barra flotante
-        setTimeout(() => {
-          const currentSel = window.getSelection();
-          if (currentSel && currentSel.rangeCount && !currentSel.isCollapsed) {
-            this.savedRange = currentSel.getRangeAt(0).cloneRange();
+        if (this.savedRange && editor.contains(this.savedRange.startContainer)) {
+          try {
+            editor.focus();
+            const currentSel = window.getSelection();
+            if (currentSel) {
+              currentSel.removeAllRanges();
+              currentSel.addRange(this.savedRange);
+            }
             this._updatePositionFromRange(this.savedRange);
-          }
-        }, 20);
+          } catch {}
+        }
         return;
       }
     }
 
-    // 2. Si el foco está en un input tradicional (fallback)
-    const el = this.activeInput || this.savedActiveInput;
+    // 2. Fallback para input/textarea tradicional
+    const el = this._colorSessionInput || this.activeInput || this.savedActiveInput;
     if (el) {
-      const start = typeof el.selectionStart === 'number' ? el.selectionStart : this.savedSelectionStart;
-      const end = typeof el.selectionEnd === 'number' ? el.selectionEnd : this.savedSelectionEnd;
-      if (typeof start !== 'number' || typeof end !== 'number' || start === end) return;
+      const start = this._colorSessionInput
+        ? this._colorSessionInputStart
+        : (typeof el.selectionStart === 'number' && el.selectionEnd > el.selectionStart ? el.selectionStart : this.savedSelectionStart);
+      const end = this._colorSessionInput
+        ? this._colorSessionInputEnd
+        : (typeof el.selectionEnd === 'number' && el.selectionEnd > el.selectionStart ? el.selectionEnd : this.savedSelectionEnd);
+      if (typeof start !== 'number' || typeof end !== 'number' || end <= start) return;
 
       const val = el.value || '';
       const selected = val.substring(start, end);
       const formatted = `<span style="color: ${hex};">${selected}</span>`;
-      const newVal = val.substring(0, start) + formatted + val.substring(end);
+      el.value = val.substring(0, start) + formatted + val.substring(end);
 
-      el.value = newVal;
       el.dispatchEvent(new Event('input', { bubbles: true }));
       el.dispatchEvent(new Event('change', { bubbles: true }));
       window.Alpine?.store('characters')?.scheduleAutoSave?.();
+      recordRecentColor(hex);
       el.focus();
       el.setSelectionRange(start, start + formatted.length);
       this._updateColorDot(hex);

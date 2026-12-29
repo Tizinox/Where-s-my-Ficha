@@ -8,19 +8,19 @@ export function renderDynamicBg(): string {
      DYNAMIC BACKGROUND LAYER (HYBRID: CLÁSICO EN FICHA MAIN / WIKI SOBRIO EN ACTUAL)
      ============================================================== -->
 <div id="dynamic-bg-container" class="fixed inset-0 z-0 pointer-events-none overflow-hidden w-full h-full"
-  :class="($store.app.activeView === 'editor' && $store.characters.active?.sheetType === 'classic') ? 'bg-[#080a0d]' : ''"
-  :style="($store.app.activeView === 'editor' && $store.characters.active?.sheetType === 'classic') ? '' : 'background-color: var(--wiki-bg-outer);'">
+  style="background-color: var(--wiki-bg-outer);">
 
-  <!-- Modo Clásico (Rama main): Fondo Dinámico Nivel 3 -->
+  <!-- Modo Clásico (Ficha B): Fondo Dinámico adaptado al tema (claro u oscuro) -->
   <template x-if="$store.app.activeView === 'editor' && $store.characters.active?.sheetType === 'classic'">
-    <div id="dynamic-bg-layer" class="fixed inset-0 z-0 pointer-events-none overflow-hidden w-full h-full bg-[#080a0d] [transform:translate3d(0,0,0)] will-change-transform">
-      <div class="absolute inset-0 bg-[#080a0d] pointer-events-none"></div>
+    <div id="dynamic-bg-layer" class="fixed inset-0 z-0 pointer-events-none overflow-hidden w-full h-full [transform:translate3d(0,0,0)] will-change-transform"
+      style="background-color: var(--wiki-bg-outer);">
+      <div class="absolute inset-0 pointer-events-none" style="background-color: var(--wiki-bg-outer);"></div>
 
-      <!-- Modo 1: Trama HUD Sci-Fi limpia (o fallback sin imagen) -->
+      <!-- Modo 1: Trama de cuadrícula sutil adaptada al tema (o fallback sin imagen) -->
       <template
         x-if="($store.characters.active?.presentation?.background?.mode || 'pattern') === 'pattern' || (!($store.characters.active?.presentation?.background?.image || $store.characters.active?.visualSettings?.backgroundUrl) && ($store.characters.active?.presentation?.background?.mode || 'pattern') === 'custom')">
         <div class="absolute inset-0 pointer-events-none"
-          style="background-image: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.04) 0%, transparent 65%), linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px); background-size: 100% 100%, 32px 32px, 32px 32px;">
+          style="background-image: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--wiki-accent, #C8AA6E) 5%, transparent) 0%, transparent 65%), linear-gradient(to right, color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 4%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 4%, transparent) 1px, transparent 1px); background-size: 100% 100%, 32px 32px, 32px 32px;">
         </div>
       </template>
 
@@ -45,10 +45,8 @@ export function renderDynamicBg(): string {
               :style="$store.characters.getBackgroundStyle() + ' opacity: ' + (($store.characters.active?.presentation?.background?.opacity ?? 50) / 100) + ';'"
               alt="Fondo Dinámico" />
           </template>
-          <div class="absolute inset-0 bg-[#080a0d] pointer-events-none"
-            :style="\`opacity: \${($store.characters.active?.presentation?.background?.scrim ?? 20) / 100};\`">
-          </div>
-          <div class="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/50 pointer-events-none">
+          <div class="absolute inset-0 pointer-events-none"
+            :style="\`background-color: var(--wiki-bg-outer); opacity: \${($store.characters.active?.presentation?.background?.scrim ?? 20) / 100};\`">
           </div>
         </div>
       </template>
@@ -74,8 +72,8 @@ export function renderDynamicBg(): string {
                   :style="$store.settings.getDashboardBgStyle() + ' opacity: ' + (($store.characters.active?.presentation?.background?.opacity ?? 50) / 100) + ';'"
                   alt="Fondo Sincronizado" />
               </template>
-              <div class="absolute inset-0 bg-[#080a0d] pointer-events-none"
-                :style="\`opacity: \${($store.settings.dashboardBgOpacity ?? 60) / 100};\`"></div>
+              <div class="absolute inset-0 pointer-events-none"
+                :style="\`background-color: var(--wiki-bg-outer); opacity: \${($store.settings.dashboardBgOpacity ?? 60) / 100};\`"></div>
             </div>
           </template>
           <template
@@ -86,18 +84,16 @@ export function renderDynamicBg(): string {
                 class="w-full h-full object-cover transition-opacity duration-300 pointer-events-none [transform:translate3d(0,0,0)] will-change-transform"
                 :style="$store.settings.getDashboardBgStyle() + ' opacity: ' + (($store.characters.active?.presentation?.background?.opacity ?? 50) / 100) + ';'"
                 alt="Fondo Sincronizado Dinámico" />
-              <div class="absolute inset-0 bg-[#080a0d] pointer-events-none"
-                :style="\`opacity: \${($store.settings.dashboardBgOpacity ?? 60) / 100};\`"></div>
+              <div class="absolute inset-0 pointer-events-none"
+                :style="\`background-color: var(--wiki-bg-outer); opacity: \${($store.settings.dashboardBgOpacity ?? 60) / 100};\`"></div>
             </div>
           </template>
           <template
             x-if="$store.settings.dashboardBgMode === 'pattern' || (!$store.settings.dashboardBgUrl && !$store.characters.active?.basics?.bannerDataUrl && !$store.characters.active?.presentation?.background?.image)">
             <div class="absolute inset-0 pointer-events-none"
-              style="background-image: radial-gradient(circle at 50% 0%, rgba(6, 182, 212, 0.04) 0%, transparent 65%), linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px); background-size: 100% 100%, 32px 32px, 32px 32px;">
+              style="background-image: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--wiki-accent, #C8AA6E) 5%, transparent) 0%, transparent 65%), linear-gradient(to right, color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 4%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 4%, transparent) 1px, transparent 1px); background-size: 100% 100%, 32px 32px, 32px 32px;">
             </div>
           </template>
-          <div class="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/50 pointer-events-none">
-          </div>
         </div>
       </template>
     </div>

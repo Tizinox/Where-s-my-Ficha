@@ -597,10 +597,10 @@ html[data-show-placeholders="false"] [data-placeholder]::before {
 /* ── Emoticonos y Emojis Personalizados Enriquecidos ── */
 .custom-inline-emoji {
   display: inline-block;
-  vertical-align: -0.22em;
-  height: var(--custom-emoji-size, 1.4em);
+  vertical-align: -0.2em;
+  height: min(calc(var(--custom-emoji-size, 1.28em) * var(--emoji-scale, 1)), 42px);
   width: auto;
-  max-width: calc(var(--custom-emoji-size, 1.4em) * 2.2);
+  max-width: min(calc(var(--custom-emoji-size, 1.28em) * var(--emoji-scale, 1) * 1.65), 68px);
   object-fit: contain;
   margin: 0 2px;
   pointer-events: auto;
@@ -610,6 +610,30 @@ html[data-show-placeholders="false"] [data-placeholder]::before {
 
 .custom-inline-emoji:hover {
   transform: scale(1.22);
+}
+
+.custom-inline-emoji-frame {
+  display: inline-block;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  vertical-align: -0.2em;
+  width: min(calc(var(--custom-emoji-size, 1.28em) * var(--emoji-scale, 1)), 42px);
+  height: min(calc(var(--custom-emoji-size, 1.28em) * var(--emoji-scale, 1)), 42px);
+  margin: 0 2px;
+  pointer-events: auto;
+  transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.custom-inline-emoji-frame:hover {
+  transform: scale(1.22);
+}
+
+.custom-inline-emoji-cropped {
+  display: block;
+  pointer-events: none;
+  user-select: none;
 }
 
 .form-select {

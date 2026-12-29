@@ -10,6 +10,7 @@ import { renderSettingsEnvironment } from './settingsEnvironment';
 import { renderSettingsEmojis } from './settingsEmojis';
 import { renderSettingsData } from './settingsData';
 import { renderSettingsExtras } from './settingsExtras';
+import { renderSettingsSystem } from './settingsSystem';
 import { renderSettingsCredits } from './settingsCredits';
 
 interface SettingsNavGroup {
@@ -36,7 +37,8 @@ const SETTINGS_NAV_GROUPS: SettingsNavGroup[] = [
   {
     sectionLabel: 'Aplicación',
     items: [
-      { subTab: 'extras', icon: 'sliders', label: 'Tier List y Sistema' },
+      { subTab: 'extras', icon: 'trophy', label: 'Tier List' },
+      { subTab: 'system', icon: 'cpu', label: 'Sistema' },
       { subTab: 'credits', icon: 'heart-handshake', label: 'Créditos y Feedback' },
     ],
   },
@@ -49,6 +51,7 @@ const SETTINGS_PANELS = [
   { subTab: 'emojis', render: renderSettingsEmojis },
   { subTab: 'data', render: renderSettingsData },
   { subTab: 'extras', render: renderSettingsExtras },
+  { subTab: 'system', render: renderSettingsSystem },
   { subTab: 'credits', render: renderSettingsCredits },
 ] as const;
 
@@ -68,7 +71,7 @@ function renderSettingsSidebar(): string {
 export function renderSettingsView(): string {
   const panelsHtml = SETTINGS_PANELS.map(
     (panel) => `
-          <div x-show="$store.settings.activeSubTab === '${panel.subTab}'">
+          <div class="wiki-settings-panel" x-show="$store.settings.activeSubTab === '${panel.subTab}'">
             <template x-if="$store.settings.isSubTabVisited('${panel.subTab}')">
               <div>
                 ${panel.render()}
@@ -85,7 +88,7 @@ export function renderSettingsView(): string {
   @mousedown="window.settingsInteractiveGrid?.handlePointerDown($event)"
   @mouseup="window.settingsInteractiveGrid?.handlePointerUp()"
   @mouseleave="window.settingsInteractiveGrid?.handlePointerLeave()"
-  @keydown.escape.window="if ($store.app.activeView === 'settings' && !$store.app.showTierlistAppearanceStudio && !$store.settings.showCustomFontsModal) $store.settings.closeModal()"
+  @keydown.escape.window="if ($store.app.activeView === 'settings' && !$store.app.showTierlistAppearanceStudio && !$store.settings.showCustomFontsModal && !$store.app.showHotkeysModal) $store.settings.closeModal()"
   class="settings-fullscreen-view"
   role="region"
   aria-label="Configuración del Sistema">
@@ -123,32 +126,59 @@ export function renderSettingsView(): string {
         <div class="wiki-settings-content">
           ${panelsHtml}
 
-          <!-- Pie de acciones plano sin marcos -->
-          <footer class="wiki-settings-footer">
-            <button type="button"
-              @click="$store.settings.resetToDefault()"
-              class="wiki-flat-btn is-danger !px-0"
-              title="Restaura colores, fuentes y fondos predeterminados">
-              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-              <span>Restaurar valores iniciales</span>
-            </button>
-
-            <div class="flex flex-wrap items-center gap-2 ml-auto">
+          <!-- Pie limpio: guardado automático real + restauración segura en 2 pasos -->
+          <footer class="wiki-settings-footer"
+            x-data="{
+              confirmReset: false,
+              _resetTimer: null,
+              armReset() {
+                this.confirmReset = true;
+                if (this._resetTimer) clearTimeout(this._resetTimer);
+                this._resetTimer = setTimeout(() => { this.confirmReset = false; }, 6000);
+              },
+              cancelReset() {
+                this.confirmReset = false;
+                if (this._resetTimer) clearTimeout(this._resetTimer);
+              },
+              runReset() {
+                this.cancelReset();
+                $store.settings.resetToDefault();
+              }
+            }">
+            <div class="flex items-center gap-2 flex-wrap">
               <button type="button"
-                @click="$store.settings.saveAsGlobalDefault()"
-                class="wiki-flat-btn"
-                title="Guarda tu apariencia actual como tema por defecto">
-                <i data-lucide="save" class="w-3.5 h-3.5"></i>
-                <span>Guardar como predeterminado</span>
+                x-show="!confirmReset"
+                @click="armReset()"
+                class="wiki-flat-btn is-danger !px-0"
+                title="Restaura colores, tipografías, visibilidad y opciones de Tier List (no borra tus fichas ni tus fondos)">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>Restaurar ajustes visuales</span>
               </button>
 
-              <span class="wiki-flat-divider"></span>
+              <template x-if="confirmReset">
+                <div class="inline-flex items-center gap-2 flex-wrap">
+                  <span class="text-xs" style="color: var(--wiki-text-muted);">¿Restaurar tema y visibilidad?</span>
+                  <button type="button" @click="runReset()" class="wiki-flat-btn is-danger !px-2 font-semibold">
+                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                    <span>Sí, restaurar</span>
+                  </button>
+                  <button type="button" @click="cancelReset()" class="wiki-flat-btn !px-2">
+                    Cancelar
+                  </button>
+                </div>
+              </template>
+            </div>
 
+            <div class="flex flex-wrap items-center gap-3 ml-auto">
+              <span class="text-[11px] font-mono" style="color: var(--wiki-text-dim);">
+                Guardado automático
+              </span>
+              <span class="wiki-flat-divider"></span>
               <button type="button"
-                @click="$store.settings.applyAndCloseModal()"
+                @click="$store.settings.closeModal()"
                 class="wiki-flat-btn is-primary">
                 <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                <span>Aplicar y Salir</span>
+                <span>Listo</span>
               </button>
             </div>
           </footer>
@@ -159,4 +189,3 @@ export function renderSettingsView(): string {
   </template>
 </main>`;
 }
-

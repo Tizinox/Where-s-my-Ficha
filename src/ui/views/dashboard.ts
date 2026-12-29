@@ -1186,8 +1186,8 @@ function renderBannerCharacterCards(): string {
               <button
                 type="button"
                 @click.stop="$store.characters.toggleFavorite(char.id)"
-                class="fandom-card-action-btn w-7 h-7 rounded-lg flex items-center justify-center border-0 transition-all cursor-pointer"
-                :class="char.isFavorite ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'"
+                class="fandom-card-action-btn wimsf-pop-on-active w-7 h-7 rounded-lg flex items-center justify-center border-0 transition-all cursor-pointer"
+                :class="char.isFavorite ? 'opacity-100 is-active-pop' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'"
                 :style="char.isFavorite
                   ? { color: 'var(--wiki-accent)' }
                   : {}"
@@ -1218,8 +1218,11 @@ function renderBannerCharacterCards(): string {
                   x-data="{ folderOpen: false }"
                   x-effect="if (!isMenuOpen) folderOpen = false"
                   @click.outside="isMenuOpen = false"
+                  x-transition:leave="transition ease-in duration-100"
+                  x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                  x-transition:leave-end="opacity-0 -translate-y-1 scale-[0.97]"
                   x-cloak
-                  class="absolute right-0 top-full mt-1 w-52 p-1.5 rounded-xl border shadow-2xl z-50 space-y-0.5 text-xs"
+                  class="wimsf-cascade-menu absolute right-0 top-full mt-1 w-52 p-1.5 rounded-xl border shadow-2xl z-50 space-y-0.5 text-xs"
                   style="background-color: var(--wiki-bg-elevated); border-color: var(--wiki-border-strong);"
                 >
                   <!-- Fila compacta: Favorita + Proteger -->
@@ -1618,8 +1621,8 @@ function renderCharacterCard(): string {
               <!-- Botón Favorito (visible al pasar cursor o si ya es favorita) -->
               <button type="button"
                 @click.stop="$store.characters.toggleFavorite(char.id)"
-                class="fandom-card-action-btn absolute top-2 left-2 z-20 p-1.5 rounded-lg text-xs cursor-pointer transition-all"
-                :class="char.isFavorite ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'"
+                class="fandom-card-action-btn wimsf-pop-on-active absolute top-2 left-2 z-20 p-1.5 rounded-lg text-xs cursor-pointer transition-all"
+                :class="char.isFavorite ? 'opacity-100 is-active-pop' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'"
                 :title="char.isFavorite ? 'Ficha Favorita ★' : 'Marcar como Favorita'">
                 <i data-lucide="star" class="w-3.5 h-3.5"
                   :class="char.isFavorite ? 'fill-amber-400 text-amber-400' : 'text-slate-200 hover:text-amber-300'"></i>
@@ -1638,7 +1641,10 @@ function renderCharacterCard(): string {
                   x-data="{ folderOpen: false }"
                   x-effect="if (!isMenuOpen) folderOpen = false"
                   @click.outside="isMenuOpen = false"
-                  class="absolute right-0 top-full mt-1 w-52 p-1.5 rounded-xl bg-[var(--wiki-bg-elevated)] border border-[var(--wiki-border-strong)] z-30 shadow-2xl text-xs space-y-0.5" x-cloak>
+                  x-transition:leave="transition ease-in duration-100"
+                  x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                  x-transition:leave-end="opacity-0 -translate-y-1 scale-[0.97]"
+                  class="wimsf-cascade-menu absolute right-0 top-full mt-1 w-52 p-1.5 rounded-xl bg-[var(--wiki-bg-elevated)] border border-[var(--wiki-border-strong)] z-30 shadow-2xl text-xs space-y-0.5" x-cloak>
                   <button type="button" @click.stop="$store.characters.duplicate(char.id); isMenuOpen = false"
                     class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 text-slate-200 cursor-pointer">
                     <i data-lucide="copy" class="w-3.5 h-3.5 opacity-80"></i>

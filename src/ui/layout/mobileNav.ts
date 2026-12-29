@@ -27,7 +27,7 @@ export function renderMobileNav(): string {
         ? 'color: var(--wiki-accent, #C8AA6E);'
         : 'color: var(--wiki-header-muted, var(--wiki-text-muted, #94a3b8));'">
       <span x-show="$store.app.activeView === 'dashboard' || $store.app.activeView === 'editor'"
-        class="absolute top-0 left-1/2 -translate-x-1/2 w-10 h-[2px] rounded-full"
+        class="wimsf-mobile-nav-pill absolute top-0 left-1/2 -translate-x-1/2 w-10 h-[2px] rounded-full"
         style="background-color: var(--wiki-accent, #C8AA6E);"></span>
       <i data-lucide="book-open" class="w-4 h-4 shrink-0"></i>
       <span class="leading-none">Fichas</span>
@@ -43,7 +43,7 @@ export function renderMobileNav(): string {
         ? 'color: var(--wiki-accent, #C8AA6E);'
         : 'color: var(--wiki-header-muted, var(--wiki-text-muted, #94a3b8));'">
       <span x-show="$store.app.activeView === 'tierlist'"
-        class="absolute top-0 left-1/2 -translate-x-1/2 w-10 h-[2px] rounded-full"
+        class="wimsf-mobile-nav-pill absolute top-0 left-1/2 -translate-x-1/2 w-10 h-[2px] rounded-full"
         style="background-color: var(--wiki-accent, #C8AA6E);"></span>
       <i data-lucide="trophy" class="w-4 h-4 shrink-0"></i>
       <span class="leading-none">Tier List</span>
@@ -59,7 +59,7 @@ export function renderMobileNav(): string {
         ? 'color: var(--wiki-accent, #C8AA6E);'
         : 'color: var(--wiki-header-muted, var(--wiki-text-muted, #94a3b8));'">
       <span x-show="$store.app.activeView === 'settings'"
-        class="absolute top-0 left-1/2 -translate-x-1/2 w-10 h-[2px] rounded-full"
+        class="wimsf-mobile-nav-pill absolute top-0 left-1/2 -translate-x-1/2 w-10 h-[2px] rounded-full"
         style="background-color: var(--wiki-accent, #C8AA6E);"></span>
       <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
       <span class="leading-none">Ajustes</span>

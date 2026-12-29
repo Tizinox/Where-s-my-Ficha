@@ -362,7 +362,7 @@ export function renderModalTierlistCustomTool(): string {
                 <input type="text"
                   class="no-multiline w-full bg-transparent border-none text-xs font-mono font-bold focus:outline-none text-center uppercase"
                   style="color: var(--wiki-text-main);"
-                  maxlength="7" x-model="hexInput" @input="onHexInput($event)"
+                  maxlength="32" x-model="hexInput" @input="onHexInput($event)"
                   @keydown.enter.prevent="applyColor()" spellcheck="false" />
               </div>
 

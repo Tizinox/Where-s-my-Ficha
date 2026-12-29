@@ -292,7 +292,7 @@ body.is-resizing-sidebar * {
 
 .tab-btn:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.04);
+  background: color-mix(in srgb, var(--wiki-text-main, #ffffff) 5%, transparent);
 }
 
 .tab-btn>* {
@@ -341,7 +341,7 @@ body.is-resizing-sidebar * {
 }
 
 .tab-btn.active .tab-completion-pill {
-  background: rgba(255, 255, 255, 0.08) !important;
+  background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 14%, transparent) !important;
   color: var(--accent) !important;
   font-weight: 600;
 }
@@ -555,7 +555,7 @@ body.is-resizing-sidebar * {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #000000 !important;
+  color: var(--accent-text, #0B0F19) !important;
   background: var(--accent);
   border: none;
   clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
@@ -571,8 +571,8 @@ body.is-resizing-sidebar * {
 .chamfer-btn-primary svg,
 .chamfer-btn-primary span,
 .chamfer-btn-primary i {
-  color: #000000 !important;
-  stroke: #000000 !important;
+  color: var(--accent-text, #0B0F19) !important;
+  stroke: var(--accent-text, #0B0F19) !important;
 }
 
 .chamfer-btn-primary:hover {
@@ -869,14 +869,66 @@ body.is-resizing-sidebar * {
   );
 }
 
-/* Botones de acción circulares (como el botón ✕ de quitar operativos, modificadores o cerrar):
-   En modo bisel se convierten en insignias geométricas octogonales / facetadas */
-[data-corner-style="chamfer"] button.rounded-full,
+/* Botones de acción circulares 1:1 (ej. botón ✕ de quitar operativos en Tier List):
+   Solo se aplica a botones compactos sin padding horizontal de pastilla de texto,
+   con corte fijo en píxeles (nunca porcentajes que deforman pastillas anchas). */
 [data-corner-style="chamfer"] .tier-operative-token button.rounded-full,
 [data-corner-style="chamfer"] .tier-token-wrapper button.rounded-full,
-[data-corner-style="chamfer"] #tierlist-render-board button.rounded-full {
+[data-corner-style="chamfer"] #tierlist-render-board button.rounded-full,
+[data-corner-style="chamfer"] button.rounded-full:not([class*="px-"]):not([data-protect-circle]):not([data-protect-radius]):not([data-swatch]) {
   border-radius: 0 !important;
-  clip-path: polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%) !important;
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px) !important;
+}
+
+/* Pastillas de texto, presets, badges con borde y chips rápidos en modo Bisel:
+   NUNCA cortar sus bordes 1px con clip-path (evita hexágonos rotos y líneas flotantes).
+   Adoptan geometría táctica nítida con borde intacto en los 4 lados. */
+[data-corner-style="chamfer"] [data-quick-chips] button,
+[data-corner-style="chamfer"] .fandom-banner-meta-pill,
+[data-corner-style="chamfer"] .tier-collapse-pill,
+[data-corner-style="chamfer"] .weapon-rarity-pill,
+[data-corner-style="chamfer"] .weapon-filter-chip,
+[data-corner-style="chamfer"] .skill-tag-chip,
+[data-corner-style="chamfer"] .weapon-tag-chip,
+[data-corner-style="chamfer"] .brand-tag,
+[data-corner-style="chamfer"] .mode-badge,
+[data-corner-style="chamfer"] .wiki-settings-kbd,
+[data-corner-style="chamfer"] .tactical-kbd,
+[data-corner-style="chamfer"] .kbd-badge,
+[data-corner-style="chamfer"] button.rounded-full[class*="px-"]:not([data-protect-circle]):not([data-protect-radius]):not([data-swatch]),
+[data-corner-style="chamfer"] span.rounded-full[class*="px-"]:not([data-protect-circle]):not([data-protect-radius]):not([data-swatch]),
+[data-corner-style="chamfer"] div.rounded-full[class*="px-"]:not([data-protect-circle]):not([data-protect-radius]):not([data-swatch]) {
+  border-radius: 2px !important;
+  clip-path: none !important;
+}
+
+[data-corner-style="chamfer"] [data-quick-chips] button {
+  padding-inline: 9px !important;
+  border-left-width: 2px !important;
+}
+
+[data-quick-chips] button {
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+[data-quick-chips] button:hover {
+  border-color: var(--wiki-accent, #C8AA6E) !important;
+  color: var(--wiki-text-main, #ffffff) !important;
+}
+
+/* Contraste limpio para chips rápidos en temas claros (Papel Editorial, Tinta & Sakura, etc.) */
+[data-surface-theme="light"] [data-quick-chips] button[style*="rgba(255, 255, 255, 0.03)"],
+[data-surface-theme="light"] [data-quick-chips] button[style*="rgba(255,255,255,0.03)"],
+.surface-light [data-quick-chips] button[style*="rgba(255, 255, 255, 0.03)"],
+.surface-light [data-quick-chips] button[style*="rgba(255,255,255,0.03)"] {
+  background: color-mix(in srgb, var(--wiki-text-main, #1e2229) 4%, transparent) !important;
+  border-color: var(--wiki-border, #d0d4dd) !important;
+  color: var(--wiki-text-muted, #545b69) !important;
+}
+
+[data-surface-theme="light"] [data-quick-chips] button:not([style*="rgba(255, 255, 255, 0.03)"]):not([style*="rgba(255,255,255,0.03)"]),
+.surface-light [data-quick-chips] button:not([style*="rgba(255, 255, 255, 0.03)"]):not([style*="rgba(255,255,255,0.03)"]) {
+  color: var(--wiki-text-main, #1e2229) !important;
 }
 
 /* Tarjetas y módulos de la ficha de personaje (en todas las pestañas) */
@@ -992,25 +1044,23 @@ body.is-resizing-sidebar * {
   );
 }
 
-/* Badges, Insignias, Chips y Contador Pill (Solución a "quedan circulares"):
-   En modo Bisel adoptan corte biselado en 4 esquinas */
+/* Badges, Insignias y Contadores sólidos (excluye chips de texto con padding/borde para no cortar bordes) */
 [data-corner-style="chamfer"] .tier-monument-pill,
 [data-corner-style="chamfer"] .folder-tab-counter,
-[data-corner-style="chamfer"] .mode-badge,
 [data-corner-style="chamfer"] .tier-modifier-badge,
 [data-corner-style="chamfer"] .tier-char-modifier-badge,
-[data-corner-style="chamfer"] span.rounded-full:not([data-protect-circle]):not([data-protect-radius]),
-[data-corner-style="chamfer"] div.rounded-full:not([data-protect-circle]):not([data-protect-radius]) {
+[data-corner-style="chamfer"] span.rounded-full:not([class*="px-"]):not(.border):not([data-protect-circle]):not([data-protect-radius]):not([data-swatch]),
+[data-corner-style="chamfer"] div.rounded-full:not([class*="px-"]):not(.border):not([data-protect-circle]):not([data-protect-radius]):not([data-swatch]) {
   border-radius: 0 !important;
   clip-path: polygon(
-    4.5px 0,
-    calc(100% - 4.5px) 0,
-    100% 4.5px,
-    100% calc(100% - 4.5px),
-    calc(100% - 4.5px) 100%,
-    4.5px 100%,
-    0 calc(100% - 4.5px),
-    0 4.5px
+    4px 0,
+    calc(100% - 4px) 0,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    0 calc(100% - 4px),
+    0 4px
   ) !important;
 }
 
@@ -1040,15 +1090,15 @@ body.is-resizing-sidebar * {
   ) !important;
 }
 
-/* Ventanas Modales Universales (Todas las modales de la aplicación) */
+/* Ventanas Modales Universales (excluye backdrops inset-0 / fixed / absolute para no recortar esquinas de pantalla) */
 [data-corner-style="chamfer"] .modal-box,
-[data-corner-style="chamfer"] [role="dialog"] > div,
-[data-corner-style="chamfer"] [aria-modal="true"] > div,
-[data-corner-style="chamfer"] #dev-console-modal > div,
-[data-corner-style="chamfer"] #tierlist-guest-modal > div,
-[data-corner-style="chamfer"] #tierlist-lists-modal > div,
-[data-corner-style="chamfer"] #tierlist-icon-picker-modal > div,
-[data-corner-style="chamfer"] #tierlist-edit-tier-modal > div,
+[data-corner-style="chamfer"] [role="dialog"] > div:not(.fixed):not(.absolute):not(.inset-0),
+[data-corner-style="chamfer"] [aria-modal="true"] > div:not(.fixed):not(.absolute):not(.inset-0),
+[data-corner-style="chamfer"] #dev-console-modal > div:not(.fixed):not(.absolute):not(.inset-0),
+[data-corner-style="chamfer"] #tierlist-guest-modal > div:not(.fixed):not(.absolute):not(.inset-0),
+[data-corner-style="chamfer"] #tierlist-lists-modal > div:not(.fixed):not(.absolute):not(.inset-0),
+[data-corner-style="chamfer"] #tierlist-icon-picker-modal > div:not(.fixed):not(.absolute):not(.inset-0),
+[data-corner-style="chamfer"] #tierlist-edit-tier-modal > div:not(.fixed):not(.absolute):not(.inset-0),
 [data-corner-style="chamfer"] .tier-edit-modal-card {
   border-radius: 0 !important;
   clip-path: polygon(

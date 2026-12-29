@@ -13,6 +13,7 @@
 
 import { parseMarkdownToHtml, sanitizeCorruptedTokens } from '@core/rich-text/textFormatterEngine.js';
 import { escapeHtml, sanitizeImageUrl } from '@core/security/sanitize.ts';
+import { getEmojiDisplaySizeCss } from '@features/emojis/emojiHelpers.ts';
 import {
   hasAbsoluteCropTransform,
   normalizeExportImgStyle,
@@ -176,11 +177,11 @@ export function formatUnifiedExportRichText(raw: unknown): string {
 
   // Asegurar carga síncrona/eager (y crossorigin para URLs externas) en emojis personalizados para SnapDOM
   html = html.replace(
-    /<img class="custom-inline-emoji"([^>]*?)loading="lazy"([^>]*?)\/?>/gi,
-    (_m, pre, post) => {
+    /<img class="(custom-inline-emoji(?:-cropped)?)"([^>]*?)loading="lazy"([^>]*?)\/?>/gi,
+    (_m, cls, pre, post) => {
       const attrs = `${pre}loading="eager" decoding="sync"${post}`;
       const isExternal = /src="https?:\/\//i.test(attrs) && !/crossorigin=/i.test(attrs);
-      return `<img class="custom-inline-emoji"${attrs}${isExternal ? ' crossorigin="anonymous"' : ''}/>`;
+      return `<img class="${cls}"${attrs}${isExternal ? ' crossorigin="anonymous"' : ''}/>`;
     },
   );
 
@@ -951,8 +952,12 @@ export function buildUnifiedSheetExportHtml(
     `
     : '';
 
+  const emojiSizeCss =
+    (typeof window !== 'undefined' && (window as any)?.Alpine?.store?.('customEmojis')?.getDisplaySizeCssValue?.()) ||
+    getEmojiDisplaySizeCss('normal');
+
   const html = `
-    <div class="wimsf-exp-root" data-unified-export-root="true" data-unified-export-bg-mode="${background}" style="width: ${logicalWidth}px;">
+    <div class="wimsf-exp-root" data-unified-export-root="true" data-unified-export-bg-mode="${background}" style="width: ${logicalWidth}px; --custom-emoji-size: ${emojiSizeCss};">
       <style>
         .wimsf-exp-root {
           box-sizing: border-box;
@@ -1330,13 +1335,26 @@ export function buildUnifiedSheetExportHtml(
           opacity: 0.85;
         }
         .wimsf-rich img.custom-inline-emoji {
-          height: 1.3em;
+          height: min(calc(var(--custom-emoji-size, 1.28em) * var(--emoji-scale, 1)), 42px);
           width: auto;
-          max-width: 2.2em;
+          max-width: min(calc(var(--custom-emoji-size, 1.28em) * var(--emoji-scale, 1) * 1.65), 68px);
           display: inline-block;
-          vertical-align: -0.24em;
+          vertical-align: -0.2em;
           object-fit: contain;
-          margin: 0 1px;
+          margin: 0 2px;
+        }
+        .wimsf-rich .custom-inline-emoji-frame {
+          display: inline-block;
+          position: relative;
+          overflow: hidden;
+          isolation: isolate;
+          vertical-align: -0.2em;
+          width: min(calc(var(--custom-emoji-size, 1.28em) * var(--emoji-scale, 1)), 42px);
+          height: min(calc(var(--custom-emoji-size, 1.28em) * var(--emoji-scale, 1)), 42px);
+          margin: 0 2px;
+        }
+        .wimsf-rich .custom-inline-emoji-cropped {
+          display: block;
         }
         .wimsf-exp-tag-row {
           display: flex;

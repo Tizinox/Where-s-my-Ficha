@@ -25,12 +25,10 @@ export function renderToasts(): string {
     class="fixed bottom-6 right-6 z-[9999999] flex flex-col items-end gap-2.5 pointer-events-none" x-cloak x-data
     aria-live="polite" aria-atomic="true">
     <template x-for="t in $store.app.toasts" :key="t.id">
-      <div x-show="t.visible" x-transition:enter="transition ease-out duration-300 transform"
-        x-transition:enter-start="opacity-0 translate-y-4 scale-95"
-        x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-        x-transition:leave="transition ease-in duration-200 transform"
+      <div x-show="t.visible"
+        x-transition:leave="transition ease-in duration-150 transform"
         x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-        x-transition:leave-end="opacity-0 translate-y-2 scale-95" class="tactical-toast" :class="{
+        x-transition:leave-end="opacity-0 translate-x-3 scale-95" class="tactical-toast" :class="{
               'toast-success': t.type === 'success',
               'toast-error': t.type === 'error',
               'toast-warning': t.type === 'warning',

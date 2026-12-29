@@ -15,12 +15,23 @@ import {
   applyObjectUrlSwapsInPlace,
   rehydrateBlobsToDataUrls,
   containsMediaBlobRefs,
-  isMediaGifUrl
+  isMediaGifUrl,
+  estimateMediaBytes
 } from '@core/db/mediaBlobStore.ts';
 import { sanitizeImageUrl } from '@core/security/sanitize.ts';
+import {
+  getEmojiDisplaySizeCss,
+  normalizeEmojiScale,
+  sanitizeEmojiCropTransform,
+  createInlineEmojiElement,
+  trimTransparentImage,
+  collectUsedEmojiShortcodes,
+  replaceShortcodeInObject,
+  formatEmojiBytes
+} from './emojiHelpers.ts';
 
 const STORAGE_KEY = 'superficha_custom_emojis';
-export const MAX_CUSTOM_EMOJIS = 150;
+export const MAX_CUSTOM_EMOJIS = 300;
 export const MAX_EMOJI_FILE_SIZE = 2 * 1024 * 1024; // 2 MB límite de seguridad
 
 /**
@@ -66,7 +77,7 @@ async function isAnimatedWebpFile(file) {
  * Preserva GIFs, WebPs animados, APNGs y SVGs sin pasar por canvas,
  * y redimensiona imágenes estáticas a max 128x128 preservando transparencia.
  */
-export async function processEmojiImage(file) {
+export async function processEmojiImage(file, maxSize = 128) {
   if (!file) throw new Error('No se proporcionó ningún archivo');
 
   // Si es GIF animado, SVG vectorial, APNG o WebP animado, leer como dataURL directamente
@@ -84,13 +95,13 @@ export async function processEmojiImage(file) {
     });
   }
 
-  // Para PNG, JPEG, WebP estático, redimensionar a max 128x128 píxeles preservando transparencia
+  // Para PNG, JPEG, WebP estático, redimensionar a maxSize preservando transparencia
   return new Promise((resolve, reject) => {
     const img = new Image();
     const objectUrl = URL.createObjectURL(file);
 
     img.onload = () => {
-      const MAX_SIZE = 128;
+      const MAX_SIZE = Math.max(32, Number(maxSize) || 128);
       let { width, height } = img;
 
       if (width > MAX_SIZE || height > MAX_SIZE) {
@@ -138,8 +149,12 @@ export function registerCustomEmojisStore(Alpine) {
     // Búsqueda, filtros y orden en la pestaña de Ajustes
     query: '',
     selectedCategory: 'all',
-    typeFilter: 'all', // 'all' | 'animated' | 'static'
+    typeFilter: 'all', // 'all' | 'animated' | 'static' | 'unused'
     sortBy: 'newest', // 'newest' | 'name' | 'code' | 'usage'
+    viewMode: 'grid', // 'grid' | 'grouped'
+    collapsedCategories: {},
+    draggingEmojiId: null,
+    dragOverCategory: '',
 
     // Tamaño global de visualización inline ('compact' | 'normal' | 'large')
     displaySize: 'normal',
@@ -149,21 +164,32 @@ export function registerCustomEmojisStore(Alpine) {
     formName: '',
     formCategory: 'General',
     formUrl: '',
+    formSourceUrl: '',
+    formCropTransform: '',
+    formScale: 1,
+    formSizeBytes: 0,
+    formHasCustomSource: false,
+    formUrlInput: '',
     formPreview: '',
     formFileName: '',
     formIsAnimated: false,
     isProcessingFile: false,
+    isTrimmingEmoji: false,
     editingEmojiId: null,
+    editingOriginalShortcode: '',
+    propagateRenameToSheets: true,
 
     // Favoritos, Recientes y Conteo de uso
     favoriteIds: [],
     recentIds: [],
     usageCounts: {},
 
-    // Subida múltiple / Lote
+    // Subida múltiple / Lote con cola de revisión previa
     isBatchProcessing: false,
     batchProgress: { current: 0, total: 0 },
     batchTargetCategory: 'General',
+    batchPrefix: '',
+    batchQueue: [],
 
     // Modo Gestión / Selección en Masa
     isBatchSelectMode: false,
@@ -174,6 +200,8 @@ export function registerCustomEmojisStore(Alpine) {
     pickerQuery: '',
     pickerCategory: 'all',
     pickerHoveredEmoji: null,
+    pickerActiveIndex: 0,
+    pickerInsertedCount: 0,
     lastActiveInput: null,
     _savedPickerRange: null,
 
@@ -183,6 +211,10 @@ export function registerCustomEmojisStore(Alpine) {
 
     init() {
       this.loadDisplaySize();
+      const savedView = ls.get('superficha_emoji_view_mode');
+      if (savedView === 'grid' || savedView === 'grouped') {
+        this.viewMode = savedView;
+      }
       this.loadEmojis();
       this.loadEmojisFromIndexedDB();
       this.loadFavoritesAndRecents();
@@ -220,10 +252,48 @@ export function registerCustomEmojisStore(Alpine) {
       this._applyDisplaySizeVar();
     },
 
+    getDisplaySizeCssValue() {
+      return getEmojiDisplaySizeCss(this.displaySize);
+    },
+
     _applyDisplaySizeVar() {
       if (typeof document === 'undefined') return;
-      const map = { compact: '1.18em', normal: '1.4em', large: '1.85em' };
-      document.documentElement.style.setProperty('--custom-emoji-size', map[this.displaySize] || '1.4em');
+      document.documentElement.style.setProperty('--custom-emoji-size', this.getDisplaySizeCssValue());
+    },
+
+    setViewMode(mode) {
+      if (mode !== 'grid' && mode !== 'grouped') return;
+      this.viewMode = mode;
+      ls.set('superficha_emoji_view_mode', mode);
+    },
+
+    toggleCategoryCollapsed(cat) {
+      const key = String(cat || 'General');
+      this.collapsedCategories = {
+        ...(this.collapsedCategories || {}),
+        [key]: !this.collapsedCategories?.[key]
+      };
+    },
+
+    isCategoryCollapsed(cat) {
+      return Boolean(this.collapsedCategories?.[String(cat || 'General')]);
+    },
+
+    getEmojiScale(emoji) {
+      return normalizeEmojiScale(emoji?.scale);
+    },
+
+    getEmojiCropStyle(emoji) {
+      return sanitizeEmojiCropTransform(emoji?.cropTransform);
+    },
+
+    getEmojiByteSize(emoji) {
+      if (!emoji) return 0;
+      let bytes = estimateMediaBytes(emoji.url) || Number(emoji.sizeBytes) || 0;
+      if (emoji.sourceUrl && emoji.sourceUrl !== emoji.url) {
+        bytes += estimateMediaBytes(emoji.sourceUrl);
+      }
+      return bytes;
     },
 
     _notifyEditorsRehydrate() {
@@ -463,6 +533,27 @@ export function registerCustomEmojisStore(Alpine) {
       return this.list.filter(e => this.isAnimated(e)).length;
     },
 
+    get usedShortcodesSet() {
+      const charsList = window.Alpine?.store('characters')?.list;
+      return collectUsedEmojiShortcodes(charsList);
+    },
+
+    isEmojiUsedInSheets(emoji) {
+      if (!emoji || !emoji.shortcode) return false;
+      return this.usedShortcodesSet.has(String(emoji.shortcode).toLowerCase());
+    },
+
+    get unusedCount() {
+      const used = this.usedShortcodesSet;
+      let count = 0;
+      for (const e of this.list) {
+        if (e && e.shortcode && !used.has(String(e.shortcode).toLowerCase())) {
+          count++;
+        }
+      }
+      return count;
+    },
+
     get filteredList() {
       const q = (this.query || '').trim().toLowerCase();
       const cat = this.selectedCategory;
@@ -473,13 +564,16 @@ export function registerCustomEmojisStore(Alpine) {
       if (cat === 'favorites') {
         source = this.favoriteEmojis;
       } else if (cat !== 'all') {
-        source = this.list.filter(e => e.category === cat);
+        source = this.list.filter(e => (e.category || 'General') === cat);
       }
 
       if (typeF === 'animated') {
         source = source.filter(e => this.isAnimated(e));
       } else if (typeF === 'static') {
         source = source.filter(e => !this.isAnimated(e));
+      } else if (typeF === 'unused') {
+        const used = this.usedShortcodesSet;
+        source = source.filter(e => e && e.shortcode && !used.has(String(e.shortcode).toLowerCase()));
       }
 
       if (q) {
@@ -502,6 +596,18 @@ export function registerCustomEmojisStore(Alpine) {
         result.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       }
       return result;
+    },
+
+    get groupedFilteredList() {
+      const map = new Map();
+      for (const e of this.filteredList) {
+        const cat = (e.category || '').trim() || 'General';
+        if (!map.has(cat)) map.set(cat, []);
+        map.get(cat).push(e);
+      }
+      return Array.from(map.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([category, emojis]) => ({ category, emojis }));
     },
 
     get filteredPickerList() {
@@ -539,16 +645,13 @@ export function registerCustomEmojisStore(Alpine) {
     get estimatedStorageBytes() {
       let total = 0;
       for (const e of this.list) {
-        if (e && e.url) total += e.url.length;
+        if (e) total += this.getEmojiByteSize(e);
       }
       return total;
     },
 
     get estimatedMemoryFormatted() {
-      const bytes = this.estimatedStorageBytes;
-      if (bytes < 1024) return `${bytes} B`;
-      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      return formatEmojiBytes(this.estimatedStorageBytes);
     },
 
     get memoryHealth() {
@@ -607,9 +710,17 @@ export function registerCustomEmojisStore(Alpine) {
           file.type === 'image/apng' ||
           file.name?.toLowerCase().endsWith('.apng') ||
           (await isAnimatedWebpFile(file));
-        const dataUrl = await processEmojiImage(file);
+        const dataUrl = await processEmojiImage(file, 128);
+        // Para imágenes estáticas, guardar copia de trabajo (máx 256px) para encuadrar/recortar sin perder nitidez
+        const workingSource = !isAnim && file.type !== 'image/svg+xml'
+          ? await processEmojiImage(file, 256).catch(() => dataUrl)
+          : '';
         this.formPreview = dataUrl;
         this.formUrl = dataUrl;
+        this.formSourceUrl = workingSource && workingSource !== dataUrl ? workingSource : '';
+        this.formHasCustomSource = false;
+        this.formCropTransform = '';
+        this.formSizeBytes = estimateMediaBytes(dataUrl) || file.size || 0;
         this.formFileName = file.name;
         this.formIsAnimated = isAnim;
 
@@ -633,14 +744,18 @@ export function registerCustomEmojisStore(Alpine) {
 
     applyUrlToForm(rawUrl) {
       const trimmed = (rawUrl || '').trim();
-      if (!trimmed) return;
+      if (!trimmed) return false;
       const safe = sanitizeImageUrl(trimmed);
       if (!safe) {
         Alpine.store('app')?.toast('URL de imagen no válida. Usa un enlace https:// o data:image.', 'warning');
-        return;
+        return false;
       }
       this.formUrl = safe;
       this.formPreview = safe;
+      this.formSourceUrl = '';
+      this.formHasCustomSource = false;
+      this.formCropTransform = '';
+      this.formSizeBytes = estimateMediaBytes(safe);
       this.formIsAnimated = isMediaGifUrl(safe) || /\.apng(\?|$)/i.test(safe);
       if (!this.formShortcode) {
         try {
@@ -653,6 +768,7 @@ export function registerCustomEmojisStore(Alpine) {
       if (!this.formName && this.formShortcode) {
         this.formName = this.formShortcode.replace(/[-_]+/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
       }
+      return true;
     },
 
     async handlePasteImage(event) {
@@ -705,20 +821,37 @@ export function registerCustomEmojisStore(Alpine) {
       this.formName = '';
       this.formCategory = 'General';
       this.formUrl = '';
+      this.formSourceUrl = '';
+      this.formHasCustomSource = false;
+      this.formCropTransform = '';
+      this.formScale = 1;
+      this.formSizeBytes = 0;
+      this.formUrlInput = '';
       this.formPreview = '';
       this.formFileName = '';
       this.formIsAnimated = false;
       this.isProcessingFile = false;
+      this.isTrimmingEmoji = false;
       this.editingEmojiId = null;
+      this.editingOriginalShortcode = '';
+      this.propagateRenameToSheets = true;
     },
 
     editEmoji(emoji) {
       if (!emoji) return;
       this.editingEmojiId = emoji.id;
+      this.editingOriginalShortcode = emoji.shortcode || '';
+      this.propagateRenameToSheets = true;
       this.formShortcode = emoji.shortcode || '';
       this.formName = emoji.name || '';
       this.formCategory = emoji.category || 'General';
       this.formUrl = emoji.url || '';
+      this.formSourceUrl = emoji.sourceUrl || '';
+      this.formHasCustomSource = Boolean(emoji.sourceUrl && emoji.sourceUrl !== emoji.url);
+      this.formCropTransform = sanitizeEmojiCropTransform(emoji.cropTransform);
+      this.formScale = normalizeEmojiScale(emoji.scale);
+      this.formSizeBytes = this.getEmojiByteSize(emoji);
+      this.formUrlInput = /^https?:\/\//i.test(emoji.url || '') ? emoji.url : '';
       this.formPreview = emoji.url || '';
       this.formFileName = '';
       this.formIsAnimated = this.isAnimated(emoji);
@@ -730,19 +863,60 @@ export function registerCustomEmojisStore(Alpine) {
       }
     },
 
+    async propagateShortcodeRename(oldCode, newCode) {
+      const charsStore = window.Alpine?.store('characters');
+      const list = Array.isArray(charsStore?.list) ? charsStore.list : [];
+      if (!oldCode || !newCode || oldCode.toLowerCase() === newCode.toLowerCase() || list.length === 0) {
+        return { replacements: 0, touchedSheets: 0 };
+      }
+
+      let totalReplacements = 0;
+      let touchedSheets = 0;
+
+      for (const char of list) {
+        if (!char || typeof char !== 'object') continue;
+        const { replacements } = replaceShortcodeInObject(char, oldCode, newCode);
+        if (replacements > 0) {
+          totalReplacements += replacements;
+          touchedSheets++;
+          try {
+            if (typeof charsStore._persist === 'function') {
+              await charsStore._persist(char);
+            }
+          } catch (err) {
+            console.warn('[customEmojis] No se pudo persistir ficha tras renombrar shortcode:', err);
+          }
+        }
+      }
+
+      if (touchedSheets > 0) {
+        try {
+          window.globalTextFormatter?.syncAllEditorsFromTextareas?.();
+        } catch {}
+      }
+
+      return { replacements: totalReplacements, touchedSheets };
+    },
+
     saveCurrentEmoji() {
       const rawCode = (this.formShortcode || '').trim() || (this.formName || '').trim();
       const code = this.sanitizeShortcode(rawCode);
       const url = (this.formUrl || this.formPreview || '').trim();
       const name = (this.formName || '').trim() || code;
       const category = (this.formCategory || '').trim() || 'General';
+      const scale = normalizeEmojiScale(this.formScale);
+      const cropTransform = sanitizeEmojiCropTransform(this.formCropTransform);
+      const sizeBytes = estimateMediaBytes(url) || Number(this.formSizeBytes) || 0;
+      const persistedSourceUrl = (!cropTransform && this.formHasCustomSource && this.formSourceUrl && this.formSourceUrl !== url)
+        ? this.formSourceUrl
+        : '';
 
       if (!code) {
         Alpine.store('app')?.toast('Indica un código o nombre válido para el emoji.', 'warning');
         return;
       }
       if (!url) {
-        Alpine.store('app')?.toast('Sube una imagen local para el emoji.', 'warning');
+        Alpine.store('app')?.toast('Sube una imagen local o pega una URL para el emoji.', 'warning');
         return;
       }
 
@@ -763,17 +937,53 @@ export function registerCustomEmojisStore(Alpine) {
         // Actualizar existente
         const idx = this.list.findIndex(e => e.id === this.editingEmojiId);
         if (idx !== -1) {
-          this.list[idx] = {
+          const oldCode = this.list[idx].shortcode || '';
+          const shouldPropagate = Boolean(
+            this.propagateRenameToSheets &&
+            oldCode &&
+            oldCode.toLowerCase() !== code.toLowerCase()
+          );
+
+          const updated = {
             ...this.list[idx],
             shortcode: code,
             name,
             url,
             category,
             isAnimated: Boolean(this.formIsAnimated || this.isAnimated(url)),
+            scale,
+            sizeBytes,
             updatedAt: Date.now()
           };
+          if (cropTransform) {
+            updated.cropTransform = cropTransform;
+          } else {
+            delete updated.cropTransform;
+          }
+          if (persistedSourceUrl) {
+            updated.sourceUrl = persistedSourceUrl;
+          } else {
+            delete updated.sourceUrl;
+          }
+
+          this.list[idx] = updated;
           this.saveEmojis();
-          Alpine.store('app')?.toast(`Emoticono :${code}: actualizado.`, 'success');
+
+          if (shouldPropagate) {
+            this.propagateShortcodeRename(oldCode, code).then(({ replacements, touchedSheets }) => {
+              if (replacements > 0) {
+                Alpine.store('app')?.toast(
+                  `:${oldCode}: → :${code}: actualizado (${replacements} ${replacements === 1 ? 'mención' : 'menciones'} en ${touchedSheets} ${touchedSheets === 1 ? 'ficha' : 'fichas'}).`,
+                  'success'
+                );
+              } else {
+                Alpine.store('app')?.toast(`Emoticono :${code}: actualizado.`, 'success');
+              }
+              this._notifyEditorsRehydrate();
+            });
+          } else {
+            Alpine.store('app')?.toast(`Emoticono :${code}: actualizado.`, 'success');
+          }
         }
       } else {
         // Crear nuevo
@@ -784,6 +994,10 @@ export function registerCustomEmojisStore(Alpine) {
           url,
           category,
           isAnimated: Boolean(this.formIsAnimated || this.isAnimated(url)),
+          scale,
+          sizeBytes,
+          ...(cropTransform ? { cropTransform } : {}),
+          ...(persistedSourceUrl ? { sourceUrl: persistedSourceUrl } : {}),
           createdAt: Date.now()
         };
         this.list.unshift(newEmoji);
@@ -810,6 +1024,7 @@ export function registerCustomEmojisStore(Alpine) {
       while (this.list.some(e => e.shortcode.toLowerCase() === code.toLowerCase())) {
         code = `${baseCode}_${counter++}`;
       }
+      const crop = sanitizeEmojiCropTransform(emoji.cropTransform);
       this.list.unshift({
         id: crypto.randomUUID(),
         shortcode: code,
@@ -817,11 +1032,46 @@ export function registerCustomEmojisStore(Alpine) {
         url: emoji.url,
         category: emoji.category || 'General',
         isAnimated: Boolean(emoji.isAnimated || this.isAnimated(emoji.url)),
+        scale: normalizeEmojiScale(emoji.scale),
+        sizeBytes: this.getEmojiByteSize(emoji),
+        ...(crop ? { cropTransform: crop } : {}),
+        ...(emoji.sourceUrl ? { sourceUrl: emoji.sourceUrl } : {}),
         createdAt: Date.now()
       });
       this.saveEmojis();
       this._notifyEditorsRehydrate();
       Alpine.store('app')?.toast(`Duplicado como :${code}:`, 'success');
+    },
+
+    moveEmojiToCategory(emojiId, targetCat) {
+      const cat = (targetCat || '').trim();
+      this.draggingEmojiId = null;
+      this.dragOverCategory = '';
+      if (!emojiId || !cat || cat === 'all' || cat === 'favorites') return;
+      const item = this.list.find(e => e.id === emojiId);
+      if (!item || (item.category || 'General') === cat) return;
+      item.category = cat;
+      item.updatedAt = Date.now();
+      this.saveEmojis();
+      Alpine.store('app')?.toast(`:${item.shortcode}: movido a «${cat}».`, 'success');
+    },
+
+    deleteCategory(cat) {
+      const target = (cat || '').trim();
+      if (!target || target === 'all' || target === 'favorites' || target === 'General') return;
+      let moved = 0;
+      for (const e of this.list) {
+        if ((e.category || '').trim() === target) {
+          e.category = 'General';
+          e.updatedAt = Date.now();
+          moved++;
+        }
+      }
+      if (moved > 0) {
+        if (this.selectedCategory === target) this.selectedCategory = 'all';
+        this.saveEmojis();
+        Alpine.store('app')?.toast(`Categoría «${target}» eliminada (${moved} ${moved === 1 ? 'emoji movido' : 'emojis movidos'} a General).`, 'info');
+      }
     },
 
     renameCategory(oldCat, newCat) {
@@ -891,15 +1141,21 @@ export function registerCustomEmojisStore(Alpine) {
 
       const pack = {
         name: 'Where Is My Ficha - Custom Emojis Pack',
-        version: '1.1',
+        version: '1.2',
         exportedAt: new Date().toISOString(),
-        emojis: targetList.map(e => ({
-          shortcode: e.shortcode,
-          name: e.name,
-          url: e.url,
-          category: e.category || 'General',
-          ...(e.isAnimated ? { isAnimated: true } : {})
-        }))
+        emojis: targetList.map(e => {
+          const crop = sanitizeEmojiCropTransform(e.cropTransform);
+          const scale = normalizeEmojiScale(e.scale);
+          return {
+            shortcode: e.shortcode,
+            name: e.name,
+            url: e.url,
+            category: e.category || 'General',
+            ...(e.isAnimated ? { isAnimated: true } : {}),
+            ...(scale !== 1 ? { scale } : {}),
+            ...(crop ? { cropTransform: crop } : {})
+          };
+        })
       };
 
       try {
@@ -945,15 +1201,24 @@ export function registerCustomEmojisStore(Alpine) {
           if (!code || !safeUrl) continue;
 
           const existingIdx = this.list.findIndex(e => e.shortcode.toLowerCase() === code.toLowerCase());
+          const cleanCrop = sanitizeEmojiCropTransform(item.cropTransform);
+          const cleanScale = normalizeEmojiScale(item.scale);
+          const cleanSize = estimateMediaBytes(safeUrl);
           if (existingIdx !== -1) {
             // Actualizar existente
-            this.list[existingIdx] = {
+            const updated = {
               ...this.list[existingIdx],
               name: String(item.name || this.list[existingIdx].name),
               url: safeUrl,
               category: String(item.category || this.list[existingIdx].category || 'General'),
+              isAnimated: Boolean(item.isAnimated || this.isAnimated(safeUrl)),
+              scale: cleanScale,
+              sizeBytes: cleanSize || this.list[existingIdx].sizeBytes || 0,
               updatedAt: Date.now()
             };
+            if (cleanCrop) updated.cropTransform = cleanCrop;
+            else delete updated.cropTransform;
+            this.list[existingIdx] = updated;
             updatedCount++;
           } else {
             // Comprobar límite de seguridad
@@ -969,6 +1234,10 @@ export function registerCustomEmojisStore(Alpine) {
               name: String(item.name || code),
               url: safeUrl,
               category: String(item.category || 'General'),
+              isAnimated: Boolean(item.isAnimated || this.isAnimated(safeUrl)),
+              scale: cleanScale,
+              sizeBytes: cleanSize,
+              ...(cleanCrop ? { cropTransform: cleanCrop } : {}),
               createdAt: Date.now()
             });
             importedCount++;
@@ -1010,6 +1279,8 @@ export function registerCustomEmojisStore(Alpine) {
       this.pickerQuery = '';
       this.pickerCategory = 'all';
       this.pickerHoveredEmoji = null;
+      this.pickerActiveIndex = 0;
+      this.pickerInsertedCount = 0;
       this.isPickerOpen = true;
 
       setTimeout(() => {
@@ -1021,10 +1292,44 @@ export function registerCustomEmojisStore(Alpine) {
     closePicker() {
       this.isPickerOpen = false;
       this.pickerHoveredEmoji = null;
+      this.pickerActiveIndex = 0;
+      this.pickerInsertedCount = 0;
     },
 
-    selectEmoji(emoji) {
+    handlePickerKeydown(event, columns = 6) {
+      const list = this.filteredPickerList;
+      if (!list || list.length === 0) return;
+
+      const key = event.key;
+      if (key === 'ArrowRight' || key === 'ArrowLeft' || key === 'ArrowDown' || key === 'ArrowUp') {
+        event.preventDefault();
+        let next = Number.isInteger(this.pickerActiveIndex) ? this.pickerActiveIndex : 0;
+        if (key === 'ArrowRight') next = Math.min(list.length - 1, next + 1);
+        else if (key === 'ArrowLeft') next = Math.max(0, next - 1);
+        else if (key === 'ArrowDown') next = Math.min(list.length - 1, next + columns);
+        else if (key === 'ArrowUp') next = Math.max(0, next - columns);
+
+        this.pickerActiveIndex = next;
+        this.pickerHoveredEmoji = list[next] || null;
+        try {
+          const tile = document.querySelector(`[data-picker-idx="${next}"]`);
+          tile?.scrollIntoView?.({ block: 'nearest' });
+        } catch {}
+        return;
+      }
+
+      if (key === 'Enter') {
+        event.preventDefault();
+        const chosen = list[this.pickerActiveIndex] || list[0];
+        if (chosen) {
+          this.selectEmoji(chosen, { keepOpen: Boolean(event.shiftKey) });
+        }
+      }
+    },
+
+    selectEmoji(emoji, options = {}) {
       if (!emoji || !emoji.shortcode) return;
+      const keepOpen = Boolean(options?.keepOpen);
       this.recordRecent(emoji.id);
       const textToInsert = `:${emoji.shortcode}:`;
 
@@ -1033,51 +1338,54 @@ export function registerCustomEmojisStore(Alpine) {
       if (input && document.body.contains(input)) {
         // Si es un editor enriquecido contenteditable (rich-text-editor)
         if (input.classList?.contains('rich-text-editor')) {
-          input.focus();
-          const safeUrl = sanitizeImageUrl(emoji.url);
-          if (safeUrl) {
-            const imgEl = document.createElement('img');
-            imgEl.className = 'custom-inline-emoji';
-            imgEl.src = safeUrl;
-            imgEl.alt = `:${emoji.shortcode}:`;
-            imgEl.title = `:${emoji.shortcode}:`;
-            imgEl.dataset.shortcode = emoji.shortcode;
-            imgEl.loading = 'lazy';
+          if (!keepOpen) input.focus();
+          const emojiEl = createInlineEmojiElement(emoji);
+          if (emojiEl) {
             const spaceNode = document.createTextNode('\u00A0');
 
             let inserted = false;
             try {
-              const sel = window.getSelection();
-              if (sel) {
-                let range = this._savedPickerRange;
-                if (!range || !input.contains(range.startContainer)) {
-                  range = document.createRange();
-                  range.selectNodeContents(input);
-                  range.collapse(false);
-                }
-                range.deleteContents();
-                range.insertNode(spaceNode);
-                range.insertNode(imgEl);
-                const afterRange = document.createRange();
-                afterRange.setStartAfter(spaceNode);
-                afterRange.collapse(true);
-                sel.removeAllRanges();
-                sel.addRange(afterRange);
-                inserted = true;
+              let range = this._savedPickerRange;
+              if (!range || !input.contains(range.startContainer)) {
+                range = document.createRange();
+                range.selectNodeContents(input);
+                range.collapse(false);
               }
+              range.deleteContents();
+              range.insertNode(spaceNode);
+              range.insertNode(emojiEl);
+
+              const afterRange = document.createRange();
+              afterRange.setStartAfter(spaceNode);
+              afterRange.collapse(true);
+              this._savedPickerRange = afterRange.cloneRange();
+
+              if (!keepOpen) {
+                const sel = window.getSelection();
+                if (sel) {
+                  sel.removeAllRanges();
+                  sel.addRange(afterRange);
+                }
+              }
+              inserted = true;
             } catch {}
 
             if (!inserted) {
-              input.appendChild(imgEl);
+              input.appendChild(emojiEl);
               input.appendChild(spaceNode);
+              this._savedPickerRange = null;
             }
           }
-          this._savedPickerRange = null;
           if (typeof input._flushSync === 'function') {
             input._flushSync();
           }
-          Alpine.store('app')?.toast(`Insertado :${emoji.shortcode}:`, 'success');
-          this.closePicker();
+          if (keepOpen) {
+            this.pickerInsertedCount = (this.pickerInsertedCount || 0) + 1;
+          } else {
+            this._savedPickerRange = null;
+            Alpine.store('app')?.toast(`Insertado :${emoji.shortcode}:`, 'success');
+            this.closePicker();
+          }
           return;
         }
 
@@ -1088,23 +1396,27 @@ export function registerCustomEmojisStore(Alpine) {
           const val = input.value || '';
           input.value = val.substring(0, start) + textToInsert + ' ' + val.substring(end);
           input.selectionStart = input.selectionEnd = start + textToInsert.length + 1;
-          input.focus();
+          if (!keepOpen) input.focus();
           input.dispatchEvent(new Event('input', { bubbles: true }));
           input.dispatchEvent(new Event('change', { bubbles: true }));
-          Alpine.store('app')?.toast(`Insertado :${emoji.shortcode}:`, 'success');
-          this.closePicker();
+          if (keepOpen) {
+            this.pickerInsertedCount = (this.pickerInsertedCount || 0) + 1;
+          } else {
+            Alpine.store('app')?.toast(`Insertado :${emoji.shortcode}:`, 'success');
+            this.closePicker();
+          }
           return;
         }
       }
 
       // Si no hay input activo o no se puede enfocar, copiar al portapapeles
       this.copyShortcode(emoji);
-      this.closePicker();
+      if (!keepOpen) this.closePicker();
     },
 
-    // ── Encuadre y Recorte Visual 1:1 (Cropper) ────────────────
+    // ── Encuadre, Recorte Visual y Auto-Trim ────────────────────
     async openCropperForCurrentEmoji() {
-      const src = (this.formPreview || this.formUrl || '').trim();
+      const src = (this.formSourceUrl || this.formPreview || this.formUrl || '').trim();
       if (!src) {
         Alpine.store('app')?.toast('Primero debes subir una imagen.', 'info');
         return;
@@ -1114,10 +1426,17 @@ export function registerCustomEmojisStore(Alpine) {
 
     async processCroppedEmoji(file) {
       try {
-        const dataUrl = await processEmojiImage(file);
+        const previousSource = this.formSourceUrl || this.formUrl || this.formPreview || '';
+        const dataUrl = await processEmojiImage(file, 128);
+        if (previousSource && previousSource !== dataUrl) {
+          this.formSourceUrl = previousSource;
+          this.formHasCustomSource = true;
+        }
+        this.formCropTransform = '';
         this.formPreview = dataUrl;
         this.formUrl = dataUrl;
-        Alpine.store('app')?.toast('Emoticono encuadrado y recortado 1:1 ✓', 'success');
+        this.formSizeBytes = estimateMediaBytes(dataUrl);
+        Alpine.store('app')?.toast('Emoticono encuadrado ✓', 'success');
       } catch (err) {
         console.error('[customEmojis] Error en recorte:', err);
         Alpine.store('app')?.toast('Error al encuadrar el emoticono.', 'error');
@@ -1125,13 +1444,73 @@ export function registerCustomEmojisStore(Alpine) {
     },
 
     async processCroppedEmojiGif(dataUrl, cssTransform) {
+      const cleanCrop = sanitizeEmojiCropTransform(cssTransform);
       this.formPreview = dataUrl;
       this.formUrl = dataUrl;
-      Alpine.store('app')?.toast('GIF animado encuadrado 1:1 ✓', 'success');
+      this.formSourceUrl = '';
+      this.formHasCustomSource = false;
+      this.formCropTransform = cleanCrop;
+      this.formIsAnimated = true;
+      this.formSizeBytes = estimateMediaBytes(dataUrl);
+      Alpine.store('app')?.toast(
+        cleanCrop ? 'GIF animado encuadrado en tiempo real ✓' : 'GIF animado actualizado ✓',
+        'success'
+      );
     },
 
-    // ── Subida Múltiple / Lote (Batch Drag & Drop) ──────────────
+    clearCurrentCrop() {
+      if (this.formCropTransform) {
+        this.formCropTransform = '';
+        Alpine.store('app')?.toast('Encuadre restablecido al original.', 'info');
+        return;
+      }
+      if (this.formHasCustomSource && this.formSourceUrl) {
+        this.formUrl = this.formSourceUrl;
+        this.formPreview = this.formSourceUrl;
+        this.formHasCustomSource = false;
+        this.formSizeBytes = estimateMediaBytes(this.formUrl);
+        Alpine.store('app')?.toast('Imagen original restaurada.', 'info');
+      }
+    },
+
+    async trimCurrentEmoji() {
+      const src = (this.formPreview || this.formUrl || '').trim();
+      if (!src) return;
+      if (this.formIsAnimated || this.isAnimated(src)) {
+        Alpine.store('app')?.toast('Para GIFs/WebPs animados usa «Encuadrar» para ajustar los bordes sin perder animación.', 'info');
+        return;
+      }
+      this.isTrimmingEmoji = true;
+      try {
+        const res = await trimTransparentImage(src, 128);
+        if (!res.trimmed || !res.dataUrl) {
+          Alpine.store('app')?.toast('Esta imagen ya está ajustada sin márgenes transparentes sobrantes.', 'info');
+          return;
+        }
+        const previousSource = this.formSourceUrl || this.formUrl || src;
+        if (previousSource && previousSource !== res.dataUrl) {
+          this.formSourceUrl = previousSource;
+          this.formHasCustomSource = true;
+        }
+        this.formCropTransform = '';
+        this.formPreview = res.dataUrl;
+        this.formUrl = res.dataUrl;
+        this.formSizeBytes = estimateMediaBytes(res.dataUrl);
+        Alpine.store('app')?.toast(`Márgenes transparentes recortados (-${res.savedPct}% espacio vacío) ✓`, 'success');
+      } catch (err) {
+        console.warn('[customEmojis] Error en auto-recorte de márgenes:', err);
+        Alpine.store('app')?.toast('No se pudo recortar esta imagen (si es externa, el servidor puede bloquear el análisis).', 'warning');
+      } finally {
+        this.isTrimmingEmoji = false;
+      }
+    },
+
+    // ── Subida Múltiple / Lote con Cola de Revisión Previa ──────
     async handleBatchUpload(eventOrFiles, targetCategory = 'General') {
+      return this.stageBatchFiles(eventOrFiles, targetCategory);
+    },
+
+    async stageBatchFiles(eventOrFiles, targetCategory = 'General') {
       let files = [];
       if (eventOrFiles?.target?.files) {
         files = Array.from(eventOrFiles.target.files);
@@ -1150,7 +1529,7 @@ export function registerCustomEmojisStore(Alpine) {
         return;
       }
 
-      const remainingCapacity = Math.max(0, MAX_CUSTOM_EMOJIS - this.list.length);
+      const remainingCapacity = Math.max(0, MAX_CUSTOM_EMOJIS - this.list.length - this.batchQueue.length);
       if (remainingCapacity <= 0) {
         Alpine.store('app')?.toast(`Capacidad máxima alcanzada (${MAX_CUSTOM_EMOJIS} emojis). Elimina alguno para importar más.`, 'warning');
         if (eventOrFiles?.target) eventOrFiles.target.value = '';
@@ -1159,14 +1538,16 @@ export function registerCustomEmojisStore(Alpine) {
 
       const filesToProcess = imageFiles.slice(0, remainingCapacity);
       if (imageFiles.length > remainingCapacity) {
-        Alpine.store('app')?.toast(`Se procesarán ${remainingCapacity} de ${imageFiles.length} imágenes por límite de capacidad.`, 'info');
+        Alpine.store('app')?.toast(`Se prepararán ${remainingCapacity} de ${imageFiles.length} imágenes por límite de capacidad.`, 'info');
       }
 
       this.isBatchProcessing = true;
       this.batchProgress = { current: 0, total: filesToProcess.length };
-
-      let successCount = 0;
       const cat = (targetCategory || this.batchTargetCategory || 'General').trim() || 'General';
+      this.batchTargetCategory = cat;
+
+      const staged = [];
+      let skippedTooLarge = 0;
 
       try {
         for (let i = 0; i < filesToProcess.length; i++) {
@@ -1174,7 +1555,7 @@ export function registerCustomEmojisStore(Alpine) {
           this.batchProgress.current = i + 1;
 
           if (file.size > MAX_EMOJI_FILE_SIZE) {
-            console.warn(`[customEmojis] Saltando ${file.name} por superar 2MB`);
+            skippedTooLarge++;
             continue;
           }
 
@@ -1185,43 +1566,94 @@ export function registerCustomEmojisStore(Alpine) {
               file.type === 'image/apng' ||
               file.name?.toLowerCase().endsWith('.apng') ||
               (await isAnimatedWebpFile(file));
-            const dataUrl = await processEmojiImage(file);
+            const dataUrl = await processEmojiImage(file, 128);
             const rawBase = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
             const baseCode = this.sanitizeShortcode(rawBase) || 'emoji';
-            let code = baseCode;
-            let counter = 2;
-            while (this.list.some(e => e.shortcode.toLowerCase() === code.toLowerCase())) {
-              code = `${baseCode}_${counter++}`;
-            }
-
             const cleanName = rawBase.replace(/[-_]+/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
 
-            this.list.unshift({
-              id: crypto.randomUUID(),
-              shortcode: code,
+            staged.push({
+              tempId: crypto.randomUUID(),
+              shortcode: baseCode,
               name: cleanName,
               url: dataUrl,
-              category: cat,
+              preview: dataUrl,
               isAnimated: isAnim,
-              createdAt: Date.now()
+              sizeBytes: estimateMediaBytes(dataUrl) || file.size || 0
             });
-            successCount++;
           } catch (fileErr) {
             console.warn(`[customEmojis] Error en archivo ${file.name}:`, fileErr);
           }
         }
 
-        this.saveEmojis();
-        Alpine.store('app')?.toast(`Lote completado: +${successCount} nuevos emojis en "${cat}".`, 'success');
-        this._notifyEditorsRehydrate();
+        if (staged.length > 0) {
+          this.batchQueue = [...this.batchQueue, ...staged];
+          const extra = skippedTooLarge > 0 ? ` (${skippedTooLarge} omitidos por superar 2 MB)` : '';
+          Alpine.store('app')?.toast(`Lote listo para revisar: ${staged.length} ${staged.length === 1 ? 'imagen' : 'imágenes'}${extra}.`, 'info');
+        } else if (skippedTooLarge > 0) {
+          Alpine.store('app')?.toast('Ninguna imagen pudo prepararse (superan el límite de 2 MB).', 'warning');
+        }
       } catch (err) {
-        console.error('[customEmojis] Error en subida por lote:', err);
-        Alpine.store('app')?.toast('Ocurrió un error al procesar el lote.', 'error');
+        console.error('[customEmojis] Error preparando lote:', err);
+        Alpine.store('app')?.toast('Ocurrió un error al preparar el lote.', 'error');
       } finally {
         this.isBatchProcessing = false;
         this.batchProgress = { current: 0, total: 0 };
         if (eventOrFiles?.target) eventOrFiles.target.value = '';
       }
+    },
+
+    getBatchEffectiveShortcode(item) {
+      const prefix = this.sanitizeShortcode(this.batchPrefix || '');
+      const base = this.sanitizeShortcode(item?.shortcode || '') || 'emoji';
+      if (!prefix) return base;
+      const joined = base.startsWith(`${prefix}_`) || base.startsWith(prefix) ? base : `${prefix}_${base}`;
+      return this.sanitizeShortcode(joined).slice(0, 32);
+    },
+
+    removeBatchQueueItem(tempId) {
+      this.batchQueue = this.batchQueue.filter(item => item.tempId !== tempId);
+    },
+
+    cancelBatchQueue() {
+      this.batchQueue = [];
+      this.batchPrefix = '';
+    },
+
+    confirmBatchQueue() {
+      if (!Array.isArray(this.batchQueue) || this.batchQueue.length === 0) return;
+      const cat = (this.batchTargetCategory || 'General').trim() || 'General';
+      const usedCodes = new Set(this.list.map(e => String(e.shortcode || '').toLowerCase()));
+      let addedCount = 0;
+
+      for (const item of this.batchQueue) {
+        if (this.list.length >= MAX_CUSTOM_EMOJIS) break;
+        const base = this.getBatchEffectiveShortcode(item) || 'emoji';
+        let code = base;
+        let counter = 2;
+        while (usedCodes.has(code.toLowerCase())) {
+          code = `${base}_${counter++}`.slice(0, 32);
+        }
+        usedCodes.add(code.toLowerCase());
+
+        this.list.unshift({
+          id: crypto.randomUUID(),
+          shortcode: code,
+          name: (item.name || code).trim(),
+          url: item.url,
+          category: cat,
+          isAnimated: Boolean(item.isAnimated),
+          scale: 1,
+          sizeBytes: Number(item.sizeBytes) || estimateMediaBytes(item.url),
+          createdAt: Date.now()
+        });
+        addedCount++;
+      }
+
+      this.batchQueue = [];
+      this.batchPrefix = '';
+      this.saveEmojis();
+      this._notifyEditorsRehydrate();
+      Alpine.store('app')?.toast(`Lote guardado: +${addedCount} ${addedCount === 1 ? 'emoji' : 'emojis'} en «${cat}».`, 'success');
     },
 
     // ── Gestión en Masa (Selección Múltiple y Acciones) ─────────

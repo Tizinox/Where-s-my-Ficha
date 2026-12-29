@@ -120,7 +120,7 @@ export function renderSettingsPresets(): string {
         <!-- Escenario de Previsualización Elegante del Tema (Header + HUD + Tipografía) -->
         <div class="p-3 pb-0">
           <div class="theme-kit-preview-stage overflow-hidden transition-all"
-            data-protect-contrast="true"
+            :data-protect-contrast="pv?.isLight ? null : 'true'"
             :style="
               'background-color: ' + (pv?.surface || '#1e1f26') + '; ' +
               'border-style: solid; ' +
@@ -249,14 +249,11 @@ export function renderSettingsPresets(): string {
                 </button>
 
               <div x-show="kitMenuOpen" x-cloak
-                class="absolute right-0 bottom-full mb-1 w-40 p-1 border shadow-xl z-30 space-y-0.5 text-xs"
+                x-transition:leave="transition ease-in duration-100"
+                x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+                x-transition:leave-end="opacity-0 translate-y-1 scale-[0.97]"
+                class="wimsf-cascade-menu is-origin-bottom absolute right-0 bottom-full mb-1 w-40 p-1 border shadow-xl z-30 space-y-0.5 text-xs"
                 style="background: var(--wiki-bg-elevated); border-color: var(--wiki-border-strong);">
-                <button type="button" @click="$store.settings.openDesigner(kit); kitMenuOpen = false"
-                  class="w-full text-left px-2.5 py-1.5 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
-                  style="color: var(--wiki-text-main);">
-                  <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                  <span x-text="kit.isCustom ? 'Editar kit' : 'Personalizar'"></span>
-                </button>
                 <button type="button" @click="$store.settings.duplicateKit(kit); kitMenuOpen = false"
                   class="w-full text-left px-2.5 py-1.5 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
                   style="color: var(--wiki-text-main);">

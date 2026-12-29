@@ -104,14 +104,14 @@ export function renderHeader(): string {
 
         <!-- Favorito & Bloqueo -->
         <button type="button" @click="$store.characters.toggleFavorite($store.characters.activeId)"
-          class="wiki-header-action inline-flex !p-1.5"
-          :class="$store.characters.active?.isFavorite ? '!text-amber-300' : 'hover:!text-amber-300'"
+          class="wiki-header-action wimsf-pop-on-active inline-flex !p-1.5"
+          :class="$store.characters.active?.isFavorite ? '!text-amber-300 is-active-pop' : 'hover:!text-amber-300'"
           :title="$store.characters.active?.isFavorite ? 'Ficha Favorita ★' : 'Marcar como favorita ★'">
           <i data-lucide="star" class="w-3.5 h-3.5" :class="{ 'fill-amber-400 text-amber-400': $store.characters.active?.isFavorite }"></i>
         </button>
         <button type="button" @click="$store.characters.toggleLocked($store.characters.activeId)"
-          class="wiki-header-action inline-flex !p-1.5"
-          :class="$store.characters.active?.isLocked ? '!text-amber-300' : ''"
+          class="wiki-header-action wimsf-pop-on-active inline-flex !p-1.5"
+          :class="$store.characters.active?.isLocked ? '!text-amber-300 is-active-pop' : ''"
           :title="$store.characters.active?.isLocked ? 'Ficha protegida contra edición (Alt + L)' : 'Proteger ficha contra edición (Alt + L)'">
           <span x-show="$store.characters.active?.isLocked" x-cloak class="inline-flex items-center justify-center">
             <i data-lucide="lock" class="w-3.5 h-3.5"></i>
@@ -147,7 +147,7 @@ export function renderHeader(): string {
         <template x-if="$store.characters.saveStatus === 'saved' || $store.characters.saveStatus === 'idle'">
           <span class="text-[11px] font-mono text-emerald-400/90 flex items-center gap-1 select-none whitespace-nowrap"
             title="Todos los cambios guardados">
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="w-3.5 h-3.5 shrink-0 wimsf-save-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="20 6 9 17 4 12" />
             </svg>
             <span class="hidden xl:inline">Guardado</span>
@@ -202,13 +202,10 @@ export function renderHeader(): string {
         <div x-show="openUtilities" x-cloak x-ref="utilitiesMenu"
           data-header-utilities-menu="true"
           role="menu"
-          x-transition:enter="transition ease-out duration-150"
-          x-transition:enter-start="opacity-0 -translate-y-1 scale-[0.98]"
-          x-transition:enter-end="opacity-100 translate-y-0 scale-100"
           x-transition:leave="transition ease-in duration-100"
           x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-          x-transition:leave-end="opacity-0 -translate-y-1 scale-[0.98]"
-          class="fixed w-64 max-w-[calc(100vw-16px)] p-1.5 rounded-xl border shadow-2xl z-[9999] text-xs space-y-0.5"
+          x-transition:leave-end="opacity-0 -translate-y-1 scale-[0.97]"
+          class="wimsf-cascade-menu fixed w-64 max-w-[calc(100vw-16px)] p-1.5 rounded-xl border shadow-2xl z-[9999] text-xs space-y-0.5"
           :style="\`top: \${menuTop}px; right: \${menuRight}px; background-color: var(--wiki-bg-elevated, #181a22); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16)); color: var(--wiki-text-main, #eef0f6);\`">
 
           <!-- Acciones contextuales de la ficha abierta -->

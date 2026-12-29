@@ -74,9 +74,10 @@ export function renderTabBasics(): string {
                     <!-- SI ESTÁ VACÍO (Placeholder Dinámico con Retículo Biométrico) -->
                     <template x-if="!activeData.dataUrl">
                       <div
-                        class="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-black/50 select-none">
+                        class="w-full h-full flex flex-col items-center justify-center p-4 text-center select-none"
+                        style="background: color-mix(in srgb, var(--wiki-bg-outer) 78%, transparent); color: var(--wiki-text-muted);">
                         <!-- Retículo SVG según formato -->
-                        <svg width="44" height="44" viewBox="0 0 64 64" fill="none" class="text-white/40 mb-1.5">
+                        <svg width="44" height="44" viewBox="0 0 64 64" fill="none" class="opacity-55 mb-1.5">
                           <circle cx="32" cy="32" r="22" stroke="currentColor" stroke-width="1" stroke-dasharray="4 3"
                             opacity="0.5" />
                           <circle cx="32" cy="32" r="10" stroke="currentColor" stroke-width="1.5" opacity="0.8" />
@@ -86,9 +87,9 @@ export function renderTabBasics(): string {
                           <line x1="8" y1="32" x2="18" y2="32" stroke="currentColor" stroke-width="1.5" />
                           <line x1="46" y1="32" x2="56" y2="32" stroke="currentColor" stroke-width="1.5" />
                         </svg>
-                        <span class="font-hud text-[10px] uppercase font-bold text-white/60 tracking-wider"
+                        <span class="font-hud text-[10px] uppercase font-bold tracking-wider opacity-85"
                           x-text="'SIN ' + visualTab.toUpperCase()"></span>
-                        <span class="text-[9px] text-ink-slate font-mono mt-0.5" x-text="activeData.aspectLabel"></span>
+                        <span class="text-[9px] font-mono mt-0.5 opacity-70" x-text="activeData.aspectLabel"></span>
                       </div>
                     </template>
 
@@ -187,7 +188,8 @@ export function renderTabBasics(): string {
                   </div>
 
                   <!-- Mini-Tarjeta a Escala Real del Menú (Formato Panorámico 16:5) -->
-                  <div class="mini-live-banner-card p-3 border border-white/20 shadow-lg select-none"
+                  <div class="mini-live-banner-card p-3 border select-none"
+                    :data-protect-contrast="($store.characters.active?.basics?.bannerDataUrl || $store.characters.active?.visualSettings?.backgroundUrl) ? 'true' : null"
                     :style="\`--char-accent: \${$store.characters.getCharAccentColor($store.characters.active)};\`">
 
                     <!-- Báner de Fondo en Tiempo Real -->
@@ -202,11 +204,11 @@ export function renderTabBasics(): string {
                       </div>
                     </template>
 
-                    <!-- Glow Overlay por defecto si no hay Báner -->
+                    <!-- Fondo suave adaptado al tema si no hay Báner -->
                     <template
                       x-if="!$store.characters.active?.basics?.bannerDataUrl && !$store.characters.active?.visualSettings?.backgroundUrl">
-                      <div
-                        class="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#080a0d] z-0 pointer-events-none">
+                      <div class="absolute inset-0 z-0 pointer-events-none"
+                        style="background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--wiki-bg-outer) 72%, transparent) 100%);">
                       </div>
                     </template>
 
@@ -228,8 +230,9 @@ export function renderTabBasics(): string {
                                 :style="\`\${$store.characters.getActiveAvatarTransform()}; border-radius: \${$store.characters.getAvatarRadiusCss($store.characters.active)} !important;\`" alt="" />
                             </template>
                             <template x-if="!$store.characters.getActiveAvatarUrl()">
-                              <div class="w-full h-full flex items-center justify-center">
-                                <svg class="w-4 h-4 text-white/70" xmlns="http://www.w3.org/2000/svg"
+                              <div class="w-full h-full flex items-center justify-center"
+                                :style="($store.characters.active?.basics?.bannerDataUrl || $store.characters.active?.visualSettings?.backgroundUrl) ? 'color: rgba(255,255,255,0.75);' : 'color: var(--wiki-text-muted);'">
+                                <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg"
                                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
                                   stroke-linecap="round" stroke-linejoin="round">
                                   <circle cx="12" cy="8" r="5" />
@@ -249,10 +252,12 @@ export function renderTabBasics(): string {
                         <!-- Nombre e Identidad en Vivo -->
                         <div class="min-w-0 flex-1 space-y-0.5">
                           <h4
-                            class="font-title text-sm font-bold uppercase tracking-wider text-white truncate drop-shadow-md"
+                            class="font-title text-sm font-bold uppercase tracking-wider text-white truncate"
+                            :class="($store.characters.active?.basics?.bannerDataUrl || $store.characters.active?.visualSettings?.backgroundUrl) ? 'drop-shadow-md' : ''"
                             x-text="$store.characters.active?.name || $store.characters.active?.basics?.fullName || 'Sin Nombre'">
                           </h4>
-                          <p class="text-[10px] text-parchment-cream/90 font-sans truncate drop-shadow"
+                          <p class="text-[10px] text-parchment-cream/90 font-sans truncate"
+                            :class="($store.characters.active?.basics?.bannerDataUrl || $store.characters.active?.visualSettings?.backgroundUrl) ? 'drop-shadow' : ''"
                             x-text="$store.characters.active?.basics?.nickname ? '«' + $store.characters.active.basics.nickname + '»' : ($store.characters.active?.basics?.race || 'Operativo')">
                           </p>
                         </div>
@@ -324,7 +329,7 @@ export function renderTabBasics(): string {
                           class="px-2.5 py-1 text-[10px] font-mono font-bold uppercase rounded transition-all cursor-pointer"
                           :class="$store.characters.getAvatarAspect() === 'square' ? '' : 'text-parchment-cream/60 hover:text-white'"
                           :style="$store.characters.getAvatarAspect() === 'square'
-                            ? ('background-color: ' + $store.settings.accentColor + '; color: #000;')
+                            ? ('background-color: ' + $store.settings.accentColor + '; color: var(--accent-text, #0B0F19);')
                             : ''"
                           title="Cuadrado 1:1 (compatible con marcos de Steam)">
                           1:1
@@ -334,7 +339,7 @@ export function renderTabBasics(): string {
                           class="px-2.5 py-1 text-[10px] font-mono font-bold uppercase rounded transition-all cursor-pointer"
                           :class="$store.characters.getAvatarAspect() === 'portrait' ? '' : 'text-parchment-cream/60 hover:text-white'"
                           :style="$store.characters.getAvatarAspect() === 'portrait'
-                            ? ('background-color: ' + $store.settings.accentColor + '; color: #000;')
+                            ? ('background-color: ' + $store.settings.accentColor + '; color: var(--accent-text, #0B0F19);')
                             : ''"
                           title="Retrato vertical 3:4">
                           3:4

@@ -1,12 +1,13 @@
 /**
  * @file src/ui/modals/modalEmojiPicker.ts
- * Selector flotante de emoticonos personalizados adaptado al tema activo (--wiki-*),
- * con vista previa de inspección tipo Discord y soporte de transparencia limpia.
+ * Selector flotante de emoticonos personalizados: diseño editorial plano sin cajas,
+ * soporte Shift+clic para inserción múltiple, navegación completa por teclado (flechas + Enter)
+ * y renderizado fiel de GIFs encuadrados.
  */
 
 export function renderModalEmojiPicker(): string {
   return `<!-- ==============================================================
-     MODAL FLOTANTE: SELECTOR RÁPIDO DE EMOTICONOS
+     MODAL FLOTANTE: SELECTOR RÁPIDO DE EMOTICONOS (PLANO SIN CAJAS)
      ============================================================== -->
 <div id="emoji-picker-modal"
   x-data
@@ -27,88 +28,97 @@ export function renderModalEmojiPicker(): string {
   <!-- Backdrop -->
   <div class="absolute inset-0" @click="$store.customEmojis.closePicker()"></div>
 
-  <!-- Contenedor del Modal (tematizado con variables --wiki-*) -->
-  <div class="relative w-full max-w-lg border shadow-2xl overflow-hidden flex flex-col max-h-[85vh] z-10"
+  <!-- Contenedor editorial plano del Modal -->
+  <div class="wimsf-modal-surface relative w-full max-w-lg border shadow-2xl overflow-hidden flex flex-col max-h-[85vh] z-10"
     style="background: var(--wiki-bg-canvas); border-color: var(--wiki-border-strong); color: var(--wiki-text-main);"
     @click.stop>
 
-    <!-- Cabecera -->
+    <!-- Cabecera limpia con línea divisoria -->
     <div class="px-4 py-3 border-b flex items-center justify-between gap-3 shrink-0"
-      style="background: var(--wiki-bg-elevated); border-color: var(--wiki-border);">
+      style="border-color: var(--wiki-border);">
       <div class="flex items-center gap-2.5 min-w-0">
         <i data-lucide="smile" class="w-4 h-4 shrink-0" style="color: var(--wiki-accent);"></i>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h3 class="font-title text-sm font-bold uppercase tracking-wider truncate m-0"
-              style="color: var(--wiki-text-main);">Selector de Emojis</h3>
-            <span class="text-[10px] font-mono px-1.5 py-0.5 border"
-              style="background: var(--wiki-bg-canvas); border-color: var(--wiki-border); color: var(--wiki-text-muted);"
-              x-text="$store.customEmojis.totalCount"></span>
-          </div>
-        </div>
+        <h3 class="font-title text-sm font-bold uppercase tracking-wider truncate m-0"
+          style="color: var(--wiki-text-main);">Emojis</h3>
+        <span class="text-[11px] font-mono" style="color: var(--wiki-text-muted);"
+          x-text="$store.customEmojis.totalCount"></span>
+        <span x-show="$store.customEmojis.pickerInsertedCount > 0" x-cloak
+          class="text-[11px] font-mono font-semibold"
+          style="color: var(--wiki-accent);"
+          x-text="'· +' + $store.customEmojis.pickerInsertedCount + ' insertados'"></span>
       </div>
 
-      <button type="button" @click="$store.customEmojis.closePicker()"
-        class="souls-btn !p-1.5 !border-0 !bg-transparent"
-        title="Cerrar selector (Esc)">
-        <i data-lucide="x" class="w-4 h-4"></i>
-      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" x-show="$store.customEmojis.pickerInsertedCount > 0" x-cloak
+          @click="$store.customEmojis.closePicker()"
+          class="wiki-flat-btn is-primary text-xs !py-0.5">
+          Listo
+        </button>
+        <button type="button" @click="$store.customEmojis.closePicker()"
+          class="wiki-flat-btn !p-1"
+          title="Cerrar selector (Esc)">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
     </div>
 
-    <!-- Buscador y Filtros -->
-    <div class="p-3 border-b space-y-2.5 shrink-0"
-      style="background: var(--wiki-bg-canvas); border-color: var(--wiki-border);">
+    <!-- Buscador plano + Pestañas de categorías (sin botones con caja) -->
+    <div class="px-4 pt-3 pb-0 border-b space-y-2.5 shrink-0"
+      style="border-color: var(--wiki-border);">
       <div class="relative">
-        <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+        <i data-lucide="search" class="w-3.5 h-3.5 absolute left-1 top-1/2 -translate-y-1/2 pointer-events-none"
           style="color: var(--wiki-text-dim);"></i>
         <input type="text" id="emoji-picker-search-input"
           x-model="$store.customEmojis.pickerQuery"
-          class="souls-input text-xs font-mono"
-          style="padding-left: 32px !important; padding-right: 26px !important;"
-          placeholder="Buscar por :codigo: o nombre..." />
-        <button type="button" x-show="$store.customEmojis.pickerQuery" @click="$store.customEmojis.pickerQuery = ''"
-          class="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer" style="color: var(--wiki-text-muted);">
+          @input="$store.customEmojis.pickerActiveIndex = 0"
+          @keydown="$store.customEmojis.handlePickerKeydown($event, window.innerWidth >= 640 ? 6 : 5)"
+          class="wiki-flat-input w-full !pl-6 !pr-6 text-xs font-mono"
+          placeholder="Buscar :codigo: o nombre (↑↓←→ y Enter)..." />
+        <button type="button" x-show="$store.customEmojis.pickerQuery"
+          @click="$store.customEmojis.pickerQuery = ''; $store.customEmojis.pickerActiveIndex = 0;"
+          class="absolute right-1 top-1/2 -translate-y-1/2 cursor-pointer" style="color: var(--wiki-text-muted);">
           <i data-lucide="x" class="w-3.5 h-3.5"></i>
         </button>
       </div>
 
-      <!-- Filtro de Categorías -->
-      <div class="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-0.5">
-        <button type="button" @click="$store.customEmojis.pickerCategory = 'all'"
-          class="souls-btn !px-2 !py-1 text-[11px] whitespace-nowrap shrink-0"
-          :class="{ 'souls-btn-primary': $store.customEmojis.pickerCategory === 'all' }">
+      <!-- Pestañas planas de categorías -->
+      <div class="flex items-center gap-1 overflow-x-auto custom-scrollbar -mb-px">
+        <button type="button" @click="$store.customEmojis.pickerCategory = 'all'; $store.customEmojis.pickerActiveIndex = 0;"
+          class="wiki-flat-tab !py-1.5 text-[11px] whitespace-nowrap shrink-0"
+          :class="{ 'is-active': $store.customEmojis.pickerCategory === 'all' }">
           Todos
         </button>
 
         <template x-if="$store.customEmojis.favoriteEmojis.length > 0">
-          <button type="button" @click="$store.customEmojis.pickerCategory = 'favorites'"
-            class="souls-btn !px-2 !py-1 text-[11px] whitespace-nowrap shrink-0"
-            :class="{ 'souls-btn-primary': $store.customEmojis.pickerCategory === 'favorites' }">
+          <button type="button" @click="$store.customEmojis.pickerCategory = 'favorites'; $store.customEmojis.pickerActiveIndex = 0;"
+            class="wiki-flat-tab !py-1.5 text-[11px] whitespace-nowrap shrink-0"
+            :class="{ 'is-active': $store.customEmojis.pickerCategory === 'favorites' }">
             <i data-lucide="star" class="w-3 h-3"></i>
-            <span>Favoritos <span class="opacity-65 tabular-nums ml-0.5" x-text="$store.customEmojis.favoriteEmojis.length"></span></span>
+            <span>Favoritos</span>
+            <span class="opacity-60 font-mono text-[10px]" x-text="$store.customEmojis.favoriteEmojis.length"></span>
           </button>
         </template>
 
         <template x-if="$store.customEmojis.recentEmojis.length > 0">
-          <button type="button" @click="$store.customEmojis.pickerCategory = 'recents'"
-            class="souls-btn !px-2 !py-1 text-[11px] whitespace-nowrap shrink-0"
-            :class="{ 'souls-btn-primary': $store.customEmojis.pickerCategory === 'recents' }">
+          <button type="button" @click="$store.customEmojis.pickerCategory = 'recents'; $store.customEmojis.pickerActiveIndex = 0;"
+            class="wiki-flat-tab !py-1.5 text-[11px] whitespace-nowrap shrink-0"
+            :class="{ 'is-active': $store.customEmojis.pickerCategory === 'recents' }">
             <i data-lucide="clock" class="w-3 h-3"></i>
             <span>Recientes</span>
           </button>
         </template>
 
         <template x-for="cat in $store.customEmojis.categories" :key="'pcat-' + cat">
-          <button type="button" @click="$store.customEmojis.pickerCategory = cat"
-            class="souls-btn !px-2 !py-1 text-[11px] whitespace-nowrap shrink-0"
-            :class="{ 'souls-btn-primary': $store.customEmojis.pickerCategory === cat }"
+          <button type="button" @click="$store.customEmojis.pickerCategory = cat; $store.customEmojis.pickerActiveIndex = 0;"
+            class="wiki-flat-tab !py-1.5 text-[11px] whitespace-nowrap shrink-0"
+            :class="{ 'is-active': $store.customEmojis.pickerCategory === cat }"
             x-text="cat"></button>
         </template>
       </div>
     </div>
 
-    <!-- Lista / Grilla de Emojis -->
-    <div class="p-3 overflow-y-auto custom-scrollbar flex-1 min-h-[220px] max-h-[380px] space-y-3"
+    <!-- Lista / Grilla de Emojis (celdas transparentes sin bordes pesados) -->
+    <div class="p-3.5 overflow-y-auto custom-scrollbar flex-1 min-h-[220px] max-h-[380px] space-y-3"
       @mouseleave="$store.customEmojis.pickerHoveredEmoji = null">
 
       <!-- Acceso Rápido: Favoritos y Recientes -->
@@ -116,20 +126,26 @@ export function renderModalEmojiPicker(): string {
         <div class="space-y-2 pb-2.5 border-b" style="border-color: var(--wiki-border);">
           <template x-if="$store.customEmojis.favoriteEmojis.length > 0">
             <div class="space-y-1">
-              <span class="text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1"
+              <span class="text-[10px] font-mono uppercase tracking-wider flex items-center gap-1"
                 style="color: var(--wiki-accent);">
                 <i data-lucide="star" class="w-3 h-3"></i>
                 <span>Favoritos</span>
               </span>
-              <div class="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-0.5">
-                <template x-for="fav in $store.customEmojis.favoriteEmojis.slice(0, 10)" :key="'fav-strip-' + fav.id">
+              <div class="flex items-center gap-1 overflow-x-auto custom-scrollbar pb-0.5">
+                <template x-for="fav in $store.customEmojis.favoriteEmojis.slice(0, 12)" :key="'fav-strip-' + fav.id">
                   <button type="button"
-                    @click="$store.customEmojis.selectEmoji(fav)"
+                    @click="$store.customEmojis.selectEmoji(fav, { keepOpen: $event.shiftKey })"
                     @mouseenter="$store.customEmojis.pickerHoveredEmoji = fav"
-                    class="w-9 h-9 border flex items-center justify-center p-1 shrink-0 transition-transform hover:scale-110 active:scale-95 cursor-pointer bg-transparent"
-                    style="border-color: var(--wiki-border);"
-                    :title="fav.name + ' (:' + fav.shortcode + ':)'">
-                    <img :src="fav.url" :alt="':' + fav.shortcode + ':'" class="max-w-full max-h-full object-contain select-none pointer-events-none" />
+                    class="wiki-emoji-tile w-9 h-9 flex items-center justify-center p-1 shrink-0 cursor-pointer"
+                    :title="fav.name + ' (:' + fav.shortcode + ':) · Shift+clic para insertar varios'">
+                    <span class="w-7 h-7 relative overflow-hidden flex items-center justify-center pointer-events-none">
+                      <template x-if="$store.customEmojis.getEmojiCropStyle(fav)">
+                        <img :src="fav.url" :alt="':' + fav.shortcode + ':'" :style="$store.customEmojis.getEmojiCropStyle(fav)" class="block select-none" />
+                      </template>
+                      <template x-if="!$store.customEmojis.getEmojiCropStyle(fav)">
+                        <img :src="fav.url" :alt="':' + fav.shortcode + ':'" class="max-w-full max-h-full object-contain select-none" />
+                      </template>
+                    </span>
                   </button>
                 </template>
               </div>
@@ -138,20 +154,26 @@ export function renderModalEmojiPicker(): string {
 
           <template x-if="$store.customEmojis.recentEmojis.length > 0">
             <div class="space-y-1">
-              <span class="text-[10px] font-mono font-bold uppercase tracking-wider flex items-center gap-1"
+              <span class="text-[10px] font-mono uppercase tracking-wider flex items-center gap-1"
                 style="color: var(--wiki-text-muted);">
                 <i data-lucide="clock" class="w-3 h-3"></i>
                 <span>Recientes</span>
               </span>
-              <div class="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-0.5">
-                <template x-for="rec in $store.customEmojis.recentEmojis.slice(0, 10)" :key="'rec-strip-' + rec.id">
+              <div class="flex items-center gap-1 overflow-x-auto custom-scrollbar pb-0.5">
+                <template x-for="rec in $store.customEmojis.recentEmojis.slice(0, 12)" :key="'rec-strip-' + rec.id">
                   <button type="button"
-                    @click="$store.customEmojis.selectEmoji(rec)"
+                    @click="$store.customEmojis.selectEmoji(rec, { keepOpen: $event.shiftKey })"
                     @mouseenter="$store.customEmojis.pickerHoveredEmoji = rec"
-                    class="w-9 h-9 border flex items-center justify-center p-1 shrink-0 transition-transform hover:scale-110 active:scale-95 cursor-pointer bg-transparent"
-                    style="border-color: var(--wiki-border);"
-                    :title="rec.name + ' (:' + rec.shortcode + ':)'">
-                    <img :src="rec.url" :alt="':' + rec.shortcode + ':'" class="max-w-full max-h-full object-contain select-none pointer-events-none" />
+                    class="wiki-emoji-tile w-9 h-9 flex items-center justify-center p-1 shrink-0 cursor-pointer"
+                    :title="rec.name + ' (:' + rec.shortcode + ':) · Shift+clic para insertar varios'">
+                    <span class="w-7 h-7 relative overflow-hidden flex items-center justify-center pointer-events-none">
+                      <template x-if="$store.customEmojis.getEmojiCropStyle(rec)">
+                        <img :src="rec.url" :alt="':' + rec.shortcode + ':'" :style="$store.customEmojis.getEmojiCropStyle(rec)" class="block select-none" />
+                      </template>
+                      <template x-if="!$store.customEmojis.getEmojiCropStyle(rec)">
+                        <img :src="rec.url" :alt="':' + rec.shortcode + ':'" class="max-w-full max-h-full object-contain select-none" />
+                      </template>
+                    </span>
                   </button>
                 </template>
               </div>
@@ -165,7 +187,7 @@ export function renderModalEmojiPicker(): string {
         <div class="py-10 px-4 text-center flex flex-col items-center justify-center space-y-3">
           <i data-lucide="smile" class="w-8 h-8 opacity-50" style="color: var(--wiki-accent);"></i>
           <div class="space-y-1 max-w-xs">
-            <p class="text-xs font-bold uppercase tracking-wider m-0" style="color: var(--wiki-text-main);">
+            <p class="text-xs font-semibold m-0" style="color: var(--wiki-text-main);">
               Aún no tienes emojis guardados
             </p>
             <p class="text-[11px] m-0" style="color: var(--wiki-text-muted);">
@@ -174,7 +196,7 @@ export function renderModalEmojiPicker(): string {
           </div>
           <button type="button"
             @click="$store.customEmojis.closePicker(); $store.settings.openModal('emojis');"
-            class="souls-btn souls-btn-primary text-xs">
+            class="wiki-flat-btn is-primary text-xs">
             <i data-lucide="settings" class="w-3.5 h-3.5"></i>
             <span>Ir a Emojis en Ajustes</span>
           </button>
@@ -189,17 +211,18 @@ export function renderModalEmojiPicker(): string {
         </div>
       </template>
 
-      <!-- Grilla interactiva -->
+      <!-- Grilla interactiva plana (navegable con flechas y Shift+clic) -->
       <template x-if="$store.customEmojis.filteredPickerList.length > 0">
-        <div class="grid grid-cols-5 sm:grid-cols-6 gap-1.5">
-          <template x-for="emoji in $store.customEmojis.filteredPickerList" :key="'pick-' + emoji.id">
+        <div class="grid grid-cols-5 sm:grid-cols-6 gap-1">
+          <template x-for="(emoji, idx) in $store.customEmojis.filteredPickerList" :key="'pick-' + emoji.id">
             <div role="button" tabindex="0"
-              @click="$store.customEmojis.selectEmoji(emoji)"
-              @keydown.enter.prevent="$store.customEmojis.selectEmoji(emoji)"
-              @mouseenter="$store.customEmojis.pickerHoveredEmoji = emoji"
-              class="p-2 border transition-all flex flex-col items-center justify-center gap-1 group cursor-pointer relative hover:scale-105 active:scale-95 bg-transparent"
-              style="border-color: var(--wiki-border);"
-              :title="emoji.name + ' (:' + emoji.shortcode + ':)'">
+              :data-picker-idx="idx"
+              @click="$store.customEmojis.selectEmoji(emoji, { keepOpen: $event.shiftKey })"
+              @keydown.enter.prevent="$store.customEmojis.selectEmoji(emoji, { keepOpen: $event.shiftKey })"
+              @mouseenter="$store.customEmojis.pickerHoveredEmoji = emoji; $store.customEmojis.pickerActiveIndex = idx;"
+              class="wiki-emoji-tile p-1.5 flex flex-col items-center justify-center gap-1 group cursor-pointer relative"
+              :class="{ 'is-selected': $store.customEmojis.pickerActiveIndex === idx }"
+              :title="emoji.name + ' (:' + emoji.shortcode + ':) · Shift+clic para insertar varios'">
 
               <!-- Estrella de Favorito -->
               <button type="button" @click.stop="$store.customEmojis.toggleFavorite(emoji.id)"
@@ -212,11 +235,19 @@ export function renderModalEmojiPicker(): string {
                 </svg>
               </button>
 
-              <!-- Miniatura transparente -->
-              <div class="w-9 h-9 flex items-center justify-center p-0.5 pointer-events-none bg-transparent">
-                <img :src="emoji.url" :alt="':' + emoji.shortcode + ':'"
-                  class="max-w-full max-h-full object-contain select-none transition-transform group-hover:scale-110"
-                  @error="$event.target.style.display='none'" />
+              <!-- Miniatura transparente (soporta GIF encuadrado) -->
+              <div class="w-9 h-9 flex items-center justify-center relative overflow-hidden pointer-events-none bg-transparent">
+                <template x-if="$store.customEmojis.getEmojiCropStyle(emoji)">
+                  <img :src="emoji.url" :alt="':' + emoji.shortcode + ':'"
+                    :style="$store.customEmojis.getEmojiCropStyle(emoji)"
+                    class="block select-none"
+                    @error="$event.target.style.display='none'" />
+                </template>
+                <template x-if="!$store.customEmojis.getEmojiCropStyle(emoji)">
+                  <img :src="emoji.url" :alt="':' + emoji.shortcode + ':'"
+                    class="max-w-full max-h-full object-contain select-none transition-transform group-hover:scale-110"
+                    @error="$event.target.style.display='none'" />
+                </template>
               </div>
 
               <!-- Shortcode -->
@@ -229,18 +260,28 @@ export function renderModalEmojiPicker(): string {
       </template>
     </div>
 
-    <!-- Pie del Picker: Inspector ampliado al pasar el cursor (estilo Discord) + accesos -->
-    <div class="px-3.5 py-2.5 border-t flex items-center justify-between gap-3 text-xs shrink-0 min-h-[52px]"
-      style="background: var(--wiki-bg-elevated); border-color: var(--wiki-border);">
+    <!-- Pie del Picker: Inspector ampliado al pasar el cursor (estilo Discord) + accesos planos -->
+    <div class="px-4 py-2.5 border-t flex items-center justify-between gap-3 text-xs shrink-0 min-h-[52px]"
+      style="border-color: var(--wiki-border);">
 
-      <!-- Estado con emoji bajo cursor -->
+      <!-- Estado con emoji bajo cursor / seleccionado -->
       <template x-if="$store.customEmojis.pickerHoveredEmoji">
         <div class="flex items-center gap-2.5 min-w-0 flex-1">
-          <img :src="$store.customEmojis.pickerHoveredEmoji.url"
-            :alt="$store.customEmojis.pickerHoveredEmoji.shortcode"
-            class="w-8 h-8 object-contain shrink-0" />
+          <div class="w-8 h-8 relative overflow-hidden flex items-center justify-center shrink-0">
+            <template x-if="$store.customEmojis.getEmojiCropStyle($store.customEmojis.pickerHoveredEmoji)">
+              <img :src="$store.customEmojis.pickerHoveredEmoji.url"
+                :alt="$store.customEmojis.pickerHoveredEmoji.shortcode"
+                :style="$store.customEmojis.getEmojiCropStyle($store.customEmojis.pickerHoveredEmoji)"
+                class="block" />
+            </template>
+            <template x-if="!$store.customEmojis.getEmojiCropStyle($store.customEmojis.pickerHoveredEmoji)">
+              <img :src="$store.customEmojis.pickerHoveredEmoji.url"
+                :alt="$store.customEmojis.pickerHoveredEmoji.shortcode"
+                class="max-w-full max-h-full object-contain" />
+            </template>
+          </div>
           <div class="min-w-0">
-            <div class="font-mono text-xs font-bold truncate" style="color: var(--wiki-accent);"
+            <div class="font-mono text-xs font-semibold truncate" style="color: var(--wiki-accent);"
               x-text="':' + $store.customEmojis.pickerHoveredEmoji.shortcode + ':'"></div>
             <div class="text-[10px] truncate" style="color: var(--wiki-text-muted);"
               x-text="($store.customEmojis.pickerHoveredEmoji.name || '') + ' · ' + ($store.customEmojis.pickerHoveredEmoji.category || 'General')"></div>
@@ -250,25 +291,25 @@ export function renderModalEmojiPicker(): string {
 
       <!-- Estado por defecto -->
       <template x-if="!$store.customEmojis.pickerHoveredEmoji">
-        <div class="flex items-center gap-1.5 min-w-0 truncate text-[11px] font-mono" style="color: var(--wiki-text-muted);">
+        <div class="flex items-center gap-1.5 min-w-0 truncate text-[11px]" style="color: var(--wiki-text-muted);">
           <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0" style="color: var(--wiki-accent);"></i>
-          <span class="truncate">Escribe <code>:codigo:</code> o haz clic para insertar</span>
+          <span class="truncate">Shift+clic para insertar varios · ↑↓←→ navegar</span>
         </div>
       </template>
 
-      <div class="flex items-center gap-2.5 shrink-0 text-[11px] font-mono">
+      <div class="flex items-center gap-2 shrink-0 text-[11px]">
         <button type="button"
           @click="$store.customEmojis.closePicker(); $store.steamEmojis.open('packs');"
-          class="flex items-center gap-1 cursor-pointer transition-colors hover:underline"
-          style="color: var(--wiki-accent);">
+          class="wiki-flat-btn !py-0.5 !px-1 text-[11px]">
           <i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i>
           <span>Steam</span>
         </button>
 
+        <span class="wiki-flat-divider"></span>
+
         <button type="button"
           @click="$store.customEmojis.closePicker(); $store.settings.openModal('emojis');"
-          class="flex items-center gap-1 cursor-pointer transition-colors hover:underline"
-          style="color: var(--wiki-text-main);">
+          class="wiki-flat-btn !py-0.5 !px-1 text-[11px]">
           <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
           <span>Gestionar</span>
         </button>

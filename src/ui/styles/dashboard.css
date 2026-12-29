@@ -675,8 +675,13 @@
   flex-direction: column;
   justify-content: center;
   border: 1px solid var(--char-accent-border, var(--border-accent, rgba(42, 47, 56, 0.8)));
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
-  background: rgba(8, 10, 14, 0.85);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  background: var(--wiki-bg-elevated, rgba(8, 10, 14, 0.85));
+}
+
+[data-surface-theme="light"] .mini-live-banner-card,
+.surface-light .mini-live-banner-card {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 
@@ -764,7 +769,7 @@
 .visual-asset-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--wiki-bg-elevated, rgba(0, 0, 0, 0.38));
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
   padding: 4px;
@@ -810,11 +815,11 @@
 
 .visual-asset-tab-btn:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--wiki-text-main, #ffffff) 6%, transparent);
 }
 
 .visual-asset-tab-btn.is-active {
-  color: #121418 !important;
+  color: var(--accent-text, #0B0F19) !important;
   background: var(--accent) !important;
   border-color: var(--accent);
 }
@@ -823,8 +828,8 @@
 .visual-asset-tab-btn.is-active svg,
 .visual-asset-tab-btn.is-active span,
 .visual-asset-tab-btn.is-active i {
-  color: #000000 !important;
-  stroke: #000000 !important;
+  color: var(--accent-text, #0B0F19) !important;
+  stroke: var(--accent-text, #0B0F19) !important;
 }
 
 .visual-asset-dot {
@@ -841,12 +846,16 @@
 }
 
 .visual-asset-dot.is-empty {
-  background: rgba(255, 255, 255, 0.2);
+  background: color-mix(in srgb, var(--wiki-text-main, #ffffff) 22%, transparent);
+}
+
+.visual-asset-tab-btn.is-active .visual-asset-dot.is-empty {
+  background: color-mix(in srgb, var(--accent-text, #0B0F19) 45%, transparent);
 }
 
 .visual-asset-tab-btn.is-active .visual-asset-dot.has-image {
-  background: #000000;
-  box-shadow: 0 0 4px rgba(0, 0, 0, 0.5);
+  background: var(--accent-text, #0B0F19);
+  box-shadow: none;
 }
 
 .visual-preview-stage {
@@ -857,7 +866,7 @@
   align-items: center;
   justify-content: center;
   padding: 14px;
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--wiki-bg-elevated, rgba(0, 0, 0, 0.3));
   border-radius: 16px;
   border: 1px dashed var(--border-subtle);
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);

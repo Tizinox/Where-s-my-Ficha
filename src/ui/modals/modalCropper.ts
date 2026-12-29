@@ -30,8 +30,19 @@ export function renderModalCropper(): string {
 
         <div class="flex items-center gap-3 ml-auto flex-wrap">
           <!-- Pestañas planas de proporción (sin cajas) -->
-          <div x-show="$store.app.cropperTargetType === 'wiki_cover' || $store.app.cropperTargetType === 'weapon' || $store.app.cropperTargetType === 'tierlist_guest' || $store.app.cropperTargetType === 'bg_dashboard' || $store.app.cropperTargetType === 'bg_tierlist' || $store.app.cropperTargetType === 'bg_character'"
+          <div x-show="$store.app.cropperTargetType === 'wiki_cover' || ($store.app.cropperTargetType === 'custom_emoji' && !$store.app.cropperIsGif) || $store.app.cropperTargetType === 'weapon' || $store.app.cropperTargetType === 'tierlist_guest' || $store.app.cropperTargetType === 'bg_dashboard' || $store.app.cropperTargetType === 'bg_tierlist' || $store.app.cropperTargetType === 'bg_character'"
             class="flex items-center gap-1 flex-wrap">
+            <template x-if="$store.app.cropperTargetType === 'custom_emoji' && !$store.app.cropperIsGif">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" class="wiki-flat-tab !py-1 !px-2 text-[11px]"
+                  :class="{ 'is-active': $store.app.cropperAspectRatioMode === 'square' }"
+                  @click="$store.app.setCropperAspectRatio('square')"
+                  title="Cuadrado clásico 1:1">
+                  1:1
+                </button>
+              </div>
+            </template>
+
             <template x-if="$store.app.cropperTargetType === 'wiki_cover'">
               <div class="inline-flex items-center gap-1">
                 <button type="button" class="wiki-flat-tab !py-1 !px-2 text-[11px]"
@@ -66,7 +77,7 @@ export function renderModalCropper(): string {
               </div>
             </template>
 
-            <template x-if="$store.app.cropperTargetType !== 'tierlist_guest' && $store.app.cropperTargetType !== 'wiki_cover'">
+            <template x-if="$store.app.cropperTargetType !== 'tierlist_guest' && $store.app.cropperTargetType !== 'wiki_cover' && $store.app.cropperTargetType !== 'custom_emoji'">
               <div class="inline-flex items-center gap-1">
                 <button type="button" class="wiki-flat-tab !py-1 !px-2 text-[11px]"
                   :class="{ 'is-active': $store.app.cropperAspectRatioMode === 'horizontal' }"

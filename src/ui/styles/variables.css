@@ -1079,6 +1079,66 @@ body::before {
   text-shadow: none !important;
 }
 
+/* Adaptar sub-superficies oscuras (bg-black/*, bg-slate-900/*, border-white/*) dentro de Ficha B y Sidebar en temas claros */
+:is([data-surface-theme="light"], .surface-light) :is(#app-content, #app-sidebar) :is(
+  .bg-black\/20,
+  .bg-black\/25,
+  .bg-black\/30,
+  .bg-black\/35,
+  .bg-black\/40,
+  .bg-black\/50,
+  .bg-black\/60,
+  .bg-black\/70,
+  .bg-slate-900\/40,
+  .bg-slate-900\/50,
+  .bg-slate-900\/60,
+  .bg-slate-900\/80,
+  .bg-slate-950\/50,
+  .bg-slate-950\/60,
+  .bg-slate-950\/80,
+  .bg-slate-950,
+  .bg-slate-900,
+  .bg-zinc-950,
+  .bg-zinc-900,
+  .bg-zinc-900\/50,
+  .bg-zinc-900\/60,
+  .bg-\[\#080a0d\],
+  .bg-\[\#0a0c0e\],
+  .bg-\[\#0d0d10\]
+):not([data-protect-contrast]):not([data-protect-contrast] *):not(.modal-backdrop):not(.card-banner-scrim):not(.fixed) {
+  background-color: var(--wiki-bg-elevated, #eceae2) !important;
+}
+
+:is([data-surface-theme="light"], .surface-light) :is(#app-content, #app-sidebar) :is(
+  .hover\:bg-black\/55:hover,
+  .hover\:bg-black\/60:hover,
+  .hover\:bg-white\/5:hover,
+  .hover\:bg-white\/10:hover
+):not([data-protect-contrast]):not([data-protect-contrast] *) {
+  background-color: color-mix(in srgb, var(--wiki-text-main, #1e2229) 7%, var(--wiki-bg-elevated, #eceae2)) !important;
+}
+
+:is([data-surface-theme="light"], .surface-light) :is(#app-content, #app-sidebar) :is(
+  .bg-white\/5,
+  .bg-white\/10
+):not([data-protect-contrast]):not([data-protect-contrast] *) {
+  background-color: color-mix(in srgb, var(--wiki-text-main, #1e2229) 5%, transparent) !important;
+}
+
+:is([data-surface-theme="light"], .surface-light) :is(#app-content, #app-sidebar) :is(
+  .border-white\/5,
+  .border-white\/10,
+  .border-white\/15,
+  .border-white\/20,
+  .divide-white\/10 > :not([hidden]) ~ :not([hidden])
+):not([data-protect-contrast]):not([data-protect-contrast] *) {
+  border-color: var(--wiki-border, #d6cfc2) !important;
+}
+
+:is([data-surface-theme="light"], .surface-light) #app-sidebar .tab-completion-pill {
+  color: var(--wiki-text-muted, #545b69) !important;
+}
+
 /* Inputs de búsqueda y filtros en dashboard y settings */
 [data-surface-theme="light"] .dashboard-search-input,
 [data-surface-theme="light"] .dashboard-filter-select,
@@ -1092,19 +1152,16 @@ body::before {
   color: rgba(11, 15, 25, 0.55) !important;
 }
 
-/* Proteger el popover del selector de color HUD y paneles oscuros protegidos */
-.cyber-color-popover,
+/* Proteger paneles oscuros explícitamente marcados */
 [data-protect-contrast] {
   color-scheme: dark !important;
   --text-primary: #F8FAFC;
   --text-secondary: #CBD5E1;
   --text-muted: #94A3B8;
 }
-.cyber-color-popover .text-white,
 [data-protect-contrast] .text-white {
   color: #FFFFFF !important;
 }
-.cyber-color-popover .text-parchment-cream,
 [data-protect-contrast] .text-parchment-cream {
   color: #F8FAFC !important;
 }

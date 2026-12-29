@@ -1,0 +1,364 @@
+/* ==========================================================================
+   WHERE'S MY FICHA — SISTEMA DE MOTION Y MICROINTERACCIONES EDITORIALES
+   Curva firma unificada: cubic-bezier(0.22, 1, 0.36, 1) (misma sensación fluida
+   del drawer móvil de Secciones de Ficha B).
+   - 100% GPU-composited (transform + opacity únicamente, cero layout thrashing)
+   - animation-fill-mode: backwards para liberar transform al aterrizar
+   - Respeto estricto a prefers-reduced-motion: reduce
+   ========================================================================== */
+
+:root {
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ── Keyframes base ──────────────────────────────────────── */
+@keyframes wimsf-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wimsf-heading-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes wimsf-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes wimsf-menu-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes wimsf-menu-enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes wimsf-cascade-item {
+  from {
+    opacity: 0;
+    transform: translateX(-7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes wimsf-modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes wimsf-popover-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes wimsf-icon-pop {
+  0% {
+    transform: scale(0.76);
+  }
+  58% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes wimsf-nav-indicator {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scaleX(0.28);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) scaleX(1);
+  }
+}
+
+@keyframes wimsf-toast-enter {
+  from {
+    opacity: 0;
+    transform: translateX(16px) translateY(4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) translateY(0) scale(1);
+  }
+}
+
+/* ── 1. Cambio fluido de pestañas (Ficha B + Configuración) ── */
+#tab-content [data-tab-section] {
+  animation: wimsf-panel-enter 220ms var(--ease-editorial) backwards;
+}
+
+#tab-content .section-header-bar > span {
+  animation: wimsf-heading-enter 210ms var(--ease-editorial) backwards;
+}
+
+.wiki-settings-content > .wiki-settings-panel {
+  animation: wimsf-panel-enter 210ms var(--ease-editorial) backwards;
+}
+
+/* ── 2. Menús desplegables con entrada elástica + cascada limpia ── */
+.wimsf-cascade-menu {
+  transform-origin: top right;
+  animation: wimsf-menu-enter 190ms var(--ease-editorial) backwards;
+}
+
+.wimsf-cascade-menu.is-origin-left {
+  transform-origin: top left;
+}
+
+.wimsf-cascade-menu.is-origin-bottom {
+  transform-origin: bottom right;
+  animation-name: wimsf-menu-enter-up;
+}
+
+.wimsf-cascade-menu > button,
+.wimsf-cascade-menu > div > button,
+#add-tab-menu .add-tab-item {
+  animation: wimsf-cascade-item 220ms var(--ease-editorial) backwards;
+}
+
+.wimsf-cascade-menu > button:nth-of-type(1),
+.wimsf-cascade-menu > div:nth-of-type(1) > button:nth-of-type(1),
+#add-tab-menu .add-tab-item:nth-of-type(1) { animation-delay: 20ms; }
+.wimsf-cascade-menu > button:nth-of-type(2),
+.wimsf-cascade-menu > div:nth-of-type(1) > button:nth-of-type(2),
+#add-tab-menu .add-tab-item:nth-of-type(2) { animation-delay: 38ms; }
+.wimsf-cascade-menu > button:nth-of-type(3),
+.wimsf-cascade-menu > div:nth-of-type(1) > button:nth-of-type(3),
+#add-tab-menu .add-tab-item:nth-of-type(3) { animation-delay: 56ms; }
+.wimsf-cascade-menu > button:nth-of-type(4),
+.wimsf-cascade-menu > div:nth-of-type(2) > button:nth-of-type(1),
+#add-tab-menu .add-tab-item:nth-of-type(4) { animation-delay: 74ms; }
+.wimsf-cascade-menu > button:nth-of-type(5),
+.wimsf-cascade-menu > div:nth-of-type(2) > button:nth-of-type(2),
+#add-tab-menu .add-tab-item:nth-of-type(5) { animation-delay: 92ms; }
+.wimsf-cascade-menu > button:nth-of-type(6),
+.wimsf-cascade-menu > div:nth-of-type(2) > button:nth-of-type(3),
+#add-tab-menu .add-tab-item:nth-of-type(6) { animation-delay: 110ms; }
+.wimsf-cascade-menu > button:nth-of-type(n+7),
+#add-tab-menu .add-tab-item:nth-of-type(n+7) { animation-delay: 126ms; }
+
+.custom-dropdown-menu {
+  transform-origin: top center;
+  animation: wimsf-menu-enter 180ms var(--ease-editorial) backwards;
+}
+
+.custom-dropdown-menu > button,
+.custom-dropdown-menu > .custom-dropdown-item {
+  animation: wimsf-cascade-item 200ms var(--ease-editorial) backwards;
+}
+.custom-dropdown-menu > :nth-child(2) { animation-delay: 18ms; }
+.custom-dropdown-menu > :nth-child(3) { animation-delay: 34ms; }
+.custom-dropdown-menu > :nth-child(4) { animation-delay: 50ms; }
+.custom-dropdown-menu > :nth-child(5) { animation-delay: 66ms; }
+.custom-dropdown-menu > :nth-child(n+6) { animation-delay: 82ms; }
+
+/* ── 3. Entrada escalonada sutil de tarjetas (Panel + Kits de Tema) ── */
+.fandom-roster-grid > .fandom-card:not(.animate-pulse):not(.is-dragging),
+.fandom-roster-banner-grid > .fandom-card:not(.animate-pulse):not(.is-dragging),
+#theme-kits-grid > .wiki-theme-kit-card {
+  animation: wimsf-card-enter 250ms var(--ease-editorial) backwards;
+}
+
+.fandom-roster-grid > .fandom-card:nth-of-type(2),
+.fandom-roster-banner-grid > .fandom-card:nth-of-type(2),
+#theme-kits-grid > .wiki-theme-kit-card:nth-of-type(2) { animation-delay: 24ms; }
+.fandom-roster-grid > .fandom-card:nth-of-type(3),
+.fandom-roster-banner-grid > .fandom-card:nth-of-type(3),
+#theme-kits-grid > .wiki-theme-kit-card:nth-of-type(3) { animation-delay: 48ms; }
+.fandom-roster-grid > .fandom-card:nth-of-type(4),
+.fandom-roster-banner-grid > .fandom-card:nth-of-type(4),
+#theme-kits-grid > .wiki-theme-kit-card:nth-of-type(4) { animation-delay: 72ms; }
+.fandom-roster-grid > .fandom-card:nth-of-type(5),
+.fandom-roster-banner-grid > .fandom-card:nth-of-type(5),
+#theme-kits-grid > .wiki-theme-kit-card:nth-of-type(5) { animation-delay: 96ms; }
+.fandom-roster-grid > .fandom-card:nth-of-type(6),
+.fandom-roster-banner-grid > .fandom-card:nth-of-type(6),
+#theme-kits-grid > .wiki-theme-kit-card:nth-of-type(6) { animation-delay: 120ms; }
+.fandom-roster-grid > .fandom-card:nth-of-type(7),
+.fandom-roster-banner-grid > .fandom-card:nth-of-type(7),
+#theme-kits-grid > .wiki-theme-kit-card:nth-of-type(7) { animation-delay: 144ms; }
+.fandom-roster-grid > .fandom-card:nth-of-type(n+8),
+.fandom-roster-banner-grid > .fandom-card:nth-of-type(n+8),
+#theme-kits-grid > .wiki-theme-kit-card:nth-of-type(n+8) { animation-delay: 162ms; }
+
+.fandom-card:not(.is-menu-open):not(.is-dragging):active {
+  transform: translateY(0) scale(0.992);
+  transition-duration: 90ms;
+}
+
+/* ── 4. Superficies de modales y popovers flotantes ───────── */
+.wimsf-modal-surface,
+.modal-backdrop > .modal-box {
+  animation: wimsf-modal-enter 220ms var(--ease-editorial) backwards;
+}
+
+#tactical-floating-text-toolbar,
+#tf-color-popover,
+.cyber-color-popover {
+  animation: wimsf-popover-enter 165ms var(--ease-editorial) backwards;
+}
+
+/* ── 5. Retroalimentación táctil ("Press & Pop") ─────────── */
+.wiki-flat-btn:not(:disabled):active,
+.wiki-header-action:not(:disabled):active,
+.souls-btn:not(:disabled):active,
+.fandom-card-action-btn:active,
+[data-quick-chips] button:active,
+.visual-asset-tab-btn:active,
+#app-sidebar .tab-btn:active {
+  transform: scale(0.96);
+  transition-duration: 85ms;
+}
+
+[data-quick-chips] button {
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.16s var(--ease-editorial);
+}
+
+/* Switches con rebote elástico sutil estilo nativo */
+.wiki-switch {
+  transition: background-color 0.2s var(--ease-editorial), border-color 0.2s var(--ease-editorial);
+}
+
+.wiki-switch-thumb {
+  transition: transform 0.24s var(--ease-spring-pop), background-color 0.18s ease, width 0.14s ease;
+}
+
+.wiki-switch:active .wiki-switch-thumb {
+  width: 17px;
+}
+
+.wiki-switch.is-on:active .wiki-switch-thumb {
+  transform: translateX(15px);
+}
+
+/* Pop táctil al activar Favorito, Candado o confirmación de Guardado */
+.wimsf-pop-on-active.is-active-pop svg,
+.wimsf-pop-on-active.is-active-pop i[data-lucide] {
+  animation: wimsf-icon-pop 300ms var(--ease-spring-pop);
+}
+
+.wimsf-save-check {
+  animation: wimsf-icon-pop 280ms var(--ease-spring-pop) backwards;
+}
+
+/* Fichas de emojis interactivas */
+.wiki-emoji-tile {
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.18s var(--ease-editorial);
+}
+
+.wiki-emoji-tile:hover {
+  transform: translateY(-1.5px);
+}
+
+.wiki-emoji-tile:active {
+  transform: scale(0.93);
+  transition-duration: 80ms;
+}
+
+/* ── 6. Barra inferior móvil: indicador y respuesta táctil ── */
+#mobile-bottom-nav button {
+  transition: color 0.18s ease, transform 0.14s var(--ease-editorial);
+}
+
+#mobile-bottom-nav button:active {
+  transform: scale(0.93);
+}
+
+#mobile-bottom-nav .wimsf-mobile-nav-pill {
+  transform-origin: center;
+  animation: wimsf-nav-indicator 230ms var(--ease-editorial) backwards;
+}
+
+#mobile-bottom-nav button[aria-current="page"] i,
+#mobile-bottom-nav button[aria-current="page"] svg {
+  transform: translateY(-1px);
+  transition: transform 0.2s var(--ease-spring-pop);
+}
+
+/* ── 7. Toasts con curva editorial elástica ──────────────── */
+.tactical-toast {
+  animation: wimsf-toast-enter 240ms var(--ease-editorial) backwards;
+}
+
+/* ── 8. Respeto estricto a accesibilidad (Movimiento Reducido) ── */
+@media (prefers-reduced-motion: reduce) {
+  #tab-content [data-tab-section],
+  #tab-content .section-header-bar > span,
+  .wiki-settings-content > .wiki-settings-panel,
+  .wimsf-cascade-menu,
+  .wimsf-cascade-menu > button,
+  .wimsf-cascade-menu > div > button,
+  #add-tab-menu .add-tab-item,
+  .custom-dropdown-menu,
+  .custom-dropdown-menu > button,
+  .custom-dropdown-menu > .custom-dropdown-item,
+  .fandom-roster-grid > .fandom-card,
+  .fandom-roster-banner-grid > .fandom-card,
+  #theme-kits-grid > .wiki-theme-kit-card,
+  .wimsf-modal-surface,
+  .modal-backdrop > .modal-box,
+  #tactical-floating-text-toolbar,
+  #tf-color-popover,
+  .cyber-color-popover,
+  .wimsf-pop-on-active.is-active-pop svg,
+  .wimsf-pop-on-active.is-active-pop i[data-lucide],
+  .wimsf-save-check,
+  #mobile-bottom-nav .wimsf-mobile-nav-pill,
+  .tactical-toast {
+    animation: none !important;
+    transition: none !important;
+  }
+}

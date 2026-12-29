@@ -8,7 +8,7 @@ export function renderTierlistPool(): string {
   return `<!-- ──── BANCO DE OPERATIVOS (Unassigned Operatives Pool) ──── -->
 <div id="tierlist-pool-panel" class="tierlist-cyber-panel relative z-20 w-full rounded-2xl flex flex-col shadow-2xl"
   :class="$store.tierlist.isPoolDocked
-    ? 'p-3 sm:p-4 gap-2.5 !bg-[#090c14]/98 border border-white/15 shadow-[0_-12px_40px_rgba(0,0,0,0.85)]'
+    ? 'p-3 sm:p-4 gap-2.5 !bg-[#090c14]/95 border border-white/15 shadow-[0_-12px_40px_rgba(0,0,0,0.85)]'
     : 'p-4 sm:p-6 gap-4'"
   @dragover.prevent="$store.tierlist.handleDragOverPool($event)"
   @dragenter.prevent="$store.tierlist.handleDragEnterPool($event)"

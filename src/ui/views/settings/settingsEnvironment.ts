@@ -52,7 +52,7 @@ export function renderSettingsEnvironment(): string {
 
   <div class="wiki-settings-pane-head">
     <h2 class="wiki-settings-pane-title">Fondos de Pantalla</h2>
-    <p class="wiki-settings-pane-desc">Elige una vista y haz clic o arrastra una imagen o GIF directamente sobre el visor.</p>
+    <p class="wiki-settings-pane-desc">Elige una vista y haz clic o arrastra una imagen o GIF sobre el visor. La portada de la cabecera del panel se ajusta desde «Personalizar» en el Panel Principal.</p>
   </div>
 
   <!-- Inputs ocultos (IDs estables para accesibilidad y tests) -->
@@ -405,7 +405,7 @@ export function renderSettingsEnvironment(): string {
         <span class="text-xs font-medium" style="color: var(--wiki-text-main);"
           x-text="$store.settings.tierlistBgMode === 'pattern' ? 'Cuadrícula simple activa' : 'Haz clic o arrastra una imagen o GIF aquí'"></span>
         <span class="text-[11px]" style="color: var(--wiki-text-dim);"
-          x-text="$store.settings.tierlistBgMode === 'pattern' ? 'Haz clic o arrastra una imagen para cambiar al instante' : 'PNG, JPG, WebP o GIF · también puedes pegar con Ctrl+V'"></span>
+          x-text="$store.settings.tierlistBgMode === 'pattern' ? 'Haz clic o arrastra una imagen para cambiar al instante' : ($store.settings.unlockedVideoBg ? 'PNG, JPG, WebP, GIF o MP4/WebM (máx. 12 MB · 25s · 1080p)' : 'PNG, JPG, WebP o GIF · también puedes pegar con Ctrl+V')"></span>
       </div>
 
       <!-- Secreto "Apagar la luz" en Tier List -->
@@ -628,13 +628,16 @@ export function renderSettingsEnvironment(): string {
       <template x-if="($store.characters.active?.presentation?.background?.mode || 'pattern') === 'custom' && $store.characters.active?.presentation?.background?.image">
         <div class="w-full h-full relative overflow-hidden pointer-events-none">
           <template x-if="$store.settings.isAnimatedBg($store.characters.active.presentation.background.image)">
-            <canvas x-animated-bg="$store.characters.active.presentation.background.image" class="w-full h-full block" :style="$store.characters.getBackgroundStyle()"></canvas>
+            <canvas x-animated-bg="$store.characters.active.presentation.background.image" class="w-full h-full block"
+              :style="$store.characters.getBackgroundStyle() + ' opacity: ' + (($store.characters.active?.presentation?.background?.opacity ?? 50) / 100) + ';'"></canvas>
           </template>
           <template x-if="$store.settings.isVideoBg($store.characters.active.presentation.background.image)">
-            <video x-bg-video="$store.characters.active.presentation.background.image" class="w-full h-full object-cover" :style="$store.characters.getBackgroundStyle()"></video>
+            <video x-bg-video="$store.characters.active.presentation.background.image" class="w-full h-full object-cover"
+              :style="$store.characters.getBackgroundStyle() + ' opacity: ' + (($store.characters.active?.presentation?.background?.opacity ?? 50) / 100) + ';'"></video>
           </template>
           <template x-if="!$store.settings.isSpecialBg($store.characters.active.presentation.background.image)">
-            <img :src="$store.characters.active.presentation.background.image" class="w-full h-full object-cover" :style="$store.characters.getBackgroundStyle()" alt="" />
+            <img :src="$store.characters.active.presentation.background.image" class="w-full h-full object-cover"
+              :style="$store.characters.getBackgroundStyle() + ' opacity: ' + (($store.characters.active?.presentation?.background?.opacity ?? 50) / 100) + ';'" alt="" />
           </template>
           <div class="absolute inset-0 bg-[#080a0d]" :style="\`opacity: \${($store.characters.active?.presentation?.background?.scrim ?? 20) / 100};\`"></div>
         </div>
@@ -679,7 +682,7 @@ export function renderSettingsEnvironment(): string {
             ? 'Elige un personaje arriba para editar su fondo'
             : (($store.characters.active?.presentation?.background?.mode || 'pattern') === 'pattern' ? 'Cuadrícula simple activa' : 'Haz clic o arrastra una imagen o GIF aquí')"></span>
         <span class="text-[11px]" style="color: var(--wiki-text-dim);" x-show="$store.characters.active"
-          x-text="($store.characters.active?.presentation?.background?.mode || 'pattern') === 'pattern' ? 'Haz clic o arrastra una imagen para cambiar al instante' : 'PNG, JPG, WebP o GIF · también puedes pegar con Ctrl+V'"></span>
+          x-text="($store.characters.active?.presentation?.background?.mode || 'pattern') === 'pattern' ? 'Haz clic o arrastra una imagen para cambiar al instante' : ($store.settings.unlockedVideoBg ? 'PNG, JPG, WebP, GIF o MP4/WebM (máx. 12 MB · 25s · 1080p)' : 'PNG, JPG, WebP o GIF · también puedes pegar con Ctrl+V')"></span>
       </div>
 
       <!-- Secreto "Apagar la luz" en Ficha Abierta -->
@@ -848,7 +851,7 @@ export function renderSettingsEnvironment(): string {
         </div>
         <div class="space-y-1.5">
           <div class="flex justify-between text-xs">
-            <span class="font-medium" style="color: var(--wiki-text-main);">Transparencia</span>
+            <span class="font-medium" style="color: var(--wiki-text-main);" title="Qué tan visible es la imagen de fondo (0% oculto, 100% nítido)">Visibilidad</span>
             <span class="font-mono font-semibold" x-text="\`\${$store.characters.active?.presentation?.background?.opacity ?? 50}%\`"></span>
           </div>
           <input type="range" min="0" max="100" step="5"
@@ -859,15 +862,17 @@ export function renderSettingsEnvironment(): string {
     </section>
   </div>
 
-  <!-- Barra compacta de acciones globales -->
+  <!-- Barra compacta de acciones globales (con alcance explícito) -->
   <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t" style="border-color: var(--wiki-border);">
-    <button type="button" @click="$store.settings.cloneDashboardBgToAll()" class="wiki-flat-btn !px-0 text-xs">
+    <button type="button" @click="$store.settings.cloneDashboardBgToAll()" class="wiki-flat-btn !px-0 text-xs"
+      title="Copia el fondo y ajustes del Panel Principal a la Tier List y a la ficha seleccionada">
       <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-      <span>Usar fondo del Panel en toda la app</span>
+      <span>Aplicar fondo del Panel a Tier List y ficha actual</span>
     </button>
-    <button type="button" @click="$store.settings.resetAllBackgrounds()" class="wiki-flat-btn is-danger !px-0 text-xs">
+    <button type="button" @click="$store.settings.resetAllBackgrounds()" class="wiki-flat-btn is-danger !px-0 text-xs"
+      title="Vuelve a Cuadrícula simple en el Panel, Tier List y ficha seleccionada">
       <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-      <span>Quitar todos los fondos</span>
+      <span>Quitar fondos (Panel, Tier List y ficha actual)</span>
     </button>
   </div>
 

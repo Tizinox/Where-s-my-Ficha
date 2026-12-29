@@ -30,7 +30,7 @@ export function renderModalExport(): string {
   @click.self="$store.app.closeExportModal()">
 
   <div data-protect-contrast="true"
-    class="relative w-full max-w-5xl max-h-[92dvh] rounded-xl border shadow-2xl overflow-hidden flex flex-col"
+    class="wimsf-modal-surface relative w-full max-w-5xl max-h-[92dvh] rounded-xl border shadow-2xl overflow-hidden flex flex-col"
     style="background-color: var(--wiki-bg-canvas, var(--bg-panel, #14161d)); border-color: var(--wiki-border-strong, var(--border-custom, rgba(255,255,255,0.12))); color: var(--wiki-text-main, var(--text-primary, #eef0f6));"
     @click.stop>
 

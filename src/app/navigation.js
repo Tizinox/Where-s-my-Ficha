@@ -734,7 +734,7 @@ export function createNavigationMethods() {
         previousView: this.previousView || 'dashboard',
         activeCharId: charStore?.activeId || null,
         currentTab: this.currentTab || 'basics',
-        activeSubTab: settingsStore?.activeSubTab || 'identity'
+        activeSubTab: settingsStore?.activeSubTab || 'presets'
       };
       ls.setJSON('superficha_last_nav_location', state);
     },

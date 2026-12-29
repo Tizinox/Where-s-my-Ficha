@@ -33,6 +33,7 @@ import { mountAppUi } from '@ui/mountAppUi';
 
 import '@ui/styles/main.css';
 import '@ui/styles/wiki-souls.css';
+import '@ui/styles/motion.css';
 
 // ── 0. Funciones de arranque temprano (Boot Sequence) ─────────────────────────
 function bootstrapFactoryReset(): void {

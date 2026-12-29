@@ -45,10 +45,10 @@ function renderTopActionBar(): string {
         </button>
 
         <div x-show="folderMenuOpen" x-cloak
-          x-transition:enter="transition ease-out duration-120"
-          x-transition:enter-start="opacity-0 -translate-y-1"
-          x-transition:enter-end="opacity-100 translate-y-0"
-          class="absolute left-0 top-full mt-1 w-52 rounded-xl border shadow-2xl p-1.5 z-50 space-y-0.5 text-xs"
+          x-transition:leave="transition ease-in duration-100"
+          x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+          x-transition:leave-end="opacity-0 -translate-y-1 scale-[0.97]"
+          class="wimsf-cascade-menu is-origin-left absolute left-0 top-full mt-1 w-52 rounded-xl border shadow-2xl p-1.5 z-50 space-y-0.5 text-xs"
           style="background: var(--wiki-bg-elevated, #1c1f28); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16));">
           <button type="button"
             @click="$store.characters.moveCharacterToFolder($store.characters.active.id, 'unassigned'); folderMenuOpen = false"
@@ -93,10 +93,10 @@ function renderTopActionBar(): string {
 
         <div x-show="addTabOpen" x-cloak
           data-unified-add-tab-menu="true"
-          x-transition:enter="transition ease-out duration-120"
-          x-transition:enter-start="opacity-0 -translate-y-1"
-          x-transition:enter-end="opacity-100 translate-y-0"
-          class="absolute right-0 top-full mt-1 w-56 rounded-xl border shadow-2xl p-1.5 z-50 space-y-0.5 text-xs"
+          x-transition:leave="transition ease-in duration-100"
+          x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+          x-transition:leave-end="opacity-0 -translate-y-1 scale-[0.97]"
+          class="wimsf-cascade-menu absolute right-0 top-full mt-1 w-56 rounded-xl border shadow-2xl p-1.5 z-50 space-y-0.5 text-xs"
           style="background: var(--wiki-bg-elevated, #1c1f28); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16));">
           <button type="button"
             data-unified-toggle-power="true"
@@ -167,7 +167,10 @@ function renderEditModeBar(): string {
             @click.outside="closeAddBoxMenu()"
             @keydown.escape.window="addBoxMenuOpen && closeAddBoxMenu()"
             data-unified-add-box-menu="true"
-            class="w-72 rounded-xl border shadow-2xl p-2 space-y-1.5"
+            x-transition:leave="transition ease-in duration-100"
+            x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+            x-transition:leave-end="opacity-0 -translate-y-1 scale-[0.97]"
+            class="wimsf-cascade-menu w-72 rounded-xl border shadow-2xl p-2 space-y-1.5"
             :style="addBoxMenuStyle + ' background: var(--wiki-bg-elevated, #1c1f28); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16));'">
             <div class="flex items-center justify-between gap-2 px-1.5 pb-1.5 border-b"
               style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">

@@ -527,7 +527,8 @@ export function renderTabPower(): string {
                       x-transition:leave="transition cubic-bezier(0.16, 1, 0.3, 1) duration-150"
                       x-transition:leave-start="opacity-100 translate-y-0 scale-100"
                       x-transition:leave-end="opacity-0 translate-y-2 scale-95"
-                      class="absolute right-0 top-full mt-2 w-80 sm:w-96 p-4 rounded-xl bg-[#0b0e14]/98 backdrop-blur-2xl border border-white/20 shadow-2xl z-[99999] space-y-3 text-left">
+                      class="absolute right-0 top-full mt-2 w-80 sm:w-96 p-4 rounded-xl bg-[#0b0e14]/95 backdrop-blur-2xl border border-white/20 shadow-2xl z-[99999] space-y-3 text-left"
+                      style="background-color: var(--wiki-bg-canvas, #141720);">
                       <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
                         <div class="flex items-center gap-2">
                           <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" style="color: var(--wiki-accent, #C8AA6E);"></i>

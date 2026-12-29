@@ -89,6 +89,10 @@ export class MultilineInputEngine {
     if (textarea._resizeRafId) cancelAnimationFrame(textarea._resizeRafId);
     textarea._resizeRafId = requestAnimationFrame(() => {
       textarea._resizeRafId = null;
+      if (isEditorial && !textarea.value) {
+        textarea.style.height = '';
+        return;
+      }
       textarea.style.height = 'auto';
       const scrollH = textarea.scrollHeight;
       const minH = textarea.dataset.minHeight ? parseInt(textarea.dataset.minHeight, 10) : (isEditorial ? 44 : 38);

@@ -27,7 +27,7 @@ export function renderSettingsData(): string {
           x-text="$store.characters.getLastBackupLabel()"></span>
       </div>
       <span class="text-[11px] font-mono" style="color: var(--wiki-text-muted);"
-        x-text="\`\${summary.chars} fichas · \${summary.folders} carpetas · \${summary.kits} kits · \${summary.tierlists} Tier List · \${summary.emojis} emojis\`"></span>
+        x-text="\`\${summary.chars} \${summary.chars === 1 ? 'ficha' : 'fichas'} · \${summary.folders} \${summary.folders === 1 ? 'carpeta' : 'carpetas'} · \${summary.kits} \${summary.kits === 1 ? 'kit' : 'kits'} · \${summary.tierlists} \${summary.tierlists === 1 ? 'Tier List' : 'Tier Lists'} · \${summary.emojis} \${summary.emojis === 1 ? 'emoji' : 'emojis'}\`"></span>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-stretch">
@@ -79,13 +79,13 @@ export function renderSettingsData(): string {
                 <span>Copiar .json</span>
               </button>
             </div>
-            <div class="flex justify-center" x-show="$store.characters.active?.sheetType !== 'classic'">
+            <div class="flex justify-center">
               <button type="button"
                 @click="$store.settings.closeModal(); $store.app.openExportModal(null)"
                 class="wiki-flat-btn"
-                title="Exportar esta ficha como imagen PNG para compartir (no restaurable)">
+                title="Abrir el estudio de exportación visual (PNG / PDF) para compartir esta ficha">
                 <i data-lucide="file-image" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Exportar como Imagen PNG (compartir)</span>
+                <span>Exportar como Imagen / PDF (compartir)</span>
               </button>
             </div>
           </div>
@@ -130,11 +130,20 @@ export function renderSettingsData(): string {
           <span class="text-[11px]" style="color: var(--wiki-text-muted);">o haz clic para elegir el paquete desde tu equipo</span>
         </button>
 
-        <!-- Aviso de protección de integridad -->
-        <div class="flex items-center justify-center gap-1.5 pt-1 text-[10.5px] font-mono text-center"
-          style="color: var(--wiki-text-dim);">
-          <i data-lucide="lock" class="w-3 h-3 shrink-0" style="color: var(--wiki-accent);"></i>
-          <span>Verificación SHA-256 + sello anti-manipulación activo</span>
+        <!-- Aviso de protección de integridad + acceso directo para importar .json suelto -->
+        <div class="space-y-2 pt-1">
+          <div class="flex items-center justify-center gap-1.5 text-[10.5px] font-mono text-center"
+            style="color: var(--wiki-text-dim);">
+            <i data-lucide="lock" class="w-3 h-3 shrink-0" style="color: var(--wiki-accent);"></i>
+            <span>Verificación SHA-256 + sello anti-manipulación activo</span>
+          </div>
+          <div class="pt-2 border-t flex justify-center" style="border-color: var(--wiki-border);">
+            <button type="button" @click="$store.characters.triggerJSONImport()" class="wiki-flat-btn text-xs"
+              title="Importar una ficha individual o una carpeta descargada en formato .json">
+              <i data-lucide="upload" class="w-3.5 h-3.5 shrink-0"></i>
+              <span>Importar ficha o carpeta (.json)</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -210,11 +219,11 @@ export function renderSettingsData(): string {
       <div class="wiki-settings-card space-y-2">
         <div class="flex items-center justify-between text-xs">
           <span style="color: var(--wiki-text-muted);">Espacio total utilizado</span>
-          <strong class="font-mono" x-text="\`\${$store.settings.storageUsageMB} MB de \${$store.settings.storageQuotaGB} GB\`"></strong>
+          <strong class="font-mono" x-text="\`\${$store.settings.storageUsageMB} MB de \${$store.settings.storageQuotaGB} GB (\${Number($store.settings.storagePercentage || 0).toFixed(1)}%)\`"></strong>
         </div>
         <div class="w-full h-2 overflow-hidden" style="background: var(--wiki-bg-outer); border: 1px solid var(--wiki-border);">
           <div class="h-full transition-all duration-300" style="background-color: var(--wiki-accent);"
-            :style="\`width: \${Math.max(2, Math.min(100, $store.settings.storagePercentage * 10))}%\`"></div>
+            :style="\`width: \${Math.max(Number($store.settings.storageUsageMB) > 0 ? 1 : 0, Math.min(100, Number($store.settings.storagePercentage || 0)))}%\`"></div>
         </div>
       </div>
 

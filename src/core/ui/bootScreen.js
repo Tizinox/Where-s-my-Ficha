@@ -53,6 +53,27 @@ export function renderFocusRevealTitle(container, text = LOADING_TITLE, forceReb
   }
 }
 
+function shouldShowLoadingScreen() {
+  try {
+    const storeVal = window.Alpine?.store?.('settings')?.showLoadingScreen;
+    if (typeof storeVal === 'boolean') return storeVal;
+  } catch {
+    // Store aún no inicializado en arranque temprano
+  }
+  try {
+    const raw = localStorage.getItem('superficha_global_settings');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.showLoadingScreen === 'boolean') {
+        return parsed.showLoadingScreen;
+      }
+    }
+  } catch {
+    // Fallback al valor por defecto
+  }
+  return true;
+}
+
 function shouldUseRegisteredCharacters() {
   try {
     const storeVal = window.Alpine?.store?.('settings')?.loadingScreenUseCharacters;
@@ -143,6 +164,16 @@ export class BootScreen {
     this.titleEl = document.getElementById('app-loading-title');
 
     if (!this.screenEl) {
+      this.isDone = true;
+      return;
+    }
+
+    // Si el usuario desactivó la pantalla de carga al abrir, omitirla al instante (salvo en vista previa manual)
+    if (!isPreview && !shouldShowLoadingScreen()) {
+      this.screenEl.style.transition = 'none';
+      this.screenEl.style.display = 'none';
+      this.screenEl.style.opacity = '0';
+      this.screenEl.style.pointerEvents = 'none';
       this.isDone = true;
       return;
     }
