@@ -5,6 +5,8 @@
  * separada por el fondo de la ficha, con paridad visual 100% con las secciones del sistema.
  */
 
+import { t } from '@core/i18n/index.ts';
+import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
 import { renderStudioBlockTemplates } from '@ui/views/customStudioBlocks';
 
 function renderSheetFieldLabelHtml(): string {
@@ -17,14 +19,14 @@ function renderSheetFieldLabelHtml(): string {
       <span x-show="$store.characters.isStudioFieldLocked(field)" x-cloak
         data-sheet-field-lock-badge="true"
         class="inline-flex items-center gap-1 text-[10px] font-mono text-amber-300/80 shrink-0 select-none"
-        title="Elemento protegido contra edición">
+        title="${escapeHtmlAttr(t('tabsCombat.custom.fieldLockedTitle'))}">
         <i data-lucide="lock" class="w-2.5 h-2.5"></i>
       </span>
     </div>
     <span x-show="!['heading', 'text_block', 'callout', 'divider', 'spacer', 'accent_bar'].includes(field?.type) && !(field?.label || '').trim() && $store.characters.isStudioFieldLocked(field)" x-cloak
       data-sheet-field-lock-badge="true"
       class="absolute top-2 right-2 z-20 inline-flex items-center justify-center w-5 h-5 rounded-md bg-black/55 backdrop-blur-[2px] text-amber-300/85 pointer-events-none select-none"
-      title="Elemento protegido contra edición">
+      title="${escapeHtmlAttr(t('tabsCombat.custom.fieldLockedTitle'))}">
       <i data-lucide="lock" class="w-2.5 h-2.5"></i>
     </span>
   `;
@@ -85,7 +87,7 @@ function renderSheetCardSectionHtml(tabExpr = 'currentTabObj', imgDragVar = 'isD
           data-sheet-card-progress="true"
           class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-0.5 rounded-full shrink-0"
           style="background: rgba(255,255,255,0.04); color: var(--wiki-text-muted, #94a3b8);"
-          :title="(() => { const p = $store.characters.getStudioCardProgress(field); return p.filled + ' de ' + p.total + ' campos completados (' + p.percent + '%)'; })()">
+          :title="(() => { const p = $store.characters.getStudioCardProgress(field); return $store.i18n.t('tabsCombat.custom.cardProgressTitle', { filled: p.filled, total: p.total, percent: p.percent }); })()">
           <span class="w-1.5 h-1.5 rounded-full transition-colors"
             :style="(() => { const p = $store.characters.getStudioCardProgress(field); const c = field.cardColor || ${tabExpr}.accentColor || 'var(--wiki-accent, #C8AA6E)'; return p.percent >= 100 && p.total > 0 ? { background: '#10b981' } : (p.filled > 0 ? { background: c } : { background: 'rgba(255,255,255,0.22)' }); })()"></span>
           <span x-text="(() => { const p = $store.characters.getStudioCardProgress(field); return p.filled + ' / ' + p.total; })()"></span>
@@ -188,7 +190,7 @@ function renderSheetTabsSectionHtml(tabExpr = 'currentTabObj', imgDragVar = 'isD
                 ? { borderColor: col, color: col }
                 : { borderColor: 'transparent', color: 'var(--wiki-text-muted, #94a3b8)' };
             })()">
-            <span x-text="pane.label || ('Fase ' + (pIdx + 1))"></span>
+            <span x-text="pane.label || $store.i18n.t('tabsCombat.custom.defaultPhaseLabel', { num: pIdx + 1 })"></span>
           </button>
         </template>
       </div>
@@ -240,7 +242,7 @@ function renderSheetTabsSectionHtml(tabExpr = 'currentTabObj', imgDragVar = 'isD
         <p x-show="($store.characters.getStudioTabsActivePane(field)?.fields || []).filter(Boolean).length === 0"
           class="text-xs italic opacity-60 m-0 py-3 text-center"
           style="color: var(--wiki-text-muted, #94a3b8);">
-          Esta pestaña aún no tiene bloques.
+          ${t('tabsCombat.custom.emptyTabPane')}
         </p>
       </div>
     </section>
@@ -384,17 +386,17 @@ export function renderCustomSectionGroupsHtml(tabExpr = 'currentTabObj', imgDrag
                                         </span>
                                         <span class="text-sm font-semibold truncate"
                                           style="color: var(--wiki-text-main, #f1f5f9);"
-                                          x-html="$store.characters.formatStudioRichText(field.label || 'Sección desplegable')"></span>
+                                          x-html="$store.characters.formatStudioRichText(field.label || $store.i18n.t('tabsCombat.custom.defaultToggleLabel'))"></span>
                                       </div>
                                       <span x-show="field.collapsed && (field.fields || []).length > 0" x-cloak
                                         class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.06] shrink-0"
                                         style="color: var(--wiki-text-muted);"
-                                        x-text="(field.fields || []).length === 1 ? '1 bloque' : (field.fields || []).length + ' bloques'"></span>
+                                        x-text="$store.i18n.t('tabsCombat.custom.blockCount', { count: (field.fields || []).length })"></span>
                                     </button>
 
                                     <div x-show="!field.collapsed" class="px-3.5 pb-3.5 pt-1">
                                       <div x-show="(field.fields || []).filter(Boolean).length === 0" class="text-xs opacity-60 italic py-1" style="color: var(--wiki-text-muted);">
-                                        Sin bloques en esta sección desplegable.
+                                        ${t('tabsCombat.custom.emptyToggle')}
                                       </div>
                                       <div x-show="(field.fields || []).filter(Boolean).length > 0" class="pl-3.5 border-l-2 space-y-4"
                                         :style="{ borderColor: 'color-mix(in srgb, ' + (${tabExpr}.accentColor || 'var(--wiki-accent, #C8AA6E)') + ' 35%, transparent)' }">
@@ -500,14 +502,14 @@ export function renderTabCustom(): string {
               <h3 data-studio-custom-color="true"
                 class="category-header-title truncate"
                 :style="{ color: currentTabObj.titleColor || currentTabObj.accentColor || 'var(--wiki-accent, var(--accent, #C8AA6E))' }"
-                x-html="$store.characters.formatStudioRichText(currentTabObj.label || 'Nueva Sección')"></h3>
+                x-html="$store.characters.formatStudioRichText(currentTabObj.label || $store.i18n.t('tabsCombat.custom.defaultSectionLabel'))"></h3>
               <span x-show="currentTabObj.lockLayout" x-cloak
                 data-sheet-layout-locked-pill="true"
                 class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono text-amber-300 border border-amber-400/35 shrink-0"
                 style="background: rgba(245, 158, 11, 0.12);"
-                title="El diseño de esta sección está protegido contra ediciones accidentales">
+                title="${escapeHtmlAttr(t('tabsCombat.custom.layoutLockedTitle'))}">
                 <i data-lucide="shield-check" class="w-3 h-3"></i>
-                <span>Diseño protegido</span>
+                <span>${t('tabsCombat.custom.layoutLockedPill')}</span>
               </span>
             </div>
             <p x-show="(currentTabObj.description || '').trim().length > 0"
@@ -523,7 +525,7 @@ export function renderTabCustom(): string {
               @click="$store.characters.openSectionStudio(currentTabObj.id)"
               class="wiki-flat-btn is-primary">
               <i data-lucide="pen-line" class="w-3.5 h-3.5"></i>
-              <span>Editar diseño</span>
+              <span>${t('tabsCombat.custom.editLayout')}</span>
             </button>
           </template>
           <template x-if="currentTabObj.lockLayout">
@@ -531,16 +533,16 @@ export function renderTabCustom(): string {
               data-sheet-unlock-layout-btn="true"
               @click="$store.characters.toggleSectionLayoutLock(currentTabObj)"
               class="wiki-flat-btn !text-amber-300 hover:!text-amber-200"
-              title="Desbloquear el diseño para editar bloques, candados o estructura">
+              title="${escapeHtmlAttr(t('tabsCombat.custom.unlockLayoutTitle'))}">
               <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
-              <span>Desbloquear diseño</span>
+              <span>${t('tabsCombat.custom.unlockLayout')}</span>
             </button>
           </template>
 
           <button type="button"
             data-sheet-reuse-btn="true"
             @click="$store.characters.openSectionReuseModal(currentTabObj.id, 'clone')"
-            title="Clonar a otras fichas, guardar plantilla o exportar/importar archivo .JSON"
+            title="${escapeHtmlAttr(t('tabsCombat.custom.reuseTitle'))}"
             class="wiki-flat-btn !p-1.5">
             <i data-lucide="share-2" class="w-4 h-4"></i>
           </button>
@@ -548,7 +550,7 @@ export function renderTabCustom(): string {
           <button type="button"
             x-show="!currentTabObj.lockLayout"
             @click="$store.characters.openCreateCustomTabModal(currentTabObj.id)"
-            title="Configurar nombre, ícono o color de la sección"
+            title="${escapeHtmlAttr(t('tabsCombat.custom.configureTitle'))}"
             class="wiki-flat-btn !p-1.5">
             <i data-lucide="settings" class="w-4 h-4"></i>
           </button>
@@ -556,23 +558,23 @@ export function renderTabCustom(): string {
           <div class="relative" x-show="!confirmDeleteSection && !currentTabObj.lockLayout">
             <button type="button"
               @click="confirmDeleteSection = true"
-              title="Eliminar esta sección permanentemente"
+              title="${escapeHtmlAttr(t('tabsCombat.custom.deleteSectionTitle'))}"
               class="wiki-flat-btn !p-1.5 !text-rose-400 hover:!text-rose-300">
               <i data-lucide="trash-2" class="w-4 h-4"></i>
             </button>
           </div>
 
           <div x-show="confirmDeleteSection" x-cloak class="flex items-center gap-1.5 p-1 rounded-lg bg-rose-950/90 border border-rose-500/40">
-            <span class="text-[10px] font-mono text-rose-300 px-1 font-bold">¿Borrar?</span>
+            <span class="text-[10px] font-mono text-rose-300 px-1 font-bold">${t('tabsCombat.custom.confirmDeleteQuestion')}</span>
             <button type="button"
               @click="$store.characters.deleteCustomTab(currentTabObj.id); confirmDeleteSection = false;"
               class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-mono font-bold cursor-pointer">
-              Sí
+              ${t('tabsCombat.custom.confirmYes')}
             </button>
             <button type="button"
               @click="confirmDeleteSection = false"
               class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-slate-300 text-[10px] font-mono font-bold cursor-pointer">
-              No
+              ${t('tabsCombat.custom.confirmNo')}
             </button>
           </div>
         </div>
@@ -596,9 +598,9 @@ export function renderTabCustom(): string {
             </template>
           </div>
           <div class="max-w-md mx-auto space-y-1">
-            <h4 class="text-sm font-semibold" style="color: var(--wiki-text-main, #f1f5f9);">Sección en blanco</h4>
+            <h4 class="text-sm font-semibold" style="color: var(--wiki-text-main, #f1f5f9);">${t('tabsCombat.custom.emptyTitle')}</h4>
             <p class="text-xs m-0" style="color: var(--wiki-text-muted, #94a3b8);">
-              Abre el Estudio para diseñar esta página con bloques arrastrables y tarjetas de grupo separadas.
+              ${t('tabsCombat.custom.emptyDesc')}
             </p>
           </div>
           <div class="pt-1">
@@ -606,7 +608,7 @@ export function renderTabCustom(): string {
               @click="$store.characters.openSectionStudio(currentTabObj.id)"
               class="souls-btn souls-btn-primary">
               <i data-lucide="pen-line" class="w-4 h-4"></i>
-              <span>Abrir Estudio de Sección</span>
+              <span>${t('tabsCombat.custom.openStudioBtn')}</span>
             </button>
           </div>
         </div>

@@ -2,6 +2,9 @@
  * @file src/ui/tabs/tabSteam.ts
  */
 
+import { t } from '@core/i18n/index.ts';
+import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
+
 export function renderTabSteam(): string {
   return `<!-- =========================================================
                PESTAÑA 11: STEAM (HUB DE COSMÉTICOS e INTEGRACIONES)
@@ -52,20 +55,19 @@ export function renderTabSteam(): string {
                   <div>
                     <div class="flex items-center gap-2 flex-wrap">
                       <h3 class="font-title text-xl font-bold tracking-wide uppercase text-white drop-shadow-md">
-                        STEAM POINTS SHOP y COSMÉTICOS
+                        ${t('tabsCombat.steam.banner.title')}
                       </h3>
                       <span
                         class="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase bg-[#66c0f4]/15 border border-[#66c0f4]/40 text-[#66c0f4] tracking-wider">
-                        MÓDULO OPCIONAL
+                        ${t('tabsCombat.steam.banner.optionalBadge')}
                       </span>
                       <span
                         class="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase bg-white/5 border border-white/10 text-white/50 tracking-wider">
-                        NO AFECTA EXPORTACIÓN
+                        ${t('tabsCombat.steam.banner.noExportBadge')}
                       </span>
                     </div>
                     <p class="text-xs text-parchment-cream/70 font-sans mt-0.5">
-                      Personaliza y embellece tu personaje con marcos animados, efectos de avatar y cosméticos oficiales
-                      de Steam.
+                      ${t('tabsCombat.steam.banner.subtitle')}
                     </p>
                   </div>
                 </div>
@@ -73,9 +75,9 @@ export function renderTabSteam(): string {
                 <!-- Botón ocultar sección -->
                 <button type="button" @click="$store.app.removeTab('steam')"
                   class="self-start md:self-auto px-3 py-1.5 rounded-xl bg-white/5 hover:bg-red-500/20 border border-white/10 hover:border-red-500/40 text-ink-slate hover:text-red-300 font-hud text-xs font-semibold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer"
-                  title="Ocultar esta pestaña de la barra lateral (puedes volver a añadirla en cualquier momento)">
+                  title="${escapeHtmlAttr(t('tabsCombat.steam.banner.hideTabTitle'))}">
                   <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
-                  <span>Ocultar Pestaña</span>
+                  <span>${t('tabsCombat.steam.banner.hideTab')}</span>
                 </button>
               </div>
             </div>
@@ -88,7 +90,7 @@ export function renderTabSteam(): string {
                   ? 'bg-accent-cyan text-black shadow-[0_0_15px_rgba(0,240,255,0.35)]' 
                   : 'bg-white/5 hover:bg-white/10 text-parchment-cream/70 hover:text-white border border-white/10'">
                 <i data-lucide="square" class="w-4 h-4"></i>
-                <span>Marcos de Avatar</span>
+                <span>${t('tabsCombat.steam.subtabs.frames')}</span>
                 <span class="px-1.5 py-0.5 rounded text-[9.5px] font-mono"
                   :class="activeSubTab === 'frames' ? 'bg-black/30 text-black' : 'bg-white/10 text-ink-slate'">
                   +2,000
@@ -101,7 +103,7 @@ export function renderTabSteam(): string {
                   ? 'bg-accent-cyan text-black shadow-[0_0_15px_rgba(0,240,255,0.35)]' 
                   : 'bg-white/5 hover:bg-white/10 text-parchment-cream/70 hover:text-white border border-white/10'">
                 <i data-lucide="user-check" class="w-4 h-4"></i>
-                <span>Avatares Animados (Ícono)</span>
+                <span>${t('tabsCombat.steam.subtabs.avatars')}</span>
                 <span class="px-1.5 py-0.5 rounded text-[9.5px] font-mono uppercase font-bold"
                   :class="activeSubTab === 'avatars' ? 'bg-black/30 text-black' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'">
                   +2,700
@@ -114,7 +116,7 @@ export function renderTabSteam(): string {
                   ? 'bg-accent-cyan text-black shadow-[0_0_15px_rgba(0,240,255,0.35)]' 
                   : 'bg-white/5 hover:bg-white/10 text-parchment-cream/70 hover:text-white border border-white/10'">
                 <i data-lucide="award" class="w-4 h-4"></i>
-                <span>Insignias de Steam</span>
+                <span>${t('tabsCombat.steam.subtabs.badges')}</span>
                 <span class="px-1.5 py-0.5 rounded text-[9.5px] font-mono font-bold uppercase"
                   :class="activeSubTab === 'badges' ? 'bg-black/30 text-black' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'">
                   +2,200
@@ -127,10 +129,10 @@ export function renderTabSteam(): string {
                   ? 'bg-accent-cyan text-black shadow-[0_0_15px_rgba(0,240,255,0.35)]' 
                   : 'bg-white/5 hover:bg-white/10 text-parchment-cream/70 hover:text-white border border-white/10'">
                 <i data-lucide="smile" class="w-4 h-4"></i>
-                <span>Emoticonos de Steam</span>
+                <span>${t('tabsCombat.steam.subtabs.emojis')}</span>
                 <span class="px-1.5 py-0.5 rounded text-[9.5px] font-mono font-bold uppercase"
                   :class="activeSubTab === 'emojis' ? 'bg-black/30 text-black' : 'bg-[#66c0f4]/20 text-[#66c0f4] border border-[#66c0f4]/40'">
-                  Packs y Catálogo
+                  ${t('tabsCombat.steam.subtabs.emojisBadge')}
                 </span>
               </button>
             </div>
@@ -146,11 +148,11 @@ export function renderTabSteam(): string {
                     <span
                       class="text-xs font-title font-bold uppercase tracking-wider text-accent-cyan flex items-center gap-2">
                       <i data-lucide="square" class="w-4 h-4 text-accent-cyan"></i>
-                      Marco de Avatar de Steam
+                      ${t('tabsCombat.steam.frames.showcaseHeader')}
                     </span>
                     <span
                       class="text-[9px] font-mono uppercase px-2 py-0.5 rounded-full bg-accent-cyan/15 border border-accent-cyan/30 text-accent-cyan tracking-wider">
-                      ANIMADO
+                      ${t('tabsCombat.steam.frames.animatedBadge')}
                     </span>
                   </div>
 
@@ -170,7 +172,7 @@ export function renderTabSteam(): string {
                           <template x-if="$store.characters.getActiveAvatarUrl()">
                             <img :src="$store.characters.getActiveAvatarUrl()"
                               class="w-full h-full object-cover transition-all"
-                              :style="\`\${$store.characters.getActiveAvatarTransform()}; border-radius: \${$store.characters.getAvatarRadiusCss($store.characters.active)};\`" alt="Avatar del personaje" />
+                              :style="\`\${$store.characters.getActiveAvatarTransform()}; border-radius: \${$store.characters.getAvatarRadiusCss($store.characters.active)};\`" alt="${escapeHtmlAttr(t('tabsCombat.steam.frames.avatarAlt'))}" />
                           </template>
                           <template x-if="!$store.characters.getActiveAvatarUrl()">
                             <div class="w-full h-full flex items-center justify-center text-white/40">
@@ -182,7 +184,7 @@ export function renderTabSteam(): string {
                         <!-- Marco de Avatar Superpuesto (Anclado exactamente al avatar 1:1) -->
                         <template x-if="$store.characters.active?.basics?.avatarFrame?.url">
                           <img :src="$store.characters.active.basics.avatarFrame.url"
-                            class="steam-avatar-frame-overlay pointer-events-none" alt="Marco activo" />
+                            class="steam-avatar-frame-overlay pointer-events-none" alt="${escapeHtmlAttr(t('tabsCombat.steam.frames.activeFrameAlt'))}" />
                         </template>
                       </div>
                     </div>
@@ -192,17 +194,17 @@ export function renderTabSteam(): string {
                       <div class="space-y-1 w-full">
                         <h4
                           class="font-title text-base font-bold text-white uppercase tracking-wider truncate drop-shadow"
-                          x-text="$store.characters.getAvatarFrameDisplayName() || 'Marco Steam'"></h4>
+                          x-text="$store.characters.getAvatarFrameDisplayName() || $store.i18n.t('tabsCombat.steam.frames.defaultName')"></h4>
                         <p class="text-xs text-parchment-cream/70 font-sans truncate"
                           x-text="$store.characters.getAvatarFrameGameName() || 'Steam Points Shop'"></p>
                         <div class="flex items-center justify-center gap-2 pt-1">
                           <span
                             class="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-bold">
-                            Equipado en Avatar
+                            ${t('tabsCombat.steam.frames.equippedBadge')}
                           </span>
                           <span
                             class="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-[#66c0f4]/20 text-[#66c0f4] border border-[#66c0f4]/40 font-bold">
-                            APNG Animado
+                            ${t('tabsCombat.steam.frames.apngBadge')}
                           </span>
                         </div>
                       </div>
@@ -211,11 +213,10 @@ export function renderTabSteam(): string {
                     <template x-if="!$store.characters.active?.basics?.avatarFrame?.url">
                       <div class="space-y-1 max-w-xs">
                         <p class="font-title text-sm font-bold uppercase tracking-wider text-parchment-cream">
-                          Sin Marco Equipado
+                          ${t('tabsCombat.steam.frames.emptyTitle')}
                         </p>
                         <p class="text-xs text-ink-slate leading-relaxed">
-                          Explora el catálogo o usa el buscador rápido para elegir entre más de 2,000 marcos de la
-                          tienda de Steam.
+                          ${t('tabsCombat.steam.frames.emptyDesc')}
                         </p>
                       </div>
                     </template>
@@ -225,14 +226,14 @@ export function renderTabSteam(): string {
                       <button type="button" @click="$store.steamFrames.open()"
                         class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-accent-cyan/20 via-accent-cyan/15 to-accent-cyan/20 hover:from-accent-cyan/30 hover:to-accent-cyan/30 border border-accent-cyan/50 text-accent-cyan font-hud text-xs font-extrabold uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-[0_0_15px_rgba(0,240,255,0.15)] hover:shadow-[0_0_20px_rgba(0,240,255,0.3)]">
                         <i data-lucide="compass" class="w-4 h-4"></i>
-                        <span>Explorar Catálogo (+2,000)</span>
+                        <span>${t('tabsCombat.steam.frames.browseBtn')}</span>
                       </button>
                       <template x-if="$store.characters.active?.basics?.avatarFrame?.url">
                         <button type="button" @click="$store.characters.removeAvatarFrame()"
                           class="py-2.5 px-3.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 font-hud text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                          title="Quitar marco actual">
+                          title="${escapeHtmlAttr(t('tabsCombat.steam.frames.removeTitle'))}">
                           <i data-lucide="trash-2" class="w-4 h-4"></i>
-                          <span>Quitar</span>
+                          <span>${t('tabsCombat.steam.frames.removeBtn')}</span>
                         </button>
                       </template>
                     </div>
@@ -245,11 +246,11 @@ export function renderTabSteam(): string {
                     <span
                       class="text-xs font-title font-bold uppercase tracking-wider text-parchment-cream flex items-center gap-2">
                       <i data-lucide="search" class="w-4 h-4 text-accent-cyan"></i>
-                      Buscador Rápido de Marcos
+                      ${t('tabsCombat.steam.frames.quickSearchHeader')}
                     </span>
                     <button type="button" @click="$store.steamFrames.open()"
                       class="text-xs font-hud font-bold text-[#66c0f4] hover:underline flex items-center gap-1 cursor-pointer">
-                      <span>Ver Catálogo Completo</span>
+                      <span>${t('tabsCombat.steam.frames.viewFullCatalog')}</span>
                       <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                     </button>
                   </div>
@@ -260,7 +261,7 @@ export function renderTabSteam(): string {
                       class="flex items-center gap-2.5 bg-black/70 border border-white/15 focus-within:border-accent-cyan rounded-xl px-3 py-2 transition-all shadow-inner">
                       <i data-lucide="search" class="w-4 h-4 text-accent-cyan shrink-0"></i>
                       <input type="text"
-                        placeholder="Buscar por temática o juego (ej: Fire, Neon, Cyber, Hades, Skull, Anime)..."
+                        placeholder="${escapeHtmlAttr(t('tabsCombat.steam.frames.searchPlaceholder'))}"
                         class="bg-transparent border-0 text-xs text-white placeholder-white/40 focus:ring-0 focus:outline-none w-full font-sans"
                         x-model="inlineQuery" />
                       <button type="button" x-show="inlineQuery" @click="inlineQuery = ''"
@@ -273,7 +274,7 @@ export function renderTabSteam(): string {
                   <!-- Sugerencias Populares Rápidas si el buscador está vacío -->
                   <div x-show="!inlineQuery || inlineQuery.trim().length < 2" class="space-y-3">
                     <div class="flex items-center gap-1.5 flex-wrap text-xs">
-                      <span class="text-[11px] font-mono text-ink-slate shrink-0">Tendencias:</span>
+                      <span class="text-[11px] font-mono text-ink-slate shrink-0">${t('tabsCombat.steam.frames.trending')}</span>
                       <template
                         x-for="tag in ['Fire', 'Cyber', 'Neon', 'Hades', 'Gold', 'Skull', 'Anime', 'Pixel', 'Space']"
                         :key="tag">
@@ -285,8 +286,7 @@ export function renderTabSteam(): string {
 
                     <!-- Mini Muestrario Destacado de Marcos Oficiales -->
                     <div class="pt-2">
-                      <p class="text-[11px] font-mono uppercase tracking-wider text-ink-slate mb-2">Marcos Populares de
-                        la Comunidad</p>
+                      <p class="text-[11px] font-mono uppercase tracking-wider text-ink-slate mb-2">${t('tabsCombat.steam.frames.popularHeader')}</p>
                       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                         <template x-for="f in $store.steamFrames.allFrames.slice(0, 6)" :key="f.id">
                           <div @click="$store.steamFrames.toggleEquip(f)"
@@ -317,7 +317,7 @@ export function renderTabSteam(): string {
                               x-text="$store.steamFrames.formatFrameGame(f.game, f.name)"></span>
                             <span class="mt-1 text-[9px] font-mono uppercase font-bold px-1.5 py-0.5 rounded"
                               :class="$store.steamFrames.isEquipped(f) ? 'bg-accent-cyan text-black' : 'bg-white/5 text-parchment-cream/70 group-hover:text-white'"
-                              x-text="$store.steamFrames.isEquipped(f) ? 'Equipado' : 'Equipar'"></span>
+                              x-text="$store.steamFrames.isEquipped(f) ? $store.i18n.t('tabsCombat.steam.frames.equipped') : $store.i18n.t('tabsCombat.steam.frames.equip')"></span>
                           </div>
                         </template>
                       </div>
@@ -328,11 +328,11 @@ export function renderTabSteam(): string {
                   <div x-show="inlineQuery && inlineQuery.trim().length >= 2" class="space-y-3">
                     <div
                       class="flex items-center justify-between text-xs font-mono border-b border-white/10 pb-1.5 text-parchment-cream/70">
-                      <span>Coincidencias: <strong class="text-accent-cyan"
+                      <span>${t('tabsCombat.steam.frames.matches')} <strong class="text-accent-cyan"
                           x-text="inlineMatches.length"></strong></span>
                       <button type="button" @click="$store.steamFrames.query = inlineQuery; $store.steamFrames.open()"
                         class="text-accent-gold hover:underline flex items-center gap-1 cursor-pointer text-xs">
-                        <span>Ver resultados en catálogo completo</span>
+                        <span>${t('tabsCombat.steam.frames.viewResultsInCatalog')}</span>
                         <i data-lucide="arrow-right" class="w-3 h-3"></i>
                       </button>
                     </div>
@@ -340,9 +340,9 @@ export function renderTabSteam(): string {
                     <template x-if="inlineMatches.length === 0">
                       <div class="py-8 text-center text-xs text-ink-slate font-sans space-y-1">
                         <i data-lucide="search-x" class="w-8 h-8 mx-auto text-ink-slate/60 mb-2"></i>
-                        <p>No se encontraron marcos para «<span class="text-white font-mono"
-                            x-text="inlineQuery"></span>»</p>
-                        <p class="text-[10.5px] text-parchment-cream/50">Prueba buscando en inglés como: <strong
+                        <p>${t('tabsCombat.steam.frames.noResultsPrefix')}<span class="text-white font-mono"
+                            x-text="inlineQuery"></span>${t('tabsCombat.steam.frames.noResultsSuffix')}</p>
+                        <p class="text-[10.5px] text-parchment-cream/50">${t('tabsCombat.steam.frames.noResultsHint')} <strong
                             class="text-cyan-300">fire, glow, cyber, neon, dark, dragon, cat</strong></p>
                       </div>
                     </template>
@@ -385,7 +385,7 @@ export function renderTabSteam(): string {
                             :class="$store.steamFrames.isEquipped(f) 
                             ? 'bg-accent-cyan text-black' 
                             : 'bg-white/5 text-parchment-cream/80 border border-white/15 group-hover:border-accent-cyan/40 group-hover:text-accent-cyan'"
-                            x-text="$store.steamFrames.isEquipped(f) ? 'Equipado' : 'Equipar'">
+                            x-text="$store.steamFrames.isEquipped(f) ? $store.i18n.t('tabsCombat.steam.frames.equipped') : $store.i18n.t('tabsCombat.steam.frames.equip')">
                           </button>
                         </div>
                       </template>
@@ -413,19 +413,16 @@ export function renderTabSteam(): string {
                 <div class="space-y-1 min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
                     <h4 class="font-title text-sm font-bold uppercase text-white tracking-wide">
-                      Cosmético de Steam para el Ícono del Personaje
+                      ${t('tabsCombat.steam.avatars.noticeTitle')}
                     </h4>
                     <span
                       class="px-2 py-0.5 rounded text-[10px] font-mono uppercase font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                      REEMPLAZA ÍCONO · AVATAR INTACTO
+                      ${t('tabsCombat.steam.avatars.noticeBadge')}
                     </span>
                   </div>
                   <p class="text-xs text-parchment-cream/80 font-sans leading-relaxed">
-                    Al seleccionar un avatar animado de Steam, este reemplazará exclusivamente al <strong>Ícono del
-                      personaje</strong> (<code
-                      class="font-mono text-cyan-300 text-[11px]">char.basics.iconDataUrl</code>). Tu <strong>Avatar
-                      principal</strong> (retrato/foto de perfil) permanecerá completamente intacto y sin ninguna
-                    modificación.
+                    ${t('tabsCombat.steam.avatars.noticeDescPart1')} <strong>${t('tabsCombat.steam.avatars.noticeDescIconStrong')}</strong> (<code
+                      class="font-mono text-cyan-300 text-[11px]">char.basics.iconDataUrl</code>). ${t('tabsCombat.steam.avatars.noticeDescPart2')} <strong>${t('tabsCombat.steam.avatars.noticeDescAvatarStrong')}</strong> ${t('tabsCombat.steam.avatars.noticeDescPart3')}
                   </p>
                 </div>
               </div>
@@ -439,11 +436,11 @@ export function renderTabSteam(): string {
                     <span
                       class="text-xs font-title font-bold uppercase tracking-wider text-accent-cyan flex items-center gap-2">
                       <i data-lucide="user-check" class="w-4 h-4 text-accent-cyan"></i>
-                      Ícono de Personaje Activo
+                      ${t('tabsCombat.steam.avatars.showcaseHeader')}
                     </span>
                     <span
                       class="text-[9px] font-mono uppercase px-2 py-0.5 rounded-full bg-accent-cyan/15 border border-accent-cyan/30 text-accent-cyan tracking-wider">
-                      STEAM AVATAR
+                      ${t('tabsCombat.steam.avatars.steamAvatarBadge')}
                     </span>
                   </div>
 
@@ -463,12 +460,12 @@ export function renderTabSteam(): string {
                             <img :src="$store.characters.active.basics.iconDataUrl"
                               class="w-full h-full object-cover transition-all"
                               :style="$store.characters.active.basics.iconTransform || ''"
-                              alt="Ícono animado de Steam" />
+                              alt="${escapeHtmlAttr(t('tabsCombat.steam.avatars.iconAlt'))}" />
                           </template>
                           <template x-if="!$store.characters.active?.basics?.iconDataUrl">
                             <div class="w-full h-full flex flex-col items-center justify-center text-white/30 gap-1">
                               <i data-lucide="image-off" class="w-8 h-8"></i>
-                              <span class="text-[9px] font-mono uppercase">Sin Ícono</span>
+                              <span class="text-[9px] font-mono uppercase">${t('tabsCombat.steam.avatars.noIcon')}</span>
                             </div>
                           </template>
                         </div>
@@ -476,7 +473,7 @@ export function renderTabSteam(): string {
                         <!-- Marco de Avatar Superpuesto si está equipado (Anclado exactamente al ícono 1:1) -->
                         <template x-if="$store.characters.active?.basics?.avatarFrame?.url">
                           <img :src="$store.characters.active.basics.avatarFrame.url"
-                            class="steam-avatar-frame-overlay pointer-events-none" alt="Marco activo" />
+                            class="steam-avatar-frame-overlay pointer-events-none" alt="${escapeHtmlAttr(t('tabsCombat.steam.frames.activeFrameAlt'))}" />
                         </template>
                       </div>
                     </div>
@@ -486,17 +483,17 @@ export function renderTabSteam(): string {
                       <div class="space-y-1 w-full">
                         <h4
                           class="font-title text-base font-bold text-white uppercase tracking-wider truncate drop-shadow"
-                          x-text="$store.characters.active.basics.steamIcon?.name || 'Ícono Personalizado'"></h4>
+                          x-text="$store.characters.active.basics.steamIcon?.name || $store.i18n.t('tabsCombat.steam.avatars.customIconDefault')"></h4>
                         <p class="text-xs text-parchment-cream/70 font-sans truncate"
                           x-text="$store.characters.active.basics.steamIcon?.game || 'Steam Points Shop'"></p>
                         <div class="flex items-center justify-center gap-2 pt-1 flex-wrap">
                           <span
                             class="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-bold">
-                            Equipado en Ícono
+                            ${t('tabsCombat.steam.avatars.equippedBadge')}
                           </span>
                           <span
                             class="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-[#66c0f4]/20 text-[#66c0f4] border border-[#66c0f4]/40 font-bold">
-                            Animación Steam
+                            ${t('tabsCombat.steam.avatars.animationBadge')}
                           </span>
                         </div>
                       </div>
@@ -505,11 +502,10 @@ export function renderTabSteam(): string {
                     <template x-if="!$store.characters.active?.basics?.iconDataUrl">
                       <div class="space-y-1 max-w-xs">
                         <p class="font-title text-sm font-bold uppercase tracking-wider text-parchment-cream">
-                          Sin Ícono Equipado
+                          ${t('tabsCombat.steam.avatars.emptyTitle')}
                         </p>
                         <p class="text-xs text-ink-slate leading-relaxed">
-                          Selecciona uno de los más de 2,700 avatares animados oficiales de Steam para asignarlo al
-                          ícono de tu personaje.
+                          ${t('tabsCombat.steam.avatars.emptyDesc')}
                         </p>
                       </div>
                     </template>
@@ -519,14 +515,14 @@ export function renderTabSteam(): string {
                       <button type="button" @click="$store.steamAvatars.open()"
                         class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-accent-cyan/20 via-accent-cyan/15 to-accent-cyan/20 hover:from-accent-cyan/30 hover:to-accent-cyan/30 border border-accent-cyan/50 text-accent-cyan font-hud text-xs font-extrabold uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer shadow-[0_0_15px_rgba(0,240,255,0.15)] hover:shadow-[0_0_20px_rgba(0,240,255,0.3)]">
                         <i data-lucide="grid" class="w-4 h-4"></i>
-                        <span>Explorar Catálogo (+2,700)</span>
+                        <span>${t('tabsCombat.steam.avatars.browseBtn')}</span>
                       </button>
                       <template x-if="$store.characters.active?.basics?.iconDataUrl">
                         <button type="button" @click="$store.characters.removeSteamIcon()"
                           class="py-2.5 px-3.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 font-hud text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                          title="Quitar ícono actual">
+                          title="${escapeHtmlAttr(t('tabsCombat.steam.avatars.removeTitle'))}">
                           <i data-lucide="trash-2" class="w-4 h-4"></i>
-                          <span>Quitar</span>
+                          <span>${t('tabsCombat.steam.avatars.removeBtn')}</span>
                         </button>
                       </template>
                     </div>
@@ -539,11 +535,11 @@ export function renderTabSteam(): string {
                     <span
                       class="text-xs font-title font-bold uppercase tracking-wider text-parchment-cream flex items-center gap-2">
                       <i data-lucide="search" class="w-4 h-4 text-accent-cyan"></i>
-                      Buscador Rápido de Avatares Animados
+                      ${t('tabsCombat.steam.avatars.quickSearchHeader')}
                     </span>
                     <button type="button" @click="$store.steamAvatars.open()"
                       class="text-xs font-hud font-bold text-[#66c0f4] hover:underline flex items-center gap-1 cursor-pointer">
-                      <span>Ver Catálogo Completo</span>
+                      <span>${t('tabsCombat.steam.avatars.viewFullCatalog')}</span>
                       <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                     </button>
                   </div>
@@ -554,7 +550,7 @@ export function renderTabSteam(): string {
                       class="flex items-center gap-2.5 bg-black/70 border border-white/15 focus-within:border-accent-cyan rounded-xl px-3 py-2 transition-all shadow-inner">
                       <i data-lucide="search" class="w-4 h-4 text-accent-cyan shrink-0"></i>
                       <input type="text"
-                        placeholder="Buscar avatar por temática o juego (ej: Anime, Cyber, Pixel, Hades, Dota, Cats)..."
+                        placeholder="${escapeHtmlAttr(t('tabsCombat.steam.avatars.searchPlaceholder'))}"
                         class="bg-transparent border-0 text-xs text-white placeholder-white/40 focus:ring-0 focus:outline-none w-full font-sans"
                         x-model="inlineAvatarQuery" />
                       <button type="button" x-show="inlineAvatarQuery" @click="inlineAvatarQuery = ''"
@@ -567,7 +563,7 @@ export function renderTabSteam(): string {
                   <!-- Sugerencias Populares Rápidas si el buscador está vacío -->
                   <div x-show="!inlineAvatarQuery || inlineAvatarQuery.trim().length < 2" class="space-y-3">
                     <div class="flex items-center gap-1.5 flex-wrap text-xs">
-                      <span class="text-[11px] font-mono text-ink-slate shrink-0">Tendencias:</span>
+                      <span class="text-[11px] font-mono text-ink-slate shrink-0">${t('tabsCombat.steam.avatars.trending')}</span>
                       <template
                         x-for="tag in ['Anime', 'Cyber', 'Pixel', 'Hades', 'Dota', 'Dead by Daylight', 'Cats', 'Persona', 'Neon', 'Dark', 'Dragon']"
                         :key="tag">
@@ -579,8 +575,7 @@ export function renderTabSteam(): string {
 
                     <!-- Muestrario Destacado de Avatares Populares -->
                     <div class="pt-2">
-                      <p class="text-[11px] font-mono uppercase tracking-wider text-ink-slate mb-2">Avatares Animados
-                        Populares</p>
+                      <p class="text-[11px] font-mono uppercase tracking-wider text-ink-slate mb-2">${t('tabsCombat.steam.avatars.popularHeader')}</p>
                       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                         <template x-for="a in $store.steamAvatars.allAvatars.slice(0, 6)" :key="a.id">
                           <div @click="$store.steamAvatars.promptEquip(a)"
@@ -599,7 +594,7 @@ export function renderTabSteam(): string {
                               x-text="a.game || 'Steam'"></span>
                             <span class="mt-1 text-[9px] font-mono uppercase font-bold px-1.5 py-0.5 rounded"
                               :class="$store.steamAvatars.isEquipped(a) ? 'bg-accent-cyan text-black' : 'bg-white/5 text-parchment-cream/70 group-hover:text-white'"
-                              x-text="$store.steamAvatars.isEquipped(a) ? 'En Ícono' : 'Equipar'"></span>
+                              x-text="$store.steamAvatars.isEquipped(a) ? $store.i18n.t('tabsCombat.steam.avatars.onIcon') : $store.i18n.t('tabsCombat.steam.avatars.equip')"></span>
                           </div>
                         </template>
                       </div>
@@ -610,12 +605,12 @@ export function renderTabSteam(): string {
                   <div x-show="inlineAvatarQuery && inlineAvatarQuery.trim().length >= 2" class="space-y-3">
                     <div
                       class="flex items-center justify-between text-xs font-mono border-b border-white/10 pb-1.5 text-parchment-cream/70">
-                      <span>Coincidencias: <strong class="text-accent-cyan"
+                      <span>${t('tabsCombat.steam.avatars.matches')} <strong class="text-accent-cyan"
                           x-text="inlineAvatarMatches.length"></strong></span>
                       <button type="button"
                         @click="$store.steamAvatars.query = inlineAvatarQuery; $store.steamAvatars.open()"
                         class="text-accent-gold hover:underline flex items-center gap-1 cursor-pointer text-xs">
-                        <span>Ver en catálogo completo</span>
+                        <span>${t('tabsCombat.steam.avatars.viewInCatalog')}</span>
                         <i data-lucide="arrow-right" class="w-3 h-3"></i>
                       </button>
                     </div>
@@ -623,9 +618,9 @@ export function renderTabSteam(): string {
                     <template x-if="inlineAvatarMatches.length === 0">
                       <div class="py-8 text-center text-xs text-ink-slate font-sans space-y-1">
                         <i data-lucide="search-x" class="w-8 h-8 mx-auto text-ink-slate/60 mb-2"></i>
-                        <p>No se encontraron avatares para «<span class="text-white font-mono"
-                            x-text="inlineAvatarQuery"></span>»</p>
-                        <p class="text-[10.5px] text-parchment-cream/50">Prueba con términos como: <strong
+                        <p>${t('tabsCombat.steam.avatars.noResultsPrefix')}<span class="text-white font-mono"
+                            x-text="inlineAvatarQuery"></span>${t('tabsCombat.steam.avatars.noResultsSuffix')}</p>
+                        <p class="text-[10.5px] text-parchment-cream/50">${t('tabsCombat.steam.avatars.noResultsHint')} <strong
                             class="text-cyan-300">Anime, Pixel, Dragon, Cat, Robot, Girl, Dark</strong></p>
                       </div>
                     </template>
@@ -656,7 +651,7 @@ export function renderTabSteam(): string {
                             :class="$store.steamAvatars.isEquipped(a) 
                               ? 'bg-accent-cyan text-black' 
                               : 'bg-white/5 text-parchment-cream/80 border border-white/15 group-hover:border-accent-cyan/40 group-hover:text-accent-cyan'"
-                            x-text="$store.steamAvatars.isEquipped(a) ? 'En Ícono' : 'Equipar'">
+                            x-text="$store.steamAvatars.isEquipped(a) ? $store.i18n.t('tabsCombat.steam.avatars.onIcon') : $store.i18n.t('tabsCombat.steam.avatars.equip')">
                           </button>
                         </div>
                       </template>
@@ -682,14 +677,14 @@ export function renderTabSteam(): string {
                   <div class="space-y-1 min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
                       <h4 class="font-title text-sm font-bold uppercase text-white tracking-wide">
-                        Expositor de Insignias de Steam
+                        ${t('tabsCombat.steam.badges.noticeTitle')}
                       </h4>
                       <span class="px-2 py-0.5 rounded text-[10px] font-mono uppercase font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                        3 ESPACIOS · +2,200 INSIGNIAS
+                        ${t('tabsCombat.steam.badges.noticeBadge')}
                       </span>
                     </div>
                     <p class="text-xs text-parchment-cream/80 font-sans leading-relaxed">
-                      Explora más de <strong class="text-white">+2,200 insignias oficiales y reflectantes (Foil)</strong> de más de 360 juegos de Steam, o busca en vivo en SteamCardExchange. Equipa hasta 3 insignias con tamaño balanceado al lado de la fecha en la tarjeta de personaje.
+                      ${t('tabsCombat.steam.badges.noticeDescBefore')} <strong class="text-white">${t('tabsCombat.steam.badges.noticeDescHighlight')}</strong> ${t('tabsCombat.steam.badges.noticeDescAfter')}
                     </p>
                   </div>
                 </div>
@@ -701,11 +696,11 @@ export function renderTabSteam(): string {
                   <div class="flex items-center gap-2">
                     <i data-lucide="award" class="w-4 h-4 text-amber-400"></i>
                     <span class="font-title font-bold text-xs uppercase tracking-wider text-white">
-                      Slots del Personaje: <span class="text-accent-cyan" x-text="$store.characters.active?.basics?.name || 'Personaje Activo'"></span>
+                      ${t('tabsCombat.steam.badges.slotsHeader')} <span class="text-accent-cyan" x-text="$store.characters.active?.basics?.name || $store.i18n.t('tabsCombat.steam.badges.activeCharacterFallback')"></span>
                     </span>
                   </div>
                   <span class="text-[11px] font-mono text-ink-slate">
-                    Haz clic en un slot para elegir dónde equipar la siguiente insignia
+                    ${t('tabsCombat.steam.badges.slotsHint')}
                   </span>
                 </div>
 
@@ -733,7 +728,7 @@ export function renderTabSteam(): string {
                           <span class="text-xs font-hud font-bold tracking-wider uppercase"
                             :style="$store.steamBadges.selectedSlot === slotIdx ? \`color: \${$store.settings.accentColor || '#00F0FF'};\` : ''"
                             :class="$store.steamBadges.selectedSlot === slotIdx ? '' : 'text-parchment-cream/80'">
-                            Slot <span x-text="slotIdx + 1"></span>
+                            ${t('tabsCombat.steam.badges.slotLabel')} <span x-text="slotIdx + 1"></span>
                           </span>
                         </div>
 
@@ -741,7 +736,7 @@ export function renderTabSteam(): string {
                         <span x-show="$store.steamBadges.selectedSlot === slotIdx" 
                           :style="\`background-color: \${$store.settings.accentColor || '#00F0FF'}; color: #000000; font-weight: 900;\`"
                           class="px-2 py-0.5 rounded-md text-[9px] font-mono uppercase tracking-wider shadow-sm">
-                          Destino Activo
+                          ${t('tabsCombat.steam.badges.activeTarget')}
                         </span>
                       </div>
 
@@ -777,8 +772,8 @@ export function renderTabSteam(): string {
                               <i data-lucide="plus" class="w-5 h-5 text-white/40"></i>
                             </div>
                             <div class="text-left space-y-0.5">
-                              <p class="text-xs font-title font-semibold text-white/70">Espacio Disponible</p>
-                              <p class="text-[10px] font-sans text-ink-slate">Selecciona una insignia abajo</p>
+                              <p class="text-xs font-title font-semibold text-white/70">${t('tabsCombat.steam.badges.slotAvailable')}</p>
+                              <p class="text-[10px] font-sans text-ink-slate">${t('tabsCombat.steam.badges.slotSelectBelow')}</p>
                             </div>
                           </div>
                         </template>
@@ -786,13 +781,13 @@ export function renderTabSteam(): string {
 
                       <!-- Footer del Slot: Acciones -->
                       <div class="pt-2 border-t border-white/5 flex items-center justify-between text-[10px]">
-                        <span class="font-mono text-white/40" x-text="$store.characters.getCharSteamBadges() && $store.characters.getCharSteamBadges()[slotIdx] ? 'Equipada' : 'Vacío'"></span>
+                        <span class="font-mono text-white/40" x-text="$store.characters.getCharSteamBadges() && $store.characters.getCharSteamBadges()[slotIdx] ? $store.i18n.t('tabsCombat.steam.badges.slotEquipped') : $store.i18n.t('tabsCombat.steam.badges.slotEmpty')"></span>
                         <template x-if="$store.characters.getCharSteamBadges() && $store.characters.getCharSteamBadges()[slotIdx]">
                           <button type="button" 
                             @click.stop="$store.steamBadges.removeBadge(slotIdx)"
                             class="px-2 py-0.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 border border-red-500/20 font-mono text-[10px] uppercase font-bold flex items-center gap-1 transition-all cursor-pointer">
                             <i data-lucide="trash-2" class="w-3 h-3"></i>
-                            <span>Quitar</span>
+                            <span>${t('tabsCombat.steam.badges.removeBtn')}</span>
                           </button>
                         </template>
                       </div>
@@ -810,14 +805,14 @@ export function renderTabSteam(): string {
                     <div class="flex items-center gap-2">
                       <i data-lucide="award" class="w-5 h-5 text-amber-400"></i>
                       <h3 class="font-title font-bold text-base text-white uppercase tracking-wider">
-                        Catálogo de Insignias de Steam
+                        ${t('tabsCombat.steam.badges.catalogTitle')}
                       </h3>
                       <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40"
                         x-text="\`+\${$store.steamBadges.allBadges.length || 2296}\`">
                       </span>
                     </div>
                     <p class="text-xs text-parchment-cream/70 font-sans">
-                      Explora o filtra insignias oficiales y foil por juego, temática o palabra clave.
+                      ${t('tabsCombat.steam.badges.catalogSubtitle')}
                     </p>
                   </div>
 
@@ -826,11 +821,11 @@ export function renderTabSteam(): string {
                     <template x-if="$store.steamBadges.selectedAppId">
                       <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-accent-cyan/15 border border-accent-cyan/40 text-accent-cyan text-xs font-mono">
                         <span class="truncate max-w-[160px]" x-text="$store.steamBadges.selectedGameName || \`AppID #\${$store.steamBadges.selectedAppId}\`"></span>
-                        <button type="button" @click="$store.steamBadges.clearGameFilter()" class="hover:text-white transition-colors cursor-pointer ml-1 font-bold" title="Quitar filtro de juego">✕</button>
+                        <button type="button" @click="$store.steamBadges.clearGameFilter()" class="hover:text-white transition-colors cursor-pointer ml-1 font-bold" title="${escapeHtmlAttr(t('tabsCombat.steam.badges.clearGameFilterTitle'))}">✕</button>
                       </div>
                     </template>
                     <span class="text-xs font-mono text-ink-slate"
-                      x-text="\`Mostrando \${$store.steamBadges.paginatedBadges.length} de \${$store.steamBadges.totalCount} insignias\`">
+                      x-text="$store.i18n.t('tabsCombat.steam.badges.showingCount', { shown: $store.steamBadges.paginatedBadges.length, total: $store.steamBadges.totalCount })">
                     </span>
                   </div>
                 </div>
@@ -843,7 +838,7 @@ export function renderTabSteam(): string {
                       <i data-lucide="search" class="w-4 h-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                       <input type="text"
                         class="w-full bg-black/60 border border-white/15 rounded-xl pl-9 pr-9 py-2.5 text-xs font-mono text-white placeholder:text-white/30 focus:border-accent-cyan focus:outline-none transition-all shadow-inner"
-                        placeholder="Buscar por insignia, juego o AppID (ej: Hades, Terraria, Portal, Foil, Isaac...)"
+                        placeholder="${escapeHtmlAttr(t('tabsCombat.steam.badges.searchPlaceholder'))}"
                         x-model="$store.steamBadges.query"
                         @input="$store.steamBadges.onSearchInput()"
                         @keydown.enter.prevent="$store.steamBadges.searchGameOnline()" />
@@ -856,14 +851,14 @@ export function renderTabSteam(): string {
                     <button type="button" @click="$store.steamBadges.searchGameOnline()"
                       :disabled="$store.steamBadges.isSearchingOnline"
                       class="px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 hover:border-accent-cyan text-white text-xs font-mono font-bold uppercase transition-all flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50"
-                      title="Buscar títulos no indexados directamente en SteamCardExchange">
+                      title="${escapeHtmlAttr(t('tabsCombat.steam.badges.onlineBtnTitle'))}">
                       <template x-if="!$store.steamBadges.isSearchingOnline">
                         <i data-lucide="globe" class="w-3.5 h-3.5 text-cyan-300"></i>
                       </template>
                       <template x-if="$store.steamBadges.isSearchingOnline">
                         <div class="w-3.5 h-3.5 border-2 border-accent-cyan border-t-transparent rounded-full animate-spin"></div>
                       </template>
-                      <span class="hidden sm:inline">Online</span>
+                      <span class="hidden sm:inline">${t('tabsCombat.steam.badges.onlineBtn')}</span>
                     </button>
                   </div>
 
@@ -873,9 +868,9 @@ export function renderTabSteam(): string {
                       :value="$store.steamBadges.selectedAppId || ''"
                       @change="$store.steamBadges.setGameFilter($event.target.value ? Number($event.target.value) : null, $event.target.selectedOptions[0]?.text)"
                       class="w-full bg-black/60 border border-white/15 rounded-xl px-3 py-2.5 text-xs font-mono text-white focus:border-accent-cyan focus:outline-none transition-all cursor-pointer truncate">
-                      <option value="">🎮 Todos los Juegos (+360 juegos indexados)</option>
+                      <option value="">${t('tabsCombat.steam.badges.allGamesOption')}</option>
                       <template x-for="g in $store.steamBadges.featuredGames" :key="g.appid">
-                        <option :value="g.appid" x-text="\`\${g.name} · \${g.badgesCount || 6} insig.\`" :selected="$store.steamBadges.selectedAppId === g.appid"></option>
+                        <option :value="g.appid" x-text="$store.i18n.t('tabsCombat.steam.badges.gameOptionShort', { name: g.name, count: g.badgesCount || 6 })" :selected="$store.steamBadges.selectedAppId === g.appid"></option>
                       </template>
                     </select>
                   </div>
@@ -889,18 +884,18 @@ export function renderTabSteam(): string {
                       <button type="button" @click="$store.steamBadges.setFilterType('all')"
                         class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all cursor-pointer"
                         :class="$store.steamBadges.filterType === 'all' ? 'bg-white/20 text-white shadow-sm' : 'text-ink-slate hover:text-white'">
-                        Todas <span class="opacity-65 tabular-nums ml-0.5" x-text="$store.steamBadges.allBadges.length"></span>
+                        ${t('tabsCombat.steam.badges.filterAll')} <span class="opacity-65 tabular-nums ml-0.5" x-text="$store.steamBadges.allBadges.length"></span>
                       </button>
                       <button type="button" @click="$store.steamBadges.setFilterType('normal')"
                         class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all cursor-pointer"
                         :class="$store.steamBadges.filterType === 'normal' ? 'bg-accent-cyan text-black shadow-sm' : 'text-ink-slate hover:text-white'">
-                        Normales
+                        ${t('tabsCombat.steam.badges.filterNormal')}
                       </button>
                       <button type="button" @click="$store.steamBadges.setFilterType('foil')"
                         class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold uppercase transition-all cursor-pointer flex items-center gap-1.5"
                         :class="$store.steamBadges.filterType === 'foil' ? 'bg-gradient-to-r from-amber-400 to-amber-200 text-black shadow-sm' : 'text-amber-300/70 hover:text-amber-300'">
                         <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                        <span>Foil Reflectantes</span>
+                        <span>${t('tabsCombat.steam.badges.filterFoil')}</span>
                       </button>
                     </div>
 
@@ -910,7 +905,7 @@ export function renderTabSteam(): string {
                         @click="$store.steamBadges.query = ''; $store.steamBadges.selectedAppId = null; $store.steamBadges.selectedGameName = ''; $store.steamBadges.filterType = 'all'; $store.steamBadges.page = 1;"
                         class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-mono text-red-400 hover:text-red-300 border border-white/10 transition-all cursor-pointer flex items-center gap-1">
                         <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
-                        <span>Restablecer Filtros</span>
+                        <span>${t('tabsCombat.steam.badges.resetFilters')}</span>
                       </button>
                     </template>
                   </div>
@@ -919,13 +914,13 @@ export function renderTabSteam(): string {
                   <div class="flex items-center gap-1.5 flex-wrap text-xs pt-1">
                     <span class="text-[11px] font-mono text-ink-slate shrink-0 flex items-center gap-1 mr-1">
                       <i data-lucide="flame" class="w-3 h-3 text-amber-400"></i>
-                      <span>Destacados:</span>
+                      <span>${t('tabsCombat.steam.badges.featured')}</span>
                     </span>
                     <button type="button"
                       @click="$store.steamBadges.clearGameFilter()"
                       class="px-2 py-0.5 rounded-lg border text-[10.5px] font-mono transition-all cursor-pointer"
                       :class="!$store.steamBadges.selectedAppId ? 'bg-accent-cyan/20 border-accent-cyan text-accent-cyan font-bold' : 'bg-white/5 hover:bg-white/10 border-white/10 text-parchment-cream/70 hover:text-white'">
-                      Todos
+                      ${t('tabsCombat.steam.badges.featuredAll')}
                     </button>
                     <template x-for="g in $store.steamBadges.featuredGames.slice(0, 18)" :key="g.appid">
                       <button type="button"
@@ -946,11 +941,11 @@ export function renderTabSteam(): string {
                       <div class="flex items-center gap-2">
                         <i data-lucide="globe" class="w-4 h-4 text-cyan-400"></i>
                         <h4 class="font-title font-bold text-xs uppercase tracking-wider text-white">
-                          Juegos encontrados en SteamCardExchange
+                          ${t('tabsCombat.steam.badges.onlineResultsHeader')}
                         </h4>
                       </div>
                       <button type="button" @click="$store.steamBadges.onlineSearchResults = []"
-                        class="text-xs font-mono text-white/50 hover:text-white">Cerrar</button>
+                        class="text-xs font-mono text-white/50 hover:text-white">${t('tabsCombat.steam.badges.close')}</button>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
                       <template x-for="og in $store.steamBadges.onlineSearchResults" :key="og.appid">
@@ -961,7 +956,7 @@ export function renderTabSteam(): string {
                           </div>
                           <button type="button" @click="$store.steamBadges.loadOnlineGameBadges(og)"
                             class="px-2.5 py-1 rounded-lg bg-accent-cyan text-black font-mono text-[10px] font-bold uppercase shrink-0 hover:bg-accent-cyan/80 transition-colors cursor-pointer">
-                            Importar
+                            ${t('tabsCombat.steam.badges.importBtn')}
                           </button>
                         </div>
                       </template>
@@ -972,7 +967,7 @@ export function renderTabSteam(): string {
                 <!-- Estado de Carga -->
                 <div x-show="$store.steamBadges.isLoading" class="py-12 flex flex-col items-center justify-center gap-3 text-ink-slate">
                   <div class="w-8 h-8 rounded-full border-2 border-accent-cyan border-t-transparent animate-spin"></div>
-                  <span class="text-xs font-mono">Cargando catálogo de insignias...</span>
+                  <span class="text-xs font-mono">${t('tabsCombat.steam.badges.loading')}</span>
                 </div>
 
                 <!-- Grilla de Insignias Paginadas (Masivo +2,200) -->
@@ -1016,7 +1011,7 @@ export function renderTabSteam(): string {
                           <div class="w-full py-1.5 px-2 rounded-xl font-mono text-[10px] font-bold uppercase flex items-center justify-center gap-1 border"
                             :style="\`background-color: \${$store.app.hexToRgba($store.settings.accentColor || '#00F0FF', 0.15)}; border-color: \${$store.app.hexToRgba($store.settings.accentColor || '#00F0FF', 0.4)}; color: \${$store.settings.accentColor || '#00F0FF'};\`">
                             <i data-lucide="check" class="w-3 h-3"></i>
-                            <span>Equipada (Slot #<span x-text="$store.steamBadges.getEquippedSlot(b) + 1"></span>)</span>
+                            <span x-text="$store.i18n.t('tabsCombat.steam.badges.equippedInSlot', { slot: $store.steamBadges.getEquippedSlot(b) + 1 })"></span>
                           </div>
                         </template>
 
@@ -1032,12 +1027,12 @@ export function renderTabSteam(): string {
                                 ? 'bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-amber-200 text-black shadow-[0_0_12px_rgba(245,158,11,0.25)] border-amber-400/40' 
                                 : 'bg-white/10 text-white'">
                               <i data-lucide="plus" class="w-3 h-3"></i>
-                              <span>Equipar en #<span x-text="$store.steamBadges.selectedSlot + 1"></span></span>
+                              <span x-text="$store.i18n.t('tabsCombat.steam.badges.equipInSlot', { slot: $store.steamBadges.selectedSlot + 1 })"></span>
                             </button>
 
                             <!-- Selector de Slots suave sin recorte con glow del tema del usuario -->
                             <div class="overflow-hidden transition-all duration-250 ease-out max-h-0 opacity-0 group-hover:max-h-10 group-hover:opacity-100 flex items-center justify-center gap-1.5 py-0 group-hover:py-1.5">
-                              <span class="text-[9px] font-mono text-white/40 mr-0.5">Slot:</span>
+                              <span class="text-[9px] font-mono text-white/40 mr-0.5">${t('tabsCombat.steam.badges.slotPrefix')}</span>
                               <!-- Botón Slot 1 -->
                               <button type="button" @click.stop="$store.steamBadges.equipBadge(b, 0)"
                                 class="w-6 h-5.5 rounded-md text-[10px] font-mono transition-all cursor-pointer flex items-center justify-center border border-transparent"
@@ -1045,7 +1040,7 @@ export function renderTabSteam(): string {
                                   ? \`background-color: \${$store.settings.accentColor || '#00F0FF'}; color: #000000; font-weight: 900; box-shadow: 0 0 10px \${$store.app.hexToRgba($store.settings.accentColor || '#00F0FF', 0.55)}; border-color: \${$store.settings.accentColor || '#00F0FF'};\` 
                                   : ''"
                                 :class="$store.steamBadges.selectedSlot === 0 ? '' : 'bg-white/10 hover:bg-white/25 text-white/80 font-bold border-white/10'"
-                                title="Equipar en Slot 1">1</button>
+                                title="${escapeHtmlAttr(t('tabsCombat.steam.badges.equipInSlotTitle', { slot: 1 }))}">1</button>
 
                               <!-- Botón Slot 2 -->
                               <button type="button" @click.stop="$store.steamBadges.equipBadge(b, 1)"
@@ -1054,7 +1049,7 @@ export function renderTabSteam(): string {
                                   ? \`background-color: \${$store.settings.accentColor || '#00F0FF'}; color: #000000; font-weight: 900; box-shadow: 0 0 10px \${$store.app.hexToRgba($store.settings.accentColor || '#00F0FF', 0.55)}; border-color: \${$store.settings.accentColor || '#00F0FF'};\` 
                                   : ''"
                                 :class="$store.steamBadges.selectedSlot === 1 ? '' : 'bg-white/10 hover:bg-white/25 text-white/80 font-bold border-white/10'"
-                                title="Equipar en Slot 2">2</button>
+                                title="${escapeHtmlAttr(t('tabsCombat.steam.badges.equipInSlotTitle', { slot: 2 }))}">2</button>
 
                               <!-- Botón Slot 3 -->
                               <button type="button" @click.stop="$store.steamBadges.equipBadge(b, 2)"
@@ -1063,7 +1058,7 @@ export function renderTabSteam(): string {
                                   ? \`background-color: \${$store.settings.accentColor || '#00F0FF'}; color: #000000; font-weight: 900; box-shadow: 0 0 10px \${$store.app.hexToRgba($store.settings.accentColor || '#00F0FF', 0.55)}; border-color: \${$store.settings.accentColor || '#00F0FF'};\` 
                                   : ''"
                                 :class="$store.steamBadges.selectedSlot === 2 ? '' : 'bg-white/10 hover:bg-white/25 text-white/80 font-bold border-white/10'"
-                                title="Equipar en Slot 3">3</button>
+                                title="${escapeHtmlAttr(t('tabsCombat.steam.badges.equipInSlotTitle', { slot: 3 }))}">3</button>
                             </div>
                           </div>
                         </template>
@@ -1078,7 +1073,7 @@ export function renderTabSteam(): string {
                   <button type="button" @click="$store.steamBadges.loadMore()"
                     class="px-6 py-3 rounded-xl bg-white/10 hover:bg-accent-cyan hover:text-black text-white border border-white/20 hover:border-accent-cyan font-hud text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer shadow-lg">
                     <i data-lucide="chevron-down" class="w-4 h-4"></i>
-                    <span>Cargar más insignias · <span class="opacity-75" x-text="\`Mostrando \${$store.steamBadges.paginatedBadges.length} de \${$store.steamBadges.totalCount}\`"></span></span>
+                    <span>${t('tabsCombat.steam.badges.loadMore')} · <span class="opacity-75" x-text="$store.i18n.t('tabsCombat.steam.badges.showingShort', { shown: $store.steamBadges.paginatedBadges.length, total: $store.steamBadges.totalCount })"></span></span>
                   </button>
                 </div>
 
@@ -1088,19 +1083,19 @@ export function renderTabSteam(): string {
                   <div class="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mx-auto text-white/40">
                     <i data-lucide="search-x" class="w-6 h-6"></i>
                   </div>
-                  <p class="text-sm font-title text-white/80">No se encontraron insignias con esos filtros.</p>
+                  <p class="text-sm font-title text-white/80">${t('tabsCombat.steam.badges.emptyTitle')}</p>
                   <p class="text-xs font-sans text-ink-slate max-w-sm mx-auto">
-                    Prueba buscando por otro término o haz clic en «Buscar Online» para consultar SteamCardExchange directamente.
+                    ${t('tabsCombat.steam.badges.emptyDesc')}
                   </p>
                   <div class="flex items-center justify-center gap-2 pt-1">
                     <button type="button"
                       @click="$store.steamBadges.query = ''; $store.steamBadges.selectedAppId = null; $store.steamBadges.selectedGameName = ''; $store.steamBadges.filterType = 'all'; $store.steamBadges.page = 1;"
                       class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-mono text-white transition-all cursor-pointer">
-                      Restablecer filtros
+                      ${t('tabsCombat.steam.badges.resetFiltersBtn')}
                     </button>
                     <button type="button" @click="$store.steamBadges.searchGameOnline()"
                       class="px-4 py-2 rounded-xl bg-accent-cyan text-black font-mono text-xs font-bold uppercase transition-all cursor-pointer">
-                      Buscar en SteamCardExchange
+                      ${t('tabsCombat.steam.badges.searchOnlineBtn')}
                     </button>
                   </div>
                 </div>
@@ -1127,14 +1122,14 @@ export function renderTabSteam(): string {
                     <div>
                       <div class="flex items-center gap-2 flex-wrap">
                         <h3 class="font-title text-xl font-bold tracking-wide uppercase text-white drop-shadow-md">
-                          EMOTICONOS y PACKS // STEAM POINTS SHOP
+                          ${t('tabsCombat.steam.emojis.title')}
                         </h3>
                         <span class="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase bg-[#66c0f4]/20 border border-[#66c0f4]/40 text-[#66c0f4] tracking-wider font-bold">
-                          OFICIAL VALVE y COMUNIDAD
+                          ${t('tabsCombat.steam.emojis.officialBadge')}
                         </span>
                       </div>
                       <p class="text-xs text-parchment-cream/70 font-sans mt-0.5 max-w-2xl">
-                        Añade paquetes de emoticonos de tus videojuegos favoritos a tu colección personal. Se integran automáticamente con el sistema de emojis y el autocompletado en vivo <code class="text-[#66c0f4] font-mono font-bold">:código:</code>.
+                        ${t('tabsCombat.steam.emojis.descBefore')} <code class="text-[#66c0f4] font-mono font-bold">${t('tabsCombat.steam.emojis.codeExample')}</code>.
                       </p>
                     </div>
                   </div>
@@ -1143,13 +1138,13 @@ export function renderTabSteam(): string {
                     <button type="button" @click="$store.steamEmojis.open('packs')"
                       class="px-4 py-2 rounded-xl bg-[#66c0f4] text-black font-hud text-xs font-bold uppercase tracking-wider hover:brightness-110 transition-all flex items-center gap-2 cursor-pointer shadow-[0_0_15px_rgba(102,192,244,0.3)]">
                       <i data-lucide="package" class="w-4 h-4"></i>
-                      <span>Explorar Packs</span>
+                      <span>${t('tabsCombat.steam.emojis.browsePacks')}</span>
                     </button>
 
                     <button type="button" @click="$store.steamEmojis.open('search')"
                       class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-parchment-cream hover:text-white font-hud text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer">
                       <i data-lucide="search" class="w-4 h-4 text-[#66c0f4]"></i>
-                      <span>Buscador por Juego</span>
+                      <span>${t('tabsCombat.steam.emojis.searchByGame')}</span>
                     </button>
                   </div>
                 </div>
@@ -1159,20 +1154,20 @@ export function renderTabSteam(): string {
                   <div class="flex items-center gap-4 flex-wrap font-mono text-[11px] text-parchment-cream/80">
                     <span class="flex items-center gap-1.5">
                       <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
-                      <span>Emojis de Steam añadidos:</span>
+                      <span>${t('tabsCombat.steam.emojis.addedCountLabel')}</span>
                       <strong class="text-white font-mono" x-text="$store.steamEmojis.installedSteamEmojis.length"></strong>
                     </span>
                     <span class="text-white/20">•</span>
                     <span class="flex items-center gap-1.5">
                       <i data-lucide="cpu" class="w-3.5 h-3.5 text-[#66c0f4]"></i>
-                      <span>Capacidad total:</span>
+                      <span>${t('tabsCombat.steam.emojis.totalCapacityLabel')}</span>
                       <strong class="text-white font-mono" x-text="$store.customEmojis.totalCount + ' / ' + $store.customEmojis.maxCapacity"></strong>
                     </span>
                   </div>
 
                   <button type="button" @click="$store.app.activeView = 'settings'; $store.settings.activeSubTab = 'emojis'"
                     class="text-xs font-mono text-accent-gold hover:underline flex items-center gap-1 cursor-pointer">
-                    <span>Gestionar librería en Ajustes</span>
+                    <span>${t('tabsCombat.steam.emojis.manageInSettings')}</span>
                     <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                   </button>
                 </div>
@@ -1184,10 +1179,10 @@ export function renderTabSteam(): string {
                   <div class="flex items-center gap-2">
                     <i data-lucide="package" class="w-4 h-4 text-[#66c0f4]"></i>
                     <h4 class="font-title text-sm font-bold uppercase tracking-wider text-white">
-                      Paquetes Iniciales Recomendados (Juegos Populares)
+                      ${t('tabsCombat.steam.emojis.recommendedHeader')}
                     </h4>
                   </div>
-                  <span class="text-xs font-mono text-ink-slate">Haz clic en "+ Añadir Pack" para importar a tu librería con 1 clic</span>
+                  <span class="text-xs font-mono text-ink-slate">${t('tabsCombat.steam.emojis.recommendedHint')}</span>
                 </div>
 
                 <!-- Grid de Packs -->
@@ -1241,7 +1236,7 @@ export function renderTabSteam(): string {
                         <button type="button" @click="$store.steamEmojis.open('packs', pack)"
                           class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white font-mono text-[11px] uppercase tracking-wider transition-all flex items-center gap-1 cursor-pointer">
                           <i data-lucide="eye" class="w-3 h-3"></i>
-                          <span>Ver</span>
+                          <span>${t('tabsCombat.steam.emojis.viewBtn')}</span>
                         </button>
 
                         <button type="button" @click="$store.steamEmojis.installPack(pack)"
@@ -1251,7 +1246,7 @@ export function renderTabSteam(): string {
                             : 'bg-[#66c0f4] text-black hover:brightness-110 shadow-sm'">
                           <i data-lucide="check" class="w-3.5 h-3.5" x-show="$store.steamEmojis.isPackFullyAdded(pack)"></i>
                           <i data-lucide="download" class="w-3.5 h-3.5" x-show="!$store.steamEmojis.isPackFullyAdded(pack)"></i>
-                          <span x-text="$store.steamEmojis.isPackFullyAdded(pack) ? 'Instalado' : '+ Añadir Pack'"></span>
+                          <span x-text="$store.steamEmojis.isPackFullyAdded(pack) ? $store.i18n.t('tabsCombat.steam.emojis.installed') : $store.i18n.t('tabsCombat.steam.emojis.addPack')"></span>
                         </button>
                       </div>
 

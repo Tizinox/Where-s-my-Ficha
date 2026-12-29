@@ -6,6 +6,9 @@
  * módulo completo de Hax + Resistencias, Debilidades limpias y Feat Log colapsable con auditoría semántica.
  */
 
+import { t } from '@core/i18n/index.ts';
+import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
+
 interface PowerAttrConfig {
   prop: string;
   legacyProp?: string;
@@ -13,7 +16,7 @@ interface PowerAttrConfig {
   optionsKey: string;
   label: string;
   placeholder: string;
-  emptyLabel: string;
+  emptyLabelKey: string;
   icon: string;
   accentColor: string;
   showDict?: boolean;
@@ -56,7 +59,7 @@ function renderAttributeSelector(cfg: PowerAttrConfig): string {
                           style="background: var(--wiki-bg-canvas, rgba(0,0,0,0.28)); border-color: var(--wiki-border, rgba(255,255,255,0.12)); color: var(--wiki-text-main, #f1f5f9);">
                           <span class="truncate text-left font-medium"
                             :style="${readExpr} ? 'color: var(--wiki-text-main);' : 'color: var(--wiki-text-muted); opacity: 0.75;'"
-                            x-text="${readExpr} ? ($store.app.powerScalingLabels[${readExpr}] || ${readExpr}) : '${cfg.emptyLabel}'"></span>
+                            x-text="${readExpr} ? ($store.app.powerScalingLabels[${readExpr}] || ${readExpr}) : $store.i18n.t('${cfg.emptyLabelKey}')"></span>
                           <i data-lucide="chevron-down"
                             class="w-3.5 h-3.5 shrink-0 transition-transform duration-150"
                             style="color: ${cfg.accentColor};"
@@ -72,7 +75,7 @@ function renderAttributeSelector(cfg: PowerAttrConfig): string {
                               <i data-lucide="search" class="w-3 h-3 opacity-55 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                                 style="color: var(--wiki-text-muted);"></i>
                               <input type="text" x-ref="searchInput" x-model="q" @click.stop
-                                placeholder="Filtrar nivel..."
+                                placeholder="${escapeHtmlAttr(t('tabsCombat.power.filterLevelPlaceholder'))}"
                                 style="padding-left: 1.75rem !important;"
                                 class="no-multiline form-input text-[11px] !py-1 !pr-2 w-full" />
                             </div>
@@ -82,7 +85,7 @@ function renderAttributeSelector(cfg: PowerAttrConfig): string {
                             <div x-show="!q.trim()"
                               @click.stop.prevent="${clearExpr} open = false; q = ''; $store.characters.scheduleAutoSave()"
                               class="custom-dropdown-item text-xs italic opacity-75">
-                              ${cfg.emptyLabel}
+                              ${t(cfg.emptyLabelKey)}
                             </div>
 
                             <template x-for="opt in filterPowerOptions($store.app.powerOptions.${cfg.optionsKey}, q)" :key="opt.value">
@@ -100,7 +103,7 @@ function renderAttributeSelector(cfg: PowerAttrConfig): string {
 
                             <div x-show="filterPowerOptions($store.app.powerOptions.${cfg.optionsKey}, q).length === 0"
                               class="px-2 py-3 text-center text-[11px] italic opacity-65" style="color: var(--wiki-text-muted);">
-                              Sin coincidencias para esa búsqueda.
+                              ${t('tabsCombat.power.noMatches')}
                             </div>
                           </div>
                         </div>
@@ -108,169 +111,188 @@ function renderAttributeSelector(cfg: PowerAttrConfig): string {
 
                       <input type="text" class="form-input text-xs" x-model="ps.${cfg.customProp}"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder="${cfg.placeholder}" />
+                        placeholder="${escapeHtmlAttr(cfg.placeholder)}" />
                     </div>
                     ${dictBlock}
                   </div>`;
 }
 
-const PHYSICAL_ATTRS: PowerAttrConfig[] = [
-  {
-    prop: 'tier',
-    customProp: 'tierCustom',
-    optionsKey: 'ap',
-    label: 'Potencia de ataque (AP)',
-    placeholder: 'Nivel o nota de potencia...',
-    emptyLabel: '— Seleccionar AP —',
-    icon: 'flame',
-    accentColor: 'var(--wiki-accent, #C8AA6E)',
-    showDict: true,
-  },
-  {
-    prop: 'dc',
-    customProp: 'dcCustom',
-    optionsKey: 'dc',
-    label: 'Destrucción ambiental (DC)',
-    placeholder: 'Ej. pared, edificio, ciudad...',
-    emptyLabel: '— Seleccionar DC —',
-    icon: 'bomb',
-    accentColor: 'var(--wiki-accent, #C8AA6E)',
-    showDict: true,
-  },
-  {
-    prop: 'strikingStrength',
-    customProp: 'strikingStrengthCustom',
-    optionsKey: 'strikingStrength',
-    label: 'Fuerza de impacto',
-    placeholder: 'Fuerza de golpeo físico...',
-    emptyLabel: '— Seleccionar —',
-    icon: 'sword',
-    accentColor: 'var(--wiki-accent, #C8AA6E)',
-    showDict: true,
-  },
-  {
-    prop: 'durability',
-    customProp: 'durabilityCustom',
-    optionsKey: 'durability',
-    label: 'Durabilidad / Resistencia',
-    placeholder: 'Nivel de aguante físico...',
-    emptyLabel: '— Seleccionar —',
-    icon: 'shield',
-    accentColor: 'var(--wiki-accent, #C8AA6E)',
-    showDict: true,
-  },
-  {
-    prop: 'liftingStrength',
-    customProp: 'liftingStrengthCustom',
-    optionsKey: 'liftingStrength',
-    label: 'Fuerza de levantamiento',
-    placeholder: 'Peso máximo que levanta...',
-    emptyLabel: '— Seleccionar —',
-    icon: 'dumbbell',
-    accentColor: 'var(--wiki-accent, #C8AA6E)',
-    showDict: true,
-  },
-  {
-    prop: 'range',
-    customProp: 'rangeCustom',
-    optionsKey: 'range',
-    label: 'Alcance (Range)',
-    placeholder: 'Ej. cuerpo a cuerpo, 50 m...',
-    emptyLabel: '— Seleccionar —',
-    icon: 'target',
-    accentColor: 'var(--wiki-accent, #C8AA6E)',
-    showDict: true,
-  },
-];
+function getPhysicalAttrs(): PowerAttrConfig[] {
+  return [
+    {
+      prop: 'tier',
+      customProp: 'tierCustom',
+      optionsKey: 'ap',
+      label: t('tabsCombat.power.attrs.ap.label'),
+      placeholder: t('tabsCombat.power.attrs.ap.placeholder'),
+      emptyLabelKey: 'tabsCombat.power.attrs.ap.empty',
+      icon: 'flame',
+      accentColor: 'var(--wiki-accent, #C8AA6E)',
+      showDict: true,
+    },
+    {
+      prop: 'dc',
+      customProp: 'dcCustom',
+      optionsKey: 'dc',
+      label: t('tabsCombat.power.attrs.dc.label'),
+      placeholder: t('tabsCombat.power.attrs.dc.placeholder'),
+      emptyLabelKey: 'tabsCombat.power.attrs.dc.empty',
+      icon: 'bomb',
+      accentColor: 'var(--wiki-accent, #C8AA6E)',
+      showDict: true,
+    },
+    {
+      prop: 'strikingStrength',
+      customProp: 'strikingStrengthCustom',
+      optionsKey: 'strikingStrength',
+      label: t('tabsCombat.power.attrs.strikingStrength.label'),
+      placeholder: t('tabsCombat.power.attrs.strikingStrength.placeholder'),
+      emptyLabelKey: 'tabsCombat.power.attrs.strikingStrength.empty',
+      icon: 'sword',
+      accentColor: 'var(--wiki-accent, #C8AA6E)',
+      showDict: true,
+    },
+    {
+      prop: 'durability',
+      customProp: 'durabilityCustom',
+      optionsKey: 'durability',
+      label: t('tabsCombat.power.attrs.durability.label'),
+      placeholder: t('tabsCombat.power.attrs.durability.placeholder'),
+      emptyLabelKey: 'tabsCombat.power.attrs.durability.empty',
+      icon: 'shield',
+      accentColor: 'var(--wiki-accent, #C8AA6E)',
+      showDict: true,
+    },
+    {
+      prop: 'liftingStrength',
+      customProp: 'liftingStrengthCustom',
+      optionsKey: 'liftingStrength',
+      label: t('tabsCombat.power.attrs.liftingStrength.label'),
+      placeholder: t('tabsCombat.power.attrs.liftingStrength.placeholder'),
+      emptyLabelKey: 'tabsCombat.power.attrs.liftingStrength.empty',
+      icon: 'dumbbell',
+      accentColor: 'var(--wiki-accent, #C8AA6E)',
+      showDict: true,
+    },
+    {
+      prop: 'range',
+      customProp: 'rangeCustom',
+      optionsKey: 'range',
+      label: t('tabsCombat.power.attrs.range.label'),
+      placeholder: t('tabsCombat.power.attrs.range.placeholder'),
+      emptyLabelKey: 'tabsCombat.power.attrs.range.empty',
+      icon: 'target',
+      accentColor: 'var(--wiki-accent, #C8AA6E)',
+      showDict: true,
+    },
+  ];
+}
 
-const SPEED_ATTRS: PowerAttrConfig[] = [
-  {
-    prop: 'speedTravel',
-    customProp: 'speedTravelCustom',
-    optionsKey: 'speed',
-    label: 'Desplazamiento',
-    placeholder: 'Velocidad de viaje...',
-    emptyLabel: '— Desplazamiento —',
-    icon: 'wind',
-    accentColor: '#10b981',
-  },
-  {
-    prop: 'speedCombat',
-    customProp: 'speedCombatCustom',
-    optionsKey: 'speed',
-    label: 'Combate',
-    placeholder: 'Velocidad en combate...',
-    emptyLabel: '— Combate —',
-    icon: 'swords',
-    accentColor: '#10b981',
-  },
-  {
-    prop: 'speedReaction',
-    customProp: 'speedReactionCustom',
-    optionsKey: 'speed',
-    label: 'Reacción',
-    placeholder: 'Reflejos y reacción...',
-    emptyLabel: '— Reacción —',
-    icon: 'eye',
-    accentColor: '#10b981',
-  },
-  {
-    prop: 'speedAttack',
-    customProp: 'speedAttackCustom',
-    optionsKey: 'speed',
-    label: 'Ataque',
-    placeholder: 'Proyectiles o golpes...',
-    emptyLabel: '— Ataque —',
-    icon: 'crosshair',
-    accentColor: '#10b981',
-  },
-];
+function getSpeedAttrs(): PowerAttrConfig[] {
+  return [
+    {
+      prop: 'speedTravel',
+      customProp: 'speedTravelCustom',
+      optionsKey: 'speed',
+      label: t('tabsCombat.power.attrs.speedTravel.label'),
+      placeholder: t('tabsCombat.power.attrs.speedTravel.placeholder'),
+      emptyLabelKey: 'tabsCombat.power.attrs.speedTravel.empty',
+      icon: 'wind',
+      accentColor: '#10b981',
+    },
+    {
+      prop: 'speedCombat',
+      customProp: 'speedCombatCustom',
+      optionsKey: 'speed',
+      label: t('tabsCombat.power.attrs.speedCombat.label'),
+      placeholder: t('tabsCombat.power.attrs.speedCombat.placeholder'),
+      emptyLabelKey: 'tabsCombat.power.attrs.speedCombat.empty',
+      icon: 'swords',
+      accentColor: '#10b981',
+    },
+    {
+      prop: 'speedReaction',
+      customProp: 'speedReactionCustom',
+      optionsKey: 'speed',
+      label: t('tabsCombat.power.attrs.speedReaction.label'),
+      placeholder: t('tabsCombat.power.attrs.speedReaction.placeholder'),
+      emptyLabelKey: 'tabsCombat.power.attrs.speedReaction.empty',
+      icon: 'eye',
+      accentColor: '#10b981',
+    },
+    {
+      prop: 'speedAttack',
+      customProp: 'speedAttackCustom',
+      optionsKey: 'speed',
+      label: t('tabsCombat.power.attrs.speedAttack.label'),
+      placeholder: t('tabsCombat.power.attrs.speedAttack.placeholder'),
+      emptyLabelKey: 'tabsCombat.power.attrs.speedAttack.empty',
+      icon: 'crosshair',
+      accentColor: '#10b981',
+    },
+  ];
+}
 
-const COGNITION_ATTRS: PowerAttrConfig[] = [
-  {
-    prop: 'iq',
-    legacyProp: 'intelligence',
-    customProp: 'iqCustom',
-    optionsKey: 'iq',
-    label: 'IQ (Inteligencia general)',
-    placeholder: 'Nivel intelectual o áreas...',
-    emptyLabel: '— Seleccionar IQ —',
-    icon: 'brain',
-    accentColor: '#a855f7',
-    showDict: true,
-  },
-  {
-    prop: 'biq',
-    customProp: 'biqCustom',
-    optionsKey: 'biq',
-    label: 'BIQ (Combate / Táctica)',
-    placeholder: 'Lectura táctica y experiencia...',
-    emptyLabel: '— Seleccionar BIQ —',
-    icon: 'swords',
-    accentColor: '#a855f7',
-    showDict: true,
-  },
-  {
-    prop: 'stamina',
-    customProp: 'staminaCustom',
-    optionsKey: 'stamina',
-    label: 'Resistencia energética',
-    placeholder: 'Aguante frente a fatiga...',
-    emptyLabel: '— Seleccionar —',
-    icon: 'battery-charging',
-    accentColor: '#a855f7',
-    showDict: true,
-  },
-];
+function getCognitionAttrs(): PowerAttrConfig[] {
+  return [
+    {
+      prop: 'iq',
+      legacyProp: 'intelligence',
+      customProp: 'iqCustom',
+      optionsKey: 'iq',
+      label: t('tabsCombat.power.attrs.iq.label'),
+      placeholder: t('tabsCombat.power.attrs.iq.placeholder'),
+      emptyLabelKey: 'tabsCombat.power.attrs.iq.empty',
+      icon: 'brain',
+      accentColor: '#a855f7',
+      showDict: true,
+    },
+    {
+      prop: 'biq',
+      customProp: 'biqCustom',
+      optionsKey: 'biq',
+      label: t('tabsCombat.power.attrs.biq.label'),
+      placeholder: t('tabsCombat.power.attrs.biq.placeholder'),
+      emptyLabelKey: 'tabsCombat.power.attrs.biq.empty',
+      icon: 'swords',
+      accentColor: '#a855f7',
+      showDict: true,
+    },
+    {
+      prop: 'stamina',
+      customProp: 'staminaCustom',
+      optionsKey: 'stamina',
+      label: t('tabsCombat.power.attrs.stamina.label'),
+      placeholder: t('tabsCombat.power.attrs.stamina.placeholder'),
+      emptyLabelKey: 'tabsCombat.power.attrs.stamina.empty',
+      icon: 'battery-charging',
+      accentColor: '#a855f7',
+      showDict: true,
+    },
+  ];
+}
 
 export function renderTabPower(): string {
+  const physicalAttrs = getPhysicalAttrs();
+  const speedAttrs = getSpeedAttrs();
+  const cognitionAttrs = getCognitionAttrs();
+
   return `<!-- =============================================================
            PESTAÑA 9: POWER SCALING Y TELEMETRÍA (REWORK ESTILO B)
            ========================================================= -->
           <div x-show="$store.app.currentTab === 'power'" class="space-y-5" data-tab-section="power"
             x-data="{
               collapsedFeats: {},
-              haxPresets: ['Manipulación espacial', 'Manipulación temporal', 'Regeneración', 'Anulación de poder', 'Sellado', 'Intangibilidad', 'Manipulación mental', 'Causalidad'],
+              haxPresets: [
+                $store.i18n.t('tabsCombat.power.hax.presets.spatial'),
+                $store.i18n.t('tabsCombat.power.hax.presets.temporal'),
+                $store.i18n.t('tabsCombat.power.hax.presets.regeneration'),
+                $store.i18n.t('tabsCombat.power.hax.presets.powerNull'),
+                $store.i18n.t('tabsCombat.power.hax.presets.sealing'),
+                $store.i18n.t('tabsCombat.power.hax.presets.intangibility'),
+                $store.i18n.t('tabsCombat.power.hax.presets.mind'),
+                $store.i18n.t('tabsCombat.power.hax.presets.causality')
+              ],
               get ps() { return $store.characters.active?.powerScaling || {}; },
               filterPowerOptions(list, q) {
                 const arr = Array.isArray(list) ? list : [];
@@ -304,9 +326,25 @@ export function renderTabPower(): string {
                 return '#10b981';
               },
               getAuditLabel(state) {
-                if (state === 'outlier') return 'Outlier';
-                if (state === 'anti-feat') return 'Anti-Feat';
-                return 'Consistente';
+                if (state === 'outlier') return $store.i18n.t('tabsCombat.power.feats.audit.outlier');
+                if (state === 'anti-feat') return $store.i18n.t('tabsCombat.power.feats.audit.antiFeat');
+                return $store.i18n.t('tabsCombat.power.feats.audit.consistent');
+              },
+              getTargetStatLabel(stat) {
+                const keyMap = {
+                  'Attack Potency': 'tabsCombat.power.feats.stats.ap',
+                  'Destructive Capacity': 'tabsCombat.power.feats.stats.dc',
+                  'Striking Strength': 'tabsCombat.power.feats.stats.strikingStrength',
+                  'Durability': 'tabsCombat.power.feats.stats.durability',
+                  'Speed': 'tabsCombat.power.feats.stats.speed',
+                  'Lifting Strength': 'tabsCombat.power.feats.stats.liftingStrength',
+                  'Intelligence / IQ': 'tabsCombat.power.feats.stats.iq',
+                  'Battle IQ / BIQ': 'tabsCombat.power.feats.stats.biq',
+                  'Stamina': 'tabsCombat.power.feats.stats.stamina',
+                  'Range': 'tabsCombat.power.feats.stats.range',
+                  'Hax / Resistance': 'tabsCombat.power.feats.stats.haxResistance'
+                };
+                return keyMap[stat] ? $store.i18n.t(keyMap[stat]) : stat;
               },
               isValidHttpUrl(url) {
                 return /^https?:\\/\\//i.test(String(url || '').trim());
@@ -337,10 +375,10 @@ export function renderTabPower(): string {
                 <div class="min-w-0">
                   <h3 class="text-base sm:text-lg font-bold tracking-tight m-0 leading-snug"
                     style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                    Telemetría y Power Scaling
+                    ${t('tabsCombat.power.title')}
                   </h3>
                   <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                    Escala global, atributos destructivos, velocidad, cognición, hax, resistencias y auditoría de hazañas.
+                    ${t('tabsCombat.power.subtitle')}
                   </p>
                 </div>
               </div>
@@ -366,12 +404,12 @@ export function renderTabPower(): string {
                           </span>
                         </template>
                         <span class="text-[11px] font-mono opacity-65" style="color: var(--wiki-text-muted);">
-                          Clasificación canónica general
+                          ${t('tabsCombat.power.hero.canonicalClassification')}
                         </span>
                       </div>
                       <h4 class="text-lg sm:text-xl font-bold tracking-tight m-0 flex items-center gap-2 flex-wrap"
                         style="color: var(--wiki-text-main, #f1f5f9); font-family: var(--font-wiki-heading, inherit);">
-                        <span>Nivel global del personaje</span>
+                        <span>${t('tabsCombat.power.hero.overallTierTitle')}</span>
                         <span x-show="ps.overallTier"
                           class="font-mono text-base font-bold"
                           :style="\`color: \${getTierColor()};\`"
@@ -390,7 +428,7 @@ export function renderTabPower(): string {
                         :style="\`background: var(--wiki-bg-elevated, rgba(255,255,255,0.04)); border-color: color-mix(in srgb, \${getTierColor()} 50%, transparent); color: var(--wiki-text-main, #f1f5f9);\`">
                         <span class="truncate text-left font-semibold"
                           :style="ps.overallTier ? \`color: \${getTierColor()};\` : 'color: var(--wiki-text-muted);'"
-                          x-text="ps.overallTier ? ($store.app.powerScalingLabels[ps.overallTier] || ps.overallTier) : '— Seleccionar Tier general —'"></span>
+                          x-text="ps.overallTier ? ($store.app.powerScalingLabels[ps.overallTier] || ps.overallTier) : $store.i18n.t('tabsCombat.power.hero.selectOverallTier')"></span>
                         <i data-lucide="chevron-down"
                           class="w-4 h-4 shrink-0 transition-transform duration-150"
                           :style="\`color: \${getTierColor()};\`"
@@ -405,7 +443,7 @@ export function renderTabPower(): string {
                             <i data-lucide="search" class="w-3 h-3 opacity-55 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                               style="color: var(--wiki-text-muted);"></i>
                             <input type="text" x-ref="overallSearch" x-model="q" @click.stop
-                              placeholder="Buscar tier (ej. 8-C, 7-A, Ciudad, 1-A)..."
+                              placeholder="${escapeHtmlAttr(t('tabsCombat.power.hero.searchOverallPlaceholder'))}"
                               style="padding-left: 1.75rem !important;"
                               class="no-multiline form-input text-[11px] !py-1 !pr-2 w-full" />
                           </div>
@@ -415,7 +453,7 @@ export function renderTabPower(): string {
                           <div x-show="!q.trim()"
                             @click.stop.prevent="ps.overallTier = ''; open = false; q = ''; $store.characters.scheduleAutoSave()"
                             class="custom-dropdown-item text-xs italic opacity-75">
-                            — Sin clasificación general —
+                            ${t('tabsCombat.power.hero.noOverallTier')}
                           </div>
                           <template x-for="opt in filterPowerOptions($store.app.powerOptions.overallTier, q)" :key="opt.value">
                             <div
@@ -435,7 +473,7 @@ export function renderTabPower(): string {
 
                     <input type="text" class="form-input text-xs"
                       x-model="ps.overallTierCustom" @input="$store.characters.scheduleAutoSave()"
-                      placeholder="Ej. 8-C, 7-A o clasificación propia..." />
+                      placeholder="${escapeHtmlAttr(t('tabsCombat.power.hero.customTierPlaceholder'))}" />
                   </div>
                 </div>
 
@@ -444,7 +482,7 @@ export function renderTabPower(): string {
                   style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
                   <div class="lg:pr-4 min-w-0">
                     <div class="text-[10px] font-mono uppercase tracking-wider flex items-center gap-1.5 opacity-80" style="color: var(--wiki-accent);">
-                      <i data-lucide="flame" class="w-3 h-3 shrink-0"></i> Potencia (AP)
+                      <i data-lucide="flame" class="w-3 h-3 shrink-0"></i> ${t('tabsCombat.power.hero.pillarAp')}
                     </div>
                     <div class="text-xs font-semibold truncate mt-1" style="color: var(--wiki-text-main);"
                       x-text="ps.tier ? ($store.app.powerScalingLabels[ps.tier] || ps.tier) : (ps.tierCustom || '—')"></div>
@@ -452,7 +490,7 @@ export function renderTabPower(): string {
 
                   <div class="lg:px-4 min-w-0" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
                     <div class="text-[10px] font-mono uppercase tracking-wider flex items-center gap-1.5 text-emerald-400">
-                      <i data-lucide="zap" class="w-3 h-3 shrink-0"></i> Velocidad
+                      <i data-lucide="zap" class="w-3 h-3 shrink-0"></i> ${t('tabsCombat.power.hero.pillarSpeed')}
                     </div>
                     <div class="text-xs font-semibold truncate mt-1" style="color: var(--wiki-text-main);"
                       x-text="getBestSpeed()"></div>
@@ -460,7 +498,7 @@ export function renderTabPower(): string {
 
                   <div class="lg:px-4 min-w-0" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
                     <div class="text-[10px] font-mono uppercase tracking-wider flex items-center gap-1.5 text-sky-400">
-                      <i data-lucide="shield" class="w-3 h-3 shrink-0"></i> Durabilidad
+                      <i data-lucide="shield" class="w-3 h-3 shrink-0"></i> ${t('tabsCombat.power.hero.pillarDurability')}
                     </div>
                     <div class="text-xs font-semibold truncate mt-1" style="color: var(--wiki-text-main);"
                       x-text="ps.durability ? ($store.app.powerScalingLabels[ps.durability] || ps.durability) : (ps.durabilityCustom || '—')"></div>
@@ -468,7 +506,7 @@ export function renderTabPower(): string {
 
                   <div class="lg:pl-4 min-w-0" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
                     <div class="text-[10px] font-mono uppercase tracking-wider flex items-center gap-1.5 text-purple-400">
-                      <i data-lucide="brain" class="w-3 h-3 shrink-0"></i> IQ / BIQ
+                      <i data-lucide="brain" class="w-3 h-3 shrink-0"></i> ${t('tabsCombat.power.hero.pillarIqBiq')}
                     </div>
                     <div class="text-xs font-semibold truncate mt-1" style="color: var(--wiki-text-main);"
                       x-text="(ps.biq ? ($store.app.powerScalingLabels[ps.biq] || ps.biq) : (ps.iq || ps.intelligence ? ($store.app.powerScalingLabels[ps.iq || ps.intelligence] || (ps.iq || ps.intelligence)) : '—'))"></div>
@@ -486,10 +524,10 @@ export function renderTabPower(): string {
                     <div class="min-w-0">
                       <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                         style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                        Atributos físicos y destructivos
+                        ${t('tabsCombat.power.physical.title')}
                       </h4>
                       <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                        Potencia de ataque, destrucción ambiental, golpeo, aguante, levantamiento y alcance.
+                        ${t('tabsCombat.power.physical.subtitle')}
                       </p>
                     </div>
                   </div>
@@ -505,16 +543,16 @@ export function renderTabPower(): string {
                     <button type="button"
                       @click="showProbModal = !showProbModal; if (showProbModal) $nextTick(() => window.lucide?.createIcons?.())"
                       class="wiki-flat-btn !py-1 !px-2 text-xs no-print"
-                      title="Ver probabilidades de rareza al randomizar">
+                      title="${escapeHtmlAttr(t('tabsCombat.power.physical.probabilitiesTitle'))}">
                       <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
-                      <span>Probabilidades</span>
+                      <span>${t('tabsCombat.power.physical.probabilitiesBtn')}</span>
                     </button>
 
                     <button type="button" @click="$store.characters.randomizePowerMatrix()"
                       class="wiki-flat-btn is-primary !py-1 !px-2 text-xs no-print group"
-                      title="Asignar valores aleatorios ponderados por rareza a toda la matriz">
+                      title="${escapeHtmlAttr(t('tabsCombat.power.physical.randomizeTitle'))}">
                       <i data-lucide="dice-5" class="w-3.5 h-3.5 group-hover:rotate-180 transition-transform duration-300"></i>
-                      <span>Randomizar</span>
+                      <span>${t('tabsCombat.power.physical.randomizeBtn')}</span>
                     </button>
 
                     <!-- Popover de Probabilidades -->
@@ -533,8 +571,8 @@ export function renderTabPower(): string {
                         <div class="flex items-center gap-2">
                           <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0" style="color: var(--wiki-accent, #C8AA6E);"></i>
                           <div>
-                            <h4 class="text-xs font-bold text-white font-mono tracking-wide uppercase m-0">Probabilidades de Tier</h4>
-                            <p class="text-[10px] text-slate-400 m-0">Curva ponderada de aleatoriedad</p>
+                            <h4 class="text-xs font-bold text-white font-mono tracking-wide uppercase m-0">${t('tabsCombat.power.physical.probModalTitle')}</h4>
+                            <p class="text-[10px] text-slate-400 m-0">${t('tabsCombat.power.physical.probModalSubtitle')}</p>
                           </div>
                         </div>
                         <button type="button" @click="showProbModal = false"
@@ -567,10 +605,10 @@ export function renderTabPower(): string {
                       <div class="pt-2 border-t border-white/10 text-[10.5px] text-slate-300 space-y-1">
                         <div class="flex items-start gap-1.5 text-amber-300 font-mono text-[10px]">
                           <i data-lucide="alert-triangle" class="w-3.5 h-3.5 shrink-0 mt-0.5"></i>
-                          <span>Niveles Divinos (High 1-A y Tier 0) tienen menos de 0.25% de probabilidad total.</span>
+                          <span>${t('tabsCombat.power.physical.probModalWarning')}</span>
                         </div>
                         <p class="text-[10px] text-slate-400 leading-relaxed m-0">
-                          Los atributos físicos, destructivos y de velocidad guardan coherencia orgánica con el rango obtenido.
+                          ${t('tabsCombat.power.physical.probModalNote')}
                         </p>
                       </div>
                     </div>
@@ -578,7 +616,7 @@ export function renderTabPower(): string {
                 </header>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5 overflow-visible">
-                  ${PHYSICAL_ATTRS.map(renderAttributeSelector).join('\n')}
+                  ${physicalAttrs.map(renderAttributeSelector).join('\n')}
                 </div>
               </section>
 
@@ -592,10 +630,10 @@ export function renderTabPower(): string {
                     <div class="min-w-0">
                       <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug text-emerald-400"
                         style="font-family: var(--font-wiki-heading, inherit);">
-                        Desglose de velocidad
+                        ${t('tabsCombat.power.speed.title')}
                       </h4>
                       <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                        Diferenciación cinemática entre viaje, combate cercano, reflejos y velocidad de ataque.
+                        ${t('tabsCombat.power.speed.subtitle')}
                       </p>
                     </div>
                   </div>
@@ -608,7 +646,7 @@ export function renderTabPower(): string {
                 </header>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5 overflow-visible">
-                  ${SPEED_ATTRS.map(renderAttributeSelector).join('\n')}
+                  ${speedAttrs.map(renderAttributeSelector).join('\n')}
                 </div>
               </section>
 
@@ -622,10 +660,10 @@ export function renderTabPower(): string {
                     <div class="min-w-0">
                       <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug text-purple-300"
                         style="font-family: var(--font-wiki-heading, inherit);">
-                        Cognición, combate marcial y energía
+                        ${t('tabsCombat.power.cognition.title')}
                       </h4>
                       <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                        Intelecto deductivo (IQ), lectura táctica en combate (BIQ) y tolerancia a la fatiga.
+                        ${t('tabsCombat.power.cognition.subtitle')}
                       </p>
                     </div>
                   </div>
@@ -638,7 +676,7 @@ export function renderTabPower(): string {
                 </header>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-5 overflow-visible">
-                  ${COGNITION_ATTRS.map(renderAttributeSelector).join('\n')}
+                  ${cognitionAttrs.map(renderAttributeSelector).join('\n')}
                 </div>
               </section>
 
@@ -652,16 +690,16 @@ export function renderTabPower(): string {
                     <div class="min-w-0">
                       <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug text-sky-300"
                         style="font-family: var(--font-wiki-heading, inherit);">
-                        Hax, resistencias e inmunidades
+                        ${t('tabsCombat.power.hax.title')}
                       </h4>
                       <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                        Habilidades especiales que alteran reglas, defensas pasivas e inmunidades elementales o metafísicas.
+                        ${t('tabsCombat.power.hax.subtitle')}
                       </p>
                     </div>
                   </div>
                   <span class="text-[11px] font-mono opacity-75 shrink-0 tabular-nums"
                     style="color: var(--wiki-text-muted);"
-                    x-text="((ps.haxList || []).length) + ' hax · ' + ((ps.resistancesList || []).length) + ' resistencias'"></span>
+                    x-text="$store.i18n.t('tabsCombat.power.hax.summaryCount', { hax: (ps.haxList || []).length, resistances: (ps.resistancesList || []).length })"></span>
                 </header>
 
                 <!-- Sub-bloque 1: Hax / Habilidades especiales -->
@@ -669,7 +707,7 @@ export function renderTabPower(): string {
                   <div class="flex items-center justify-between gap-2 flex-wrap">
                     <label class="form-label !mb-0 flex items-center gap-1.5 text-amber-300">
                       <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                      <span>Hax y ruptura de reglas</span>
+                      <span>${t('tabsCombat.power.hax.haxLabel')}</span>
                     </label>
                     <div data-quick-chips="true" class="flex items-center gap-2 flex-wrap">
                       <template x-for="hx in haxPresets" :key="hx">
@@ -690,7 +728,7 @@ export function renderTabPower(): string {
                         <span x-text="hx"></span>
                         <button type="button" @click="$store.characters.removeHaxTag(idx)"
                           class="opacity-65 hover:opacity-100 hover:text-rose-400 cursor-pointer leading-none"
-                          title="Quitar hax">&times;</button>
+                          title="${escapeHtmlAttr(t('tabsCombat.power.hax.removeHaxTitle'))}">&times;</button>
                       </span>
                     </template>
 
@@ -698,7 +736,7 @@ export function renderTabPower(): string {
                       style="border-color: var(--wiki-border-strong, rgba(255,255,255,0.22));">
                       <input type="text" x-model="ps.haxInput"
                         @keydown.enter.prevent="$store.characters.addHaxTag()"
-                        placeholder="+ Añadir hax (Enter)"
+                        placeholder="${escapeHtmlAttr(t('tabsCombat.power.hax.addHaxPlaceholder'))}"
                         class="no-multiline bg-transparent border-none text-xs w-40 focus:outline-none placeholder-white/35"
                         style="color: var(--wiki-text-main, #f1f5f9);" />
                       <button type="button" @click="$store.characters.addHaxTag()"
@@ -713,12 +751,12 @@ export function renderTabPower(): string {
                   <div class="flex items-center justify-between gap-2 flex-wrap">
                     <label class="form-label !mb-0 flex items-center gap-1.5 text-sky-300">
                       <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                      <span>Resistencias e inmunidades</span>
+                      <span>${t('tabsCombat.power.hax.resistancesLabel')}</span>
                     </label>
                     <button type="button" @click="openPresets = !openPresets"
                       class="wiki-flat-btn !py-1 !px-2 text-xs no-print">
                       <i data-lucide="list-filter" class="w-3.5 h-3.5 text-sky-400"></i>
-                      <span x-text="openPresets ? 'Ocultar catálogo' : 'Catálogo de presets'"></span>
+                      <span x-text="openPresets ? $store.i18n.t('tabsCombat.power.hax.hideCatalog') : $store.i18n.t('tabsCombat.power.hax.showCatalog')"></span>
                       <i data-lucide="chevron-down" class="w-3 h-3 transition-transform" :class="openPresets ? 'rotate-180' : ''"></i>
                     </button>
                   </div>
@@ -753,7 +791,7 @@ export function renderTabPower(): string {
                         <span x-text="res"></span>
                         <button type="button" @click="$store.characters.removeResistanceTag(index)"
                           class="opacity-65 hover:opacity-100 hover:text-rose-400 cursor-pointer leading-none"
-                          title="Quitar resistencia">&times;</button>
+                          title="${escapeHtmlAttr(t('tabsCombat.power.hax.removeResistanceTitle'))}">&times;</button>
                       </span>
                     </template>
 
@@ -761,7 +799,7 @@ export function renderTabPower(): string {
                       style="border-color: var(--wiki-border-strong, rgba(255,255,255,0.22));">
                       <input type="text" x-model="ps.resistancesInput"
                         @keydown.enter.prevent="$store.characters.addResistanceTag()"
-                        placeholder="+ Añadir resistencia (Enter)"
+                        placeholder="${escapeHtmlAttr(t('tabsCombat.power.hax.addResistancePlaceholder'))}"
                         class="no-multiline bg-transparent border-none text-xs w-44 focus:outline-none placeholder-white/35"
                         style="color: var(--wiki-text-main, #f1f5f9);" />
                       <button type="button" @click="$store.characters.addResistanceTag()"
@@ -770,10 +808,10 @@ export function renderTabPower(): string {
                   </div>
 
                   <div class="space-y-1.5 pt-1">
-                    <label class="form-label !mb-0 text-xs">Explicación y mecánicas de resistencia</label>
+                    <label class="form-label !mb-0 text-xs">${t('tabsCombat.power.hax.notesLabel')}</label>
                     <textarea class="form-textarea min-h-[68px] text-xs" x-model="ps.resistancesNotes"
                       @input="$store.characters.scheduleAutoSave()"
-                      placeholder="Detalles o condiciones sobre sus resistencias, inmunidades o hax..."></textarea>
+                      placeholder="${escapeHtmlAttr(t('tabsCombat.power.hax.notesPlaceholder'))}"></textarea>
                   </div>
                 </div>
               </section>
@@ -788,10 +826,10 @@ export function renderTabPower(): string {
                     <div class="min-w-0">
                       <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug text-rose-400"
                         style="font-family: var(--font-wiki-heading, inherit);">
-                        Debilidades críticas y vulnerabilidades
+                        ${t('tabsCombat.power.weaknesses.title')}
                       </h4>
                       <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                        Límites de energía, sobrecalentamiento, vulnerabilidades elementales o puntos ciegos de combate.
+                        ${t('tabsCombat.power.weaknesses.subtitle')}
                       </p>
                     </div>
                   </div>
@@ -799,13 +837,13 @@ export function renderTabPower(): string {
                     style="color: var(--wiki-text-muted);">
                     <span class="w-1.5 h-1.5 rounded-full" data-protect-circle data-protect-radius
                       :style="countFilled(['weaknesses']) > 0 ? 'background: #f43f5e;' : 'background: rgba(255,255,255,0.2);'"></span>
-                    <span x-text="countFilled(['weaknesses']) > 0 ? 'Definido' : 'Pendiente'"></span>
+                    <span x-text="countFilled(['weaknesses']) > 0 ? $store.i18n.t('tabsCombat.power.weaknesses.defined') : $store.i18n.t('tabsCombat.power.weaknesses.pending')"></span>
                   </span>
                 </header>
 
                 <textarea class="form-textarea min-h-[105px] text-xs leading-relaxed"
                   x-model="ps.weaknesses" @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Puntos débiles, vulnerabilidades, límites físicos o condiciones adversas..."></textarea>
+                  placeholder="${escapeHtmlAttr(t('tabsCombat.power.weaknesses.placeholder'))}"></textarea>
               </section>
 
               <!-- ──── TARJETA 6: REGISTRO DE HAZAÑAS (FEAT LOG CON AUDITORÍA) ──── -->
@@ -818,10 +856,10 @@ export function renderTabPower(): string {
                     <div class="min-w-0">
                       <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                         style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                        Registro de hazañas y auditoría
+                        ${t('tabsCombat.power.feats.title')}
                       </h4>
                       <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                        Cronología de proezas canónicas, evidencia y estado de validez en debates.
+                        ${t('tabsCombat.power.feats.subtitle')}
                       </p>
                     </div>
                   </div>
@@ -830,11 +868,11 @@ export function renderTabPower(): string {
                     <span x-show="(ps.feats || []).length > 0"
                       class="text-[11px] font-mono opacity-75 tabular-nums"
                       style="color: var(--wiki-text-muted);"
-                      x-text="(ps.feats || []).length + ' ' + ((ps.feats || []).length === 1 ? 'hazaña' : 'hazañas')"></span>
+                      x-text="$store.i18n.t('tabsCombat.power.feats.count', { count: (ps.feats || []).length })"></span>
                     <button type="button" class="wiki-flat-btn is-primary !py-1 !px-2 text-xs no-print"
                       @click="$store.characters.addFeat(); $nextTick(() => window.lucide?.createIcons?.())">
                       <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                      <span>Añadir hazaña</span>
+                      <span>${t('tabsCombat.power.feats.addBtn')}</span>
                     </button>
                   </div>
                 </header>
@@ -851,7 +889,7 @@ export function renderTabPower(): string {
                           <span class="w-2.5 h-2.5 rounded-full shrink-0" data-protect-circle data-protect-radius
                             :style="\`background: \${getAuditColor(feat.auditState)}; box-shadow: 0 0 7px \${getAuditColor(feat.auditState)};\`"></span>
                           <span class="text-sm font-semibold truncate" style="color: var(--wiki-text-main, #f1f5f9);"
-                            x-text="feat.title?.trim() || ('Hazaña #' + (index + 1))"></span>
+                            x-text="feat.title?.trim() || $store.i18n.t('tabsCombat.power.feats.defaultTitle', { num: index + 1 })"></span>
 
                           <span class="text-[10.5px] font-mono font-semibold shrink-0"
                             :style="\`color: \${getAuditColor(feat.auditState)};\`"
@@ -860,7 +898,7 @@ export function renderTabPower(): string {
                           <span x-show="feat.targetStat"
                             class="text-[10.5px] font-mono opacity-70 shrink-0"
                             style="color: var(--wiki-text-muted);"
-                            x-text="'· ' + feat.targetStat"></span>
+                            x-text="'· ' + getTargetStatLabel(feat.targetStat)"></span>
 
                           <span x-show="feat.tier && String(feat.tier).trim()"
                             class="text-[10.5px] font-mono font-semibold shrink-0"
@@ -871,20 +909,20 @@ export function renderTabPower(): string {
                         <div class="flex items-center gap-1.5 shrink-0" @click.stop>
                           <a x-show="isValidHttpUrl(feat.link)" :href="feat.link" target="_blank" rel="noopener noreferrer"
                             class="inline-flex items-center gap-1 text-[10.5px] font-mono text-sky-300 hover:text-sky-200 hover:underline transition-colors"
-                            title="Abrir evidencia o referencia">
-                            <span>Evidencia</span>
+                            title="${escapeHtmlAttr(t('tabsCombat.power.feats.evidenceTitle'))}">
+                            <span>${t('tabsCombat.power.feats.evidence')}</span>
                             <i data-lucide="external-link" class="w-2.5 h-2.5"></i>
                           </a>
 
                           <button type="button" @click="$store.characters.removeFeat(feat.id)"
                             class="p-1 text-slate-400 hover:text-rose-400 opacity-60 group-hover:opacity-100 transition-all cursor-pointer"
-                            title="Eliminar hazaña">
+                            title="${escapeHtmlAttr(t('tabsCombat.power.feats.deleteTitle'))}">
                             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                           </button>
 
                           <button type="button" @click="toggleFeat(feat.id)"
                             class="p-1 text-slate-400 hover:text-white cursor-pointer"
-                            :title="collapsedFeats[feat.id] ? 'Expandir hazaña' : 'Colapsar hazaña'">
+                            :title="collapsedFeats[feat.id] ? $store.i18n.t('tabsCombat.power.feats.expandTitle') : $store.i18n.t('tabsCombat.power.feats.collapseTitle')">
                             <i data-lucide="chevron-down" class="w-4 h-4 transition-transform"
                               :class="collapsedFeats[feat.id] ? '' : 'rotate-180'"></i>
                           </button>
@@ -897,58 +935,58 @@ export function renderTabPower(): string {
                         :style="\`border-color: color-mix(in srgb, \${getAuditColor(feat.auditState)} 55%, transparent);\`">
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                           <div class="md:col-span-3 space-y-1">
-                            <label class="form-label !mb-0 text-xs">Título del evento / hazaña</label>
+                            <label class="form-label !mb-0 text-xs">${t('tabsCombat.power.feats.titleLabel')}</label>
                             <input type="text" class="form-input text-xs font-medium" x-model="feat.title"
                               @input="$store.characters.scheduleAutoSave()"
-                              placeholder="Título breve de la hazaña..." />
+                              placeholder="${escapeHtmlAttr(t('tabsCombat.power.feats.titlePlaceholder'))}" />
                           </div>
 
                           <div class="space-y-1">
-                            <label class="form-label !mb-0 text-xs">Stat vinculada</label>
+                            <label class="form-label !mb-0 text-xs">${t('tabsCombat.power.feats.statLabel')}</label>
                             <select class="form-select text-xs" x-model="feat.targetStat"
                               @change="$store.characters.scheduleAutoSave()">
-                              <option value="">— Seleccionar stat —</option>
-                              <option value="Attack Potency">Potencia de Ataque (AP)</option>
-                              <option value="Destructive Capacity">Capacidad de Destrucción (DC)</option>
-                              <option value="Striking Strength">Fuerza de Impacto</option>
-                              <option value="Durability">Resistencia / Durabilidad</option>
-                              <option value="Speed">Velocidad</option>
-                              <option value="Lifting Strength">Fuerza de Levantamiento</option>
-                              <option value="Intelligence / IQ">Inteligencia / IQ</option>
-                              <option value="Battle IQ / BIQ">Inteligencia de Combate (BIQ)</option>
-                              <option value="Stamina">Resistencia Energética</option>
-                              <option value="Range">Alcance</option>
-                              <option value="Hax / Resistance">Resistencia / Hax</option>
+                              <option value="">${t('tabsCombat.power.feats.selectStat')}</option>
+                              <option value="Attack Potency">${t('tabsCombat.power.feats.stats.ap')}</option>
+                              <option value="Destructive Capacity">${t('tabsCombat.power.feats.stats.dc')}</option>
+                              <option value="Striking Strength">${t('tabsCombat.power.feats.stats.strikingStrength')}</option>
+                              <option value="Durability">${t('tabsCombat.power.feats.stats.durability')}</option>
+                              <option value="Speed">${t('tabsCombat.power.feats.stats.speed')}</option>
+                              <option value="Lifting Strength">${t('tabsCombat.power.feats.stats.liftingStrength')}</option>
+                              <option value="Intelligence / IQ">${t('tabsCombat.power.feats.stats.iq')}</option>
+                              <option value="Battle IQ / BIQ">${t('tabsCombat.power.feats.stats.biq')}</option>
+                              <option value="Stamina">${t('tabsCombat.power.feats.stats.stamina')}</option>
+                              <option value="Range">${t('tabsCombat.power.feats.stats.range')}</option>
+                              <option value="Hax / Resistance">${t('tabsCombat.power.feats.stats.haxResistance')}</option>
                             </select>
                           </div>
 
                           <div class="space-y-1">
-                            <label class="form-label !mb-0 text-xs">Tier / Nivel justificado</label>
+                            <label class="form-label !mb-0 text-xs">${t('tabsCombat.power.feats.tierLabel')}</label>
                             <input type="text" class="form-input text-xs" x-model="feat.tier"
-                              @input="$store.characters.scheduleAutoSave()" placeholder="Ej. 8-C, Supersónico..." />
+                              @input="$store.characters.scheduleAutoSave()" placeholder="${escapeHtmlAttr(t('tabsCombat.power.feats.tierPlaceholder'))}" />
                           </div>
 
                           <div class="space-y-1">
-                            <label class="form-label !mb-0 text-xs">Estado de auditoría</label>
+                            <label class="form-label !mb-0 text-xs">${t('tabsCombat.power.feats.auditLabel')}</label>
                             <select class="form-select text-xs font-medium" x-model="feat.auditState"
                               :style="\`border-color: color-mix(in srgb, \${getAuditColor(feat.auditState)} 50%, transparent); color: \${getAuditColor(feat.auditState)};\`"
                               @change="$store.characters.scheduleAutoSave()">
-                              <option value="consistent">Consistente</option>
-                              <option value="outlier">Outlier (Exageración / Guionazo)</option>
-                              <option value="anti-feat">Anti-Feat</option>
+                              <option value="consistent">${t('tabsCombat.power.feats.audit.consistent')}</option>
+                              <option value="outlier">${t('tabsCombat.power.feats.audit.outlierOption')}</option>
+                              <option value="anti-feat">${t('tabsCombat.power.feats.audit.antiFeat')}</option>
                             </select>
                           </div>
                         </div>
 
                         <div class="space-y-1">
-                          <label class="form-label !mb-0 text-xs">Contexto narrativo y evidencia</label>
+                          <label class="form-label !mb-0 text-xs">${t('tabsCombat.power.feats.contextLabel')}</label>
                           <textarea class="form-textarea min-h-[72px] text-xs" x-model="feat.context"
                             @input="$store.characters.scheduleAutoSave()"
-                            placeholder="Qué ocurrió, en qué contexto y por qué demuestra este nivel..."></textarea>
+                            placeholder="${escapeHtmlAttr(t('tabsCombat.power.feats.contextPlaceholder'))}"></textarea>
                         </div>
 
                         <div class="space-y-1">
-                          <label class="form-label !mb-0 text-xs">Enlace de referencia / Clip / Escaneo</label>
+                          <label class="form-label !mb-0 text-xs">${t('tabsCombat.power.feats.linkLabel')}</label>
                           <input type="url" class="form-input text-xs font-mono" x-model="feat.link"
                             @input="$store.characters.scheduleAutoSave()" placeholder="https://..." />
                         </div>
@@ -960,7 +998,7 @@ export function renderTabPower(): string {
                 <div x-show="!(ps.feats || []).length" class="py-8 text-center opacity-65 space-y-1.5"
                   style="color: var(--wiki-text-muted);">
                   <i data-lucide="ghost" class="w-7 h-7 mx-auto opacity-55"></i>
-                  <p class="text-xs m-0">Sin hazañas registradas. Pulsa «Añadir hazaña» para documentar proezas y evidencias.</p>
+                  <p class="text-xs m-0">${t('tabsCombat.power.feats.empty')}</p>
                 </div>
               </section>
 

@@ -4,12 +4,15 @@
  * Brinda acceso directo con el pulgar a Fichas, Tier List y Configuración sin alterar escritorio.
  */
 
+import { t } from '@core/i18n/index.ts';
+import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
+
 export function renderMobileNav(): string {
   return `<!-- ==============================================================
      MOBILE BOTTOM NAVIGATION BAR (< 768px)
      ============================================================== -->
 <nav id="mobile-bottom-nav"
-  aria-label="Navegación principal móvil"
+  aria-label="${escapeHtmlAttr(t('nav.mobileNavAria'))}"
   data-protect-contrast="true"
   x-show="!($store.app.activeView === 'tierlist' && $store.tierlist.isZenMode) && !$store.characters?.studioOpen"
   x-cloak
@@ -30,7 +33,7 @@ export function renderMobileNav(): string {
         class="wimsf-mobile-nav-pill absolute top-0 left-1/2 -translate-x-1/2 w-10 h-[2px] rounded-full"
         style="background-color: var(--wiki-accent, #C8AA6E);"></span>
       <i data-lucide="book-open" class="w-4 h-4 shrink-0"></i>
-      <span class="leading-none">Fichas</span>
+      <span class="leading-none">${t('nav.charactersShort')}</span>
     </button>
 
     <!-- 2. Tier List -->
@@ -46,7 +49,7 @@ export function renderMobileNav(): string {
         class="wimsf-mobile-nav-pill absolute top-0 left-1/2 -translate-x-1/2 w-10 h-[2px] rounded-full"
         style="background-color: var(--wiki-accent, #C8AA6E);"></span>
       <i data-lucide="trophy" class="w-4 h-4 shrink-0"></i>
-      <span class="leading-none">Tier List</span>
+      <span class="leading-none">${t('nav.tierList')}</span>
     </button>
 
     <!-- 3. Configuración -->
@@ -62,7 +65,7 @@ export function renderMobileNav(): string {
         class="wimsf-mobile-nav-pill absolute top-0 left-1/2 -translate-x-1/2 w-10 h-[2px] rounded-full"
         style="background-color: var(--wiki-accent, #C8AA6E);"></span>
       <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
-      <span class="leading-none">Ajustes</span>
+      <span class="leading-none">${t('nav.settingsShort')}</span>
     </button>
 
   </div>

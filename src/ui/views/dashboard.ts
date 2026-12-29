@@ -3,12 +3,17 @@
  * Pantalla Principal: Archivo & Hub estilo Fandom Wiki.
  */
 
-const DASHBOARD_SORT_OPTIONS = [
-  { value: 'updated', label: 'Última edición' },
-  { value: 'name_asc', label: 'Nombre (A - Z)' },
-  { value: 'name_desc', label: 'Nombre (Z - A)' },
-  { value: 'created', label: 'Fecha de creación' },
-] as const;
+import { t } from '@core/i18n/index.ts';
+import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
+
+function getDashboardSortOptions(): ReadonlyArray<{ value: string; label: string }> {
+  return [
+    { value: 'updated', label: t('dashboard.sort.updated') },
+    { value: 'name_asc', label: t('dashboard.sort.name_asc') },
+    { value: 'name_desc', label: t('dashboard.sort.name_desc') },
+    { value: 'created', label: t('dashboard.sort.created') },
+  ];
+}
 
 function renderDropOverlay(): string {
   return `
@@ -18,8 +23,8 @@ function renderDropOverlay(): string {
     <div class="p-8 border-2 border-dashed text-center max-w-md bg-[var(--wiki-bg-canvas)]"
       style="border-color: var(--wiki-accent);">
       <i data-lucide="upload-cloud" class="w-10 h-10 mx-auto mb-2 text-[var(--wiki-accent)]"></i>
-      <h3 class="font-display text-lg uppercase font-bold text-white mb-1">Soltar Fichas JSON Aquí</h3>
-      <p class="text-xs text-slate-300">Importación automática para archivos individuales o múltiples.</p>
+      <h3 class="font-display text-lg uppercase font-bold text-white mb-1">${t('dashboard.dropTitle')}</h3>
+      <p class="text-xs text-slate-300">${t('dashboard.dropDesc')}</p>
     </div>
   </div>`;
 }
@@ -243,11 +248,11 @@ function renderCommunityBanner(): string {
               width: ($store.settings.wikiEmblemSize || 44) + 'px',
               height: ($store.settings.wikiEmblemSize || 44) + 'px'
             }"
-            :title="layoutEditMode ? 'Arrastra para mover el emblema y título' : 'Haz clic para cambiar o encuadrar el emblema de cabecera'">
+            :title="layoutEditMode ? $store.i18n.t('dashboard.emblemDragTitle') : $store.i18n.t('dashboard.emblemClickTitle')">
             <img :src="$store.settings.wikiEmblemUrl || $store.settings.activeFavicon || '/favicon.png'" src="/favicon.png"
               :style="$store.settings.wikiEmblemUrl && $store.settings.wikiEmblemCropStyle ? $store.settings.wikiEmblemCropStyle : ''"
               @error="$event.target.src = '/favicon.png'"
-              alt="Emblema del archivo" />
+              alt="${escapeHtmlAttr(t('dashboard.emblemAlt'))}" />
           </button>
 
           <div class="fandom-community-meta min-w-0" x-show="!$store.settings.wikiHideTitle">
@@ -257,7 +262,7 @@ function renderCommunityBanner(): string {
               data-dashboard-title-trigger="true"
               @click="startEditTitle()"
               class="group/wtitle inline-flex items-center gap-2 text-left bg-transparent border-0 p-0 cursor-text min-w-0 max-w-full"
-              :title="layoutEditMode ? 'Arrastra para mover' : 'Haz clic para renombrar tu proyecto o universo'">
+              :title="layoutEditMode ? $store.i18n.t('dashboard.dragToMove') : $store.i18n.t('dashboard.renameProjectTitle')">
               <h1 class="fandom-community-title truncate"
                 :style="{ fontSize: (1.48 * (($store.settings.wikiTitleScale || 100) / 100)).toFixed(3) + 'rem' }"
                 x-text="($store.settings.wikiTitle || '').trim() || &quot;Where's my Ficha&quot;">Where's my Ficha</h1>
@@ -286,7 +291,7 @@ function renderCommunityBanner(): string {
                 data-dashboard-subtitle-trigger="true"
                 @click="startEditSubtitle()"
                 class="group/wsub inline-flex items-center gap-1.5 text-left bg-transparent border-0 p-0 cursor-text min-w-0 max-w-full"
-                title="Haz clic para editar el lema o descripción breve">
+                title="${escapeHtmlAttr(t('dashboard.editSubtitleTitle'))}">
                 <span class="fandom-community-subtitle truncate"
                   :style="{ fontSize: (0.88 * Math.max(0.85, (($store.settings.wikiTitleScale || 100) / 100))).toFixed(3) + 'rem' }"
                   x-text="($store.settings.wikiSubtitle || '').trim()"></span>
@@ -298,8 +303,8 @@ function renderCommunityBanner(): string {
                 data-dashboard-subtitle-add="true"
                 @click="startEditSubtitle()"
                 class="fandom-community-subtitle-ghost"
-                title="Añadir un subtítulo o lema breve debajo del título">
-                + Añadir lema...
+                title="${escapeHtmlAttr(t('dashboard.addSubtitleTitle'))}">
+                ${t('dashboard.addSubtitle')}
               </button>
               <input type="text"
                 x-ref="wikiSubtitleInput"
@@ -312,7 +317,7 @@ function renderCommunityBanner(): string {
                 @keydown.enter.prevent="commitEditSubtitle()"
                 @keydown.escape.prevent="cancelEditSubtitle()"
                 @blur="commitEditSubtitle()"
-                placeholder="Ej. Crónicas de Paradiso · Archivo del mundo"
+                placeholder="${escapeHtmlAttr(t('dashboard.subtitlePlaceholder'))}"
                 class="no-multiline fandom-community-subtitle-input" />
             </div>
           </div>
@@ -321,7 +326,7 @@ function renderCommunityBanner(): string {
           <div x-show="layoutEditMode" x-cloak
             @pointerdown="startHeroScaleDrag($event)"
             class="fandom-hero-scale-handle"
-            title="Arrastra en diagonal para escalar logo y título"></div>
+            title="${escapeHtmlAttr(t('dashboard.scaleHandleTitle'))}"></div>
         </div>
 
         <!-- Cita viva del archivo (opcional, desactivada por defecto) + Controles discretos + Acción Principal -->
@@ -390,7 +395,7 @@ function renderCommunityBanner(): string {
             data-masthead-live-quote="true"
             @click="if (targetCharId) $store.characters.openCharacterSheet(targetCharId)"
             class="fandom-masthead-live-quote"
-            title="Abrir la ficha de este personaje">
+            title="${escapeHtmlAttr(t('dashboard.openQuoteSheetTitle'))}">
             <span class="fandom-masthead-live-quote-text">
               <span x-text="typedText"></span><span x-show="isTyping" class="inline-block w-[1.5px] h-[0.9em] ml-0.5 align-middle animate-pulse" style="background-color: var(--wiki-accent, #C8AA6E);"></span>
             </span>
@@ -407,32 +412,32 @@ function renderCommunityBanner(): string {
               data-masthead-layout-trigger="true"
               @click.stop="openLayoutEditor()"
               class="fandom-masthead-micro-btn"
-              title="Mover, anclar y escalar el logo y título sobre la portada">
+              title="${escapeHtmlAttr(t('dashboard.positionTitle'))}">
               <i data-lucide="move" class="w-3.5 h-3.5"></i>
-              <span class="hidden sm:inline">Posición</span>
+              <span class="hidden sm:inline">${t('dashboard.position')}</span>
             </button>
             <button type="button"
               data-masthead-customize-trigger="true"
               @click.stop="layoutEditMode = false; customizeOpen = !customizeOpen"
               class="fandom-masthead-micro-btn"
               :class="customizeOpen ? 'is-active' : ''"
-              title="Personalizar cabecera (portada, emblema, cita viva)">
+              title="${escapeHtmlAttr(t('dashboard.customizeTitle'))}">
               <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-              <span class="hidden sm:inline">Personalizar</span>
+              <span class="hidden sm:inline">${t('dashboard.customize')}</span>
             </button>
             <button type="button"
               data-masthead-collapse-trigger="true"
               @click.stop="customizeOpen = false; layoutEditMode = false; $store.settings.toggleWikiHeaderCollapsed()"
               class="fandom-masthead-micro-btn"
-              title="Colapsar cabecera (modo compacto)">
+              title="${escapeHtmlAttr(t('dashboard.collapseHeaderTitle'))}">
               <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
             </button>
           </div>
 
           <button type="button" class="souls-btn souls-btn-primary py-2 px-4 text-xs font-semibold shrink-0"
-            @click="$store.characters.createNew()" title="Crear nueva ficha de personaje">
+            @click="$store.characters.createNew()" title="${escapeHtmlAttr(t('dashboard.createSheetTitle'))}">
             <i data-lucide="plus" class="w-4 h-4"></i>
-            <span>Crear Ficha</span>
+            <span>${t('common.createSheet')}</span>
           </button>
         </div>
           </div> <!-- fin heroContentStage -->
@@ -446,11 +451,11 @@ function renderCommunityBanner(): string {
           class="fandom-masthead-popover">
           <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--wiki-border)]">
             <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--wiki-text-main)]">
-              Personalizar cabecera
+              ${t('dashboard.customizePopoverTitle')}
             </span>
             <button type="button" @click="customizeOpen = false"
               class="wiki-flat-btn p-1 text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text-main)]"
-              title="Cerrar">
+              title="${escapeHtmlAttr(t('common.close'))}">
               <i data-lucide="x" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -458,14 +463,14 @@ function renderCommunityBanner(): string {
           <!-- 1. Portada (Imagen o GIF) -->
           <div class="space-y-2.5 pt-3">
             <span class="block text-[10px] font-semibold uppercase tracking-wider text-[var(--wiki-text-muted)]">
-              Portada (Imagen / GIF)
+              ${t('dashboard.coverLabel')}
             </span>
             <div class="flex items-center justify-between gap-2 flex-nowrap">
               <button type="button"
                 @click="customizeOpen = false; $refs.wikiCoverInput.click()"
                 class="wiki-flat-btn inline-flex items-center gap-1 text-[11px] font-medium whitespace-nowrap text-[var(--wiki-accent)] hover:underline">
                 <i data-lucide="image-plus" class="w-3.5 h-3.5 shrink-0"></i>
-                <span x-text="$store.settings.wikiCoverUrl ? 'Cambiar' : 'Subir portada'">Subir portada</span>
+                <span x-text="$store.settings.wikiCoverUrl ? $store.i18n.t('common.change') : $store.i18n.t('dashboard.uploadCover')">${t('dashboard.uploadCover')}</span>
               </button>
               <button type="button"
                 x-show="Boolean($store.settings.wikiCoverUrl)" x-cloak
@@ -473,20 +478,20 @@ function renderCommunityBanner(): string {
                 @click="customizeOpen = false; $store.settings.openCropperForWikiCover()"
                 class="wiki-flat-btn inline-flex items-center gap-1 text-[11px] whitespace-nowrap text-[var(--wiki-text-main)] hover:text-[var(--wiki-accent)]">
                 <i data-lucide="crop" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Encuadrar</span>
+                <span>${t('dashboard.frame')}</span>
               </button>
               <button type="button"
                 x-show="Boolean($store.settings.wikiCoverUrl)" x-cloak
                 @click="$store.settings.removeWikiCoverImage()"
                 class="wiki-flat-btn inline-flex items-center gap-1 text-[11px] whitespace-nowrap text-red-400 hover:text-red-300">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Quitar</span>
+                <span>${t('common.remove')}</span>
               </button>
             </div>
 
             <div x-show="Boolean($store.settings.wikiCoverUrl)" x-cloak class="space-y-1.5 pt-0.5">
               <div class="flex items-center justify-between text-[11px]">
-                <span class="text-[var(--wiki-text-muted)]">Intensidad</span>
+                <span class="text-[var(--wiki-text-muted)]">${t('dashboard.intensity')}</span>
                 <span class="font-mono text-[10.5px] font-semibold tabular-nums text-[var(--wiki-accent)]"
                   x-text="\`\${$store.settings.wikiCoverOpacity ?? 65}%\`">65%</span>
               </div>
@@ -497,21 +502,21 @@ function renderCommunityBanner(): string {
                 @change="$store.settings.saveGlobalSettings()"
                 class="wiki-range rounded-full"
                 :style="(() => { const p = Math.round((($store.settings.wikiCoverOpacity ?? 65) - 10) / 90 * 100); return \`background: linear-gradient(to right, var(--wiki-accent) 0%, var(--wiki-accent) \${p}%, var(--wiki-border-strong) \${p}%, var(--wiki-border-strong) 100%);\`; })()"
-                aria-label="Intensidad de la portada en porcentaje" />
+                aria-label="${escapeHtmlAttr(t('dashboard.intensityAria'))}" />
             </div>
           </div>
 
           <!-- 2. Emblema independiente -->
           <div class="space-y-2.5 pt-3 border-t border-[var(--wiki-border)]">
             <span class="block text-[10px] font-semibold uppercase tracking-wider text-[var(--wiki-text-muted)]">
-              Emblema de cabecera
+              ${t('dashboard.emblemLabel')}
             </span>
             <div class="flex items-center justify-between gap-2 flex-nowrap">
               <button type="button"
                 @click="customizeOpen = false; $refs.wikiEmblemInput.click()"
                 class="wiki-flat-btn inline-flex items-center gap-1 text-[11px] font-medium whitespace-nowrap text-[var(--wiki-accent)] hover:underline">
                 <i data-lucide="upload" class="w-3.5 h-3.5 shrink-0"></i>
-                <span x-text="$store.settings.wikiEmblemUrl ? 'Cambiar' : 'Subir emblema'">Subir emblema</span>
+                <span x-text="$store.settings.wikiEmblemUrl ? $store.i18n.t('common.change') : $store.i18n.t('dashboard.uploadEmblem')">${t('dashboard.uploadEmblem')}</span>
               </button>
               <button type="button"
                 x-show="Boolean($store.settings.wikiEmblemUrl)" x-cloak
@@ -519,18 +524,18 @@ function renderCommunityBanner(): string {
                 @click="customizeOpen = false; $store.settings.openCropperForWikiEmblem()"
                 class="wiki-flat-btn inline-flex items-center gap-1 text-[11px] whitespace-nowrap text-[var(--wiki-text-main)] hover:text-[var(--wiki-accent)]">
                 <i data-lucide="crop" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Encuadrar</span>
+                <span>${t('dashboard.frame')}</span>
               </button>
               <button type="button"
                 x-show="Boolean($store.settings.wikiEmblemUrl)" x-cloak
                 @click="$store.settings.removeWikiEmblemImage()"
                 class="wiki-flat-btn inline-flex items-center gap-1 text-[11px] whitespace-nowrap text-[var(--wiki-text-muted)] hover:text-[var(--wiki-text-main)]">
                 <i data-lucide="rotate-ccw" class="w-3 h-3 shrink-0"></i>
-                <span>Favicon</span>
+                <span>${t('dashboard.favicon')}</span>
               </button>
             </div>
             <label class="flex items-center justify-between gap-3 cursor-pointer pt-0.5 select-none">
-              <span class="text-xs text-[var(--wiki-text-main)]">Ocultar emblema</span>
+              <span class="text-xs text-[var(--wiki-text-main)]">${t('dashboard.hideEmblem')}</span>
               <button type="button" role="switch"
                 :aria-checked="String(Boolean($store.settings.wikiHideEmblem))"
                 @click="$store.settings.toggleWikiHideEmblem(); $nextTick(() => clampHeroPosition(true))"
@@ -545,12 +550,12 @@ function renderCommunityBanner(): string {
           <!-- 3. Detalles opcionales -->
           <div class="space-y-2.5 pt-3 border-t border-[var(--wiki-border)]">
             <span class="block text-[10px] font-semibold uppercase tracking-wider text-[var(--wiki-text-muted)]">
-              Detalles visuales
+              ${t('dashboard.visualDetails')}
             </span>
             <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
               <div class="min-w-0">
-                <span class="block text-xs text-[var(--wiki-text-main)]">Cita viva del archivo</span>
-                <span class="block text-[10px] text-[var(--wiki-text-muted)]">Frase rotativa de tus fichas</span>
+                <span class="block text-xs text-[var(--wiki-text-main)]">${t('dashboard.liveQuote')}</span>
+                <span class="block text-[10px] text-[var(--wiki-text-muted)]">${t('dashboard.liveQuoteHint')}</span>
               </div>
               <button type="button" role="switch"
                 data-masthead-toggle-quote="true"
@@ -564,7 +569,7 @@ function renderCommunityBanner(): string {
             </label>
 
             <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
-              <span class="text-xs text-[var(--wiki-text-main)]">Franja superior de acento</span>
+              <span class="text-xs text-[var(--wiki-text-main)]">${t('dashboard.topAccentBar')}</span>
               <button type="button" role="switch"
                 :aria-checked="String(Boolean($store.settings.wikiShowAccentBar))"
                 @click="$store.settings.toggleWikiShowAccentBar()"
@@ -579,7 +584,7 @@ function renderCommunityBanner(): string {
               <button type="button" @click="openLayoutEditor()"
                 class="wiki-flat-btn is-primary !px-0 text-[11px]">
                 <i data-lucide="move" class="w-3.5 h-3.5"></i>
-                <span>Ajustar posición y escala</span>
+                <span>${t('dashboard.adjustPositionScale')}</span>
               </button>
             </div>
           </div>
@@ -596,21 +601,21 @@ function renderCommunityBanner(): string {
 
         <!-- Matriz de anclaje 3×3 sin caja -->
         <div class="flex items-center gap-3 shrink-0">
-          <div class="grid grid-cols-3 gap-1" title="Anclaje rápido dentro de la cabecera">
+          <div class="grid grid-cols-3 gap-1" title="${escapeHtmlAttr(t('dashboard.anchorGridTitle'))}">
             <template x-for="pt in [
-              { x: 'left', y: 'top', t: 'Arriba izquierda' },
-              { x: 'center', y: 'top', t: 'Arriba centro' },
-              { x: 'right', y: 'top', t: 'Arriba derecha' },
-              { x: 'left', y: 'center', t: 'Centro izquierda' },
-              { x: 'center', y: 'center', t: 'Centro' },
-              { x: 'right', y: 'center', t: 'Centro derecha' },
-              { x: 'left', y: 'bottom', t: 'Abajo izquierda' },
-              { x: 'center', y: 'bottom', t: 'Abajo centro' },
-              { x: 'right', y: 'bottom', t: 'Abajo derecha' }
+              { x: 'left', y: 'top', tk: 'dashboard.anchors.topLeft' },
+              { x: 'center', y: 'top', tk: 'dashboard.anchors.topCenter' },
+              { x: 'right', y: 'top', tk: 'dashboard.anchors.topRight' },
+              { x: 'left', y: 'center', tk: 'dashboard.anchors.centerLeft' },
+              { x: 'center', y: 'center', tk: 'dashboard.anchors.center' },
+              { x: 'right', y: 'center', tk: 'dashboard.anchors.centerRight' },
+              { x: 'left', y: 'bottom', tk: 'dashboard.anchors.bottomLeft' },
+              { x: 'center', y: 'bottom', tk: 'dashboard.anchors.bottomCenter' },
+              { x: 'right', y: 'bottom', tk: 'dashboard.anchors.bottomRight' }
             ]" :key="pt.x + '-' + pt.y">
               <button type="button"
                 @click="$store.settings.setWikiHeroAnchor(pt.x, pt.y); $nextTick(() => clampHeroPosition(true))"
-                :title="pt.t"
+                :title="$store.i18n.t(pt.tk)"
                 class="w-3.5 h-3.5 flex items-center justify-center cursor-pointer transition-transform hover:scale-125">
                 <span class="w-2 h-2 rounded-sm transition-colors"
                   :style="($store.settings.wikiHeroAlignX === pt.x && $store.settings.wikiHeroAlignY === pt.y)
@@ -626,7 +631,7 @@ function renderCommunityBanner(): string {
         <div class="flex-1 min-w-[260px] grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="space-y-1">
             <div class="flex justify-between text-[10.5px]">
-              <span style="color: var(--wiki-text-muted);">Emblema</span>
+              <span style="color: var(--wiki-text-muted);">${t('dashboard.sliderEmblem')}</span>
               <span class="font-mono font-semibold" style="color: var(--wiki-accent);" x-text="($store.settings.wikiEmblemSize || 44) + 'px'"></span>
             </div>
             <input type="range" min="28" max="180" step="2"
@@ -638,7 +643,7 @@ function renderCommunityBanner(): string {
 
           <div class="space-y-1">
             <div class="flex justify-between text-[10.5px]">
-              <span style="color: var(--wiki-text-muted);">Título</span>
+              <span style="color: var(--wiki-text-muted);">${t('dashboard.sliderTitle')}</span>
               <span class="font-mono font-semibold" style="color: var(--wiki-accent);" x-text="($store.settings.wikiTitleScale || 100) + '%'"></span>
             </div>
             <input type="range" min="70" max="180" step="5"
@@ -650,7 +655,7 @@ function renderCommunityBanner(): string {
 
           <div class="space-y-1">
             <div class="flex justify-between text-[10.5px]">
-              <span style="color: var(--wiki-text-muted);">Alto portada</span>
+              <span style="color: var(--wiki-text-muted);">${t('dashboard.sliderCoverHeight')}</span>
               <span class="font-mono font-semibold" style="color: var(--wiki-accent);" x-text="($store.settings.wikiHeroHeight || 136) + 'px'"></span>
             </div>
             <input type="range" min="104" max="360" step="4"
@@ -666,25 +671,25 @@ function renderCommunityBanner(): string {
           <button type="button" @click="$store.settings.toggleWikiHeroStack(); $nextTick(() => clampHeroPosition(true))"
             class="wiki-flat-tab !py-1 !px-2 text-[11px]"
             :class="{ 'is-active': $store.settings.wikiHeroStack }"
-            title="Colocar emblema arriba del título o al lado">
-            <span x-text="$store.settings.wikiHeroStack ? 'Apilado' : 'En línea'"></span>
+            title="${escapeHtmlAttr(t('dashboard.stackTitle'))}">
+            <span x-text="$store.settings.wikiHeroStack ? $store.i18n.t('dashboard.stacked') : $store.i18n.t('dashboard.inline')"></span>
           </button>
           <button type="button" @click="$store.settings.toggleWikiHideTitle(); $nextTick(() => clampHeroPosition(true))"
             class="wiki-flat-tab !py-1 !px-2 text-[11px]"
             :class="{ 'is-active': $store.settings.wikiHideTitle }"
-            title="Ocultar el título de texto (ideal si tu emblema ya es un logo completo)">
-            <span>Solo emblema</span>
+            title="${escapeHtmlAttr(t('dashboard.emblemOnlyTitle'))}">
+            <span>${t('dashboard.emblemOnly')}</span>
           </button>
           <span class="wiki-flat-divider"></span>
           <button type="button" @click="$store.settings.resetWikiHeroLayout(); $nextTick(() => clampHeroPosition(true))"
-            class="wiki-flat-btn text-[11px]" title="Restablecer posición y escalas">
+            class="wiki-flat-btn text-[11px]" title="${escapeHtmlAttr(t('dashboard.resetLayoutTitle'))}">
             <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-            <span>Restablecer</span>
+            <span>${t('common.reset')}</span>
           </button>
           <button type="button" @click="layoutEditMode = false"
             class="wiki-flat-btn is-primary text-xs font-semibold">
             <i data-lucide="check" class="w-3.5 h-3.5"></i>
-            <span>Listo</span>
+            <span>${t('common.done')}</span>
           </button>
         </div>
       </div>
@@ -696,7 +701,7 @@ function renderCommunityBanner(): string {
             :class="{ 'is-active': $store.characters.activeFolderId === 'all' && !$store.characters.filterFavorite }"
             @click="$store.characters.filterFavorite = false; $store.characters.setActiveFolder('all')">
             <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-            <span>Todas las Fichas</span>
+            <span>${t('dashboard.allSheets')}</span>
             <span class="opacity-45 text-[11px] font-mono tabular-nums" x-text="$store.characters.list.length"></span>
           </button>
 
@@ -706,7 +711,7 @@ function renderCommunityBanner(): string {
             :class="{ 'is-active': $store.characters.filterFavorite }"
             @click="$store.characters.toggleFilterFavorite()">
             <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400"></i>
-            <span>Favoritas</span>
+            <span>${t('dashboard.favorites')}</span>
             <span class="opacity-45 text-[11px] font-mono tabular-nums" x-text="$store.characters.list.filter(c => c.isFavorite).length"></span>
           </button>
 
@@ -723,9 +728,9 @@ function renderCommunityBanner(): string {
             @dragover.prevent="$store.characters.handleDragOverFolder($event, 'unassigned')"
             @dragleave="$store.characters.handleDragLeaveFolder($event, 'unassigned')"
             @drop.stop.prevent="$store.characters.handleDropOnFolder($event, 'unassigned')"
-            title="Fichas sin carpeta (suelta una ficha aquí para sacarla de su carpeta)">
+            title="${escapeHtmlAttr(t('dashboard.unassignedTitle'))}">
             <i data-lucide="folder" class="w-3.5 h-3.5 opacity-70"></i>
-            <span>Sin Carpeta</span>
+            <span>${t('dashboard.unassigned')}</span>
             <span class="opacity-45 text-[11px] font-mono tabular-nums" x-text="$store.characters.unassignedCharCount"></span>
           </button>
 
@@ -750,7 +755,7 @@ function renderCommunityBanner(): string {
               @dragover.prevent="$store.characters.handleDragOverFolder($event, folder.id)"
               @dragleave="$store.characters.handleDragLeaveFolder($event, folder.id)"
               @drop.stop.prevent="$store.characters.handleDropOnFolder($event, folder.id)"
-              :title="\`Abrir carpeta «\${folder.name}» · Arrastra fichas aquí o arrastra la pestaña para reordenar\`">
+              :title="$store.i18n.t('dashboard.openFolderDragTitle', { name: folder.name })">
               <template x-if="folder.customLogo">
                 <span class="w-4 h-4 rounded overflow-hidden inline-flex items-center justify-center shrink-0 border"
                   :style="\`border-color: \${folder.color || 'var(--wiki-accent)'};\`">
@@ -769,9 +774,9 @@ function renderCommunityBanner(): string {
 
           <!-- Botón Añadir Categoría -->
           <button type="button" class="fandom-subnav-tab text-[var(--wiki-accent)]"
-            @click="$store.characters.openCreateFolderModal()" title="Crear nueva carpeta o categoría de universo">
+            @click="$store.characters.openCreateFolderModal()" title="${escapeHtmlAttr(t('dashboard.addCategoryTitle'))}">
             <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
-            <span>+ Categoría</span>
+            <span>${t('dashboard.addCategory')}</span>
           </button>
         </div>
 
@@ -781,15 +786,15 @@ function renderCommunityBanner(): string {
           <button type="button"
             class="fandom-subnav-compact-btn text-[var(--wiki-accent)] font-semibold"
             @click="$store.characters.createNew()"
-            title="Crear nueva ficha de personaje">
+            title="${escapeHtmlAttr(t('dashboard.createSheetTitle'))}">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-            <span>Ficha</span>
+            <span>${t('dashboard.sheetShort')}</span>
           </button>
           <button type="button"
             data-masthead-expand-trigger="true"
             class="fandom-subnav-compact-btn"
             @click="$store.settings.toggleWikiHeaderCollapsed()"
-            title="Expandir cabecera">
+            title="${escapeHtmlAttr(t('dashboard.expandHeaderTitle'))}">
             <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
           </button>
         </div>
@@ -814,22 +819,22 @@ function renderCommunityBanner(): string {
           </template>
           <span class="font-semibold text-white truncate" x-text="$store.characters.activeFolder.name"></span>
           <span class="text-slate-400 font-mono text-[11px]"
-            x-text="\`· \${$store.characters.getFolderCharCount($store.characters.activeFolder.id)} ficha(s)\`"></span>
+            x-text="$store.i18n.t('dashboard.folderSheetCount', { count: $store.characters.getFolderCharCount($store.characters.activeFolder.id) })"></span>
         </div>
 
         <div class="flex items-center gap-1.5 flex-wrap relative">
           <div class="relative" @click.outside="openAddChars = false">
             <button type="button" class="souls-btn souls-btn-primary text-[11px] py-1 px-2.5 cursor-pointer flex items-center gap-1"
               @click="openAddChars = !openAddChars"
-              title="Seleccionar fichas existentes para añadirlas a esta carpeta">
+              title="${escapeHtmlAttr(t('dashboard.addSheetsTitle'))}">
               <i data-lucide="plus" class="w-3 h-3"></i>
-              <span>Meter Fichas</span>
+              <span>${t('dashboard.addSheets')}</span>
             </button>
 
             <div x-show="openAddChars" x-cloak
               class="absolute right-0 top-full mt-1.5 w-64 max-h-64 overflow-y-auto p-1.5 bg-[var(--wiki-bg-elevated)] border border-[var(--wiki-border-strong)] z-[60] shadow-2xl space-y-0.5">
-              <div class="px-2 py-1 text-[10px] font-mono uppercase text-slate-400 border-b border-white/10">
-                Añadir a «<span x-text="$store.characters.activeFolder.name"></span>»
+              <div class="px-2 py-1 text-[10px] font-mono uppercase text-slate-400 border-b border-white/10"
+                x-text="$store.i18n.t('dashboard.addToFolder', { name: $store.characters.activeFolder.name })">
               </div>
               <template x-for="cand in $store.characters.list.filter(c => c.folderId !== $store.characters.activeFolderId)" :key="cand.id">
                 <button type="button"
@@ -844,28 +849,28 @@ function renderCommunityBanner(): string {
                       <span class="w-5 h-5 rounded bg-white/10 flex items-center justify-center text-[10px] font-bold text-slate-300 shrink-0"
                         x-text="(cand.name || '?').slice(0, 1).toUpperCase()"></span>
                     </template>
-                    <span class="truncate" x-text="cand.name || cand.basics?.fullName || 'Sin Nombre'"></span>
+                    <span class="truncate" x-text="cand.name || cand.basics?.fullName || $store.i18n.t('common.unnamed')"></span>
                   </span>
-                  <span class="text-[10px] font-mono text-[var(--wiki-accent)] shrink-0">+ Meter</span>
+                  <span class="text-[10px] font-mono text-[var(--wiki-accent)] shrink-0">${t('dashboard.addShort')}</span>
                 </button>
               </template>
               <div x-show="$store.characters.list.filter(c => c.folderId !== $store.characters.activeFolderId).length === 0"
                 class="px-2 py-2 text-[11px] text-slate-400 italic text-center">
-                Todas las fichas ya están en esta carpeta.
+                ${t('dashboard.allInFolder')}
               </div>
             </div>
           </div>
 
           <button type="button" class="souls-btn text-[11px] py-1 px-2 cursor-pointer flex items-center gap-1"
-            @click="$store.characters.openEditFolderModal($store.characters.activeFolder)" title="Editar carpeta">
+            @click="$store.characters.openEditFolderModal($store.characters.activeFolder)" title="${escapeHtmlAttr(t('dashboard.editFolderTitle'))}">
             <i data-lucide="pencil" class="w-3 h-3"></i>
-            <span>Editar</span>
+            <span>${t('common.edit')}</span>
           </button>
 
           <button type="button" class="souls-btn text-[11px] py-1 px-2 cursor-pointer !text-rose-400 flex items-center gap-1"
-            @click="$store.characters.confirmDeleteFolder($store.characters.activeFolder)" title="Eliminar carpeta">
+            @click="$store.characters.confirmDeleteFolder($store.characters.activeFolder)" title="${escapeHtmlAttr(t('dashboard.deleteFolderTitle'))}">
             <i data-lucide="trash-2" class="w-3 h-3"></i>
-            <span>Eliminar</span>
+            <span>${t('common.delete')}</span>
           </button>
         </div>
       </div>
@@ -873,9 +878,9 @@ function renderCommunityBanner(): string {
 }
 
 function renderSearchAndSortBar(): string {
-  const optionsHtml = DASHBOARD_SORT_OPTIONS.map(
-    (opt) => `<option value="${opt.value}">${opt.label}</option>`,
-  ).join('\n          ');
+  const optionsHtml = getDashboardSortOptions()
+    .map((opt) => `<option value="${opt.value}">${opt.label}</option>`)
+    .join('\n          ');
 
   return `
     <!-- 2. BARRA DE HERRAMIENTAS UNIFICADA (BÚSQUEDA, COLECCIONES, VISTA Y ORDEN) -->
@@ -884,11 +889,11 @@ function renderSearchAndSortBar(): string {
         <i data-lucide="search" class="w-4 h-4 fandom-search-icon"></i>
         <input type="text"
           x-model="$store.characters.searchQuery"
-          placeholder="Buscar por nombre, rol, apodo o universo..."
-          aria-label="Buscar en la Wiki"
+          placeholder="${escapeHtmlAttr(t('dashboard.searchPlaceholder'))}"
+          aria-label="${escapeHtmlAttr(t('dashboard.searchAria'))}"
           class="fandom-search-input" />
         <button type="button" x-show="$store.characters.searchQuery" @click="$store.characters.searchQuery = ''"
-          class="fandom-search-clear" title="Limpiar búsqueda">
+          class="fandom-search-clear" title="${escapeHtmlAttr(t('dashboard.clearSearch'))}">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -903,40 +908,40 @@ function renderSearchAndSortBar(): string {
           class="souls-btn text-xs py-1.5 px-2.5 shrink-0"
           :style="$store.characters.showFolderDeck ? 'border-color: var(--wiki-accent); color: var(--wiki-accent); background: var(--wiki-accent-dim);' : ''"
           @click="$store.characters.toggleFolderDeck()"
-          :title="$store.characters.showFolderDeck ? 'Ocultar vista rápida de colecciones' : 'Mostrar vista rápida de colecciones'">
+          :title="$store.characters.showFolderDeck ? $store.i18n.t('dashboard.hideCollectionsTitle') : $store.i18n.t('dashboard.showCollectionsTitle')">
           <i data-lucide="folder" class="w-3.5 h-3.5 shrink-0"></i>
-          <span>Colecciones</span>
+          <span>${t('dashboard.collections')}</span>
           <span class="font-mono text-[10.5px] opacity-60 tabular-nums" x-text="$store.characters.folders.length"></span>
         </button>
 
         <!-- Selector de Modo de Vista (Cuadrícula vs Panorámica) -->
-        <div class="wiki-segmented" role="group" aria-label="Tipo de vista del archivo">
+        <div class="wiki-segmented" role="group" aria-label="${escapeHtmlAttr(t('dashboard.viewModeAria'))}">
           <button
             type="button"
             class="wiki-segmented-btn"
             :class="$store.characters.rosterViewMode !== 'banner' ? 'is-active' : ''"
             @click="$store.characters.setRosterViewMode('grid')"
-            title="Vista en cuadrícula de tarjetas"
+            title="${escapeHtmlAttr(t('dashboard.viewGridTitle'))}"
           >
             <i data-lucide="layout-grid" class="w-3.5 h-3.5 shrink-0"></i>
-            <span>Cuadrícula</span>
+            <span>${t('dashboard.viewGrid')}</span>
           </button>
           <button
             type="button"
             class="wiki-segmented-btn"
             :class="$store.characters.rosterViewMode === 'banner' ? 'is-active' : ''"
             @click="$store.characters.setRosterViewMode('banner')"
-            title="Vista panorámica horizontal 16:5"
+            title="${escapeHtmlAttr(t('dashboard.viewBannerTitle'))}"
           >
             <i data-lucide="rows-3" class="w-3.5 h-3.5 shrink-0"></i>
-            <span>Panorámica</span>
+            <span>${t('dashboard.viewBanner')}</span>
           </button>
         </div>
 
         <!-- Selector de Orden en una sola línea -->
         <div class="fandom-sort-field">
           <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 shrink-0 opacity-65" style="color: var(--wiki-text-muted);"></i>
-          <select x-model="$store.characters.sortBy" aria-label="Ordenar fichas por" class="souls-input text-xs py-1.5 px-2.5 !w-auto">
+          <select x-model="$store.characters.sortBy" aria-label="${escapeHtmlAttr(t('dashboard.sortAria'))}" class="souls-input text-xs py-1.5 px-2.5 !w-auto">
             ${optionsHtml}
           </select>
         </div>
@@ -985,16 +990,16 @@ function renderSkeletonAndEmpty(): string {
       <template x-if="!$store.characters.loading && $store.characters.paginatedList.length === 0">
         <div class="p-12 text-center bg-[var(--wiki-bg-canvas)] border border-[var(--wiki-border-strong)] max-w-lg mx-auto">
           <i data-lucide="book-open" class="w-10 h-10 mx-auto text-slate-500 mb-3"></i>
-          <h3 class="font-wiki-serif text-lg text-white mb-1">No se encontraron artículos</h3>
-          <p class="text-xs text-slate-400 mb-4">No hay personajes registrados en esta categoría o con este criterio de búsqueda.</p>
+          <h3 class="font-wiki-serif text-lg text-white mb-1">${t('dashboard.emptyTitle')}</h3>
+          <p class="text-xs text-slate-400 mb-4">${t('dashboard.emptyDesc')}</p>
           <div class="flex items-center justify-center gap-2">
             <button type="button" class="souls-btn text-xs py-1.5 px-3"
               @click="$store.characters.clearDashboardFilters(); $store.characters.setActiveFolder('all');">
-              Ver Todas las Fichas
+              ${t('dashboard.viewAllSheets')}
             </button>
             <button type="button" class="souls-btn souls-btn-primary text-xs py-1.5 px-3"
               @click="$store.characters.createNew()">
-              + Crear Primera Ficha
+              ${t('dashboard.createFirstSheet')}
             </button>
           </div>
         </div>
@@ -1008,20 +1013,20 @@ function renderFolderCollectionDeck(): string {
       class="folder-deck-section fandom-deck-panel"
       x-show="!$store.characters.loading && $store.characters.showFolderDeck && $store.characters.activeFolderId === 'all' && !$store.characters.filterFavorite && $store.characters.folders.length > 0"
       x-cloak
-      aria-label="Colecciones y Carpetas">
+      aria-label="${escapeHtmlAttr(t('dashboard.collectionsAria'))}">
       <div class="flex items-center justify-between gap-2 pb-2 border-b" style="border-color: var(--wiki-border);">
         <div class="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider" style="color: var(--wiki-text-muted);">
           <i data-lucide="folder" class="w-3.5 h-3.5 text-[var(--wiki-accent)]"></i>
-          <span>Colecciones</span>
+          <span>${t('dashboard.collections')}</span>
           <span class="opacity-50 tabular-nums" x-text="$store.characters.folders.length"></span>
         </div>
         <button type="button"
           class="text-[11px] font-mono flex items-center gap-1 px-2 py-0.5 rounded hover:bg-white/10 transition-colors cursor-pointer"
           style="color: var(--wiki-text-muted);"
           @click="$store.characters.toggleFolderDeck()"
-          title="Ocultar tarjetas de colección">
+          title="${escapeHtmlAttr(t('dashboard.hideDeckTitle'))}">
           <i data-lucide="chevron-up" class="w-3 h-3"></i>
-          <span>Ocultar</span>
+          <span>${t('common.hide')}</span>
         </button>
       </div>
 
@@ -1044,7 +1049,7 @@ function renderFolderCollectionDeck(): string {
             @dragover.prevent="$store.characters.handleDragOverFolder($event, folder.id)"
             @dragleave="$store.characters.handleDragLeaveFolder($event, folder.id)"
             @drop.stop.prevent="$store.characters.handleDropOnFolder($event, folder.id)"
-            :title="\`Abrir colección «\${folder.name}» (suelta fichas aquí para guardarlas)\`">
+            :title="$store.i18n.t('dashboard.openCollectionTitle', { name: folder.name })">
 
             <!-- Izquierda: Logo/Ícono + Nombre + Contador + Acciones rápidas -->
             <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -1066,12 +1071,12 @@ function renderFolderCollectionDeck(): string {
                 </div>
                 <div class="flex items-center gap-1.5 mt-0.5">
                   <span class="text-[10.5px] font-mono text-slate-400 leading-none"
-                    x-text="\`\${$store.characters.getFolderCharCount(folder.id)} \${$store.characters.getFolderCharCount(folder.id) === 1 ? 'ficha' : 'fichas'}\`"></span>
+                    x-text="$store.i18n.t('dashboard.deckSheetCount', { count: $store.characters.getFolderCharCount(folder.id) })"></span>
                   <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity" @click.stop>
                     <button type="button"
                       @click.stop="$store.characters.openEditFolderModal(folder)"
                       class="p-0.5 rounded text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
-                      title="Editar carpeta">
+                      title="${escapeHtmlAttr(t('dashboard.editFolderTitle'))}">
                       <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
                       </svg>
@@ -1079,7 +1084,7 @@ function renderFolderCollectionDeck(): string {
                     <button type="button"
                       @click.stop="$store.characters.confirmDeleteFolder(folder)"
                       class="p-0.5 rounded text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 cursor-pointer"
-                      title="Eliminar carpeta">
+                      title="${escapeHtmlAttr(t('dashboard.deleteFolderTitle'))}">
                       <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M3 6h18" />
                         <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
@@ -1111,7 +1116,7 @@ function renderFolderCollectionDeck(): string {
             </template>
 
             <template x-if="$store.characters.getFolderPreviewChars(folder.id, 3).length === 0">
-              <div class="folder-deck-empty-slot shrink-0" title="Suelta una ficha aquí">
+              <div class="folder-deck-empty-slot shrink-0" title="${escapeHtmlAttr(t('dashboard.dropSheetHere'))}">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M5 12h14" /><path d="M12 5v14" />
                 </svg>
@@ -1147,7 +1152,7 @@ function renderBannerCharacterCards(): string {
             @dragleave="$store.characters.handleDragLeaveChar($event, char.id)"
             @drop="$store.characters.handleDropOnChar($event, char.id)"
             @click="$store.characters.openCharacterSheet(char.id)"
-            :title="\`Abrir ficha: \${char.name || 'Sin Nombre'} (arrástrala a una carpeta o sobre otra ficha para agrupar)\`">
+            :title="$store.i18n.t('dashboard.openSheetDragTitle', { name: char.name || $store.i18n.t('common.unnamed') })">
 
             <!-- Overlay táctil al apilar otra ficha encima -->
             <div x-show="$store.characters.dragOverCharId === char.id" x-cloak class="card-stack-drop-overlay">
@@ -1191,7 +1196,7 @@ function renderBannerCharacterCards(): string {
                 :style="char.isFavorite
                   ? { color: 'var(--wiki-accent)' }
                   : {}"
-                :title="char.isFavorite ? 'Quitar de favoritas' : 'Marcar como favorita'"
+                :title="char.isFavorite ? $store.i18n.t('dashboard.removeFavoriteTitle') : $store.i18n.t('dashboard.markFavoriteTitle')"
               >
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" :fill="char.isFavorite ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
@@ -1204,7 +1209,7 @@ function renderBannerCharacterCards(): string {
                   @click.stop="isMenuOpen = !isMenuOpen"
                   class="fandom-card-action-btn w-7 h-7 rounded-lg flex items-center justify-center border-0 cursor-pointer transition-all"
                   :class="isMenuOpen ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'"
-                  title="Opciones de ficha"
+                  title="${escapeHtmlAttr(t('dashboard.sheetOptionsTitle'))}"
                 >
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="12" r="1.5" />
@@ -1232,12 +1237,12 @@ function renderBannerCharacterCards(): string {
                       @click.stop="$store.characters.toggleFavorite(char.id); isMenuOpen = false"
                       class="px-2 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:bg-white/10 cursor-pointer text-[11px] font-medium transition-colors"
                       :style="char.isFavorite ? { color: 'var(--wiki-accent)', background: 'color-mix(in srgb, var(--wiki-accent) 12%, transparent)' } : { color: 'var(--wiki-text-main)' }"
-                      :title="char.isFavorite ? 'Quitar de Favoritas' : 'Marcar como Favorita'"
+                      :title="char.isFavorite ? $store.i18n.t('dashboard.removeFavoriteTitle') : $store.i18n.t('dashboard.markFavoriteTitle')"
                     >
                       <svg class="w-3.5 h-3.5 shrink-0" style="color: var(--wiki-accent);" viewBox="0 0 24 24" :fill="char.isFavorite ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2">
                         <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
                       </svg>
-                      <span x-text="char.isFavorite ? 'Favorita' : 'Favorita'"></span>
+                      <span>${t('dashboard.favorite')}</span>
                     </button>
 
                     <button
@@ -1245,13 +1250,13 @@ function renderBannerCharacterCards(): string {
                       @click.stop="$store.characters.toggleLocked(char.id); isMenuOpen = false"
                       class="px-2 py-1.5 rounded-lg flex items-center justify-center gap-1.5 hover:bg-white/10 cursor-pointer text-[11px] font-medium transition-colors"
                       :style="char.isLocked ? { color: 'var(--wiki-accent)', background: 'color-mix(in srgb, var(--wiki-accent) 12%, transparent)' } : { color: 'var(--wiki-text-main)' }"
-                      :title="char.isLocked ? 'Desbloquear Ficha' : 'Proteger contra Edición'"
+                      :title="char.isLocked ? $store.i18n.t('dashboard.unlockSheetTitle') : $store.i18n.t('dashboard.protectSheetTitle')"
                     >
                       <svg class="w-3.5 h-3.5 shrink-0" style="color: var(--wiki-accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
                         <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                       </svg>
-                      <span x-text="char.isLocked ? 'Protegida' : 'Proteger'"></span>
+                      <span x-text="char.isLocked ? $store.i18n.t('dashboard.protected') : $store.i18n.t('dashboard.protect')"></span>
                     </button>
                   </div>
 
@@ -1265,7 +1270,7 @@ function renderBannerCharacterCards(): string {
                       <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
                       <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
                     </svg>
-                    <span>Duplicar Ficha</span>
+                    <span>${t('dashboard.duplicateSheet')}</span>
                   </button>
 
                   <button
@@ -1280,7 +1285,7 @@ function renderBannerCharacterCards(): string {
                       <path d="m8 21-4-4 4-4" />
                       <path d="M4 17h16" />
                     </svg>
-                    <span x-text="char.sheetType === 'classic' ? 'Pasar a Ficha A' : 'Pasar a Ficha B'"></span>
+                    <span x-text="char.sheetType === 'classic' ? $store.i18n.t('dashboard.convertToSheetA') : $store.i18n.t('dashboard.convertToSheetB')"></span>
                   </button>
 
                   <button
@@ -1294,7 +1299,7 @@ function renderBannerCharacterCards(): string {
                       <circle cx="8.5" cy="8.5" r="1.5" />
                       <polyline points="21 15 16 10 5 21" />
                     </svg>
-                    <span x-text="char.sheetType === 'classic' ? 'Exportar Dossier' : 'Exportar Imagen'"></span>
+                    <span x-text="char.sheetType === 'classic' ? $store.i18n.t('dashboard.exportDossier') : $store.i18n.t('dashboard.exportImage')"></span>
                   </button>
 
                   <!-- Submenú desplegable: Mover a Carpeta (evita scroll innecesario) -->
@@ -1308,7 +1313,7 @@ function renderBannerCharacterCards(): string {
                       <svg class="w-3.5 h-3.5 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
                       </svg>
-                      <span class="truncate">Guardar en carpeta</span>
+                      <span class="truncate">${t('dashboard.saveInFolder')}</span>
                     </span>
                     <svg class="w-3 h-3 shrink-0 opacity-70 transition-transform" :class="folderOpen ? 'rotate-90' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <polyline points="9 18 15 12 9 6" />
@@ -1338,7 +1343,7 @@ function renderBannerCharacterCards(): string {
                       @click.stop="$store.characters.moveCharacterToFolder(char.id, 'unassigned'); isMenuOpen = false"
                       class="w-full text-left px-2 py-1 rounded-md flex items-center gap-2 hover:bg-white/10 text-slate-300 cursor-pointer"
                     >
-                      <span>Quitar de carpeta</span>
+                      <span>${t('dashboard.removeFromFolder')}</span>
                     </button>
                     <button
                       type="button"
@@ -1346,7 +1351,7 @@ function renderBannerCharacterCards(): string {
                       class="w-full text-left px-2 py-1 rounded-md flex items-center gap-2 hover:bg-white/10 cursor-pointer"
                       style="color: var(--wiki-accent);"
                     >
-                      <span>+ Nueva Carpeta</span>
+                      <span>${t('dashboard.newFolder')}</span>
                     </button>
                   </div>
 
@@ -1362,7 +1367,7 @@ function renderBannerCharacterCards(): string {
                       <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
                       <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
                     </svg>
-                    <span>Eliminar Ficha</span>
+                    <span>${t('dashboard.deleteSheet')}</span>
                   </button>
                 </div>
               </div>
@@ -1405,20 +1410,20 @@ function renderBannerCharacterCards(): string {
                 <div class="min-w-0 flex-1 space-y-1">
                   <!-- Nombre firme (sin cajas extra encima del arte) -->
                   <div class="flex items-center gap-2 min-w-0">
-                    <h3 class="fandom-card-title !mb-0 truncate" x-text="char.name || 'Sin Nombre'"></h3>
+                    <h3 class="fandom-card-title !mb-0 truncate" x-text="char.name || $store.i18n.t('common.unnamed')"></h3>
                     <span
                       x-show="char.id === $store.characters.activeId"
                       data-protect-circle="true"
                       data-protect-radius="true"
                       class="w-2 h-2 rounded-full shrink-0"
                       style="background-color: var(--wiki-accent); box-shadow: 0 0 8px var(--wiki-accent);"
-                      title="Ficha abierta actualmente"
+                      title="${escapeHtmlAttr(t('dashboard.currentlyOpenTitle'))}"
                     ></span>
                     <span
                       x-show="char.isLocked"
                       class="inline-flex items-center shrink-0 opacity-75"
                       style="color: var(--wiki-accent);"
-                      title="Ficha protegida contra edición"
+                      title="${escapeHtmlAttr(t('dashboard.protectedTitle'))}"
                     >
                       <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
@@ -1443,7 +1448,7 @@ function renderBannerCharacterCards(): string {
                         type="button"
                         @click.stop="$store.characters.filterFavorite = false; $store.characters.setActiveFolder(char.folderId)"
                         class="fandom-folder-inline inline-flex items-center gap-1.5 bg-transparent border-0 p-0 cursor-pointer transition-opacity opacity-85 hover:opacity-100"
-                        :title="\`Abrir carpeta «\${$store.characters.getFolderName(char.folderId)}»\`"
+                        :title="$store.i18n.t('dashboard.openFolderTitle', { name: $store.characters.getFolderName(char.folderId) })"
                       >
                         <span class="w-2 h-2 rounded-full shrink-0" data-protect-circle="true" data-protect-radius="true"
                           :style="\`background-color: \${$store.characters.getFolderById(char.folderId)?.color || 'var(--wiki-accent)'};\`"></span>
@@ -1475,14 +1480,14 @@ function renderBannerCharacterCards(): string {
                     }
                   }"
                 >
-                  <span class="truncate" x-text="\`“\${currentQuote}”\`" :title="\`Frase: \${currentQuote}\`"></span>
+                  <span class="truncate" x-text="\`“\${currentQuote}”\`" :title="$store.i18n.t('dashboard.quoteTitle', { quote: currentQuote })"></span>
                 </div>
               </template>
 
               <!-- Coincidencia de Búsqueda -->
               <template x-if="$store.characters.searchQuery && $store.characters.getSearchMatch(char, $store.characters.searchQuery).subfieldTag">
                 <div class="fandom-banner-meta-pill !max-w-full font-mono" style="color: var(--wiki-link);">
-                  <span class="truncate" x-text="\`Coincidencia en: \${$store.characters.getSearchMatch(char, $store.characters.searchQuery).subfieldTag}\`"></span>
+                  <span class="truncate" x-text="$store.i18n.t('dashboard.matchIn', { field: $store.characters.getSearchMatch(char, $store.characters.searchQuery).subfieldTag })"></span>
                 </div>
               </template>
 
@@ -1500,8 +1505,8 @@ function renderBannerCharacterCards(): string {
                 </div>
 
                 <span class="fandom-banner-sheet-tag font-mono text-[10px] uppercase tracking-widest shrink-0"
-                  :title="char.sheetType === 'classic' ? 'Ficha B Compleja (Sidebar y 12 pestañas)' : 'Ficha A Simple (Vista unificada)'"
-                  x-text="char.sheetType === 'classic' ? 'Ficha B' : 'Ficha A'"></span>
+                  :title="char.sheetType === 'classic' ? $store.i18n.t('dashboard.sheetBTitle') : $store.i18n.t('dashboard.sheetATitle')"
+                  x-text="char.sheetType === 'classic' ? $store.i18n.t('common.sheetB') : $store.i18n.t('common.sheetA')"></span>
               </div>
             </div>
           </div>
@@ -1533,7 +1538,7 @@ function renderCharacterCard(): string {
             @dragleave="$store.characters.handleDragLeaveChar($event, char.id)"
             @drop="$store.characters.handleDropOnChar($event, char.id)"
             @click="$store.characters.openCharacterSheet(char.id)"
-            :title="\`Abrir ficha: \${char.name || 'Sin Nombre'} (arrástrala a una carpeta o sobre otra ficha para agrupar)\`">
+            :title="$store.i18n.t('dashboard.openSheetDragTitle', { name: char.name || $store.i18n.t('common.unnamed') })">
 
             <!-- Overlay táctil al apilar otra ficha encima -->
             <div x-show="$store.characters.dragOverCharId === char.id" x-cloak class="card-stack-drop-overlay">
@@ -1614,7 +1619,7 @@ function renderCharacterCard(): string {
               <template x-if="!char.basics?.avatarDataUrl && !char.basics?.iconDataUrl && !char.basics?.bannerDataUrl && !char.visualSettings?.backgroundUrl">
                 <div class="w-full h-full flex flex-col items-center justify-center text-slate-400 bg-[var(--wiki-bg-elevated)]">
                   <i data-lucide="user" class="w-12 h-12 mb-1 opacity-50"></i>
-                  <span class="text-[10px] uppercase font-mono tracking-wider">Sin Ilustración</span>
+                  <span class="text-[10px] uppercase font-mono tracking-wider">${t('dashboard.noIllustration')}</span>
                 </div>
               </template>
 
@@ -1623,7 +1628,7 @@ function renderCharacterCard(): string {
                 @click.stop="$store.characters.toggleFavorite(char.id)"
                 class="fandom-card-action-btn wimsf-pop-on-active absolute top-2 left-2 z-20 p-1.5 rounded-lg text-xs cursor-pointer transition-all"
                 :class="char.isFavorite ? 'opacity-100 is-active-pop' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'"
-                :title="char.isFavorite ? 'Ficha Favorita ★' : 'Marcar como Favorita'">
+                :title="char.isFavorite ? $store.i18n.t('header.favorite') : $store.i18n.t('dashboard.markFavoriteTitle')">
                 <i data-lucide="star" class="w-3.5 h-3.5"
                   :class="char.isFavorite ? 'fill-amber-400 text-amber-400' : 'text-slate-200 hover:text-amber-300'"></i>
               </button>
@@ -1633,7 +1638,7 @@ function renderCharacterCard(): string {
                 <button type="button" @click.stop="isMenuOpen = !isMenuOpen"
                   class="fandom-card-action-btn p-1.5 rounded-lg text-slate-200 hover:text-white cursor-pointer transition-all"
                   :class="isMenuOpen ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'"
-                  title="Opciones de Ficha">
+                  title="${escapeHtmlAttr(t('dashboard.sheetOptionsTitle'))}">
                   <i data-lucide="more-horizontal" class="w-3.5 h-3.5"></i>
                 </button>
 
@@ -1648,12 +1653,12 @@ function renderCharacterCard(): string {
                   <button type="button" @click.stop="$store.characters.duplicate(char.id); isMenuOpen = false"
                     class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 text-slate-200 cursor-pointer">
                     <i data-lucide="copy" class="w-3.5 h-3.5 opacity-80"></i>
-                    <span>Duplicar Ficha</span>
+                    <span>${t('dashboard.duplicateSheet')}</span>
                   </button>
                   <button type="button" @click.stop="$store.characters.openSheetConverterModal(char.id); isMenuOpen = false"
                     class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 text-slate-200 cursor-pointer">
                     <i data-lucide="arrow-right-left" class="w-3.5 h-3.5 opacity-80"></i>
-                    <span x-text="char.sheetType === 'classic' ? 'Pasar a Ficha A' : 'Pasar a Ficha B'"></span>
+                    <span x-text="char.sheetType === 'classic' ? $store.i18n.t('dashboard.convertToSheetA') : $store.i18n.t('dashboard.convertToSheetB')"></span>
                   </button>
                   <button type="button" @click.stop="$store.app.openExportModal(char.id); isMenuOpen = false"
                     class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 cursor-pointer"
@@ -1663,7 +1668,7 @@ function renderCharacterCard(): string {
                       <circle cx="8.5" cy="8.5" r="1.5" />
                       <polyline points="21 15 16 10 5 21" />
                     </svg>
-                    <span x-text="char.sheetType === 'classic' ? 'Exportar Dossier' : 'Exportar Imagen'"></span>
+                    <span x-text="char.sheetType === 'classic' ? $store.i18n.t('dashboard.exportDossier') : $store.i18n.t('dashboard.exportImage')"></span>
                   </button>
 
                   <!-- Mover a Carpeta (desplegable compacto) -->
@@ -1671,7 +1676,7 @@ function renderCharacterCard(): string {
                     class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center justify-between gap-2 text-slate-200 cursor-pointer">
                     <span class="flex items-center gap-2 min-w-0">
                       <i data-lucide="folder" class="w-3.5 h-3.5 opacity-80 shrink-0"></i>
-                      <span class="truncate">Guardar en carpeta</span>
+                      <span class="truncate">${t('dashboard.saveInFolder')}</span>
                     </span>
                     <i data-lucide="chevron-right" class="w-3 h-3 opacity-70 transition-transform shrink-0" :class="folderOpen ? 'rotate-90' : ''"></i>
                   </button>
@@ -1691,19 +1696,19 @@ function renderCharacterCard(): string {
                     <button x-show="char.folderId" type="button"
                       @click.stop="$store.characters.moveCharacterToFolder(char.id, 'unassigned'); isMenuOpen = false"
                       class="w-full text-left px-2 py-1 rounded-md hover:bg-white/10 text-slate-300 cursor-pointer">
-                      <span>Quitar de carpeta</span>
+                      <span>${t('dashboard.removeFromFolder')}</span>
                     </button>
                     <button type="button"
                       @click.stop="isMenuOpen = false; $store.characters.openCreateFolderForChars([char.id])"
                       class="w-full text-left px-2 py-1 rounded-md hover:bg-white/10 text-[var(--wiki-accent)] cursor-pointer">
-                      <span>+ Nueva Carpeta</span>
+                      <span>${t('dashboard.newFolder')}</span>
                     </button>
                   </div>
 
                   <button type="button" @click.stop="$store.characters.confirmDelete(char.id); isMenuOpen = false"
                     class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-rose-500/20 text-rose-400 flex items-center gap-2 cursor-pointer border-t border-white/10 mt-1 pt-1.5">
                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    <span>Eliminar</span>
+                    <span>${t('common.delete')}</span>
                   </button>
                 </div>
               </div>
@@ -1711,7 +1716,7 @@ function renderCharacterCard(): string {
               <!-- Badge de Tier o Rol -->
               <div x-show="!$store.settings.hidePowerScalingTierBadge" class="absolute bottom-2 right-2 z-10 flex items-center gap-1">
                 <span class="tier-badge text-[9.5px] font-mono uppercase font-bold px-1.5 py-0.5 bg-[var(--wiki-bg-header)]/90 border border-white/20 text-[var(--wiki-accent)]"
-                  x-text="char.powerScaling?.tier || char.basics?.role || 'Ficha'"></span>
+                  x-text="char.powerScaling?.tier || char.basics?.role || $store.i18n.t('dashboard.sheetShort')"></span>
               </div>
             </div>
 
@@ -1728,14 +1733,14 @@ function renderCharacterCard(): string {
                 </template>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center justify-between gap-1.5">
-                    <h3 class="fandom-card-title truncate" x-text="char.name || char.basics?.fullName || 'Sin Nombre'"></h3>
+                    <h3 class="fandom-card-title truncate" x-text="char.name || char.basics?.fullName || $store.i18n.t('common.unnamed')"></h3>
                     <span class="text-[9.5px] font-mono uppercase tracking-wider opacity-60 shrink-0"
                       style="color: var(--wiki-text-muted);"
-                      x-text="char.sheetType === 'classic' ? 'Ficha B' : 'Ficha A'"
-                      :title="char.sheetType === 'classic' ? 'Ficha B · Compleja' : 'Ficha A · Simple'"></span>
+                      x-text="char.sheetType === 'classic' ? $store.i18n.t('common.sheetB') : $store.i18n.t('common.sheetA')"
+                      :title="char.sheetType === 'classic' ? $store.i18n.t('dashboard.sheetBShortTitle') : $store.i18n.t('dashboard.sheetAShortTitle')"></span>
                   </div>
                   <p class="fandom-card-subtitle truncate"
-                    x-text="char.basics?.nickname ? ('«' + char.basics.nickname + '»') : (char.basics?.race || 'Registro Enciclopédico')"></p>
+                    x-text="char.basics?.nickname ? ('«' + char.basics.nickname + '»') : (char.basics?.race || $store.i18n.t('dashboard.encyclopedicEntry'))"></p>
                 </div>
               </div>
 
@@ -1776,20 +1781,20 @@ function renderPaginationBar(): string {
       <div x-show="!$store.characters.loading && $store.characters.filteredList.length > $store.characters.itemsPerPage" x-cloak
         class="flex items-center justify-between p-3 mt-6 border border-[var(--wiki-border)] bg-[var(--wiki-bg-canvas)] text-xs text-slate-300">
         <div>
-          <span>Página <strong class="text-white" x-text="$store.characters.currentPage"></strong> de <strong class="text-white" x-text="$store.characters.totalPages"></strong></span>
+          <span>${t('dashboard.paginationPage')} <strong class="text-white" x-text="$store.characters.currentPage"></strong> ${t('dashboard.paginationOf')} <strong class="text-white" x-text="$store.characters.totalPages"></strong></span>
           <span class="mx-1 text-slate-500">·</span>
-          <span><strong class="text-[var(--wiki-accent)]" x-text="$store.characters.filteredList.length"></strong> fichas totales</span>
+          <span><strong class="text-[var(--wiki-accent)]" x-text="$store.characters.filteredList.length"></strong> <span x-text="$store.i18n.t('dashboard.paginationTotal', { count: $store.characters.filteredList.length })"></span></span>
         </div>
         <div class="flex items-center gap-1.5">
           <button type="button" @click="$store.characters.prevPage()" :disabled="$store.characters.currentPage === 1"
             class="souls-btn text-xs py-1 px-2.5 cursor-pointer"
             :class="{ 'opacity-40 cursor-not-allowed': $store.characters.currentPage === 1 }">
-            ← Anterior
+            ${t('dashboard.prevPage')}
           </button>
           <button type="button" @click="$store.characters.nextPage()" :disabled="$store.characters.currentPage === $store.characters.totalPages"
             class="souls-btn text-xs py-1 px-2.5 cursor-pointer"
             :class="{ 'opacity-40 cursor-not-allowed': $store.characters.currentPage === $store.characters.totalPages }">
-            Siguiente →
+            ${t('dashboard.nextPage')}
           </button>
         </div>
       </div>`;
@@ -1800,7 +1805,7 @@ export function renderDashboardView(): string {
      PANTALLA PRINCIPAL: ARCHIVO & HUB ESTILO FANDOM WIKI
      Despejado, editorial, flujo web natural y navegación comunitaria.
      ============================================================== -->
-<main id="main-dashboard-view" role="main" aria-label="Archivo Central de Fichas"
+<main id="main-dashboard-view" role="main" aria-label="${escapeHtmlAttr(t('dashboard.mainAria'))}"
   x-data="{ isDraggingFiles: false }"
   @keydown.escape.window="if ($store.app.activeView === 'dashboard' && $store.characters.selectedCount > 0) $store.characters.clearSelection()"
   @dragenter.prevent="if (!$store.characters.draggingCharId && !$store.characters.draggingFolderId && $event.dataTransfer?.types?.includes('Files')) isDraggingFiles = true"

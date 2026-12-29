@@ -55,6 +55,14 @@ export function renderFocusRevealTitle(container, text = LOADING_TITLE, forceReb
 
 function shouldShowLoadingScreen() {
   try {
+    if (window.sessionStorage?.getItem('wimsf_skip_boot_once') === '1') {
+      window.sessionStorage.removeItem('wimsf_skip_boot_once');
+      return false;
+    }
+  } catch {
+    // sessionStorage puede no estar disponible
+  }
+  try {
     const storeVal = window.Alpine?.store?.('settings')?.showLoadingScreen;
     if (typeof storeVal === 'boolean') return storeVal;
   } catch {

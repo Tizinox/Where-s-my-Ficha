@@ -3,6 +3,9 @@
  * Barra lateral de pestañas activas para fichas en modo Clásico.
  */
 
+import { t } from '@core/i18n/index.ts';
+import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
+
 export function renderSidebar(): string {
   return `<!-- ==============================================================
        SIDEBAR — Lista de pestañas activas (Solo en Modo Editor)
@@ -17,7 +20,7 @@ export function renderSidebar(): string {
       class="md:hidden fixed inset-0 z-[9990] bg-black/65 backdrop-blur-[2px] no-print"
       aria-hidden="true"></div>
 
-    <nav id="app-sidebar" aria-label="Pestañas de ficha" x-show="$store.app.activeView === 'editor' && $store.characters.active?.sheetType === 'classic'" x-cloak
+    <nav id="app-sidebar" aria-label="${escapeHtmlAttr(t('sheet.sidebar.navAria'))}" x-show="$store.app.activeView === 'editor' && $store.characters.active?.sheetType === 'classic'" x-cloak
       :class="{ 'is-mobile-open': $store.app.mobileSidebarOpen, 'is-desktop-collapsed': $store.app.desktopSidebarCollapsed }"
       :style="{ '--sidebar-width': ($store.app.sidebarWidth || 220) + 'px' }"
       @dragover.prevent
@@ -26,7 +29,7 @@ export function renderSidebar(): string {
       <!-- Resizer / Controlador de Arrastre para Expandir Ancho del Sidebar -->
       <div class="sidebar-resizer" :class="{ 'is-active': $store.app.isResizingSidebar }"
         @mousedown="$store.app.startSidebarResize($event)" @dblclick="$store.app.resetSidebarWidth()"
-        title="Arrastra para expandir o doble clic para ajustar">
+        title="${escapeHtmlAttr(t('sheet.sidebar.resizerTitle'))}">
         <div class="sidebar-resizer-handle"></div>
       </div>
 
@@ -35,17 +38,17 @@ export function renderSidebar(): string {
         <div class="md:hidden flex items-center justify-between gap-2 px-3 py-2.5 border-b shrink-0"
           style="border-color: var(--wiki-border, rgba(255,255,255,0.1));">
           <span class="text-xs font-mono font-bold uppercase tracking-wider truncate"
-            style="color: var(--wiki-text-main, #eef0f6);">Secciones de Ficha</span>
+            style="color: var(--wiki-text-main, #eef0f6);">${t('sheet.sidebar.mobileTitle')}</span>
           <button type="button"
             @click="$store.app.closeMobileSidebar()"
             class="p-1.5 rounded-lg border border-white/10 text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-            aria-label="Cerrar menú de secciones">
+            aria-label="${escapeHtmlAttr(t('sheet.sidebar.closeMobileAria'))}">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
 
         <!-- Label sección -->
-        <p class="sidebar-section-label">Secciones</p>
+        <p class="sidebar-section-label">${t('sheet.sidebar.sections')}</p>
 
         <!-- ──── Pestañas activas ──── -->
         <template x-for="(tab, tIndex) in $store.app.activeTabObjects" :key="tab.id">
@@ -55,19 +58,19 @@ export function renderSidebar(): string {
             'drag-over-top': $store.app.dragOverTabIndex === tIndex && $store.app.dragOverPosition === 'before',
             'drag-over-bottom': $store.app.dragOverTabIndex === tIndex && $store.app.dragOverPosition === 'after'
           }" :id="\`sidebar-tab-\${tab.id}\`" :data-sidebar-tab-id="tab.id" draggable="false"
-          @pointerdown="$store.app.startTabPointerDrag($event, tIndex, tab.label)"
+          @pointerdown="$store.app.startTabPointerDrag($event, tIndex, tab.isCustom ? tab.label : $store.i18n.t(\`sheet.tabNames.\${tab.id}\`, { defaultValue: tab.label }))"
           @click="$store.app.setTab(tab.id)"
           @keydown.enter.prevent="$store.app.setTab(tab.id)"
           @keydown.space.prevent="$store.app.setTab(tab.id)"
           @keydown.alt.up.prevent="$store.app.moveTabUp(tIndex)"
           @keydown.alt.down.prevent="$store.app.moveTabDown(tIndex)"
           :aria-current="$store.app.currentTab === tab.id ? 'page' : undefined"
-          :title="'Mantén presionado y arrastra para reordenar esta sección'">
+          title="${escapeHtmlAttr(t('sheet.sidebar.dragToReorderTitle'))}">
 
           <!-- Asa de arrastre -->
           <span
             class="tab-drag-handle opacity-0 group-hover/tab:opacity-70 hover:!opacity-100 transition-opacity -ml-1 mr-0.5 text-parchment-cream/50 cursor-grab active:cursor-grabbing pointer-events-none shrink-0"
-            title="Arrastra para reordenar">
+            title="${escapeHtmlAttr(t('sheet.sidebar.dragHandleTitle'))}">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round">
               <circle cx="9" cy="12" r="1" />
@@ -90,19 +93,19 @@ export function renderSidebar(): string {
             <span :data-animate-icon="tab.icon" data-size="16" class="w-4 h-4 shrink-0 flex items-center justify-center pointer-events-none"
               :style="tab.isCustom && tab.accentColor ? \`color: \${tab.accentColor};\` : ''"></span>
           </template>
-          <span class="truncate text-left flex-1 pointer-events-none" x-text="tab.label"></span>
+          <span class="truncate text-left flex-1 pointer-events-none" x-text="tab.isCustom ? tab.label : $store.i18n.t(\`sheet.tabNames.\${tab.id}\`, { defaultValue: tab.label })"></span>
 
           <!-- Medidor de Completitud de la Sección -->
           <span x-show="!$store.settings.hideTabFieldCounters"
             class="tab-completion-pill px-1.5 py-0.5 rounded text-[10px] font-medium tracking-tight pointer-events-none shrink-0"
             :class="(() => { const s = $store.characters.getTabCompletion(tab.id); return s.percent >= 100 ? 'bg-emerald-500/15 text-emerald-400' : s.percent > 0 ? 'bg-white/10 text-slate-300' : 'bg-white/5 text-white/35'; })()"
             x-text="\`\${$store.characters.getTabCompletion(tab.id).filled}/\${$store.characters.getTabCompletion(tab.id).total}\`"
-            :title="\`Completitud de sección: \${$store.characters.getTabCompletion(tab.id).percent}% (\${$store.characters.getTabCompletion(tab.id).filled} de \${$store.characters.getTabCompletion(tab.id).total} campos)\`"></span>
+            :title="$store.i18n.t('sheet.sidebar.completionTitle', { percent: $store.characters.getTabCompletion(tab.id).percent, filled: $store.characters.getTabCompletion(tab.id).filled, total: $store.characters.getTabCompletion(tab.id).total })"></span>
 
           <!-- Botón eliminar pestaña -->
           <button type="button" x-show="tab.id !== 'basics'" class="tab-remove p-0.5 rounded cursor-pointer hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition-colors shrink-0"
-            :aria-label="\`Ocultar pestaña \${tab.label}\`"
-            :title="\`Ocultar sección \${tab.label}\`"
+            :aria-label="$store.i18n.t('sheet.sidebar.hideTabAria', { name: tab.isCustom ? tab.label : $store.i18n.t(\`sheet.tabNames.\${tab.id}\`, { defaultValue: tab.label }) })"
+            :title="$store.i18n.t('sheet.sidebar.hideSectionTitle', { name: tab.isCustom ? tab.label : $store.i18n.t(\`sheet.tabNames.\${tab.id}\`, { defaultValue: tab.label }) })"
             draggable="false"
             @dragstart.stop.prevent
             @click.stop="$store.app.removeTab(tab.id)">
@@ -124,7 +127,7 @@ export function renderSidebar(): string {
           :aria-expanded="$store.app.showAddTabMenu" aria-controls="add-tab-menu">
           <span class="flex items-center gap-2 min-w-0">
             <i data-lucide="plus-circle" class="w-4 h-4 shrink-0"></i>
-            <span class="text-left font-semibold truncate">Añadir pestaña</span>
+            <span class="text-left font-semibold truncate">${t('sheet.sidebar.addTab')}</span>
           </span>
           <i data-lucide="chevron-down"
             class="w-3.5 h-3.5 shrink-0 opacity-60 transition-transform duration-150"
@@ -144,9 +147,9 @@ export function renderSidebar(): string {
           <button type="button"
             class="add-tab-item is-create w-full flex items-center gap-1.5 cursor-pointer transition-colors"
             @click.stop="$store.app.openCreateCustomTabModal()"
-            title="Crear una sección modular personalizada para esta ficha">
+            title="${escapeHtmlAttr(t('sheet.sidebar.newSectionTitle'))}">
             <i data-lucide="folder-plus" class="w-3.5 h-3.5 shrink-0"></i>
-            <span class="font-semibold truncate">Nueva sección</span>
+            <span class="font-semibold truncate">${t('sheet.sidebar.newSection')}</span>
           </button>
 
           <!-- VER / COPIAR CATEGORÍAS DEL SISTEMA (SOLO LECTURA) -->
@@ -155,10 +158,10 @@ export function renderSidebar(): string {
               data-sidebar-system-blueprints-toggle="true"
               class="add-tab-item w-full flex items-center justify-between gap-1.5 cursor-pointer transition-colors"
               @click.stop="showSysRefs = !showSysRefs; if (showSysRefs) $nextTick(() => window.lucide?.createIcons?.({ root: $el.parentElement }))"
-              title="Inspeccionar categorías del sistema en solo lectura o copiarlas como base">
+              title="${escapeHtmlAttr(t('sheet.sidebar.viewSystemTitle'))}">
               <div class="flex items-center gap-1.5 min-w-0">
                 <i data-lucide="eye" class="w-3.5 h-3.5 shrink-0 opacity-80"></i>
-                <span class="truncate">Ver del sistema</span>
+                <span class="truncate">${t('sheet.sidebar.viewSystem')}</span>
               </div>
               <i data-lucide="chevron-down" class="w-3 h-3 shrink-0 opacity-60 transition-transform duration-150"
                 :class="showSysRefs ? 'rotate-180 opacity-100' : ''"></i>
@@ -169,12 +172,12 @@ export function renderSidebar(): string {
                   data-sidebar-inspect-blueprint="true"
                   class="add-tab-item w-full flex items-center justify-between gap-1.5 cursor-pointer transition-colors"
                   @click.stop="$store.app.showAddTabMenu = false; $store.characters.openSystemBlueprintPreview(bp.id)"
-                  :title="'Ver estructura de ' + bp.label + ' (solo lectura)'">
+                  :title="$store.i18n.t('sheet.sidebar.inspectBlueprintTitle', { name: $store.i18n.t(\`sheet.tabNames.\${bp.id}\`, { defaultValue: bp.label }) })">
                   <div class="flex items-center gap-1.5 min-w-0">
                     <span class="w-3.5 h-3.5 shrink-0 flex items-center justify-center"
                       :style="bp.accentColor ? \`color: \${bp.accentColor};\` : ''"
                       x-effect="(() => { $el.innerHTML = '<i data-lucide=&quot;' + (bp.icon || 'layers') + '&quot; class=&quot;w-3.5 h-3.5&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
-                    <span class="truncate" x-text="bp.label"></span>
+                    <span class="truncate" x-text="$store.i18n.t(\`sheet.tabNames.\${bp.id}\`, { defaultValue: bp.label })"></span>
                   </div>
                   <i data-lucide="eye" class="w-3 h-3 opacity-55 shrink-0"></i>
                 </button>
@@ -186,7 +189,7 @@ export function renderSidebar(): string {
           <template x-if="$store.app.hiddenTabObjects.length > 0">
             <div class="pt-1.5 mt-1 space-y-0.5 border-t border-white/10">
               <span class="block px-2 py-0.5 text-[8.5px] font-mono text-slate-400/80 uppercase tracking-wider font-semibold">
-                Restaurar
+                ${t('sheet.sidebar.restore')}
               </span>
               <template x-for="tab in $store.app.hiddenTabObjects" :key="tab.id">
                 <button type="button" class="add-tab-item w-full flex items-center gap-1.5 cursor-pointer transition-colors"
@@ -202,7 +205,7 @@ export function renderSidebar(): string {
                     <template x-if="!tab.customIconUrl">
                       <span :data-animate-icon="tab.icon" data-size="14" class="w-3.5 h-3.5 shrink-0 flex items-center justify-center pointer-events-none" :style="tab.accentColor ? \`color: \${tab.accentColor};\` : ''"></span>
                     </template>
-                    <span class="truncate" x-text="tab.label"></span>
+                    <span class="truncate" x-text="tab.isCustom ? tab.label : $store.i18n.t(\`sheet.tabNames.\${tab.id}\`, { defaultValue: tab.label })"></span>
                   </div>
                 </button>
               </template>
@@ -217,10 +220,10 @@ export function renderSidebar(): string {
       <div class="px-2 pb-3 pt-1">
         <button id="btn-settings" class="tab-btn w-full text-ink-slate hover:text-accent-primary flex items-center justify-between"
           @click="$store.app.closeMobileSidebar(); $store.settings.openModal()"
-          title="Ajustes (Ctrl + ,)">
+          title="${escapeHtmlAttr(t('sheet.sidebar.settingsTitle'))}">
           <div class="flex items-center gap-2 min-w-0">
             <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
-            <span class="text-left truncate">Ajustes</span>
+            <span class="text-left truncate">${t('sheet.sidebar.settings')}</span>
           </div>
           <kbd class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-slate-400 shrink-0">Ctrl+,</kbd>
         </button>
@@ -229,4 +232,3 @@ export function renderSidebar(): string {
 
     </nav>`;
 }
-

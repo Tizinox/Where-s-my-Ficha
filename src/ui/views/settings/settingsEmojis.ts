@@ -5,6 +5,9 @@
  * escala por emoji, cola de revisión de lotes, arrastrar a categorías y vista agrupada.
  */
 
+import { t } from '@core/i18n/index.ts';
+import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
+
 function renderEmojiTileMarkup(): string {
   return `
     <div class="wiki-emoji-tile p-2.5 flex flex-col items-center justify-between gap-2 relative group cursor-pointer"
@@ -43,7 +46,7 @@ function renderEmojiTileMarkup(): string {
         class="absolute top-1.5 right-1.5 p-0.5 cursor-pointer transition-opacity"
         :class="$store.customEmojis.isFavorite(emoji.id) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'"
         :style="$store.customEmojis.isFavorite(emoji.id) ? 'color: var(--wiki-accent);' : 'color: var(--wiki-text-muted);'"
-        title="Favorito">
+        title="${escapeHtmlAttr(t('settings.emojis.favorite'))}">
         <svg class="w-3.5 h-3.5" :class="$store.customEmojis.isFavorite(emoji.id) ? 'fill-current' : 'fill-none'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
         </svg>
@@ -73,16 +76,16 @@ function renderEmojiTileMarkup(): string {
 
       <!-- Acciones planas reveladas suavemente en hover -->
       <div class="w-full flex items-center justify-center gap-1 pt-1 opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity" @click.stop>
-        <button type="button" @click="$store.customEmojis.copyShortcode(emoji)" class="wiki-flat-btn !p-1" title="Copiar :codigo:">
+        <button type="button" @click="$store.customEmojis.copyShortcode(emoji)" class="wiki-flat-btn !p-1" title="${escapeHtmlAttr(t('settings.emojis.copyCodeTitle'))}">
           <i data-lucide="copy" class="w-3.5 h-3.5"></i>
         </button>
-        <button type="button" @click="$store.customEmojis.duplicateEmoji(emoji)" class="wiki-flat-btn !p-1" title="Duplicar emoji">
+        <button type="button" @click="$store.customEmojis.duplicateEmoji(emoji)" class="wiki-flat-btn !p-1" title="${escapeHtmlAttr(t('settings.emojis.duplicateTitle'))}">
           <i data-lucide="copy-plus" class="w-3.5 h-3.5"></i>
         </button>
-        <button type="button" @click="$store.customEmojis.editEmoji(emoji); creatorOpen = true; codeAutoSync = false; urlInputOpen = false;" class="wiki-flat-btn !p-1" title="Editar">
+        <button type="button" @click="$store.customEmojis.editEmoji(emoji); creatorOpen = true; codeAutoSync = false; urlInputOpen = false;" class="wiki-flat-btn !p-1" title="${escapeHtmlAttr(t('common.edit'))}">
           <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
         </button>
-        <button type="button" @click="$store.customEmojis.deleteEmoji(emoji.id)" class="wiki-flat-btn is-danger !p-1" title="Eliminar">
+        <button type="button" @click="$store.customEmojis.deleteEmoji(emoji.id)" class="wiki-flat-btn is-danger !p-1" title="${escapeHtmlAttr(t('common.delete'))}">
           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
         </button>
       </div>
@@ -129,8 +132,8 @@ export function renderSettingsEmojis(): string {
     <div class="px-8 py-6 border-2 border-dashed text-center space-y-2 max-w-md"
       style="background: var(--wiki-bg-elevated); border-color: var(--wiki-accent);">
       <i data-lucide="upload-cloud" class="w-8 h-8 mx-auto" style="color: var(--wiki-accent);"></i>
-      <p class="text-sm font-semibold m-0" style="color: var(--wiki-text-main);">Suelta tus imágenes para añadirlas</p>
-      <p class="text-xs m-0" style="color: var(--wiki-text-muted);">1 imagen abre el editor; varias abren la lista rápida para revisar nombres y prefijo.</p>
+      <p class="text-sm font-semibold m-0" style="color: var(--wiki-text-main);">${t('settings.emojis.dropTitle')}</p>
+      <p class="text-xs m-0" style="color: var(--wiki-text-muted);">${t('settings.emojis.dropDesc')}</p>
     </div>
   </div>
 
@@ -138,8 +141,8 @@ export function renderSettingsEmojis(): string {
   <div class="wiki-settings-pane-head flex flex-wrap items-end justify-between gap-3 pb-3 border-b"
     style="border-color: var(--wiki-border);">
     <div class="min-w-0">
-      <h2 class="wiki-settings-pane-title">Emojis Personalizados</h2>
-      <p class="wiki-settings-pane-desc">Iconos propios (PNG, GIF, WebP animado, SVG) para insertar con <code class="font-mono">:codigo:</code> en cualquier ficha.</p>
+      <h2 class="wiki-settings-pane-title">${t('settings.emojis.title')}</h2>
+      <p class="wiki-settings-pane-desc">${t('settings.emojis.descPrefix')} <code class="font-mono">:codigo:</code> ${t('settings.emojis.descSuffix')}</p>
     </div>
 
     <!-- Inputs ocultos -->
@@ -152,22 +155,22 @@ export function renderSettingsEmojis(): string {
         @click="if (creatorOpen || $store.customEmojis.editingEmojiId) { creatorOpen = false; urlInputOpen = false; $store.customEmojis.resetForm(); codeAutoSync = true; } else { $store.customEmojis.resetForm(); codeAutoSync = true; urlInputOpen = false; creatorOpen = true; }"
         class="wiki-flat-btn is-primary">
         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-        <span x-text="(creatorOpen || $store.customEmojis.editingEmojiId) ? 'Cerrar editor' : 'Añadir emoji'"></span>
+        <span x-text="(creatorOpen || $store.customEmojis.editingEmojiId) ? $store.i18n.t('settings.emojis.closeEditor') : $store.i18n.t('settings.emojis.addEmoji')"></span>
       </button>
 
       <span class="wiki-flat-divider"></span>
 
       <button type="button" @click="$store.steamEmojis.open('packs')"
-        class="wiki-flat-btn" title="Explorar emoticonos oficiales de juegos de Steam">
+        class="wiki-flat-btn" title="${escapeHtmlAttr(t('settings.emojis.steamCatalogTitle'))}">
         <i data-lucide="gamepad-2" class="w-3.5 h-3.5"></i>
-        <span>Catálogo Steam</span>
+        <span>${t('settings.emojis.steamCatalog')}</span>
       </button>
 
       <span class="wiki-flat-divider"></span>
 
       <div class="relative" @click.outside="openEmojiMenu = false">
         <button type="button" @click="openEmojiMenu = !openEmojiMenu"
-          class="wiki-flat-btn !px-1.5" :class="{ 'is-active': openEmojiMenu }" title="Más opciones">
+          class="wiki-flat-btn !px-1.5" :class="{ 'is-active': openEmojiMenu }" title="${escapeHtmlAttr(t('settings.emojis.moreOptions'))}">
           <i data-lucide="more-horizontal" class="w-4 h-4"></i>
         </button>
 
@@ -178,25 +181,25 @@ export function renderSettingsEmojis(): string {
             class="w-full text-left px-2.5 py-2 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
             style="color: var(--wiki-text-main);">
             <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-            <span>Importar pack JSON</span>
+            <span>${t('settings.emojis.importPack')}</span>
           </button>
           <button type="button" @click="$store.customEmojis.exportJson(false); openEmojiMenu = false"
             class="w-full text-left px-2.5 py-2 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
             style="color: var(--wiki-text-main);">
             <i data-lucide="download" class="w-3.5 h-3.5"></i>
-            <span>Exportar colección completa</span>
+            <span>${t('settings.emojis.exportAll')}</span>
           </button>
           <button type="button" @click="sandboxOpen = !sandboxOpen; openEmojiMenu = false"
             class="w-full text-left px-2.5 py-2 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
             style="color: var(--wiki-text-main);">
             <i data-lucide="text-cursor-input" class="w-3.5 h-3.5"></i>
-            <span x-text="sandboxOpen ? 'Ocultar zona de pruebas' : 'Abrir zona de pruebas'"></span>
+            <span x-text="sandboxOpen ? $store.i18n.t('settings.emojis.hideSandbox') : $store.i18n.t('settings.emojis.openSandbox')"></span>
           </button>
           <button type="button" @click="$store.customEmojis.openPicker(); openEmojiMenu = false"
             class="w-full text-left px-2.5 py-2 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
             style="color: var(--wiki-text-main);">
             <i data-lucide="scan" class="w-3.5 h-3.5"></i>
-            <span>Abrir selector flotante</span>
+            <span>${t('settings.emojis.openPicker')}</span>
           </button>
         </div>
       </div>
@@ -218,7 +221,7 @@ export function renderSettingsEmojis(): string {
             :style="'width:' + $store.customEmojis.capacityPercentage + '%; background:' + $store.customEmojis.memoryHealth.color + ';'"></div>
         </div>
         <span class="font-mono text-[11px]" style="color: var(--wiki-text-muted);"
-          title="Peso real aproximado en almacenamiento local"
+          title="${escapeHtmlAttr(t('settings.emojis.memoryTitle'))}"
           x-text="$store.customEmojis.estimatedMemoryFormatted"></span>
       </div>
 
@@ -226,22 +229,22 @@ export function renderSettingsEmojis(): string {
 
       <span class="hidden lg:inline-flex items-center gap-1.5 text-[11px]" style="color: var(--wiki-text-muted);">
         <i data-lucide="clipboard" class="w-3.5 h-3.5 shrink-0" style="color: var(--wiki-accent);"></i>
-        <span>Arrastra archivos aquí, pega una imagen o arrastra un emoji sobre una categoría</span>
+        <span>${t('settings.emojis.quickTip')}</span>
       </span>
     </div>
 
     <!-- Tamaño inline en fichas (calibrado y sincronizado con exportaciones) -->
-    <div class="flex items-center gap-1 shrink-0" title="Tamaño equilibrado de los emojis dentro del texto de tus fichas y exportaciones PNG/PDF">
-      <span class="text-[11px] mr-1" style="color: var(--wiki-text-muted);">Tamaño en texto:</span>
+    <div class="flex items-center gap-1 shrink-0" title="${escapeHtmlAttr(t('settings.emojis.textSizeTitle'))}">
+      <span class="text-[11px] mr-1" style="color: var(--wiki-text-muted);">${t('settings.emojis.textSizeLabel')}</span>
       <button type="button" @click="$store.customEmojis.setDisplaySize('compact')"
         :class="{ 'is-active': $store.customEmojis.displaySize === 'compact' }"
-        class="wiki-flat-tab !py-1 !px-2 text-[11px]">Compacto</button>
+        class="wiki-flat-tab !py-1 !px-2 text-[11px]">${t('settings.emojis.sizeCompact')}</button>
       <button type="button" @click="$store.customEmojis.setDisplaySize('normal')"
         :class="{ 'is-active': $store.customEmojis.displaySize === 'normal' }"
-        class="wiki-flat-tab !py-1 !px-2 text-[11px]">Normal</button>
+        class="wiki-flat-tab !py-1 !px-2 text-[11px]">${t('settings.emojis.sizeNormal')}</button>
       <button type="button" @click="$store.customEmojis.setDisplaySize('large')"
         :class="{ 'is-active': $store.customEmojis.displaySize === 'large' }"
-        class="wiki-flat-tab !py-1 !px-2 text-[11px]">Grande</button>
+        class="wiki-flat-tab !py-1 !px-2 text-[11px]">${t('settings.emojis.sizeLarge')}</button>
     </div>
   </div>
 
@@ -249,7 +252,7 @@ export function renderSettingsEmojis(): string {
   <div x-show="$store.customEmojis.isBatchProcessing" x-cloak class="space-y-1.5 py-2 border-b"
     style="border-color: var(--wiki-accent);">
     <div class="flex items-center justify-between text-xs font-mono">
-      <span style="color: var(--wiki-accent);">Preparando lote de emojis...</span>
+      <span style="color: var(--wiki-accent);">${t('settings.emojis.preparingBatch')}</span>
       <span style="color: var(--wiki-text-main);"
         x-text="$store.customEmojis.batchProgress.current + ' / ' + $store.customEmojis.batchProgress.total"></span>
     </div>
@@ -265,31 +268,31 @@ export function renderSettingsEmojis(): string {
     style="border-color: var(--wiki-accent);">
     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b" style="border-color: var(--wiki-border);">
       <div class="flex items-center gap-2 text-xs font-semibold" style="color: var(--wiki-text-main);">
-        <span style="color: var(--wiki-accent);" x-text="'Revisar lote (' + $store.customEmojis.batchQueue.length + ')'"></span>
-        <span class="text-[11px] font-normal" style="color: var(--wiki-text-muted);">Ajusta categoría, prefijo o códigos antes de guardar.</span>
+        <span style="color: var(--wiki-accent);" x-text="$store.i18n.t('settings.emojis.reviewBatch', { count: $store.customEmojis.batchQueue.length })"></span>
+        <span class="text-[11px] font-normal" style="color: var(--wiki-text-muted);">${t('settings.emojis.reviewBatchHint')}</span>
       </div>
       <div class="flex items-center gap-2">
         <button type="button" @click="$store.customEmojis.cancelBatchQueue()" class="wiki-flat-btn text-xs">
-          Descartar
+          ${t('settings.emojis.discard')}
         </button>
         <button type="button" @click="$store.customEmojis.confirmBatchQueue()" class="wiki-flat-btn is-primary text-xs">
           <i data-lucide="check" class="w-3.5 h-3.5"></i>
-          <span x-text="'Guardar lote (' + $store.customEmojis.batchQueue.length + ')'"></span>
+          <span x-text="$store.i18n.t('settings.emojis.saveBatch', { count: $store.customEmojis.batchQueue.length })"></span>
         </button>
       </div>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div class="space-y-1">
-        <label class="text-[11px] uppercase tracking-wider font-mono block" style="color: var(--wiki-text-muted);">Categoría del lote</label>
+        <label class="text-[11px] uppercase tracking-wider font-mono block" style="color: var(--wiki-text-muted);">${t('settings.emojis.batchCategory')}</label>
         <input type="text" x-model="$store.customEmojis.batchTargetCategory" list="emoji-category-datalist"
           class="wiki-flat-input w-full" placeholder="General" maxlength="24" />
       </div>
       <div class="space-y-1">
-        <label class="text-[11px] uppercase tracking-wider font-mono block" style="color: var(--wiki-text-muted);">Prefijo opcional de código</label>
+        <label class="text-[11px] uppercase tracking-wider font-mono block" style="color: var(--wiki-text-muted);">${t('settings.emojis.batchPrefix')}</label>
         <input type="text" x-model="$store.customEmojis.batchPrefix"
           @input="$store.customEmojis.batchPrefix = $store.customEmojis.sanitizeShortcodeInput($event.target.value)"
-          class="wiki-flat-input w-full font-mono" placeholder="ej: tf2 (genera :tf2_codigo:)" maxlength="16" />
+          class="wiki-flat-input w-full font-mono" placeholder="${escapeHtmlAttr(t('settings.emojis.batchPrefixPlaceholder'))}" maxlength="16" />
       </div>
     </div>
 
@@ -312,7 +315,7 @@ export function renderSettingsEmojis(): string {
           </div>
 
           <input type="text" x-model="item.name"
-            class="wiki-flat-input w-full sm:w-40 !py-0.5 text-xs" placeholder="Nombre" maxlength="40" />
+            class="wiki-flat-input w-full sm:w-40 !py-0.5 text-xs" placeholder="${escapeHtmlAttr(t('settings.emojis.namePlaceholder'))}" maxlength="40" />
 
           <span x-show="$store.customEmojis.batchPrefix"
             class="font-mono text-[10px] shrink-0 hidden md:inline"
@@ -320,7 +323,7 @@ export function renderSettingsEmojis(): string {
             x-text="':' + $store.customEmojis.getBatchEffectiveShortcode(item) + ':'"></span>
 
           <button type="button" @click="$store.customEmojis.removeBatchQueueItem(item.tempId)"
-            class="wiki-flat-btn is-danger !p-1 shrink-0" title="Quitar del lote">
+            class="wiki-flat-btn is-danger !p-1 shrink-0" title="${escapeHtmlAttr(t('settings.emojis.removeFromBatch'))}">
             <i data-lucide="x" class="w-3.5 h-3.5"></i>
           </button>
         </div>
@@ -350,14 +353,14 @@ export function renderSettingsEmojis(): string {
 
     <div class="flex items-center justify-between gap-2 pb-2 border-b" style="border-color: var(--wiki-border);">
       <div class="flex items-center gap-2 text-xs font-semibold" style="color: var(--wiki-text-main);">
-        <span x-text="$store.customEmojis.editingEmojiId ? 'Editando emoji' : 'Añadir emoji(s)'"></span>
+        <span x-text="$store.customEmojis.editingEmojiId ? $store.i18n.t('settings.emojis.editingEmoji') : $store.i18n.t('settings.emojis.addingEmojis')"></span>
         <span class="text-[11px] font-normal" style="color: var(--wiki-text-muted);"
-          x-show="!$store.customEmojis.editingEmojiId">· 1 imagen para editar, varias para revisar en lote</span>
+          x-show="!$store.customEmojis.editingEmojiId">${t('settings.emojis.addingHint')}</span>
       </div>
 
       <button type="button"
         @click="creatorOpen = false; urlInputOpen = false; codeAutoSync = true; if ($store.customEmojis.editingEmojiId) $store.customEmojis.resetForm()"
-        class="wiki-flat-btn !p-1" title="Cerrar">
+        class="wiki-flat-btn !p-1" title="${escapeHtmlAttr(t('common.close'))}">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
     </div>
@@ -369,13 +372,13 @@ export function renderSettingsEmojis(): string {
           :class="$store.customEmojis.formCropTransform ? 'p-0' : 'p-1.5'"
           :style="isDropZoneOver ? 'border-color: var(--wiki-accent); background: var(--wiki-accent-dim);' : 'border-color: var(--wiki-border-strong);'">
           <template x-if="$store.customEmojis.formPreview && $store.customEmojis.formCropTransform">
-            <img :src="$store.customEmojis.formPreview" alt="Vista previa"
+            <img :src="$store.customEmojis.formPreview" alt="${escapeHtmlAttr(t('settings.emojis.previewAlt'))}"
               :style="$store.customEmojis.formCropTransform"
               @error="$store.customEmojis.handlePreviewError()"
               class="select-none block" />
           </template>
           <template x-if="$store.customEmojis.formPreview && !$store.customEmojis.formCropTransform">
-            <img :src="$store.customEmojis.formPreview" alt="Vista previa"
+            <img :src="$store.customEmojis.formPreview" alt="${escapeHtmlAttr(t('settings.emojis.previewAlt'))}"
               @error="$store.customEmojis.handlePreviewError()"
               class="max-w-full max-h-full object-contain select-none" />
           </template>
@@ -400,15 +403,15 @@ export function renderSettingsEmojis(): string {
 
             <button type="button" @click="document.getElementById('emoji-file-uploader').click()" class="wiki-flat-btn is-primary !px-0">
               <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-              <span x-text="$store.customEmojis.isProcessingFile ? 'Procesando...' : ($store.customEmojis.formPreview ? 'Cambiar imagen' : 'Elegir imagen(es)')"></span>
+              <span x-text="$store.customEmojis.isProcessingFile ? $store.i18n.t('settings.emojis.processing') : ($store.customEmojis.formPreview ? $store.i18n.t('settings.emojis.changeImage') : $store.i18n.t('settings.emojis.chooseImages'))"></span>
             </button>
 
             <span class="wiki-flat-divider"></span>
 
             <button type="button" @click="urlInputOpen = !urlInputOpen"
-              class="wiki-flat-btn" :class="{ 'is-active': urlInputOpen }" title="Usar enlace directo a una imagen o GIF">
+              class="wiki-flat-btn" :class="{ 'is-active': urlInputOpen }" title="${escapeHtmlAttr(t('settings.emojis.pasteUrlTitle'))}">
               <i data-lucide="link" class="w-3.5 h-3.5"></i>
-              <span>Pegar URL</span>
+              <span>${t('settings.emojis.pasteUrl')}</span>
             </button>
 
             <template x-if="$store.customEmojis.formPreview">
@@ -416,26 +419,26 @@ export function renderSettingsEmojis(): string {
             </template>
             <template x-if="$store.customEmojis.formPreview">
               <button type="button" @click="$store.customEmojis.openCropperForCurrentEmoji()"
-                class="wiki-flat-btn" title="Encuadrar y acercar la imagen (funciona también con GIFs animados)">
+                class="wiki-flat-btn" title="${escapeHtmlAttr(t('settings.emojis.frameTitle'))}">
                 <i data-lucide="crop" class="w-3.5 h-3.5"></i>
-                <span>Encuadrar</span>
+                <span>${t('settings.emojis.frame')}</span>
               </button>
             </template>
 
             <template x-if="$store.customEmojis.formPreview && !($store.customEmojis.formIsAnimated || $store.customEmojis.isAnimated($store.customEmojis.formPreview))">
               <button type="button" @click="$store.customEmojis.trimCurrentEmoji()"
                 :disabled="$store.customEmojis.isTrimmingEmoji"
-                class="wiki-flat-btn" title="Elimina automáticamente los márgenes transparentes vacíos alrededor del ícono">
+                class="wiki-flat-btn" title="${escapeHtmlAttr(t('settings.emojis.trimMarginsTitle'))}">
                 <i data-lucide="scissors" class="w-3.5 h-3.5"></i>
-                <span x-text="$store.customEmojis.isTrimmingEmoji ? 'Recortando...' : 'Quitar bordes'"></span>
+                <span x-text="$store.customEmojis.isTrimmingEmoji ? $store.i18n.t('settings.emojis.trimming') : $store.i18n.t('settings.emojis.trimMargins')"></span>
               </button>
             </template>
 
             <template x-if="$store.customEmojis.formCropTransform || $store.customEmojis.formHasCustomSource">
               <button type="button" @click="$store.customEmojis.clearCurrentCrop()"
-                class="wiki-flat-btn" title="Volver al encuadre original sin recortar">
+                class="wiki-flat-btn" title="${escapeHtmlAttr(t('settings.emojis.originalTitle'))}">
                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                <span>Original</span>
+                <span>${t('settings.emojis.original')}</span>
               </button>
             </template>
           </div>
@@ -445,31 +448,31 @@ export function renderSettingsEmojis(): string {
             <input type="url" x-model="$store.customEmojis.formUrlInput"
               @keydown.enter.prevent="if ($store.customEmojis.applyUrlToForm($store.customEmojis.formUrlInput)) { codeAutoSync = !$store.customEmojis.formShortcode; urlInputOpen = false; }"
               class="wiki-flat-input flex-1 text-xs font-mono"
-              placeholder="https://.../emoji.png o .gif" />
+              placeholder="${escapeHtmlAttr(t('settings.emojis.urlPlaceholder'))}" />
             <button type="button"
               @click="if ($store.customEmojis.applyUrlToForm($store.customEmojis.formUrlInput)) { codeAutoSync = !$store.customEmojis.formShortcode; urlInputOpen = false; }"
-              class="wiki-flat-btn is-primary text-xs shrink-0">Cargar</button>
+              class="wiki-flat-btn is-primary text-xs shrink-0">${t('settings.emojis.load')}</button>
           </div>
 
-          <p class="text-[11px] m-0" style="color: var(--wiki-text-muted);">PNG, GIF, WebP animado o SVG (máx. 2 MB). Encuadra estáticos o GIFs sin perder animación.</p>
+          <p class="text-[11px] m-0" style="color: var(--wiki-text-muted);">${t('settings.emojis.formatsHint')}</p>
         </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="space-y-1">
-          <label class="text-[11px] uppercase tracking-wider font-mono block" style="color: var(--wiki-text-muted);">Código</label>
+          <label class="text-[11px] uppercase tracking-wider font-mono block" style="color: var(--wiki-text-muted);">${t('settings.emojis.codeLabel')}</label>
           <input type="text" x-model="$store.customEmojis.formShortcode"
             @input="const clean = $store.customEmojis.sanitizeShortcodeInput($event.target.value); $store.customEmojis.formShortcode = clean; $event.target.value = clean; codeAutoSync = !clean;"
-            class="wiki-flat-input w-full font-mono" placeholder="ej: piña_fuego" maxlength="32" />
+            class="wiki-flat-input w-full font-mono" placeholder="${escapeHtmlAttr(t('settings.emojis.codePlaceholder'))}" maxlength="32" />
         </div>
         <div class="space-y-1">
-          <label class="text-[11px] uppercase tracking-wider font-mono block" style="color: var(--wiki-text-muted);">Nombre</label>
+          <label class="text-[11px] uppercase tracking-wider font-mono block" style="color: var(--wiki-text-muted);">${t('settings.emojis.nameLabel')}</label>
           <input type="text" x-model="$store.customEmojis.formName"
             @input="if (codeAutoSync || !$store.customEmojis.formShortcode) { $store.customEmojis.formShortcode = $store.customEmojis.sanitizeShortcode($event.target.value); codeAutoSync = true; }"
-            class="wiki-flat-input w-full" placeholder="Descripción corta" maxlength="40" />
+            class="wiki-flat-input w-full" placeholder="${escapeHtmlAttr(t('settings.emojis.nameDescPlaceholder'))}" maxlength="40" />
         </div>
         <div class="space-y-1">
-          <label class="text-[11px] uppercase tracking-wider font-mono block" style="color: var(--wiki-text-muted);">Categoría</label>
+          <label class="text-[11px] uppercase tracking-wider font-mono block" style="color: var(--wiki-text-muted);">${t('settings.emojis.categoryLabel')}</label>
           <input type="text" x-model="$store.customEmojis.formCategory" list="emoji-category-datalist"
             class="wiki-flat-input w-full" placeholder="General" maxlength="24" />
           <datalist id="emoji-category-datalist">
@@ -490,8 +493,8 @@ export function renderSettingsEmojis(): string {
         <div class="pt-2 border-t flex flex-wrap items-center justify-between gap-4 text-xs"
           style="border-color: var(--wiki-border);">
           <!-- Escala individual del emoji -->
-          <div class="flex items-center gap-1.5" title="Compensa emojis que se vean demasiado pequeños o demasiado grandes respecto al resto">
-            <span class="text-[11px]" style="color: var(--wiki-text-muted);">Escala individual:</span>
+          <div class="flex items-center gap-1.5" title="${escapeHtmlAttr(t('settings.emojis.individualScaleTitle'))}">
+            <span class="text-[11px]" style="color: var(--wiki-text-muted);">${t('settings.emojis.individualScale')}</span>
             <button type="button" @click="$store.customEmojis.formScale = 0.85"
               :class="{ 'is-active': Number($store.customEmojis.formScale) === 0.85 }"
               class="wiki-flat-tab !py-0.5 !px-2 text-[11px] font-mono">0.85×</button>
@@ -507,8 +510,8 @@ export function renderSettingsEmojis(): string {
           <div class="flex flex-wrap items-center gap-2">
             <div class="px-2.5 py-1.5 flex items-center gap-2 border text-[13px]"
               style="background: #141720; color: #eceef4; border-color: var(--wiki-border);"
-              title="Vista sobre fondo oscuro">
-              <span>Texto</span>
+              title="${escapeHtmlAttr(t('settings.emojis.darkBgPreview'))}">
+              <span>${t('settings.emojis.previewSampleText')}</span>
               <template x-if="$store.customEmojis.formCropTransform">
                 <span class="custom-inline-emoji-frame" :style="'--emoji-scale:' + $store.customEmojis.formScale + ';'">
                   <img :src="$store.customEmojis.formPreview" alt="Preview" :style="$store.customEmojis.formCropTransform" class="custom-inline-emoji-cropped" />
@@ -530,8 +533,8 @@ export function renderSettingsEmojis(): string {
 
             <div class="px-2.5 py-1.5 flex items-center gap-2 border text-[13px]"
               style="background: #f5f2eb; color: #1b1d24; border-color: var(--wiki-border);"
-              title="Vista sobre fondo claro">
-              <span>Texto</span>
+              title="${escapeHtmlAttr(t('settings.emojis.lightBgPreview'))}">
+              <span>${t('settings.emojis.previewSampleText')}</span>
               <template x-if="$store.customEmojis.formCropTransform">
                 <span class="custom-inline-emoji-frame" :style="'--emoji-scale:' + $store.customEmojis.formScale + ';'">
                   <img :src="$store.customEmojis.formPreview" alt="Preview" :style="$store.customEmojis.formCropTransform" class="custom-inline-emoji-cropped" />
@@ -562,23 +565,23 @@ export function renderSettingsEmojis(): string {
         <label class="flex items-center gap-2 text-xs cursor-pointer select-none pt-1" style="color: var(--wiki-text-main);">
           <input type="checkbox" x-model="$store.customEmojis.propagateRenameToSheets" class="cursor-pointer" />
           <span>
-            Actualizar automáticamente
+            ${t('settings.emojis.propagatePrefix')}
             <code class="font-mono" style="color: var(--wiki-text-muted);" x-text="':' + $store.customEmojis.editingOriginalShortcode + ':'"></code>
             →
             <code class="font-mono" style="color: var(--wiki-accent);" x-text="':' + $store.customEmojis.sanitizeShortcode($store.customEmojis.formShortcode) + ':'"></code>
-            en todas mis fichas
+            ${t('settings.emojis.propagateSuffix')}
           </span>
         </label>
       </template>
 
       <div class="flex items-center justify-end gap-3 pt-1">
         <button type="button" @click="$store.customEmojis.resetForm(); codeAutoSync = true; urlInputOpen = false; creatorOpen = false;" class="wiki-flat-btn">
-          <span x-text="$store.customEmojis.editingEmojiId ? 'Cancelar edición' : 'Cancelar'"></span>
+          <span x-text="$store.customEmojis.editingEmojiId ? $store.i18n.t('settings.emojis.cancelEdit') : $store.i18n.t('common.cancel')"></span>
         </button>
         <button type="button" @click="if ($store.customEmojis.saveCurrentEmoji()) { creatorOpen = false; urlInputOpen = false; codeAutoSync = true; }"
           class="wiki-flat-btn is-primary">
           <i data-lucide="check" class="w-3.5 h-3.5"></i>
-          <span x-text="$store.customEmojis.editingEmojiId ? 'Guardar cambios' : 'Guardar emoji'"></span>
+          <span x-text="$store.customEmojis.editingEmojiId ? $store.i18n.t('settings.emojis.saveChanges') : $store.i18n.t('settings.emojis.saveEmoji')"></span>
         </button>
       </div>
     </div>
@@ -590,22 +593,22 @@ export function renderSettingsEmojis(): string {
     <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 text-xs font-semibold" style="color: var(--wiki-text-main);">
         <i data-lucide="text-cursor-input" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
-        <span>Zona de pruebas en vivo</span>
-        <span class="text-[11px] font-normal" style="color: var(--wiki-text-muted);">Escribe <code class="font-mono">:</code> para probar el autocompletado.</span>
+        <span>${t('settings.emojis.sandboxTitle')}</span>
+        <span class="text-[11px] font-normal" style="color: var(--wiki-text-muted);">${t('settings.emojis.sandboxHintPrefix')} <code class="font-mono">:</code> ${t('settings.emojis.sandboxHintSuffix')}</span>
       </div>
       <div class="flex items-center gap-2">
         <button type="button" @click="$store.customEmojis.openPicker($refs.emojiSandboxTextarea)" class="wiki-flat-btn is-primary !py-0.5">
           <i data-lucide="smile" class="w-3.5 h-3.5"></i>
-          <span>Insertar</span>
+          <span>${t('settings.emojis.insert')}</span>
         </button>
-        <button type="button" @click="sandboxOpen = false" class="wiki-flat-btn !p-1" title="Cerrar">
+        <button type="button" @click="sandboxOpen = false" class="wiki-flat-btn !p-1" title="${escapeHtmlAttr(t('common.close'))}">
           <i data-lucide="x" class="w-3.5 h-3.5"></i>
         </button>
       </div>
     </div>
     <textarea x-ref="emojiSandboxTextarea" x-model="sandboxText" rows="2"
       class="souls-textarea text-xs"
-      placeholder="Escribe aquí por ejemplo :hola: o abre el selector para ver cómo lucen tus emojis..."></textarea>
+      placeholder="${escapeHtmlAttr(t('settings.emojis.sandboxPlaceholder'))}"></textarea>
     <div x-show="sandboxText.trim().length > 0"
       class="pt-1 text-xs leading-relaxed"
       style="color: var(--wiki-text-main);"
@@ -622,7 +625,7 @@ export function renderSettingsEmojis(): string {
           style="color: var(--wiki-text-dim);"></i>
         <input type="text" x-model="$store.customEmojis.query"
           class="wiki-flat-input w-full !pl-6 !pr-6"
-          placeholder="Buscar por :codigo:, nombre o categoría..." />
+          placeholder="${escapeHtmlAttr(t('settings.emojis.searchPlaceholder'))}" />
         <button type="button" x-show="$store.customEmojis.query" @click="$store.customEmojis.query = ''"
           class="absolute right-1 top-1/2 -translate-y-1/2 cursor-pointer" style="color: var(--wiki-text-muted);">
           <i data-lucide="x" class="w-3.5 h-3.5"></i>
@@ -633,31 +636,31 @@ export function renderSettingsEmojis(): string {
       <div class="flex flex-wrap items-center gap-1.5">
         <button type="button" @click="$store.customEmojis.typeFilter = 'all'"
           :class="{ 'is-active': $store.customEmojis.typeFilter === 'all' }"
-          class="wiki-flat-tab">Todos</button>
+          class="wiki-flat-tab">${t('common.all')}</button>
         <button type="button" @click="$store.customEmojis.typeFilter = 'animated'"
           :class="{ 'is-active': $store.customEmojis.typeFilter === 'animated' }"
           class="wiki-flat-tab">
           <i data-lucide="film" class="w-3 h-3"></i>
-          <span>Animados</span>
+          <span>${t('settings.emojis.filterAnimated')}</span>
         </button>
         <button type="button" @click="$store.customEmojis.typeFilter = 'static'"
           :class="{ 'is-active': $store.customEmojis.typeFilter === 'static' }"
-          class="wiki-flat-tab">Estáticos</button>
+          class="wiki-flat-tab">${t('settings.emojis.filterStatic')}</button>
         <button type="button" @click="$store.customEmojis.typeFilter = 'unused'"
           :class="{ 'is-active': $store.customEmojis.typeFilter === 'unused' }"
-          class="wiki-flat-tab" title="Emojis que todavía no aparecen en ninguna de tus fichas">
-          <span>Sin usar</span>
+          class="wiki-flat-tab" title="${escapeHtmlAttr(t('settings.emojis.filterUnusedTitle'))}">
+          <span>${t('settings.emojis.filterUnused')}</span>
           <span x-show="$store.customEmojis.unusedCount > 0" class="opacity-60 font-mono text-[10px]"
             x-text="$store.customEmojis.unusedCount"></span>
         </button>
 
         <span class="wiki-flat-divider mx-1"></span>
 
-        <select x-model="$store.customEmojis.sortBy" class="wiki-flat-select text-xs" title="Ordenar emojis">
-          <option value="newest">Más recientes</option>
-          <option value="usage">Más usados</option>
-          <option value="code">Código (A–Z)</option>
-          <option value="name">Nombre (A–Z)</option>
+        <select x-model="$store.customEmojis.sortBy" class="wiki-flat-select text-xs" title="${escapeHtmlAttr(t('settings.emojis.sortAria'))}">
+          <option value="newest">${t('settings.emojis.sortNewest')}</option>
+          <option value="usage">${t('settings.emojis.sortUsage')}</option>
+          <option value="code">${t('settings.emojis.sortCode')}</option>
+          <option value="name">${t('settings.emojis.sortName')}</option>
         </select>
 
         <span class="wiki-flat-divider mx-1"></span>
@@ -665,12 +668,12 @@ export function renderSettingsEmojis(): string {
         <!-- Alternar vista Grilla vs Agrupada por categoría -->
         <button type="button" @click="$store.customEmojis.setViewMode('grid')"
           class="wiki-flat-btn !p-1" :class="{ 'is-active': $store.customEmojis.viewMode === 'grid' }"
-          title="Vista en cuadrícula">
+          title="${escapeHtmlAttr(t('settings.emojis.viewGridTitle'))}">
           <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
         </button>
         <button type="button" @click="$store.customEmojis.setViewMode('grouped')"
           class="wiki-flat-btn !p-1" :class="{ 'is-active': $store.customEmojis.viewMode === 'grouped' }"
-          title="Vista agrupada por categoría (estilo Discord)">
+          title="${escapeHtmlAttr(t('settings.emojis.viewGroupedTitle'))}">
           <i data-lucide="layout-list" class="w-3.5 h-3.5"></i>
         </button>
 
@@ -681,7 +684,7 @@ export function renderSettingsEmojis(): string {
           :class="{ 'is-active': $store.customEmojis.isBatchSelectMode }">
           <span x-show="$store.customEmojis.isBatchSelectMode" class="inline-flex"><i data-lucide="check-square" class="w-3.5 h-3.5"></i></span>
           <span x-show="!$store.customEmojis.isBatchSelectMode" class="inline-flex"><i data-lucide="square" class="w-3.5 h-3.5"></i></span>
-          <span x-text="$store.customEmojis.isBatchSelectMode ? 'Terminar' : 'Seleccionar'"></span>
+          <span x-text="$store.customEmojis.isBatchSelectMode ? $store.i18n.t('settings.emojis.finishSelect') : $store.i18n.t('settings.emojis.select')"></span>
         </button>
       </div>
     </div>
@@ -691,30 +694,30 @@ export function renderSettingsEmojis(): string {
       class="py-2 border-y flex flex-wrap items-center justify-between gap-2 text-xs"
       style="border-color: var(--wiki-accent); background: color-mix(in srgb, var(--wiki-accent-dim) 45%, transparent);">
       <div class="flex items-center gap-2 pl-2">
-        <strong class="font-mono" style="color: var(--wiki-accent);" x-text="\`\${$store.customEmojis.selectedEmojiIds.length} seleccionados\`"></strong>
+        <strong class="font-mono" style="color: var(--wiki-accent);" x-text="$store.i18n.t('settings.emojis.selectedCount', { count: $store.customEmojis.selectedEmojiIds.length })"></strong>
         <span class="wiki-flat-divider"></span>
-        <button type="button" @click="$store.customEmojis.selectAllFiltered()" class="wiki-flat-btn !py-0.5">Todos</button>
-        <button type="button" @click="$store.customEmojis.clearSelection()" class="wiki-flat-btn !py-0.5">Ninguno</button>
+        <button type="button" @click="$store.customEmojis.selectAllFiltered()" class="wiki-flat-btn !py-0.5">${t('common.all')}</button>
+        <button type="button" @click="$store.customEmojis.clearSelection()" class="wiki-flat-btn !py-0.5">${t('common.none')}</button>
       </div>
       <div class="flex flex-wrap items-center gap-2 pr-1" x-data="{ moveCategoryInput: '' }">
         <input type="text" x-model="moveCategoryInput" list="emoji-category-datalist"
-          placeholder="Mover a categoría..." class="wiki-flat-input text-xs w-36 !py-0.5" />
+          placeholder="${escapeHtmlAttr(t('settings.emojis.moveToCategoryPlaceholder'))}" class="wiki-flat-input text-xs w-36 !py-0.5" />
         <button type="button"
           @click="$store.customEmojis.moveSelectedToCategory(moveCategoryInput); moveCategoryInput = '';"
           :disabled="$store.customEmojis.selectedEmojiIds.length === 0"
-          class="wiki-flat-btn !py-0.5">Mover</button>
+          class="wiki-flat-btn !py-0.5">${t('settings.emojis.move')}</button>
         <span class="wiki-flat-divider"></span>
         <button type="button"
           @click="$store.customEmojis.exportJson(true)"
           :disabled="$store.customEmojis.selectedEmojiIds.length === 0"
-          class="wiki-flat-btn !py-0.5" title="Exportar solo los seleccionados como pack JSON">
+          class="wiki-flat-btn !py-0.5" title="${escapeHtmlAttr(t('settings.emojis.exportSelectedTitle'))}">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
-          <span class="hidden sm:inline">Exportar</span>
+          <span class="hidden sm:inline">${t('common.export')}</span>
         </button>
         <button type="button"
           @click="$store.customEmojis.deleteSelectedEmojis()"
           :disabled="$store.customEmojis.selectedEmojiIds.length === 0"
-          class="wiki-flat-btn is-danger !py-0.5" title="Eliminar seleccionados">
+          class="wiki-flat-btn is-danger !py-0.5" title="${escapeHtmlAttr(t('settings.emojis.deleteSelectedTitle'))}">
           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
         </button>
       </div>
@@ -726,7 +729,7 @@ export function renderSettingsEmojis(): string {
         <button type="button" @click="$store.customEmojis.selectedCategory = 'all'; renamingCat = false;"
           class="wiki-flat-tab"
           :class="{ 'is-active': $store.customEmojis.selectedCategory === 'all' }">
-          <span>Todos</span>
+          <span>${t('common.all')}</span>
           <span class="opacity-60 font-mono text-[10px]" x-text="$store.customEmojis.list.length"></span>
         </button>
 
@@ -735,7 +738,7 @@ export function renderSettingsEmojis(): string {
             class="wiki-flat-tab"
             :class="{ 'is-active': $store.customEmojis.selectedCategory === 'favorites' }">
             <i data-lucide="star" class="w-3 h-3"></i>
-            <span>Favoritos</span>
+            <span>${t('settings.emojis.favorites')}</span>
             <span class="opacity-60 font-mono text-[10px]" x-text="$store.customEmojis.favoriteEmojis.length"></span>
           </button>
         </template>
@@ -759,7 +762,7 @@ export function renderSettingsEmojis(): string {
       <!-- Indicador al arrastrar un emoji hacia las categorías -->
       <span x-show="$store.customEmojis.draggingEmojiId" x-cloak
         class="text-[11px] font-mono pb-1 shrink-0" style="color: var(--wiki-accent);">
-        Suelta sobre una categoría para moverlo
+        ${t('settings.emojis.dropOnCategoryHint')}
       </span>
 
       <!-- Acciones sobre la categoría seleccionada (planas) -->
@@ -769,16 +772,16 @@ export function renderSettingsEmojis(): string {
             <div class="flex items-center gap-1.5">
               <button type="button"
                 @click="renameCatInput = $store.customEmojis.selectedCategory; renamingCat = true;"
-                class="wiki-flat-btn !py-0.5 text-[11px]" title="Renombrar o fusionar esta categoría">
+                class="wiki-flat-btn !py-0.5 text-[11px]" title="${escapeHtmlAttr(t('settings.emojis.renameCategoryTitle'))}">
                 <i data-lucide="pencil" class="w-3 h-3"></i>
-                <span>Renombrar</span>
+                <span>${t('settings.emojis.rename')}</span>
               </button>
               <span class="wiki-flat-divider"></span>
               <button type="button"
                 @click="$store.customEmojis.exportJson(false, $store.customEmojis.selectedCategory)"
-                class="wiki-flat-btn !py-0.5 text-[11px]" title="Exportar solo esta categoría como JSON">
+                class="wiki-flat-btn !py-0.5 text-[11px]" title="${escapeHtmlAttr(t('settings.emojis.exportCategoryTitle'))}">
                 <i data-lucide="download" class="w-3 h-3"></i>
-                <span>Exportar</span>
+                <span>${t('common.export')}</span>
               </button>
               <template x-if="$store.customEmojis.selectedCategory !== 'General'">
                 <span class="wiki-flat-divider"></span>
@@ -786,9 +789,9 @@ export function renderSettingsEmojis(): string {
               <template x-if="$store.customEmojis.selectedCategory !== 'General'">
                 <button type="button"
                   @click="$store.customEmojis.deleteCategory($store.customEmojis.selectedCategory)"
-                  class="wiki-flat-btn is-danger !py-0.5 text-[11px]" title="Eliminar categoría (mueve sus emojis a General)">
+                  class="wiki-flat-btn is-danger !py-0.5 text-[11px]" title="${escapeHtmlAttr(t('settings.emojis.deleteCategoryTitle'))}">
                   <i data-lucide="folder-minus" class="w-3 h-3"></i>
-                  <span>Quitar</span>
+                  <span>${t('common.remove')}</span>
                 </button>
               </template>
             </div>
@@ -797,13 +800,13 @@ export function renderSettingsEmojis(): string {
             <div class="flex items-center gap-1">
               <input type="text" x-model="renameCatInput" maxlength="24"
                 @keydown.enter.prevent="$store.customEmojis.renameCategory($store.customEmojis.selectedCategory, renameCatInput); renamingCat = false;"
-                class="wiki-flat-input text-xs w-32 !py-0.5" placeholder="Nuevo nombre" />
+                class="wiki-flat-input text-xs w-32 !py-0.5" placeholder="${escapeHtmlAttr(t('settings.emojis.newNamePlaceholder'))}" />
               <button type="button"
                 @click="$store.customEmojis.renameCategory($store.customEmojis.selectedCategory, renameCatInput); renamingCat = false;"
-                class="wiki-flat-btn is-primary !p-1" title="Confirmar">
+                class="wiki-flat-btn is-primary !p-1" title="${escapeHtmlAttr(t('common.confirm'))}">
                 <i data-lucide="check" class="w-3.5 h-3.5"></i>
               </button>
-              <button type="button" @click="renamingCat = false" class="wiki-flat-btn !p-1" title="Cancelar">
+              <button type="button" @click="renamingCat = false" class="wiki-flat-btn !p-1" title="${escapeHtmlAttr(t('common.cancel'))}">
                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -816,9 +819,9 @@ export function renderSettingsEmojis(): string {
     <template x-if="$store.customEmojis.list.length === 0">
       <div class="py-12 px-4 text-center space-y-2.5">
         <i data-lucide="smile" class="w-8 h-8 mx-auto opacity-50" style="color: var(--wiki-accent);"></i>
-        <p class="text-sm font-semibold m-0">Todavía no has añadido emojis</p>
+        <p class="text-sm font-semibold m-0">${t('settings.emojis.emptyTitle')}</p>
         <p class="text-xs m-0 max-w-md mx-auto" style="color: var(--wiki-text-muted);">
-          Arrastra imágenes aquí, pega desde el portapapeles, pulsa «Añadir emoji» o explora el catálogo de Steam.
+          ${t('settings.emojis.emptyDesc')}
         </p>
       </div>
     </template>
@@ -827,9 +830,9 @@ export function renderSettingsEmojis(): string {
     <template x-if="$store.customEmojis.list.length > 0 && $store.customEmojis.filteredList.length === 0">
       <div class="py-8 text-center space-y-2">
         <p class="text-xs m-0" style="color: var(--wiki-text-muted);"
-          x-text="$store.customEmojis.typeFilter === 'unused' ? 'Todos tus emojis están en uso en al menos una ficha.' : 'No hay emojis que coincidan con los filtros actuales.'"></p>
+          x-text="$store.customEmojis.typeFilter === 'unused' ? $store.i18n.t('settings.emojis.allInUse') : $store.i18n.t('settings.emojis.noMatches')"></p>
         <button type="button" @click="$store.customEmojis.query = ''; $store.customEmojis.selectedCategory = 'all'; $store.customEmojis.typeFilter = 'all';"
-          class="wiki-flat-btn is-primary">Limpiar filtros</button>
+          class="wiki-flat-btn is-primary">${t('settings.emojis.clearFilters')}</button>
       </div>
     </template>
 
@@ -862,9 +865,9 @@ export function renderSettingsEmojis(): string {
               </button>
 
               <button type="button" @click="$store.customEmojis.exportJson(false, group.category)"
-                class="wiki-flat-btn !py-0.5 text-[11px]" title="Exportar esta categoría">
+                class="wiki-flat-btn !py-0.5 text-[11px]" title="${escapeHtmlAttr(t('settings.emojis.exportThisCategory'))}">
                 <i data-lucide="download" class="w-3 h-3"></i>
-                <span>Exportar</span>
+                <span>${t('common.export')}</span>
               </button>
             </div>
 

@@ -29,6 +29,8 @@ import { registerBgPanController } from '@core/media/bgPanController.js';
 import { registerCyberColorPicker } from '@core/ui/cyberColorPicker.js';
 import { registerAnimatedBgDirective } from '@core/ui/animatedBgEngine';
 import { registerSmoothDragEngine } from '@core/ui/smoothDragEngine.ts';
+import { initI18n } from '@core/i18n/index.ts';
+import { registerI18nStore } from '@core/i18n/store.ts';
 import { mountAppUi } from '@ui/mountAppUi';
 
 import '@ui/styles/main.css';
@@ -101,109 +103,116 @@ window.lucide = {
 };
 window.globalTextFormatter = globalTextFormatter;
 
-// ── 2. Registrar stores reactivos de la aplicación ────────────────────────────
-registerAppStore(Alpine);
-registerCharactersStore(Alpine);
-registerSettingsStore(Alpine);
-registerDevConsoleStore(Alpine);
-registerSteamFramesStore(Alpine);
-registerSteamAvatarsStore(Alpine);
-registerSteamBadgesStore(Alpine);
-registerTierListStore(Alpine);
-registerCustomEmojisStore(Alpine);
-registerSteamEmojisStore(Alpine);
-registerBgPanController(Alpine);
-registerCyberColorPicker(Alpine);
-registerAnimatedBgDirective(Alpine);
+// ── 2. Registrar stores reactivos y arrancar Alpine tras cargar el idioma activo ──
+async function bootstrapApp(): Promise<void> {
+  await initI18n();
 
-// ── 3. Montar UI modular y arrancar Alpine ────────────────────────────────────
-window.Alpine = Alpine;
-window.settingsInteractiveGrid = settingsInteractiveGrid;
-window.settingsMagneticRail = settingsMagneticRail;
-registerSmoothDragEngine();
-mountAppUi(Alpine);
-Alpine.start();
+  registerI18nStore(Alpine);
+  registerAppStore(Alpine);
+  registerCharactersStore(Alpine);
+  registerSettingsStore(Alpine);
+  registerDevConsoleStore(Alpine);
+  registerSteamFramesStore(Alpine);
+  registerSteamAvatarsStore(Alpine);
+  registerSteamBadgesStore(Alpine);
+  registerTierListStore(Alpine);
+  registerCustomEmojisStore(Alpine);
+  registerSteamEmojisStore(Alpine);
+  registerBgPanController(Alpine);
+  registerCyberColorPicker(Alpine);
+  registerAnimatedBgDirective(Alpine);
 
-// ── 4. Inicializar motores auxiliares ─────────────────────────────────────────
-Alpine.store('app')?.initHotkeys?.();
-Alpine.store('app')?.initSidebar?.();
-// Pre-calentamiento inteligente de Tier List: inmediato si se abrió directamente en Tier List,
-// o diferido en segundo plano (requestIdleCallback) para no bloquear el arranque del Panel Principal
-// y aun así tener los datos calientes en RAM antes de que el usuario haga clic.
-if (Alpine.store('app')?.activeView === 'tierlist') {
-  Alpine.store('tierlist')?.init?.();
-} else if (typeof window !== 'undefined') {
-  const scheduleIdle =
-    typeof window.requestIdleCallback === 'function'
-      ? (cb: () => void) => window.requestIdleCallback(cb, { timeout: 1400 })
-      : (cb: () => void) => window.setTimeout(cb, 350);
-  scheduleIdle(() => {
+  // ── 3. Montar UI modular y arrancar Alpine ──────────────────────────────────
+  window.Alpine = Alpine;
+  window.settingsInteractiveGrid = settingsInteractiveGrid;
+  window.settingsMagneticRail = settingsMagneticRail;
+  registerSmoothDragEngine();
+  mountAppUi(Alpine);
+  Alpine.start();
+
+  // ── 4. Inicializar motores auxiliares ───────────────────────────────────────
+  Alpine.store('app')?.initHotkeys?.();
+  Alpine.store('app')?.initSidebar?.();
+  // Pre-calentamiento inteligente de Tier List: inmediato si se abrió directamente en Tier List,
+  // o diferido en segundo plano (requestIdleCallback) para no bloquear el arranque del Panel Principal
+  // y aun así tener los datos calientes en RAM antes de que el usuario haga clic.
+  if (Alpine.store('app')?.activeView === 'tierlist') {
     Alpine.store('tierlist')?.init?.();
+  } else if (typeof window !== 'undefined') {
+    const scheduleIdle =
+      typeof window.requestIdleCallback === 'function'
+        ? (cb: () => void) => window.requestIdleCallback(cb, { timeout: 1400 })
+        : (cb: () => void) => window.setTimeout(cb, 350);
+    scheduleIdle(() => {
+      Alpine.store('tierlist')?.init?.();
+    });
+  }
+  globalTextFormatter.init();
+  multilineInputEngine.init();
+  emojiAutocompleteEngine.init();
+
+  // Inicializar fondo dinámico interactivo para la vista de ajustes
+  (window as unknown as Record<string, unknown>).settingsInteractiveGrid = settingsInteractiveGrid;
+  settingsInteractiveGrid.init();
+
+  Alpine.effect(() => {
+    const isSettingsActive = Alpine.store('app')?.activeView === 'settings';
+    const isGridDisabled = Alpine.store('settings')?.disableSettingsInteractiveGrid;
+    if (isSettingsActive && !isGridDisabled) {
+      settingsInteractiveGrid.updateMetrics();
+      settingsInteractiveGrid.wakeUp();
+
+      setTimeout(() => {
+        settingsMagneticRail.init();
+        const currentSubTab = Alpine.store('settings')?.activeSubTab || 'identity';
+        settingsMagneticRail.setActive(currentSubTab, false);
+      }, 50);
+    } else {
+      settingsInteractiveGrid.sleep();
+    }
+  });
+
+  Alpine.effect(() => {
+    const currentSubTab = Alpine.store('settings')?.activeSubTab;
+    if (Alpine.store('app')?.activeView === 'settings' && currentSubTab) {
+      settingsMagneticRail.setActive(currentSubTab, true);
+    }
+  });
+
+  Alpine.effect(() => {
+    const s = Alpine.store('settings');
+    const _deps = [
+      s?.rgbChannels,
+      s?.accentColor,
+      s?.secondaryColor,
+      s?.tertiaryColor,
+      s?.surfaceColor,
+      s?.disableCustomColors,
+      s?.disableGlowEffects,
+      s?.cornerStyle,
+    ];
+    void _deps;
+    if (Alpine.store('app')?.activeView === 'settings' && !s?.disableSettingsInteractiveGrid) {
+      settingsInteractiveGrid.draw();
+    }
+  });
+
+  // ── 5. Lucide Icons y Animaciones SVG nativas ───────────────────────────────
+  initIconObserver();
+  initAnimateIconObserver();
+
+  // Notificar a la pantalla de carga cuando el store principal y Dexie terminen de hidratar
+  let bootReadyNotified = false;
+  Alpine.effect(() => {
+    const charsLoading = Alpine.store('characters')?.loading;
+    if (!bootReadyNotified && charsLoading === false) {
+      bootReadyNotified = true;
+      bootScreen.markAppReady();
+    }
   });
 }
-globalTextFormatter.init();
-multilineInputEngine.init();
-emojiAutocompleteEngine.init();
 
-// Inicializar fondo dinámico interactivo para la vista de ajustes
-(window as unknown as Record<string, unknown>).settingsInteractiveGrid = settingsInteractiveGrid;
-settingsInteractiveGrid.init();
-
-Alpine.effect(() => {
-  const isSettingsActive = Alpine.store('app')?.activeView === 'settings';
-  const isGridDisabled = Alpine.store('settings')?.disableSettingsInteractiveGrid;
-  if (isSettingsActive && !isGridDisabled) {
-    settingsInteractiveGrid.updateMetrics();
-    settingsInteractiveGrid.wakeUp();
-
-    setTimeout(() => {
-      settingsMagneticRail.init();
-      const currentSubTab = Alpine.store('settings')?.activeSubTab || 'identity';
-      settingsMagneticRail.setActive(currentSubTab, false);
-    }, 50);
-  } else {
-    settingsInteractiveGrid.sleep();
-  }
-});
-
-Alpine.effect(() => {
-  const currentSubTab = Alpine.store('settings')?.activeSubTab;
-  if (Alpine.store('app')?.activeView === 'settings' && currentSubTab) {
-    settingsMagneticRail.setActive(currentSubTab, true);
-  }
-});
-
-Alpine.effect(() => {
-  const s = Alpine.store('settings');
-  const _deps = [
-    s?.rgbChannels,
-    s?.accentColor,
-    s?.secondaryColor,
-    s?.tertiaryColor,
-    s?.surfaceColor,
-    s?.disableCustomColors,
-    s?.disableGlowEffects,
-    s?.cornerStyle,
-  ];
-  void _deps;
-  if (Alpine.store('app')?.activeView === 'settings' && !s?.disableSettingsInteractiveGrid) {
-    settingsInteractiveGrid.draw();
-  }
-});
-
-// ── 5. Lucide Icons y Animaciones SVG nativas ─────────────────────────────────
-initIconObserver();
-initAnimateIconObserver();
-
-// Notificar a la pantalla de carga cuando el store principal y Dexie terminen de hidratar
-let bootReadyNotified = false;
-Alpine.effect(() => {
-  const charsLoading = Alpine.store('characters')?.loading;
-  if (!bootReadyNotified && charsLoading === false) {
-    bootReadyNotified = true;
-    bootScreen.markAppReady();
-  }
-});
+void bootstrapApp();
 
 // ── 6. Salvaguarda de Persistencia ────────────────────────────────────────────
 const saveAllPendingNow = (): void => {
@@ -231,6 +240,7 @@ const saveAllPendingNow = (): void => {
 };
 
 window.addEventListener('beforeunload', saveAllPendingNow);
+(window as unknown as Record<string, unknown>).__wimsfSaveAllPendingNow = saveAllPendingNow;
 window.addEventListener('pagehide', saveAllPendingNow);
 window.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {

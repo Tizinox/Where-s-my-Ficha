@@ -4,7 +4,61 @@
  * chips rápidos interactivos, etiquetas de idiomas y protagonismo en Relaciones y Facciones.
  */
 
+import { t } from '@core/i18n/index.ts';
+import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
+
+function getSocialPresets() {
+  return {
+    lifestylePresets: [
+      t('tabsCore.social.lifestylePresets.destitute'),
+      t('tabsCore.social.lifestylePresets.modest'),
+      t('tabsCore.social.lifestylePresets.nomadic'),
+      t('tabsCore.social.lifestylePresets.wealthy'),
+      t('tabsCore.social.lifestylePresets.aristocratic'),
+      t('tabsCore.social.lifestylePresets.clandestine'),
+    ],
+    commPresets: [
+      t('tabsCore.social.commPresets.direct'),
+      t('tabsCore.social.commPresets.diplomatic'),
+      t('tabsCore.social.commPresets.ironic'),
+      t('tabsCore.social.commPresets.reserved'),
+      t('tabsCore.social.commPresets.charismatic'),
+      t('tabsCore.social.commPresets.intimidating'),
+      t('tabsCore.social.commPresets.eloquent'),
+      t('tabsCore.social.commPresets.blunt'),
+    ],
+    langSuggestions: [
+      t('tabsCore.social.langSuggestions.common'),
+      t('tabsCore.social.langSuggestions.ancient'),
+      t('tabsCore.social.langSuggestions.sign'),
+      t('tabsCore.social.langSuggestions.cant'),
+    ],
+    statusPresets: [
+      t('tabsCore.social.statusPresets.close'),
+      t('tabsCore.social.statusPresets.loyal'),
+      t('tabsCore.social.statusPresets.tense'),
+      t('tabsCore.social.statusPresets.estranged'),
+      t('tabsCore.social.statusPresets.secret'),
+      t('tabsCore.social.statusPresets.deceased'),
+    ],
+    bondCatalog: [
+      { value: 'Aliado', label: t('tabsCore.social.bonds.ally.label'), short: t('tabsCore.social.bonds.ally.short'), desc: t('tabsCore.social.bonds.ally.desc'), color: '#10b981', icon: 'shield' },
+      { value: 'Rival', label: t('tabsCore.social.bonds.rival.label'), short: t('tabsCore.social.bonds.rival.short'), desc: t('tabsCore.social.bonds.rival.desc'), color: '#f97316', icon: 'flame' },
+      { value: 'Enemigo', label: t('tabsCore.social.bonds.enemy.label'), short: t('tabsCore.social.bonds.enemy.short'), desc: t('tabsCore.social.bonds.enemy.desc'), color: '#f43f5e', icon: 'swords' },
+      { value: 'Familia', label: t('tabsCore.social.bonds.family.label'), short: t('tabsCore.social.bonds.family.short'), desc: t('tabsCore.social.bonds.family.desc'), color: '#38bdf8', icon: 'users' },
+      { value: 'Interés Romántico', label: t('tabsCore.social.bonds.romance.label'), short: t('tabsCore.social.bonds.romance.short'), desc: t('tabsCore.social.bonds.romance.desc'), color: '#ec4899', icon: 'heart' },
+      { value: 'Mentor', label: t('tabsCore.social.bonds.mentor.label'), short: t('tabsCore.social.bonds.mentor.short'), desc: t('tabsCore.social.bonds.mentor.desc'), color: '#eab308', icon: 'compass' },
+      { value: 'Protegido / Dependiente', label: t('tabsCore.social.bonds.ward.label'), short: t('tabsCore.social.bonds.ward.short'), desc: t('tabsCore.social.bonds.ward.desc'), color: '#14b8a6', icon: 'shield-check' },
+      { value: 'Sirviente / Subordinado', label: t('tabsCore.social.bonds.subordinate.label'), short: t('tabsCore.social.bonds.subordinate.short'), desc: t('tabsCore.social.bonds.subordinate.desc'), color: '#818cf8', icon: 'user-check' },
+      { value: 'Neutral', label: t('tabsCore.social.bonds.neutral.label'), short: t('tabsCore.social.bonds.neutral.short'), desc: t('tabsCore.social.bonds.neutral.desc'), color: '#94a3b8', icon: 'user' },
+      { value: 'Personalizado', label: t('tabsCore.social.bonds.custom.label'), short: t('tabsCore.social.bonds.custom.short'), desc: t('tabsCore.social.bonds.custom.desc'), color: 'var(--wiki-accent, #C8AA6E)', icon: 'pen-line' },
+    ],
+  };
+}
+
 export function renderTabSocial(): string {
+  const presets = getSocialPresets();
+
   return `<!-- =========================================================
            PESTAÑA 4: SOCIAL (ESTILO B CON PERSONALIDAD)
            ========================================================= -->
@@ -14,22 +68,11 @@ export function renderTabSocial(): string {
               addRelMenuOpen: false,
               relFilter: 'all',
               collapsedRels: {},
-              lifestylePresets: ['Indigente', 'Modesto', 'Nómada', 'Acomodado', 'Aristocrático', 'Clandestino'],
-              commPresets: ['Directo', 'Diplomático', 'Irónico', 'Reservado', 'Carismático', 'Intimidante', 'Elocuente', 'Cortante'],
-              langSuggestions: ['Común', 'Lengua Antigua', 'Señas', 'Jerga Criminal'],
-              statusPresets: ['Cercano', 'Leal', 'Tenso', 'Distanciado', 'Secreto', 'Fallecido'],
-              bondCatalog: [
-                { value: 'Aliado', label: 'Aliado', desc: 'Compañero, amigo o socio de confianza', color: '#10b981', icon: 'shield' },
-                { value: 'Rival', label: 'Rival', desc: 'Competencia, desafío o tensión constante', color: '#f97316', icon: 'flame' },
-                { value: 'Enemigo', label: 'Enemigo', desc: 'Antagonista o conflicto abierto', color: '#f43f5e', icon: 'swords' },
-                { value: 'Familia', label: 'Familia', desc: 'Lazos de sangre, crianza o linaje', color: '#38bdf8', icon: 'users' },
-                { value: 'Interés Romántico', label: 'Interés Romántico', desc: 'Vínculo afectivo, atracción o pareja', color: '#ec4899', icon: 'heart' },
-                { value: 'Mentor', label: 'Mentor', desc: 'Guía, maestro o figura formativa', color: '#eab308', icon: 'compass' },
-                { value: 'Protegido / Dependiente', label: 'Protegido / Dependiente', desc: 'Persona bajo su cuidado o protección', color: '#14b8a6', icon: 'shield-check' },
-                { value: 'Sirviente / Subordinado', label: 'Sirviente / Subordinado', desc: 'Asistente, discípulo o lealtad jerárquica', color: '#818cf8', icon: 'user-check' },
-                { value: 'Neutral', label: 'Neutral', desc: 'Conocido, contacto o trato distante', color: '#94a3b8', icon: 'user' },
-                { value: 'Personalizado', label: 'Personalizado', desc: 'Define tu propia categoría libre', color: 'var(--wiki-accent, #C8AA6E)', icon: 'pen-line' }
-              ],
+              lifestylePresets: ${escapeHtmlAttr(JSON.stringify(presets.lifestylePresets))},
+              commPresets: ${escapeHtmlAttr(JSON.stringify(presets.commPresets))},
+              langSuggestions: ${escapeHtmlAttr(JSON.stringify(presets.langSuggestions))},
+              statusPresets: ${escapeHtmlAttr(JSON.stringify(presets.statusPresets))},
+              bondCatalog: ${escapeHtmlAttr(JSON.stringify(presets.bondCatalog))},
               quickBondTypes: ['Aliado', 'Rival', 'Enemigo', 'Familia', 'Interés Romántico', 'Mentor'],
               countFilled(keys) {
                 const s = $store.characters.active?.social || {};
@@ -89,10 +132,20 @@ export function renderTabSocial(): string {
                 if (b.includes('neutr')) return '#94a3b8';
                 return 'var(--wiki-accent, #C8AA6E)';
               },
+              getBondLabel(bondType) {
+                const match = this.bondCatalog.find(item => item.value === bondType);
+                if (match) return match.label;
+                return (bondType || '').trim() || $store.i18n.t('tabsCore.social.bonds.custom.label');
+              },
+              getBondShortLabel(bondType) {
+                const match = this.bondCatalog.find(item => item.value === bondType);
+                if (match) return match.short;
+                return (bondType || '').trim() || $store.i18n.t('tabsCore.social.bonds.custom.short');
+              },
               getBondMeta(bondType) {
                 const match = this.bondCatalog.find(item => item.value === bondType);
                 if (match) return match;
-                return { value: bondType || '', label: (bondType || '').trim() || 'Personalizado', color: this.getBondColor(bondType), icon: 'pen-line' };
+                return { value: bondType || '', label: (bondType || '').trim() || $store.i18n.t('tabsCore.social.bonds.custom.label'), color: this.getBondColor(bondType), icon: 'pen-line' };
               },
               addRelationWithType(bondType) {
                 const newId = $store.characters.addRelation(bondType);
@@ -125,7 +178,7 @@ export function renderTabSocial(): string {
                 const map = new Map();
                 for (const r of all) {
                   const key = this.isStandardBond(r.bondType) ? r.bondType : '__custom__';
-                  const label = key === '__custom__' ? 'Personalizado' : r.bondType;
+                  const label = key === '__custom__' ? $store.i18n.t('tabsCore.social.bonds.custom.label') : this.getBondLabel(r.bondType);
                   const color = this.getBondColor(r.bondType);
                   if (!map.has(key)) map.set(key, { key, label, color, count: 0 });
                   map.get(key).count++;
@@ -193,10 +246,10 @@ export function renderTabSocial(): string {
                   <div class="min-w-0">
                     <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                       style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                      Identidad pública y estatus
+                      ${t('tabsCore.social.publicIdentityTitle')}
                     </h4>
                     <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                      Posición social, hogar y la máscara que proyecta ante los demás.
+                      ${t('tabsCore.social.publicIdentitySubtitle')}
                     </p>
                   </div>
                 </div>
@@ -211,30 +264,30 @@ export function renderTabSocial(): string {
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="space-y-1.5">
                   <label class="form-label flex items-center gap-1.5">
-                    <i data-lucide="flag" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Afiliación / Facción principal
+                    <i data-lucide="flag" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> ${t('tabsCore.social.faction')}
                   </label>
                   <input type="text" class="form-input text-xs" x-model="$store.characters.active.social.faction"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Organización, gremio, casa o independiente..." />
+                    placeholder="${escapeHtmlAttr(t('tabsCore.social.factionPlaceholder'))}" />
                 </div>
 
                 <div class="space-y-1.5">
                   <label class="form-label flex items-center gap-1.5">
-                    <i data-lucide="award" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Estatus social y reputación
+                    <i data-lucide="award" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> ${t('tabsCore.social.reputation')}
                   </label>
                   <input type="text" class="form-input text-xs" x-model="$store.characters.active.social.reputation"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Cómo es conocido en su entorno..." />
+                    placeholder="${escapeHtmlAttr(t('tabsCore.social.reputationPlaceholder'))}" />
                 </div>
 
                 <div class="space-y-1.5">
                   <label class="form-label flex items-center gap-1.5">
-                    <i data-lucide="map-pin" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Origen y residencia actual
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> ${t('tabsCore.social.originResidence')}
                   </label>
                   <input type="text" class="form-input text-xs"
                     x-model="$store.characters.active.social.originResidencia"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Dónde nació y dónde vive hoy..." />
+                    placeholder="${escapeHtmlAttr(t('tabsCore.social.originResidencePlaceholder'))}" />
                 </div>
               </div>
 
@@ -242,7 +295,7 @@ export function renderTabSocial(): string {
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <label class="form-label !mb-0 flex items-center gap-1.5">
-                    <i data-lucide="coins" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Estilo de vida y nivel socioeconómico
+                    <i data-lucide="coins" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> ${t('tabsCore.social.lifestyle')}
                   </label>
                   <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap">
                     <template x-for="preset in lifestylePresets" :key="preset">
@@ -258,18 +311,18 @@ export function renderTabSocial(): string {
                 </div>
                 <input type="text" class="form-input text-xs" x-model="$store.characters.active.social.lifestyleStandard"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Elige uno o más arriba, o describe su nivel de vida..." />
+                  placeholder="${escapeHtmlAttr(t('tabsCore.social.lifestylePlaceholder'))}" />
               </div>
 
               <!-- Máscara social destacada editorialmente -->
               <div class="pl-3.5 border-l-2 space-y-1.5" style="border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 55%, transparent);">
                 <label class="form-label flex items-center gap-1.5">
-                  <i data-lucide="venetian-mask" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Máscara social — Identidad pública vs. real
+                  <i data-lucide="venetian-mask" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> ${t('tabsCore.social.socialMask')}
                 </label>
                 <textarea class="form-textarea text-xs" rows="2"
                   x-model="$store.characters.active.social.socialMask"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Cómo se muestra ante desconocidos frente a cómo es en confianza..."></textarea>
+                  placeholder="${escapeHtmlAttr(t('tabsCore.social.socialMaskPlaceholder'))}"></textarea>
               </div>
             </section>
 
@@ -282,10 +335,10 @@ export function renderTabSocial(): string {
                   <div class="min-w-0">
                     <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                       style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                      Relaciones y vínculos clave
+                      ${t('tabsCore.social.relationsTitle')}
                     </h4>
                     <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                      Aliados, rivales, enemigos, familia o intereses románticos. Escribe <span class="font-mono font-semibold" style="color: var(--wiki-text-main);">@</span> en el nombre para vincular otra ficha.
+                      ${t('tabsCore.social.relationsSubtitlePrefix')}<span class="font-mono font-semibold" style="color: var(--wiki-text-main);">@</span>${t('tabsCore.social.relationsSubtitleSuffix')}
                     </p>
                   </div>
                 </div>
@@ -295,7 +348,7 @@ export function renderTabSocial(): string {
                   <span x-show="getAllRelations().length > 0"
                     class="text-[11px] font-mono px-2.5 py-0.5 rounded-full"
                     style="background: rgba(255,255,255,0.05); color: var(--wiki-text-muted);"
-                    x-text="getAllRelations().length + ' ' + (getAllRelations().length === 1 ? 'vínculo' : 'vínculos')"></span>
+                    x-text="$store.i18n.t('tabsCore.social.relationsCount', { count: getAllRelations().length })"></span>
 
                   <div class="relative custom-dropdown-wrapper" :class="{ 'is-open z-[99999]': addRelMenuOpen }"
                     @click.outside="addRelMenuOpen = false">
@@ -304,7 +357,7 @@ export function renderTabSocial(): string {
                       class="souls-btn souls-btn-primary !py-1.5 !px-3 text-xs"
                       @click="addRelMenuOpen = !addRelMenuOpen; if (addRelMenuOpen) $nextTick(() => window.lucide?.createIcons?.())">
                       <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
-                      <span>Añadir relación</span>
+                      <span>${t('tabsCore.social.addRelation')}</span>
                       <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-150"
                         :class="addRelMenuOpen ? 'rotate-180' : 'opacity-80'"></i>
                     </button>
@@ -314,7 +367,7 @@ export function renderTabSocial(): string {
                       class="custom-dropdown-menu !left-auto right-0 w-72 p-1.5 space-y-0.5">
                       <div class="px-2 py-1 text-[10px] font-mono uppercase tracking-wider opacity-60"
                         style="color: var(--wiki-text-muted);">
-                        Elegir tipo de vínculo
+                        ${t('tabsCore.social.chooseBondType')}
                       </div>
                       <template x-for="bOpt in bondCatalog" :key="bOpt.value">
                         <button type="button"
@@ -338,7 +391,7 @@ export function renderTabSocial(): string {
                 class="py-6 px-4 rounded-lg border border-dashed text-center space-y-3"
                 style="border-color: var(--wiki-border-strong, rgba(255,255,255,0.14)); background: rgba(0,0,0,0.16);">
                 <p class="text-xs m-0 opacity-80" style="color: var(--wiki-text-muted, #94a3b8);">
-                  Aún no hay vínculos registrados. Elige una categoría para empezar o usa el menú superior:
+                  ${t('tabsCore.social.emptyRelationsHint')}
                 </p>
                 <div class="flex items-center justify-center gap-2 flex-wrap">
                   <template x-for="qType in quickBondTypes" :key="qType">
@@ -348,7 +401,7 @@ export function renderTabSocial(): string {
                       :style="\`background: color-mix(in srgb, \${getBondColor(qType)} 12%, transparent); border-color: color-mix(in srgb, \${getBondColor(qType)} 42%, transparent); color: \${getBondColor(qType)};\`">
                       <span class="w-2 h-2 rounded-full" data-protect-circle data-protect-radius
                         :style="\`background: \${getBondColor(qType)};\`"></span>
-                      <span x-text="qType === 'Interés Romántico' ? 'Romance' : qType"></span>
+                      <span x-text="getBondShortLabel(qType)"></span>
                     </button>
                   </template>
                 </div>
@@ -363,7 +416,7 @@ export function renderTabSocial(): string {
                   :style="relFilter === 'all'
                     ? 'background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 20%, transparent); border-color: var(--wiki-accent, #C8AA6E); color: var(--wiki-text-main);'
                     : 'background: rgba(255,255,255,0.03); border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-muted);'">
-                  <span>Todos</span>
+                  <span>${t('tabsCore.social.filterAll')}</span>
                   <span class="ml-1 font-mono opacity-75" x-text="getAllRelations().length"></span>
                 </button>
                 <template x-for="bf in getPresentBondFilters()" :key="bf.key">
@@ -386,10 +439,10 @@ export function renderTabSocial(): string {
                 <div x-show="getFilteredRelations().length === 0"
                   class="py-4 px-3 rounded-lg border border-dashed text-center text-xs flex items-center justify-center gap-2"
                   style="border-color: var(--wiki-border); color: var(--wiki-text-muted);">
-                  <span>No hay vínculos en esta categoría.</span>
+                  <span>${t('tabsCore.social.emptyFilteredRelations')}</span>
                   <button type="button" @click="relFilter = 'all'"
                     class="underline font-semibold cursor-pointer" style="color: var(--wiki-accent, #C8AA6E);">
-                    Mostrar todos
+                    ${t('tabsCore.social.showAllRelations')}
                   </button>
                 </div>
                 <template x-for="(rel, index) in getFilteredRelations()" :key="rel.id">
@@ -420,9 +473,9 @@ export function renderTabSocial(): string {
                           :style="\`background: color-mix(in srgb, \${getBondColor(rel.bondType)} 14%, transparent); border-color: color-mix(in srgb, \${getBondColor(rel.bondType)} 45%, transparent); color: \${getBondColor(rel.bondType)};\`"
                           @click.stop="if (linkedChar) openLinkedCharacter(linkedChar.id)"
                           :class="linkedChar ? 'cursor-pointer hover:brightness-110' : ''"
-                          :title="linkedChar ? ('Abrir ficha de ' + (linkedChar.basics?.name || rel.name)) : ''">
+                          :title="linkedChar ? $store.i18n.t('tabsCore.social.openSheetOf', { name: linkedChar.basics?.name || rel.name }) : ''">
                           <template x-if="linkedChar && getLinkedCharAvatar(linkedChar)">
-                            <img :src="getLinkedCharAvatar(linkedChar)" :alt="rel.name || 'Personaje'"
+                            <img :src="getLinkedCharAvatar(linkedChar)" :alt="rel.name || $store.i18n.t('tabsCore.social.characterAlt')"
                               class="w-full h-full object-cover object-top" />
                           </template>
                           <template x-if="!linkedChar || !getLinkedCharAvatar(linkedChar)">
@@ -433,14 +486,14 @@ export function renderTabSocial(): string {
                         <div class="min-w-0 flex-1">
                           <div class="flex items-center gap-2 flex-wrap">
                             <span class="text-sm font-bold truncate" style="color: var(--wiki-text-main, #f1f5f9);"
-                              x-text="(linkedChar?.basics?.name || rel.name || '').trim() || ('Vínculo #' + (index + 1))"></span>
+                              x-text="(linkedChar?.basics?.name || rel.name || '').trim() || $store.i18n.t('tabsCore.social.bondFallbackName', { index: index + 1 })"></span>
 
                             <!-- Insignia semántica del tipo de vínculo -->
                             <span class="inline-flex items-center gap-1.5 text-[10.5px] font-mono font-semibold px-2 py-0.5 rounded border shrink-0"
                               :style="\`background: color-mix(in srgb, \${getBondColor(rel.bondType)} 14%, transparent); border-color: color-mix(in srgb, \${getBondColor(rel.bondType)} 40%, transparent); color: \${getBondColor(rel.bondType)};\`">
                               <span class="w-1.5 h-1.5 rounded-full" data-protect-circle data-protect-radius
                                 :style="\`background: \${getBondColor(rel.bondType)};\`"></span>
-                              <span x-text="rel.bondType?.trim() || 'Personalizado'"></span>
+                              <span x-text="getBondLabel(rel.bondType)"></span>
                             </span>
 
                             <!-- Pill clicable para saltar directo a la ficha vinculada -->
@@ -450,9 +503,9 @@ export function renderTabSocial(): string {
                               @click.stop="openLinkedCharacter(linkedChar.id)"
                               class="inline-flex items-center gap-1 text-[10.5px] font-mono font-medium px-2 py-0.5 rounded border transition-colors cursor-pointer hover:brightness-115 shrink-0"
                               style="background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 14%, transparent); border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 42%, transparent); color: var(--wiki-accent, #C8AA6E);"
-                              title="Ir directamente a la ficha vinculada">
+                              title="${escapeHtmlAttr(t('tabsCore.social.openSheetTitle'))}">
                               <i data-lucide="external-link" class="w-3 h-3"></i>
-                              <span>Abrir ficha</span>
+                              <span>${t('tabsCore.social.openSheet')}</span>
                             </button>
                           </div>
 
@@ -472,7 +525,7 @@ export function renderTabSocial(): string {
                           :disabled="index === 0"
                           class="p-1.5 rounded hover:bg-white/10 disabled:opacity-20 transition-colors cursor-pointer"
                           style="color: var(--wiki-text-muted);"
-                          title="Subir vínculo">
+                          title="${escapeHtmlAttr(t('tabsCore.social.moveBondUpTitle'))}">
                           <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
                         </button>
                         <button type="button"
@@ -481,21 +534,21 @@ export function renderTabSocial(): string {
                           :disabled="index === getAllRelations().length - 1"
                           class="p-1.5 rounded hover:bg-white/10 disabled:opacity-20 transition-colors cursor-pointer"
                           style="color: var(--wiki-text-muted);"
-                          title="Bajar vínculo">
+                          title="${escapeHtmlAttr(t('tabsCore.social.moveBondDownTitle'))}">
                           <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
                         </button>
                         <button type="button"
                           @click="toggleRelCollapsed(rel.id)"
                           class="p-1.5 rounded hover:bg-white/10 transition-colors cursor-pointer"
                           style="color: var(--wiki-text-muted);"
-                          :title="isRelCollapsed(rel.id) ? 'Expandir vínculo' : 'Contraer vínculo'">
+                          :title="isRelCollapsed(rel.id) ? $store.i18n.t('tabsCore.social.expandBondTitle') : $store.i18n.t('tabsCore.social.collapseBondTitle')">
                           <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-150"
                             :class="isRelCollapsed(rel.id) ? '-rotate-90' : ''"></i>
                         </button>
                         <button type="button"
                           @click="$store.characters.removeRelation(rel.id)"
                           class="p-1.5 rounded hover:bg-rose-500/15 text-ink-slate hover:text-rose-400 transition-colors cursor-pointer"
-                          title="Eliminar relación">
+                          title="${escapeHtmlAttr(t('tabsCore.social.removeRelationTitle'))}">
                           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                         </button>
                       </div>
@@ -510,16 +563,16 @@ export function renderTabSocial(): string {
                         <!-- 1. Nombre con autocompletado @ficha estilo Discord -->
                         <div class="space-y-1.5">
                           <div class="flex items-center justify-between gap-2">
-                            <label class="form-label !mb-0 text-xs">Nombre</label>
+                            <label class="form-label !mb-0 text-xs">${t('tabsCore.social.relNameLabel')}</label>
                             <template x-if="rel.linkedCharId">
                               <button type="button"
                                 data-unlink-char-btn="true"
                                 @click="$store.characters.unlinkRelationCharacter(rel.id)"
                                 class="inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded border hover:border-rose-400/50 hover:text-rose-300 transition-colors cursor-pointer"
                                 style="background: rgba(255,255,255,0.04); border-color: var(--wiki-border); color: var(--wiki-text-muted);"
-                                title="Desvincular de esta ficha (mantiene el nombre escrito)">
+                                title="${escapeHtmlAttr(t('tabsCore.social.unlinkCharTitle'))}">
                                 <i data-lucide="link" class="w-2.5 h-2.5"></i>
-                                <span x-text="linkedChar ? 'Vinculada' : 'Ficha borrada'"></span>
+                                <span x-text="linkedChar ? $store.i18n.t('tabsCore.social.linkedBadge') : $store.i18n.t('tabsCore.social.deletedSheetBadge')"></span>
                                 <i data-lucide="x" class="w-2.5 h-2.5"></i>
                               </button>
                             </template>
@@ -549,7 +602,7 @@ export function renderTabSocial(): string {
                                 @keydown.up.prevent="if (mentionOpen && candidates.length) { mentionIdx = (mentionIdx - 1 + candidates.length) % candidates.length; }"
                                 @keydown.enter.prevent="if (mentionOpen && candidates.length) { pickCandidate(candidates[mentionIdx] || candidates[0]); }"
                                 @keydown.escape="mentionOpen = false"
-                                placeholder="Nombre o @ficha..." />
+                                placeholder="${escapeHtmlAttr(t('tabsCore.social.relNamePlaceholder'))}" />
 
                               <button type="button"
                                 data-mention-trigger="true"
@@ -558,7 +611,7 @@ export function renderTabSocial(): string {
                                 :style="mentionOpen || linkedChar
                                   ? 'color: var(--wiki-accent, #C8AA6E); background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 15%, transparent);'
                                   : 'color: var(--wiki-text-muted); opacity: 0.7;'"
-                                title="Vincular con una ficha existente (@)">@</button>
+                                title="${escapeHtmlAttr(t('tabsCore.social.mentionTriggerTitle'))}">@</button>
                             </div>
 
                             <!-- Menú flotante estilo Discord de fichas disponibles -->
@@ -567,7 +620,7 @@ export function renderTabSocial(): string {
                               class="custom-dropdown-menu p-1.5 space-y-0.5">
                               <div class="px-2 py-1 text-[10px] font-mono uppercase tracking-wider opacity-65 flex items-center justify-between"
                                 style="color: var(--wiki-text-muted);">
-                                <span>Vincular ficha existente</span>
+                                <span>${t('tabsCore.social.mentionMenuHeader')}</span>
                                 <span x-text="candidates.length"></span>
                               </div>
                               <div class="max-h-52 overflow-y-auto custom-scrollbar space-y-0.5">
@@ -588,7 +641,7 @@ export function renderTabSocial(): string {
                                       </template>
                                     </div>
                                     <div class="min-w-0 flex-1">
-                                      <div class="text-xs font-semibold truncate" x-text="cand.basics?.name || cand.name || 'Sin nombre'"></div>
+                                      <div class="text-xs font-semibold truncate" x-text="cand.basics?.name || cand.name || $store.i18n.t('tabsCore.social.unnamedSheet')"></div>
                                       <div x-show="cand.basics?.title || cand.basics?.species"
                                         class="text-[10px] opacity-75 truncate"
                                         x-text="cand.basics?.title || cand.basics?.species"></div>
@@ -599,7 +652,7 @@ export function renderTabSocial(): string {
                                 <div x-show="candidates.length === 0"
                                   class="px-2 py-3 text-center text-[11px] italic opacity-65"
                                   style="color: var(--wiki-text-muted);">
-                                  No hay otras fichas que coincidan.
+                                  ${t('tabsCore.social.noMatchingSheets')}
                                 </div>
                               </div>
                             </div>
@@ -608,7 +661,7 @@ export function renderTabSocial(): string {
 
                         <!-- 2. Tipo de vínculo (selector semántico personalizado sin bugs de select nativo) -->
                         <div class="space-y-1.5">
-                          <label class="form-label !mb-0 text-xs">Tipo de vínculo</label>
+                          <label class="form-label !mb-0 text-xs">${t('tabsCore.social.bondTypeLabel')}</label>
                           <div class="space-y-1.5">
                             <div class="relative custom-dropdown-wrapper" :class="{ 'is-open z-[99999]': bondOpen }"
                               @click.outside="bondOpen = false">
@@ -621,7 +674,7 @@ export function renderTabSocial(): string {
                                   <span class="w-2 h-2 rounded-full shrink-0" data-protect-circle data-protect-radius
                                     :style="\`background: \${getBondColor(rel.bondType)};\`"></span>
                                   <span class="truncate font-medium"
-                                    x-text="isStandardBond(rel.bondType) ? rel.bondType : ((rel.bondType || '').trim() ? ('Personalizado: ' + rel.bondType) : 'Personalizado...')"></span>
+                                    x-text="isStandardBond(rel.bondType) ? getBondLabel(rel.bondType) : ((rel.bondType || '').trim() ? $store.i18n.t('tabsCore.social.customBondPrefix', { value: rel.bondType }) : $store.i18n.t('tabsCore.social.customBondEllipsis'))"></span>
                                 </span>
                                 <i data-lucide="chevron-down" class="w-3.5 h-3.5 shrink-0 transition-transform duration-150"
                                   :style="\`color: \${getBondColor(rel.bondType)};\`"
@@ -660,17 +713,17 @@ export function renderTabSocial(): string {
                             <div x-show="!isStandardBond(rel.bondType)">
                               <input type="text" class="no-multiline form-input text-xs" x-model="rel.bondType"
                                 @input="$store.characters.scheduleAutoSave()"
-                                placeholder="Define tu tipo de vínculo personalizado..." />
+                                placeholder="${escapeHtmlAttr(t('tabsCore.social.customBondPlaceholder'))}" />
                             </div>
                           </div>
                         </div>
 
                         <!-- 3. Estado / Dinámica actual con chips rápidos -->
                         <div class="space-y-1.5">
-                          <label class="form-label !mb-0 text-xs">Estado / Dinámica actual</label>
+                          <label class="form-label !mb-0 text-xs">${t('tabsCore.social.relStatusLabel')}</label>
                           <input type="text" class="no-multiline form-input text-xs" x-model="rel.status"
                             @input="$store.characters.scheduleAutoSave()"
-                            placeholder="Ej. Cercano, tenso, distanciado..." />
+                            placeholder="${escapeHtmlAttr(t('tabsCore.social.relStatusPlaceholder'))}" />
                           <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap pt-0.5">
                             <template x-for="st in statusPresets" :key="st">
                               <button type="button"
@@ -687,10 +740,10 @@ export function renderTabSocial(): string {
 
                       <!-- Notas e historia compartida -->
                       <div class="space-y-1.5">
-                        <label class="form-label !mb-0 text-xs">Notas e historia compartida</label>
+                        <label class="form-label !mb-0 text-xs">${t('tabsCore.social.relNotesLabel')}</label>
                         <textarea class="form-textarea text-xs min-h-[60px]" rows="2" x-model="rel.description"
                           @input="$store.characters.scheduleAutoSave()"
-                          placeholder="Cómo se conocieron, qué los une o separa y qué papel cumple en su historia..."></textarea>
+                          placeholder="${escapeHtmlAttr(t('tabsCore.social.relNotesPlaceholder'))}"></textarea>
                       </div>
                     </div>
                   </article>
@@ -702,7 +755,7 @@ export function renderTabSocial(): string {
                 class="pt-2 flex items-center justify-between gap-2 flex-wrap border-t"
                 style="border-color: var(--wiki-border, rgba(255,255,255,0.07));">
                 <span class="text-[11px] font-mono opacity-65" style="color: var(--wiki-text-muted);">
-                  Añadir otro vínculo:
+                  ${t('tabsCore.social.addAnotherBond')}
                 </span>
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <template x-for="qType in quickBondTypes" :key="'foot-' + qType">
@@ -712,7 +765,7 @@ export function renderTabSocial(): string {
                       :style="\`background: color-mix(in srgb, \${getBondColor(qType)} 10%, transparent); border-color: color-mix(in srgb, \${getBondColor(qType)} 35%, transparent); color: \${getBondColor(qType)};\`">
                       <span class="w-1.5 h-1.5 rounded-full" data-protect-circle data-protect-radius
                         :style="\`background: \${getBondColor(qType)};\`"></span>
-                      <span x-text="qType === 'Interés Romántico' ? 'Romance' : qType"></span>
+                      <span x-text="getBondShortLabel(qType)"></span>
                     </button>
                   </template>
                   <button type="button"
@@ -721,7 +774,7 @@ export function renderTabSocial(): string {
                     style="background: rgba(255,255,255,0.04); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16)); color: var(--wiki-text-muted);">
                     <span class="w-1.5 h-1.5 rounded-full" data-protect-circle data-protect-radius
                       style="background: var(--wiki-accent, #C8AA6E);"></span>
-                    <span>Otro</span>
+                    <span>${t('tabsCore.social.otherBond')}</span>
                   </button>
                 </div>
               </div>
@@ -736,10 +789,10 @@ export function renderTabSocial(): string {
                   <div class="min-w-0">
                     <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                       style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                      Comunicación, idiomas y rumores
+                      ${t('tabsCore.social.commTitle')}
                     </h4>
                     <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                      Cómo habla, qué lenguas domina y qué murmuran a sus espaldas.
+                      ${t('tabsCore.social.commSubtitle')}
                     </p>
                   </div>
                 </div>
@@ -755,7 +808,7 @@ export function renderTabSocial(): string {
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <label class="form-label !mb-0 flex items-center gap-1.5">
-                    <i data-lucide="message-circle" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Estilo de comunicación y persuasión
+                    <i data-lucide="message-circle" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> ${t('tabsCore.social.commStyle')}
                   </label>
                   <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap">
                     <template x-for="trait in commPresets" :key="trait">
@@ -772,14 +825,14 @@ export function renderTabSocial(): string {
                 <textarea class="form-textarea text-xs" rows="2"
                   x-model="$store.characters.active.social.communicationStyle"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Marca rasgos arriba o describe cómo negocia, conversa o impone presencia..."></textarea>
+                  placeholder="${escapeHtmlAttr(t('tabsCore.social.commStylePlaceholder'))}"></textarea>
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1">
                 <!-- Idiomas como etiquetas interactivas -->
                 <div class="space-y-2">
                   <label class="form-label flex items-center gap-1.5">
-                    <i data-lucide="languages" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Idiomas y dialectos dominados
+                    <i data-lucide="languages" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> ${t('tabsCore.social.languages')}
                   </label>
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <template x-for="lang in getLanguages()" :key="lang">
@@ -788,7 +841,7 @@ export function renderTabSocial(): string {
                         <span x-text="lang"></span>
                         <button type="button" @click="removeLanguage(lang)"
                           class="opacity-55 hover:opacity-100 hover:text-rose-400 cursor-pointer leading-none"
-                          title="Quitar idioma">×</button>
+                          title="${escapeHtmlAttr(t('tabsCore.social.removeLanguageTitle'))}">×</button>
                       </span>
                     </template>
 
@@ -796,7 +849,7 @@ export function renderTabSocial(): string {
                       style="border-color: var(--wiki-border-strong, rgba(255,255,255,0.2));">
                       <input type="text" x-model="newLangText"
                         @keydown.enter.prevent="if (addLanguage(newLangText)) newLangText = '';"
-                        placeholder="+ Añadir idioma (Enter)"
+                        placeholder="${escapeHtmlAttr(t('tabsCore.social.addLanguagePlaceholder'))}"
                         class="no-multiline bg-transparent border-none text-xs w-36 focus:outline-none placeholder-white/35"
                         style="color: var(--wiki-text-main, #f1f5f9);" />
                       <button type="button"
@@ -806,7 +859,7 @@ export function renderTabSocial(): string {
                     </div>
                   </div>
                   <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap pt-0.5">
-                    <span class="text-[10px] font-mono opacity-55 mr-0.5" style="color: var(--wiki-text-muted);">Rápidos:</span>
+                    <span class="text-[10px] font-mono opacity-55 mr-0.5" style="color: var(--wiki-text-muted);">${t('tabsCore.social.quickLanguagesLabel')}</span>
                     <template x-for="sLang in langSuggestions" :key="sLang">
                       <button type="button"
                         x-show="!getLanguages().some(l => l.toLowerCase() === sLang.toLowerCase())"
@@ -821,12 +874,12 @@ export function renderTabSocial(): string {
                 <!-- Rumores y percepción pública -->
                 <div class="space-y-1.5">
                   <label class="form-label flex items-center gap-1.5">
-                    <i data-lucide="megaphone" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Rumores y percepción pública
+                    <i data-lucide="megaphone" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> ${t('tabsCore.social.rumors')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="3"
                     x-model="$store.characters.active.social.rumorsPublicView"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Lo que la gente comenta sobre él, sea cierto o no..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCore.social.rumorsPlaceholder'))}"></textarea>
                 </div>
               </div>
             </section>
@@ -840,10 +893,10 @@ export function renderTabSocial(): string {
                   <div class="min-w-0">
                     <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                       style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                      Facciones y red de influencia
+                      ${t('tabsCore.social.factionsTitle')}
                     </h4>
                     <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                      Reputación ante grupos de poder, gremios, gobiernos y círculos de contactos.
+                      ${t('tabsCore.social.factionsSubtitle')}
                     </p>
                   </div>
                 </div>
@@ -851,7 +904,7 @@ export function renderTabSocial(): string {
                 <button type="button" class="souls-btn !py-1.5 !px-3 text-xs shrink-0"
                   @click="$store.characters.addFactionRelation(); $nextTick(() => window.lucide?.createIcons?.())">
                   <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                  <span>Añadir facción</span>
+                  <span>${t('tabsCore.social.addFaction')}</span>
                 </button>
               </header>
 
@@ -865,7 +918,7 @@ export function renderTabSocial(): string {
                         :style="\`background: \${getFactionColor(fac.affinity)}; box-shadow: 0 0 8px \${getFactionColor(fac.affinity)};\`"></span>
                       <input type="text" class="form-input text-xs flex-1 min-w-[140px]" x-model="fac.name"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder="Nombre del grupo o facción..." />
+                        placeholder="${escapeHtmlAttr(t('tabsCore.social.factionNamePlaceholder'))}" />
                       <select class="form-select text-xs w-40 sm:w-44 font-medium"
                         :style="\`border-color: color-mix(in srgb, \${getFactionColor(fac.affinity)} 50%, transparent); color: \${getFactionColor(fac.affinity)};\`"
                         :value="['Venerado', 'Respetado', 'Neutral', 'Desconfiado', 'Hostil', 'Buscado / Proscrito'].includes(fac.affinity) ? fac.affinity : 'Personalizado'"
@@ -877,16 +930,16 @@ export function renderTabSocial(): string {
                           }
                           $store.characters.scheduleAutoSave();
                         ">
-                        <option value="Venerado">Venerado</option>
-                        <option value="Respetado">Respetado</option>
-                        <option value="Neutral">Neutral</option>
-                        <option value="Desconfiado">Desconfiado</option>
-                        <option value="Hostil">Hostil</option>
-                        <option value="Buscado / Proscrito">Buscado / Proscrito</option>
-                        <option value="Personalizado">Personalizado...</option>
+                        <option value="Venerado">${t('tabsCore.social.factionAffinities.revered')}</option>
+                        <option value="Respetado">${t('tabsCore.social.factionAffinities.respected')}</option>
+                        <option value="Neutral">${t('tabsCore.social.factionAffinities.neutral')}</option>
+                        <option value="Desconfiado">${t('tabsCore.social.factionAffinities.distrusted')}</option>
+                        <option value="Hostil">${t('tabsCore.social.factionAffinities.hostile')}</option>
+                        <option value="Buscado / Proscrito">${t('tabsCore.social.factionAffinities.wanted')}</option>
+                        <option value="Personalizado">${t('tabsCore.social.factionAffinities.custom')}</option>
                       </select>
                       <button type="button" class="text-ink-slate hover:text-rose-400 p-1 opacity-55 group-hover:opacity-100 transition-all cursor-pointer shrink-0"
-                        @click="$store.characters.removeFactionRelation(fac.id)" title="Eliminar facción">
+                        @click="$store.characters.removeFactionRelation(fac.id)" title="${escapeHtmlAttr(t('tabsCore.social.removeFactionTitle'))}">
                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                       </button>
                     </div>
@@ -894,25 +947,25 @@ export function renderTabSocial(): string {
                       x-show="!['Venerado', 'Respetado', 'Neutral', 'Desconfiado', 'Hostil', 'Buscado / Proscrito'].includes(fac.affinity)">
                       <input type="text" class="form-input text-xs" x-model="fac.affinity"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder="Describe la relación con esta facción..." />
+                        placeholder="${escapeHtmlAttr(t('tabsCore.social.customFactionPlaceholder'))}" />
                     </div>
                   </div>
                 </template>
               </div>
               <p x-show="!$store.characters.active?.social.factions || $store.characters.active?.social.factions.length === 0"
                 class="text-xs italic m-0 py-1 opacity-65" style="color: var(--wiki-text-muted, #94a3b8);">
-                Sin facciones secundarias registradas. Pulsa «Añadir facción» para mapear su reputación política.
+                ${t('tabsCore.social.emptyFactionsHint')}
               </p>
 
               <!-- Red de Contactos e Influencia -->
               <div class="pt-4 border-t space-y-1.5" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
                 <label class="form-label flex items-center gap-1.5">
-                  <i data-lucide="network" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Red de contactos, informantes e influencia
+                  <i data-lucide="network" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> ${t('tabsCore.social.networkInfluence')}
                 </label>
                 <textarea class="form-textarea text-xs min-h-[76px]" rows="3"
                   x-model="$store.characters.active.social.networkInfluence"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Contactos útiles, informantes o círculos donde tiene llegada..."></textarea>
+                  placeholder="${escapeHtmlAttr(t('tabsCore.social.networkInfluencePlaceholder'))}"></textarea>
               </div>
             </section>
 
@@ -925,10 +978,10 @@ export function renderTabSocial(): string {
                   <div class="min-w-0">
                     <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                       style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                      Tensiones, deudas y personas a cargo
+                      ${t('tabsCore.social.tensionsTitle')}
                     </h4>
                     <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                      Ganchos narrativos activos: lo que debe, a quién enfrenta y a quién protege.
+                      ${t('tabsCore.social.tensionsSubtitle')}
                     </p>
                   </div>
                 </div>
@@ -943,32 +996,32 @@ export function renderTabSocial(): string {
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="space-y-1.5 pt-2.5 border-t-2 border-amber-400/50">
                   <label class="form-label flex items-center gap-1.5 text-amber-300">
-                    <i data-lucide="scale" class="w-3.5 h-3.5"></i> Deudas y favores pendientes
+                    <i data-lucide="scale" class="w-3.5 h-3.5"></i> ${t('tabsCore.social.debtsFavors')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="3"
                     x-model="$store.characters.active.social.debtsFavors"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Favores que debe o que alguien le debe..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCore.social.debtsFavorsPlaceholder'))}"></textarea>
                 </div>
 
                 <div class="space-y-1.5 pt-2.5 border-t-2 border-rose-500/50">
                   <label class="form-label flex items-center gap-1.5 text-rose-400">
-                    <i data-lucide="swords" class="w-3.5 h-3.5"></i> Enemigos y rivales declarados
+                    <i data-lucide="swords" class="w-3.5 h-3.5"></i> ${t('tabsCore.social.rivalsEnemies')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="3"
                     x-model="$store.characters.active.social.rivalsEnemies"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Personas o grupos con los que mantiene conflicto..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCore.social.rivalsEnemiesPlaceholder'))}"></textarea>
                 </div>
 
                 <div class="space-y-1.5 pt-2.5 border-t-2 border-emerald-400/50">
                   <label class="form-label flex items-center gap-1.5 text-emerald-400">
-                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Dependientes y personas a cargo
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> ${t('tabsCore.social.dependents')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="3"
                     x-model="$store.characters.active.social.dependents"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Familiares, aprendices o personas bajo su cuidado..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCore.social.dependentsPlaceholder'))}"></textarea>
                 </div>
               </div>
             </section>

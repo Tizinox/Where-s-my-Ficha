@@ -3,7 +3,8 @@
  * Vista principal de Configuración estilo Discord / Notion (Menú lateral + 1 columna).
  */
 
-import { type SettingsNavItemConfig, renderSettingsNavItem } from '@ui/components/uiPrimitives';
+import { type SettingsNavItemConfig, escapeHtmlAttr, renderSettingsNavItem } from '@ui/components/uiPrimitives';
+import { t } from '@core/i18n/index.ts';
 import { renderSettingsIdentity } from './settingsIdentity';
 import { renderSettingsPresets } from './settingsPresets';
 import { renderSettingsEnvironment } from './settingsEnvironment';
@@ -18,31 +19,33 @@ interface SettingsNavGroup {
   items: SettingsNavItemConfig[];
 }
 
-const SETTINGS_NAV_GROUPS: SettingsNavGroup[] = [
-  {
-    sectionLabel: 'Personalización',
-    items: [
-      { subTab: 'presets', icon: 'sparkles', label: 'Temas y Kits' },
-      { subTab: 'identity', icon: 'layout-template', label: 'Interfaz' },
-      { subTab: 'environment', icon: 'image', label: 'Fondos' },
-    ],
-  },
-  {
-    sectionLabel: 'Contenido y Datos',
-    items: [
-      { subTab: 'emojis', icon: 'smile', label: 'Emojis' },
-      { subTab: 'data', icon: 'database', label: 'Copias de Seguridad' },
-    ],
-  },
-  {
-    sectionLabel: 'Aplicación',
-    items: [
-      { subTab: 'extras', icon: 'trophy', label: 'Tier List' },
-      { subTab: 'system', icon: 'cpu', label: 'Sistema' },
-      { subTab: 'credits', icon: 'heart-handshake', label: 'Créditos y Feedback' },
-    ],
-  },
-];
+function getSettingsNavGroups(): SettingsNavGroup[] {
+  return [
+    {
+      sectionLabel: t('settings.groups.personalization'),
+      items: [
+        { subTab: 'presets', icon: 'sparkles', label: t('settings.tabs.presets') },
+        { subTab: 'identity', icon: 'layout-template', label: t('settings.tabs.identity') },
+        { subTab: 'environment', icon: 'image', label: t('settings.tabs.environment') },
+      ],
+    },
+    {
+      sectionLabel: t('settings.groups.contentAndData'),
+      items: [
+        { subTab: 'emojis', icon: 'smile', label: t('settings.tabs.emojis') },
+        { subTab: 'data', icon: 'database', label: t('settings.tabs.data') },
+      ],
+    },
+    {
+      sectionLabel: t('settings.groups.application'),
+      items: [
+        { subTab: 'extras', icon: 'trophy', label: t('settings.tabs.extras') },
+        { subTab: 'system', icon: 'cpu', label: t('settings.tabs.system') },
+        { subTab: 'credits', icon: 'heart-handshake', label: t('settings.tabs.credits') },
+      ],
+    },
+  ];
+}
 
 const SETTINGS_PANELS = [
   { subTab: 'presets', render: renderSettingsPresets },
@@ -56,13 +59,15 @@ const SETTINGS_PANELS = [
 ] as const;
 
 function renderSettingsSidebar(): string {
-  const navGroupsHtml = SETTINGS_NAV_GROUPS.map(
-    (group) => `
+  const navGroupsHtml = getSettingsNavGroups()
+    .map(
+      (group) => `
             <div class="wiki-settings-nav-label">${group.sectionLabel}</div>${group.items.map(renderSettingsNavItem).join('')}`,
-  ).join('\n');
+    )
+    .join('\n');
 
   return `
-        <aside class="wiki-settings-sidebar" aria-label="Menú de configuración">
+        <aside class="wiki-settings-sidebar" aria-label="${escapeHtmlAttr(t('settings.sidebarAria'))}">
           <nav class="wiki-settings-nav" role="tablist">${navGroupsHtml}
           </nav>
         </aside>`;
@@ -91,7 +96,7 @@ export function renderSettingsView(): string {
   @keydown.escape.window="if ($store.app.activeView === 'settings' && !$store.app.showTierlistAppearanceStudio && !$store.settings.showCustomFontsModal && !$store.app.showHotkeysModal) $store.settings.closeModal()"
   class="settings-fullscreen-view"
   role="region"
-  aria-label="Configuración del Sistema">
+  aria-label="${escapeHtmlAttr(t('settings.ariaLabel'))}">
 
   <!-- Lienzo de cuadrícula interactiva reactiva al puntero (Configuración) -->
   <div id="settings-interactive-grid-container"
@@ -106,16 +111,16 @@ export function renderSettingsView(): string {
       <!-- CABECERA SOBRIA -->
       <header class="wiki-settings-header">
         <div class="wiki-settings-title-group">
-          <h1 class="wiki-settings-title">Configuración</h1>
+          <h1 class="wiki-settings-title">${t('settings.title')}</h1>
           <kbd class="wiki-settings-kbd">Ctrl + ,</kbd>
         </div>
 
         <button type="button"
           @click="$store.settings.closeModal()"
           class="wiki-flat-btn"
-          aria-label="Volver">
+          aria-label="${escapeHtmlAttr(t('settings.backAria'))}">
           <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-          <span x-text="$store.app.previousView === 'tierlist' ? 'Volver a Tier List' : ($store.app.previousView === 'editor' && $store.characters.active ? 'Volver a la Ficha' : 'Volver al Panel')"></span>
+          <span x-text="$store.app.previousView === 'tierlist' ? $store.i18n.t('settings.backToTierList') : ($store.app.previousView === 'editor' && $store.characters.active ? $store.i18n.t('settings.backToSheet') : $store.i18n.t('settings.backToDashboard'))"></span>
         </button>
       </header>
 
@@ -150,20 +155,20 @@ export function renderSettingsView(): string {
                 x-show="!confirmReset"
                 @click="armReset()"
                 class="wiki-flat-btn is-danger !px-0"
-                title="Restaura colores, tipografías, visibilidad y opciones de Tier List (no borra tus fichas ni tus fondos)">
+                title="${escapeHtmlAttr(t('settings.footer.resetVisualTitle'))}">
                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                <span>Restaurar ajustes visuales</span>
+                <span>${t('settings.footer.resetVisual')}</span>
               </button>
 
               <template x-if="confirmReset">
                 <div class="inline-flex items-center gap-2 flex-wrap">
-                  <span class="text-xs" style="color: var(--wiki-text-muted);">¿Restaurar tema y visibilidad?</span>
+                  <span class="text-xs" style="color: var(--wiki-text-muted);">${t('settings.footer.confirmResetQuestion')}</span>
                   <button type="button" @click="runReset()" class="wiki-flat-btn is-danger !px-2 font-semibold">
                     <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                    <span>Sí, restaurar</span>
+                    <span>${t('settings.footer.confirmResetYes')}</span>
                   </button>
                   <button type="button" @click="cancelReset()" class="wiki-flat-btn !px-2">
-                    Cancelar
+                    ${t('common.cancel')}
                   </button>
                 </div>
               </template>
@@ -171,14 +176,14 @@ export function renderSettingsView(): string {
 
             <div class="flex flex-wrap items-center gap-3 ml-auto">
               <span class="text-[11px] font-mono" style="color: var(--wiki-text-dim);">
-                Guardado automático
+                ${t('common.autoSaved')}
               </span>
               <span class="wiki-flat-divider"></span>
               <button type="button"
                 @click="$store.settings.closeModal()"
                 class="wiki-flat-btn is-primary">
                 <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                <span>Listo</span>
+                <span>${t('common.done')}</span>
               </button>
             </div>
           </footer>

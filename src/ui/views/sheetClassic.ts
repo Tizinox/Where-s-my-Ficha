@@ -3,6 +3,8 @@
  * Contenedor principal de Ficha Clásica (Rama main / Modular por 12 Pestañas).
  */
 
+import { t } from '@core/i18n/index.ts';
+import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
 import { renderTabBasics } from '@ui/tabs/tabBasics';
 import { renderTabBody } from '@ui/tabs/tabBody';
 import { renderTabMind } from '@ui/tabs/tabMind';
@@ -57,7 +59,7 @@ export function renderClassicSheet(): string {
                     <span :data-animate-icon="tab.icon" data-size="24" class="w-6 h-6 flex items-center justify-center shrink-0"
                       :style="tab.isCustom && tab.accentColor ? \`color: \${tab.accentColor};\` : ''"></span>
                   </template>
-                  <span x-text="tab.label"></span>
+                  <span x-text="tab.isCustom ? tab.label : $store.i18n.t(\`sheet.tabNames.\${tab.id}\`, { defaultValue: tab.label })"></span>
                 </h2>
               </span>
             </template>
@@ -66,17 +68,17 @@ export function renderClassicSheet(): string {
                 data-mobile-open-sections="true"
                 @click="$store.app.openMobileSidebar()"
                 class="md:!hidden wiki-flat-btn"
-                title="Cambiar sección de la ficha">
+                title="${escapeHtmlAttr(t('sheet.classic.switchSectionTitle'))}">
                 <i data-lucide="panel-left" class="w-3.5 h-3.5"></i>
-                <span>Secciones</span>
+                <span>${t('sheet.classic.sections')}</span>
               </button>
               <button id="btn-classic-convert-sheet" type="button"
                 @click="$store.characters.openSheetConverterModal($store.characters.active?.id, 'unified')"
                 class="wiki-flat-btn"
-                title="Convertir de Ficha B (Compleja) a Ficha A (Simple) conservando todos los detalles (Alt + M)">
+                title="${escapeHtmlAttr(t('sheet.classic.convertToUnifiedTitle'))}">
                 <i data-lucide="arrow-right-left" class="w-3.5 h-3.5"></i>
-                <span class="hidden sm:inline">Pasar a Ficha A</span>
-                <span class="sm:hidden">Ficha A</span>
+                <span class="hidden sm:inline">${t('sheet.classic.switchToSheetA')}</span>
+                <span class="sm:hidden">${t('sheet.classic.sheetAShort')}</span>
               </button>
             </div>
           </div>
@@ -89,9 +91,9 @@ export function renderClassicSheet(): string {
             style="background: rgba(245, 158, 11, 0.08); border-color: rgba(245, 158, 11, 0.32);">
             <div class="flex items-center gap-2.5 min-w-0">
               <i data-lucide="shield-check" class="w-4 h-4 text-amber-300 shrink-0"></i>
-              <span class="font-semibold text-amber-200">Ficha protegida contra edición</span>
+              <span class="font-semibold text-amber-200">${t('sheet.lockedBanner.title')}</span>
               <span class="opacity-75 hidden sm:inline" style="color: var(--wiki-text-muted, #94a3b8);">
-                Modo lectura activo: textos, imágenes y diseño están a salvo de cambios accidentales.
+                ${t('sheet.lockedBanner.desc')}
               </span>
             </div>
             <button type="button"
@@ -100,7 +102,7 @@ export function renderClassicSheet(): string {
               @click="$store.characters.toggleLocked($store.characters.activeId)"
               class="wiki-flat-btn !py-1 !px-2.5 text-[11px] !text-amber-300 hover:!text-amber-200 shrink-0">
               <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
-              <span>Desbloquear ficha</span>
+              <span>${t('sheet.lockedBanner.unlock')}</span>
             </button>
           </div>
 
@@ -115,4 +117,3 @@ export function renderClassicSheet(): string {
           </div>
         </div>`;
 }
-

@@ -1,0 +1,343 @@
+{
+  "sheet": {
+    "tabNames": {
+      "basics": "Basic Info",
+      "body": "Body",
+      "mind": "Mind",
+      "social": "Social",
+      "beliefs": "Beliefs",
+      "priorities": "Priorities",
+      "skills": "Skills",
+      "weapons": "Arsenal",
+      "power": "Power-Scaling",
+      "extras": "Extras",
+      "steam": "Steam"
+    },
+    "lockedBanner": {
+      "title": "Sheet locked against editing",
+      "desc": "Read-only mode active: text, images and layout are protected from accidental changes.",
+      "unlock": "Unlock sheet"
+    },
+    "skeleton": {
+      "loadingAria": "Loading character sheet..."
+    },
+    "sidebar": {
+      "navAria": "Sheet sections",
+      "resizerTitle": "Drag to resize or double-click to reset",
+      "mobileTitle": "Sheet Sections",
+      "closeMobileAria": "Close sections menu",
+      "sections": "Sections",
+      "dragToReorderTitle": "Press and drag to reorder this section",
+      "dragHandleTitle": "Drag to reorder",
+      "completionTitle": "Section completion: {{percent}}% ({{filled}} of {{total}} fields)",
+      "hideTabAria": "Hide {{name}} tab",
+      "hideSectionTitle": "Hide {{name}} section",
+      "addTab": "Add tab",
+      "newSection": "New section",
+      "newSectionTitle": "Create a custom modular section for this sheet",
+      "viewSystem": "View built-in",
+      "viewSystemTitle": "Inspect built-in categories in read-only mode or copy them as a template",
+      "inspectBlueprintTitle": "View {{name}} structure (read-only)",
+      "restore": "Restore",
+      "settings": "Settings",
+      "settingsTitle": "Settings (Ctrl + ,)"
+    },
+    "classic": {
+      "switchSectionTitle": "Switch sheet section",
+      "sections": "Sections",
+      "convertToUnifiedTitle": "Convert from Sheet B (Detailed) to Sheet A (Simple) while keeping all details (Alt + M)",
+      "switchToSheetA": "Switch to Sheet A",
+      "sheetAShort": "Sheet A"
+    },
+    "unified": {
+      "topBar": {
+        "backToArchive": "← Back to Archive",
+        "backToArchiveTitle": "Back to Central Archive",
+        "folder": "Folder",
+        "changeFolderTitle": "Change folder for this sheet",
+        "noFolder": "No folder",
+        "addTab": "Add tab",
+        "addTabTitle": "Add or hide optional sections such as Power-Scaling",
+        "tabActive": "Active ✓",
+        "tabAdd": "+ Add",
+        "editLayout": "Edit layout",
+        "editLayoutTitle": "Reorder boxes across columns, rename labels, hide sections or add lightweight blocks",
+        "switchToSheetB": "Switch to Sheet B",
+        "convertToClassicTitle": "Convert from Sheet A (Simple) to Sheet B (Detailed) without losing details (Alt + M)"
+      },
+      "editBar": {
+        "title": "Sheet A edit mode",
+        "hint": "Drag boxes by their handle or use 1 / 2 / 3 to move them across columns, rename titles or add blocks.",
+        "addBox": "Add box",
+        "insertIn": "Insert into:",
+        "colShort": "Col {{num}}",
+        "restoreHidden": "Show hidden · {{count}}",
+        "restoreHiddenTitle": "Reveal all hidden boxes, fields, stats and traits",
+        "reset": "Reset",
+        "resetTitle": "Restore original order and labels across all 3 columns without deleting your content",
+        "done": "Done"
+      },
+      "boxCatalog": {
+        "text": {
+          "label": "Free text",
+          "desc": "Paragraph with colors, bold, italics and emojis"
+        },
+        "fields": {
+          "label": "Short fields",
+          "desc": "Quick Label and Value pairs"
+        },
+        "tags": {
+          "label": "Tags / Traits",
+          "desc": "Quick pills (e.g. likes, affiliations)"
+        },
+        "stats": {
+          "label": "Numeric bars",
+          "desc": "Simple meters (e.g. Strength 8/10)"
+        },
+        "checklist": {
+          "label": "Checklist",
+          "desc": "Checkable goals, milestones or achievements"
+        },
+        "image": {
+          "label": "Reference image",
+          "desc": "Sketch, emblem or extra photo"
+        }
+      },
+      "banner": {
+        "alt": "Character banner",
+        "change": "Change Banner",
+        "remove": "Remove",
+        "removeTitle": "Remove banner"
+      },
+      "header": {
+        "iconAlt": "Icon",
+        "nameLabel": "Character Name",
+        "fullNamePlaceholder": "Full name...",
+        "roleLabel": "Class / Role",
+        "rolePlaceholder": "e.g. Investigator, Medic, Warrior...",
+        "raceLabel": "Species / Race",
+        "racePlaceholder": "e.g. Human, Half-breed...",
+        "alignmentLabel": "Alignment",
+        "alignmentToListTitle": "Switch to alignment list",
+        "alignmentToFreeTitle": "Switch to free text",
+        "alignmentList": "List",
+        "alignmentFree": "Free",
+        "alignmentFreePlaceholder": "e.g. Chaotic Loyal, Neutral...",
+        "nicknameLabel": "Title / Alias",
+        "nicknamePlaceholder": "Nickname or known title...",
+        "selectPlaceholder": "Select...",
+        "showFieldTitle": "Show this field",
+        "hideFieldTitle": "Hide this field"
+      },
+      "alignments": {
+        "lawfulGood": "Lawful Good",
+        "lawfulNeutral": "Lawful Neutral",
+        "lawfulEvil": "Lawful Evil",
+        "neutralGood": "Neutral Good",
+        "trueNeutral": "True Neutral",
+        "neutralEvil": "Neutral Evil",
+        "chaoticGood": "Chaotic Good",
+        "chaoticNeutral": "Chaotic Neutral",
+        "chaoticEvil": "Chaotic Evil"
+      },
+      "boxes": {
+        "power_stats": "Stats & Power-Scaling",
+        "skills": "Skills & Powers",
+        "weapons": "Weapons & Attacks",
+        "inventory": "Inventory & Items",
+        "visual_identity": "Visual Identity",
+        "physical_traits": "Condition & Physical Traits",
+        "personality": "Personality & Traits",
+        "lore": "History, Lore & Backstory",
+        "quotes": "Famous Quotes & Mottos",
+        "curiosities": "Notes & Trivia"
+      },
+      "stats": {
+        "showTitle": "Show stat",
+        "hideTitle": "Hide stat",
+        "deleteTitle": "Delete custom stat",
+        "add": "Add stat",
+        "customPlaceholder": "Value...",
+        "tier": {
+          "label": "Overall Tier",
+          "placeholder": "e.g. 8-C, 1-A"
+        },
+        "ap": {
+          "label": "Attack Potency (AP)",
+          "placeholder": "Destructive power"
+        },
+        "speed": {
+          "label": "Speed",
+          "placeholder": "Combat speed"
+        },
+        "durability": {
+          "label": "Durability",
+          "placeholder": "Defensive resilience"
+        },
+        "range": {
+          "label": "Range",
+          "placeholder": "Melee, km..."
+        },
+        "stamina": {
+          "label": "Stamina",
+          "placeholder": "Endurance / fatigue"
+        }
+      },
+      "skills": {
+        "newPlaceholder": "New skill or technique...",
+        "addTitle": "Add skill",
+        "namePlaceholder": "Skill name...",
+        "deleteTitle": "Delete skill",
+        "summaryPlaceholder": "Brief description of the effect or technique...",
+        "empty": "No skills recorded yet.",
+        "count_one": "{{count}} recorded",
+        "count_other": "{{count}} recorded"
+      },
+      "weapons": {
+        "newPlaceholder": "Weapon or attack name...",
+        "addTitle": "Add weapon",
+        "namePlaceholder": "Weapon name...",
+        "deleteTitle": "Delete weapon",
+        "typePlaceholder": "Weapon type...",
+        "empty": "No weapons recorded.",
+        "count_one": "{{count}} weapon",
+        "count_other": "{{count}} weapons"
+      },
+      "inventory": {
+        "label": "Key Items & Equipment",
+        "placeholder": "Personal belongings, standard gear or important items..."
+      },
+      "visual": {
+        "tabs": {
+          "avatar": {
+            "label": "Image",
+            "title": "Character image / portrait",
+            "alt": "Character Image",
+            "empty": "No Illustration",
+            "upload": "Upload Image",
+            "change": "Change Image",
+            "recommended": "768 × 1024 px · 3:4 Portrait"
+          },
+          "banner": {
+            "label": "Banner",
+            "title": "Panoramic character banner",
+            "alt": "Panoramic Banner",
+            "empty": "No Banner",
+            "upload": "Upload Banner",
+            "change": "Change Banner",
+            "recommended": "1920 × 600 px · 16:5 Panoramic"
+          },
+          "icon": {
+            "label": "Icon",
+            "title": "Square character icon",
+            "alt": "Profile Icon",
+            "empty": "No Icon",
+            "upload": "Upload Icon",
+            "change": "Change Icon",
+            "recommended": "512 × 512 px · 1:1 Square"
+          }
+        },
+        "dropHere": "Drop an image here",
+        "crop": "Crop",
+        "cropTitle": "Crop and reframe",
+        "rotate": "Rotate",
+        "rotateTitle": "Rotate 90 degrees",
+        "flip": "Flip",
+        "flipTitle": "Mirror horizontally",
+        "remove": "Remove",
+        "removeTitle": "Remove asset",
+        "pfpSource": "Dashboard photo",
+        "pfpPortrait": "Portrait (3:4)",
+        "pfpIcon": "Icon (1:1)",
+        "frameStyle": "Frame style",
+        "frameSquare": "Sharp",
+        "frameRounded": "Soft",
+        "frameCircle": "Circle"
+      },
+      "traits": {
+        "showTitle": "Show trait",
+        "hideTitle": "Hide trait",
+        "deleteTitle": "Delete trait",
+        "add": "Add physical trait",
+        "customPlaceholder": "Detail...",
+        "height": {
+          "label": "Height",
+          "placeholder": "e.g. 5'10\" / 1.78 m"
+        },
+        "weight": {
+          "label": "Weight / Build",
+          "placeholder": "e.g. 72 kg / Athletic"
+        },
+        "eyeColor": {
+          "label": "Eyes",
+          "placeholder": "e.g. Brown, gray..."
+        },
+        "hairColor": {
+          "label": "Hair",
+          "placeholder": "e.g. Black, chestnut..."
+        }
+      },
+      "personality": {
+        "summaryLabel": "Personality Summary",
+        "summaryPlaceholder": "How do they behave, and what defines them emotionally?",
+        "virtuesLabel": "Virtues / Ideals",
+        "virtuesPlaceholder": "Principles, values or character strengths...",
+        "flawsLabel": "Flaws / Weaknesses",
+        "flawsPlaceholder": "Weaknesses, compulsions or blind spots..."
+      },
+      "lore": {
+        "badge": "Full Chronicle",
+        "placeholder": "Personal history, origin and defining events of the character..."
+      },
+      "quotes": {
+        "newPlaceholder": "Write a motto or famous quote...",
+        "addTitle": "Add quote",
+        "itemPlaceholder": "Quote or motto...",
+        "deleteTitle": "Delete quote",
+        "empty": "No famous quotes."
+      },
+      "curiosities": {
+        "placeholder": "Trivia, references, theme songs or extra notes..."
+      },
+      "custom": {
+        "textPlaceholder": "Write here... (supports colors, bold, italics and emojis)",
+        "fieldLabelPlaceholder": "Label...",
+        "fieldValuePlaceholder": "Value...",
+        "removeFieldTitle": "Remove field",
+        "addField": "Add field",
+        "tagPlaceholder": "New tag and press Enter...",
+        "addTagTitle": "Add tag",
+        "tagsEmpty": "No tags yet.",
+        "barLabelPlaceholder": "Stat...",
+        "removeBarTitle": "Remove bar",
+        "addBar": "Add bar",
+        "checkPlaceholder": "Goal or item...",
+        "removeCheckTitle": "Remove item",
+        "addCheck": "Add item",
+        "imageAlt": "Reference",
+        "imageCaptionPlaceholder": "Optional caption...",
+        "imageChange": "Change",
+        "imageRemoveTitle": "Remove image",
+        "imageUploadTitle": "Upload reference image or GIF",
+        "imageUploadFormats": "PNG, JPG, WebP or GIF"
+      },
+      "columns": {
+        "left": "Column 1 · Left",
+        "center": "Column 2 · Center",
+        "right": "Column 3 · Right",
+        "addBoxInColTitle": "Add new box to this column",
+        "boxShort": "Box",
+        "emptyDropHint": "Drag any box here"
+      },
+      "boxControls": {
+        "dragTitle": "Drag to move to any position or column",
+        "moveUpTitle": "Move box up",
+        "moveDownTitle": "Move box down",
+        "moveToColTitle": "Move to Column {{num}}",
+        "showBoxTitle": "Show box",
+        "hideBoxTitle": "Hide box (without deleting your data)",
+        "deleteBoxTitle": "Delete this custom box"
+      }
+    }
+  }
+}

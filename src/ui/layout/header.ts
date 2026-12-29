@@ -3,15 +3,35 @@
  * Barra superior Wiki Fandom con navegación principal y controles de ficha.
  */
 
-import { type MainNavTabConfig, renderMainNavTab } from '@ui/components/uiPrimitives';
+import { type MainNavTabConfig, escapeHtmlAttr, renderMainNavTab } from '@ui/components/uiPrimitives';
+import { t } from '@core/i18n/index.ts';
 
-const MAIN_NAV_TABS: MainNavTabConfig[] = [
-  { id: 'characters', viewName: 'dashboard', label: 'Archivo de Fichas', shortLabel: 'Fichas', clickExpr: '$store.app.openDashboardView()' },
-  { id: 'tierlist', viewName: 'tierlist', label: 'Tier List', clickExpr: '$store.app.openTierListView()' },
-  { id: 'settings', viewName: 'settings', label: 'Configuración', clickExpr: '$store.settings.openModal()' },
-];
+function getMainNavTabs(): MainNavTabConfig[] {
+  return [
+    {
+      id: 'characters',
+      viewName: 'dashboard',
+      label: t('nav.charactersArchive'),
+      shortLabel: t('nav.charactersShort'),
+      clickExpr: '$store.app.openDashboardView()',
+    },
+    {
+      id: 'tierlist',
+      viewName: 'tierlist',
+      label: t('nav.tierList'),
+      clickExpr: '$store.app.openTierListView()',
+    },
+    {
+      id: 'settings',
+      viewName: 'settings',
+      label: t('nav.settings'),
+      clickExpr: '$store.settings.openModal()',
+    },
+  ];
+}
 
 export function renderHeader(): string {
+  const mainNavTabs = getMainNavTabs();
   return `<!-- ==============================================================
      HEADER BAR — WIKI FANDOM FLAT TOP BAR
      ============================================================== -->
@@ -24,7 +44,7 @@ export function renderHeader(): string {
     <div class="flex items-center gap-2 lg:gap-4 min-w-0 flex-1 overflow-hidden">
       <a href="#" id="brand-logo" @click.prevent="$store.app.openDashboardView()"
         class="flex items-center gap-2 text-decoration-none group shrink-0"
-        title="Where's my Ficha — Archivo Central">
+        title="${escapeHtmlAttr(t('nav.brandTitle'))}">
         <img :src="$store.settings.activeFavicon || '/favicon.png'" src="/favicon.png"
           @error="$event.target.src = '/favicon.png'"
           alt="Logo" class="w-7 h-7 object-contain border-0 shrink-0" />
@@ -34,13 +54,13 @@ export function renderHeader(): string {
             WHERE'S MY FICHA
           </span>
           <span class="text-[9px] sm:text-[10px] uppercase tracking-widest hidden xl:inline whitespace-nowrap" style="color: var(--wiki-header-muted, var(--wiki-text-muted));">
-            Compendio &amp; Wiki de Personajes
+            ${t('nav.brandSubtitle')}
           </span>
         </div>
       </a>
 
       <!-- Navegación Principal estilo Wiki (Pestañas Superiores) -->
-      <nav id="main-nav-tabs" class="hidden md:flex items-center gap-0.5 shrink-0">${MAIN_NAV_TABS.map(renderMainNavTab).join('')}
+      <nav id="main-nav-tabs" class="hidden md:flex items-center gap-0.5 shrink-0">${mainNavTabs.map(renderMainNavTab).join('')}
       </nav>
 
       <!-- Contexto del Personaje Activo cuando se está en el Editor (limpio: solo volver + nombre) -->
@@ -48,13 +68,13 @@ export function renderHeader(): string {
         style="border-color: var(--wiki-header-divider, rgba(255,255,255,0.12));">
         <button id="btn-back-to-dashboard" type="button"
           class="wiki-header-action inline-flex !px-1.5 shrink-0"
-          @click="$store.app.openDashboardView()" title="Regresar al Archivo de Fichas">
+          @click="$store.app.openDashboardView()" title="${escapeHtmlAttr(t('nav.backToArchive'))}">
           <i data-lucide="arrow-left" class="w-4 h-4 shrink-0"></i>
-          <span class="hidden sm:inline md:hidden">Fichas</span>
+          <span class="hidden sm:inline md:hidden">${t('nav.charactersShort')}</span>
         </button>
 
         <span class="text-xs sm:text-[13px] font-serif font-semibold text-[var(--wiki-header-text,#eef0f6)] truncate min-w-0 flex-1 max-w-[240px]"
-          x-text="$store.characters.active?.name || 'Ficha sin título'"></span>
+          x-text="$store.characters.active?.name || $store.i18n.t('common.untitledSheet')"></span>
       </div>
 
       <!-- Acceso rápido a la última ficha activa (en Dashboard / Tier List) -->
@@ -63,9 +83,9 @@ export function renderHeader(): string {
         x-cloak
         @click="$store.app.openEditorView()"
         class="wiki-header-action hidden xl:inline-flex min-w-0 max-w-[165px] !shrink"
-        title="Abrir última ficha activa">
+        title="${escapeHtmlAttr(t('nav.openRecentSheet'))}">
         <i data-lucide="history" class="w-3.5 h-3.5 shrink-0"></i>
-        <span class="truncate" x-text="$store.characters.active?.name || 'Ficha reciente'"></span>
+        <span class="truncate" x-text="$store.characters.active?.name || $store.i18n.t('common.recentSheet')"></span>
       </button>
     </div>
 
@@ -81,9 +101,9 @@ export function renderHeader(): string {
         aria-controls="app-sidebar"
         class="wiki-header-action sidebar-toggle-btn inline-flex"
         :class="{ 'is-active': $store.app.mobileSidebarOpen || $store.app.desktopSidebarCollapsed, 'is-collapsed': $store.app.desktopSidebarCollapsed }"
-        :title="$store.app.desktopSidebarCollapsed ? 'Mostrar panel de secciones (Alt + S)' : 'Ocultar o abrir panel de secciones (Alt + S)'">
+        :title="$store.app.desktopSidebarCollapsed ? $store.i18n.t('nav.showSections') : $store.i18n.t('nav.hideSections')">
         <i data-lucide="panel-left" class="sidebar-toggle-icon w-3.5 h-3.5 shrink-0"></i>
-        <span class="hidden sm:inline">Secciones</span>
+        <span class="hidden sm:inline">${t('nav.sections')}</span>
       </button>
 
       <!-- Estado y Controles rápidos de Ficha Activa (Completitud, Favorita, Bloqueo) -->
@@ -94,7 +114,7 @@ export function renderHeader(): string {
         <div id="header-completeness-bar"
           x-show="!$store.settings.hideCompletenessBar"
           class="hidden xl:flex items-center gap-1.5 px-1.5 py-0.5 text-[10px] font-mono shrink-0 whitespace-nowrap"
-          :title="\`Completitud de la ficha: \${$store.characters.overallCompletion || 0}%\`">
+          :title="$store.i18n.t('header.completeness', { percent: $store.characters.overallCompletion || 0 })">
           <div class="w-10 h-1.5 overflow-hidden" data-protect-radius="true" style="background-color: var(--wiki-header-divider, rgba(255,255,255,0.12));">
             <div class="h-full transition-all duration-300"
               :style="\`background-color: var(--wiki-accent); width: \${$store.characters.overallCompletion || 0}%;\`"></div>
@@ -106,13 +126,13 @@ export function renderHeader(): string {
         <button type="button" @click="$store.characters.toggleFavorite($store.characters.activeId)"
           class="wiki-header-action wimsf-pop-on-active inline-flex !p-1.5"
           :class="$store.characters.active?.isFavorite ? '!text-amber-300 is-active-pop' : 'hover:!text-amber-300'"
-          :title="$store.characters.active?.isFavorite ? 'Ficha Favorita ★' : 'Marcar como favorita ★'">
+          :title="$store.characters.active?.isFavorite ? $store.i18n.t('header.favorite') : $store.i18n.t('header.markFavorite')">
           <i data-lucide="star" class="w-3.5 h-3.5" :class="{ 'fill-amber-400 text-amber-400': $store.characters.active?.isFavorite }"></i>
         </button>
         <button type="button" @click="$store.characters.toggleLocked($store.characters.activeId)"
           class="wiki-header-action wimsf-pop-on-active inline-flex !p-1.5"
           :class="$store.characters.active?.isLocked ? '!text-amber-300 is-active-pop' : ''"
-          :title="$store.characters.active?.isLocked ? 'Ficha protegida contra edición (Alt + L)' : 'Proteger ficha contra edición (Alt + L)'">
+          :title="$store.characters.active?.isLocked ? $store.i18n.t('header.locked') : $store.i18n.t('header.lockSheet')">
           <span x-show="$store.characters.active?.isLocked" x-cloak class="inline-flex items-center justify-center">
             <i data-lucide="lock" class="w-3.5 h-3.5"></i>
           </span>
@@ -129,40 +149,40 @@ export function renderHeader(): string {
             <svg class="w-3.5 h-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12a9 9 0 1 1-6.219-8.56" />
             </svg>
-            <span class="hidden xl:inline">Guardando...</span>
+            <span class="hidden xl:inline">${t('common.saving')}</span>
           </span>
         </template>
         <template x-if="$store.characters.saveStatus === 'pending'">
           <button type="button" @click="$store.characters.forceSave()"
             class="text-[11px] font-mono text-amber-400/90 hover:text-amber-300 flex items-center gap-1 px-1 py-0.5 rounded hover:bg-amber-500/10 transition-colors cursor-pointer whitespace-nowrap"
-            title="Cambios pendientes. Clic o Ctrl+S para guardar">
+            title="${escapeHtmlAttr(t('header.savePendingTitle'))}">
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
               <polyline points="17 21 17 13 7 13 7 21" />
               <polyline points="7 3 7 8 15 8" />
             </svg>
-            <span class="hidden xl:inline">Guardar</span>
+            <span class="hidden xl:inline">${t('common.save')}</span>
           </button>
         </template>
         <template x-if="$store.characters.saveStatus === 'saved' || $store.characters.saveStatus === 'idle'">
           <span class="text-[11px] font-mono text-emerald-400/90 flex items-center gap-1 select-none whitespace-nowrap"
-            title="Todos los cambios guardados">
+            title="${escapeHtmlAttr(t('header.allChangesSaved'))}">
             <svg class="w-3.5 h-3.5 shrink-0 wimsf-save-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="20 6 9 17 4 12" />
             </svg>
-            <span class="hidden xl:inline">Guardado</span>
+            <span class="hidden xl:inline">${t('common.saved')}</span>
           </span>
         </template>
         <template x-if="$store.characters.saveStatus === 'error'">
           <button type="button" @click="$store.characters.forceSave()"
             class="text-[11px] font-mono text-rose-400/90 hover:text-rose-300 flex items-center gap-1 px-1 py-0.5 rounded hover:bg-rose-500/10 transition-colors cursor-pointer whitespace-nowrap"
-            title="Error al guardar. Clic para reintentar">
+            title="${escapeHtmlAttr(t('header.saveErrorTitle'))}">
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10" />
               <line x1="12" x2="12" y1="8" y2="12" />
               <line x1="12" x2="12.01" y1="16" y2="16" />
             </svg>
-            <span class="hidden xl:inline">Error</span>
+            <span class="hidden xl:inline">${t('common.error')}</span>
           </button>
         </template>
       </div>
@@ -195,7 +215,7 @@ export function renderHeader(): string {
           aria-haspopup="menu"
           class="wiki-header-action inline-flex !px-1.5"
           :class="{ 'is-active': openUtilities }"
-          title="Utilidades, exportación, fondo de ficha y herramientas">
+          title="${escapeHtmlAttr(t('header.utilitiesTitle'))}">
           <i data-lucide="more-horizontal" class="w-4 h-4"></i>
         </button>
 
@@ -213,18 +233,18 @@ export function renderHeader(): string {
             style="border-color: var(--wiki-border, rgba(255,255,255,0.09));">
             <div class="px-2.5 pt-1 pb-0.5 text-[10px] font-mono uppercase tracking-wider opacity-55"
               style="color: var(--wiki-text-muted, #94a3b8);">
-              Ficha actual
+              ${t('header.currentSheet')}
             </div>
 
             <button id="btn-export-sheet" type="button" role="menuitem"
               @click="openUtilities = false; $store.app.openExportModal(null)"
               class="w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 hover:bg-white/[0.07] transition-colors cursor-pointer"
-              :title="$store.characters.active?.sheetType === 'classic' ? 'Exportar Dossier Visual (ZIP / PDF / PNG) o respaldo .JSON' : 'Exportar ficha como imagen legible, PDF o JSON'">
+              :title="$store.characters.active?.sheetType === 'classic' ? $store.i18n.t('header.exportSheetClassicTitle') : $store.i18n.t('header.exportSheetUnifiedTitle')">
               <span class="flex items-center gap-2 min-w-0">
                 <span class="inline-flex items-center shrink-0 opacity-80">
                   <i data-lucide="file-image" class="w-3.5 h-3.5"></i>
                 </span>
-                <span class="truncate font-medium">Exportar ficha</span>
+                <span class="truncate font-medium">${t('header.exportSheet')}</span>
               </span>
               <span class="text-[10px] font-mono opacity-50 shrink-0">Alt+E</span>
             </button>
@@ -232,20 +252,20 @@ export function renderHeader(): string {
             <button id="btn-header-sheet-bg" type="button" role="menuitem"
               @click="openUtilities = false; $store.settings.openModal('environment', 'character')"
               class="w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 hover:bg-white/[0.07] transition-colors cursor-pointer"
-              title="Cambiar fondo de pantalla de esta ficha">
+              title="${escapeHtmlAttr(t('header.sheetBgTitle'))}">
               <span class="flex items-center gap-2 min-w-0">
                 <i data-lucide="image" class="w-3.5 h-3.5 shrink-0 opacity-80"></i>
-                <span class="truncate font-medium">Fondo de la ficha</span>
+                <span class="truncate font-medium">${t('header.sheetBg')}</span>
               </span>
             </button>
 
             <button id="btn-header-convert-sheet" type="button" role="menuitem"
               @click="openUtilities = false; $store.characters.toggleUnifiedEditMode?.(false); $store.characters.openSheetConverterModal($store.characters.active?.id, $store.characters.active?.sheetType === 'classic' ? 'unified' : 'classic')"
               class="w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 hover:bg-white/[0.07] transition-colors cursor-pointer"
-              title="Convertir entre Ficha A (Simple) y Ficha B (Compleja) conservando tus datos">
+              title="${escapeHtmlAttr(t('header.convertSheetTitle'))}">
               <span class="flex items-center gap-2 min-w-0">
                 <i data-lucide="arrow-right-left" class="w-3.5 h-3.5 shrink-0 opacity-80"></i>
-                <span class="truncate font-medium" x-text="$store.characters.active?.sheetType === 'classic' ? 'Cambiar a Ficha A' : 'Cambiar a Ficha B'"></span>
+                <span class="truncate font-medium" x-text="$store.characters.active?.sheetType === 'classic' ? $store.i18n.t('header.switchToSheetA') : $store.i18n.t('header.switchToSheetB')"></span>
               </span>
               <span class="text-[10px] font-mono opacity-50 shrink-0">Alt+M</span>
             </button>
@@ -255,16 +275,16 @@ export function renderHeader(): string {
           <div class="space-y-0.5">
             <div class="px-2.5 pt-1 pb-0.5 text-[10px] font-mono uppercase tracking-wider opacity-55"
               style="color: var(--wiki-text-muted, #94a3b8);">
-              Herramientas
+              ${t('header.tools')}
             </div>
 
             <button id="btn-hotkeys-guide" type="button" role="menuitem"
               @click="openUtilities = false; $store.app.toggleHotkeysModal()"
               class="w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 hover:bg-white/[0.07] transition-colors cursor-pointer"
-              title="Ver atajos de teclado útiles">
+              title="${escapeHtmlAttr(t('header.hotkeysTitle'))}">
               <span class="flex items-center gap-2 min-w-0">
                 <i data-lucide="keyboard" class="w-3.5 h-3.5 shrink-0 opacity-80"></i>
-                <span class="truncate font-medium">Atajos de teclado</span>
+                <span class="truncate font-medium">${t('header.hotkeys')}</span>
               </span>
               <span class="text-[10px] font-mono opacity-50 shrink-0">?</span>
             </button>
@@ -272,10 +292,10 @@ export function renderHeader(): string {
             <button id="btn-dev-console" type="button" role="menuitem"
               @click="openUtilities = false; $store.devConsole.toggleModal()"
               class="w-full px-2.5 py-2 rounded-lg text-left flex items-center justify-between gap-2 hover:bg-white/[0.07] transition-colors cursor-pointer"
-              title="Abrir consola de comandos (Ctrl + \`)">
+              title="${escapeHtmlAttr(t('header.devConsoleTitle'))}">
               <span class="flex items-center gap-2 min-w-0">
                 <i data-lucide="terminal" class="w-3.5 h-3.5 shrink-0 opacity-80"></i>
-                <span class="truncate font-medium">Consola de comandos</span>
+                <span class="truncate font-medium">${t('header.devConsole')}</span>
               </span>
               <span class="text-[10px] font-mono opacity-50 shrink-0">Ctrl+\`</span>
             </button>

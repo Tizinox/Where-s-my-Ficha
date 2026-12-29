@@ -4,16 +4,58 @@
  * semántica de contradicciones y línea roja infranqueable destacada.
  */
 
+import { t } from '@core/i18n/index.ts';
+import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
+
+function getBeliefsPresets() {
+  return {
+    moralPresets: [
+      t('tabsCore.beliefs.moralPresets.honorCode'),
+      t('tabsCore.beliefs.moralPresets.pragmatic'),
+      t('tabsCore.beliefs.moralPresets.altruistic'),
+      t('tabsCore.beliefs.moralPresets.strictJustice'),
+      t('tabsCore.beliefs.moralPresets.survival'),
+      t('tabsCore.beliefs.moralPresets.freeChaotic'),
+      t('tabsCore.beliefs.moralPresets.nihilist'),
+    ],
+    faithPresets: [
+      t('tabsCore.beliefs.faithPresets.devout'),
+      t('tabsCore.beliefs.faithPresets.spiritual'),
+      t('tabsCore.beliefs.faithPresets.traditionalist'),
+      t('tabsCore.beliefs.faithPresets.agnostic'),
+      t('tabsCore.beliefs.faithPresets.skeptic'),
+      t('tabsCore.beliefs.faithPresets.heretic'),
+    ],
+    authorityPresets: [
+      t('tabsCore.beliefs.authorityPresets.respectful'),
+      t('tabsCore.beliefs.authorityPresets.obedient'),
+      t('tabsCore.beliefs.authorityPresets.distrustful'),
+      t('tabsCore.beliefs.authorityPresets.rebellious'),
+      t('tabsCore.beliefs.authorityPresets.indifferent'),
+      t('tabsCore.beliefs.authorityPresets.manipulative'),
+    ],
+    superstitionPresets: [
+      t('tabsCore.beliefs.superstitionPresets.personalCharm'),
+      t('tabsCore.beliefs.superstitionPresets.preRitual'),
+      t('tabsCore.beliefs.superstitionPresets.omens'),
+      t('tabsCore.beliefs.superstitionPresets.luckyHabits'),
+      t('tabsCore.beliefs.superstitionPresets.none'),
+    ],
+  };
+}
+
 export function renderTabBeliefs(): string {
+  const presets = getBeliefsPresets();
+
   return `<!-- =========================================================
            PESTAÑA 5: CREENCIAS (ESTILO B CON PERSONALIDAD)
            ========================================================= -->
           <div x-show="$store.app.currentTab === 'beliefs'" class="space-y-5" data-tab-section="beliefs"
             x-data="{
-              moralPresets: ['Código de honor', 'Pragmático', 'Altruista', 'Justicia estricta', 'Supervivencia', 'Caótico libre', 'Nihilista'],
-              faithPresets: ['Devoto', 'Espiritual', 'Tradicionalista', 'Agnóstico', 'Escéptico', 'Hereje'],
-              authorityPresets: ['Respetuoso', 'Obediente', 'Desconfiado', 'Rebelde', 'Indiferente', 'Manipulador'],
-              superstitionPresets: ['Amuleto personal', 'Ritual previo', 'Presagios', 'Cábalas', 'Ninguna'],
+              moralPresets: ${escapeHtmlAttr(JSON.stringify(presets.moralPresets))},
+              faithPresets: ${escapeHtmlAttr(JSON.stringify(presets.faithPresets))},
+              authorityPresets: ${escapeHtmlAttr(JSON.stringify(presets.authorityPresets))},
+              superstitionPresets: ${escapeHtmlAttr(JSON.stringify(presets.superstitionPresets))},
               countFilled(keys) {
                 const b = $store.characters.active?.beliefs || {};
                 return keys.filter(k => typeof b[k] === 'string' && b[k].trim().length > 0).length;
@@ -44,10 +86,10 @@ export function renderTabBeliefs(): string {
                   <div class="min-w-0">
                     <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                       style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                      Filosofía central, fe y cosmovisión
+                      ${t('tabsCore.beliefs.philosophyTitle')}
                     </h4>
                     <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                      La brújula ética que sostiene sus decisiones, su espiritualidad y cómo interpreta el mundo.
+                      ${t('tabsCore.beliefs.philosophySubtitle')}
                     </p>
                   </div>
                 </div>
@@ -62,7 +104,7 @@ export function renderTabBeliefs(): string {
               <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div class="space-y-2">
                   <label class="form-label !mb-0 flex items-center gap-1.5">
-                    <i data-lucide="scale" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Código moral / Filosofía rectora
+                    <i data-lucide="scale" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> ${t('tabsCore.beliefs.moralCode')}
                   </label>
                   <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap">
                     <template x-for="preset in moralPresets" :key="preset">
@@ -77,12 +119,12 @@ export function renderTabBeliefs(): string {
                   </div>
                   <textarea class="form-textarea text-xs" rows="3" x-model="$store.characters.active.beliefs.moralCode"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Principios que guían sus decisiones y límites personales..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCore.beliefs.moralCodePlaceholder'))}"></textarea>
                 </div>
 
                 <div class="space-y-2">
                   <label class="form-label !mb-0 flex items-center gap-1.5">
-                    <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-300"></i> Religión / Fe / Dogma
+                    <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-300"></i> ${t('tabsCore.beliefs.religion')}
                   </label>
                   <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap">
                     <template x-for="preset in faithPresets" :key="preset">
@@ -97,17 +139,17 @@ export function renderTabBeliefs(): string {
                   </div>
                   <textarea class="form-textarea text-xs" rows="3" x-model="$store.characters.active.beliefs.religion"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Fe, tradición espiritual, agnosticismo o escepticismo..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCore.beliefs.religionPlaceholder'))}"></textarea>
                 </div>
               </div>
 
               <div class="pl-3.5 border-l-2 space-y-1.5" style="border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 55%, transparent);">
                 <label class="form-label flex items-center gap-1.5">
-                  <i data-lucide="globe" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Visión del mundo / Cosmovisión
+                  <i data-lucide="globe" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> ${t('tabsCore.beliefs.worldview')}
                 </label>
                 <textarea class="form-textarea text-xs" rows="2" x-model="$store.characters.active.beliefs.worldview"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Cómo interpreta el mundo, la sociedad o la naturaleza humana..."></textarea>
+                  placeholder="${escapeHtmlAttr(t('tabsCore.beliefs.worldviewPlaceholder'))}"></textarea>
               </div>
             </section>
 
@@ -120,10 +162,10 @@ export function renderTabBeliefs(): string {
                   <div class="min-w-0">
                     <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                       style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                      Identidad interna y convicciones
+                      ${t('tabsCore.beliefs.identityTitle')}
                     </h4>
                     <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                      Cómo se ve a sí mismo, qué herida forjó su postura y cómo responde ante el poder.
+                      ${t('tabsCore.beliefs.identitySubtitle')}
                     </p>
                   </div>
                 </div>
@@ -138,29 +180,29 @@ export function renderTabBeliefs(): string {
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="space-y-1.5">
                   <label class="form-label flex items-center gap-1.5">
-                    <i data-lucide="user-round" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Autoimagen
+                    <i data-lucide="user-round" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> ${t('tabsCore.beliefs.selfImage')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="3"
                     x-model="$store.characters.active.beliefs.selfImage"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Cómo se percibe a sí mismo y qué rol cree cumplir..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCore.beliefs.selfImagePlaceholder'))}"></textarea>
                 </div>
 
                 <div class="space-y-1.5">
                   <label class="form-label flex items-center gap-1.5">
-                    <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-300"></i> Origen o evento detonante
+                    <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-300"></i> ${t('tabsCore.beliefs.originEvent')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="3"
                     x-model="$store.characters.active.beliefs.originEvent"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Evento o experiencia del pasado que marcó sus convicciones..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCore.beliefs.originEventPlaceholder'))}"></textarea>
                 </div>
               </div>
 
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <label class="form-label !mb-0 flex items-center gap-1.5">
-                    <i data-lucide="crown" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Actitud ante la autoridad
+                    <i data-lucide="crown" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> ${t('tabsCore.beliefs.authorityStance')}
                   </label>
                   <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap">
                     <template x-for="stance in authorityPresets" :key="stance">
@@ -177,7 +219,7 @@ export function renderTabBeliefs(): string {
                 <textarea class="form-textarea text-xs" rows="2"
                   x-model="$store.characters.active.beliefs.authorityStance"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Cómo reacciona ante órdenes, leyes o figuras de poder..."></textarea>
+                  placeholder="${escapeHtmlAttr(t('tabsCore.beliefs.authorityStancePlaceholder'))}"></textarea>
               </div>
             </section>
 
@@ -190,10 +232,10 @@ export function renderTabBeliefs(): string {
                   <div class="min-w-0">
                     <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                       style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                      Tensiones morales, sesgos y puntos ciegos
+                      ${t('tabsCore.beliefs.tensionsTitle')}
                     </h4>
                     <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                      Las grietas entre lo que predica, lo que hace y lo que se niega a ver.
+                      ${t('tabsCore.beliefs.tensionsSubtitle')}
                     </p>
                   </div>
                 </div>
@@ -208,32 +250,32 @@ export function renderTabBeliefs(): string {
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="space-y-1.5 pt-2.5 border-t-2 border-amber-400/50">
                   <label class="form-label flex items-center gap-1.5 text-amber-300">
-                    <i data-lucide="split" class="w-3.5 h-3.5"></i> Creencia declarada vs. activa
+                    <i data-lucide="split" class="w-3.5 h-3.5"></i> ${t('tabsCore.beliefs.statedVsActive')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="3"
                     x-model="$store.characters.active.beliefs.statedVsActive"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Diferencia entre lo que dice defender y cómo actúa realmente..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCore.beliefs.statedVsActivePlaceholder'))}"></textarea>
                 </div>
 
                 <div class="space-y-1.5 pt-2.5 border-t-2 border-purple-400/50">
                   <label class="form-label flex items-center gap-1.5 text-purple-300">
-                    <i data-lucide="eye-off" class="w-3.5 h-3.5"></i> Contradicciones y puntos ciegos
+                    <i data-lucide="eye-off" class="w-3.5 h-3.5"></i> ${t('tabsCore.beliefs.blindSpots')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="3"
                     x-model="$store.characters.active.beliefs.blindSpots"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Contradicciones que ignora o no quiere admitir..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCore.beliefs.blindSpotsPlaceholder'))}"></textarea>
                 </div>
 
                 <div class="space-y-1.5 pt-2.5 border-t-2 border-rose-500/50">
                   <label class="form-label flex items-center gap-1.5 text-rose-400">
-                    <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Prejuicios y sesgos
+                    <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> ${t('tabsCore.beliefs.biasesPrejudices')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="3"
                     x-model="$store.characters.active.beliefs.biasesPrejudices"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Desconfianzas, estereotipos o sesgos que arrastra..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCore.beliefs.biasesPrejudicesPlaceholder'))}"></textarea>
                 </div>
               </div>
             </section>
@@ -247,10 +289,10 @@ export function renderTabBeliefs(): string {
                   <div class="min-w-0">
                     <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                       style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                      Afectos, rechazos y límites innegociables
+                      ${t('tabsCore.beliefs.affectionsTitle')}
                     </h4>
                     <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                      Lo que atesora, lo que repudia, la frontera que nunca cruzará y sus pequeñas cábalas.
+                      ${t('tabsCore.beliefs.affectionsSubtitle')}
                     </p>
                   </div>
                 </div>
@@ -265,20 +307,20 @@ export function renderTabBeliefs(): string {
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="space-y-1.5 pt-2.5 border-t-2 border-emerald-400/50">
                   <label class="form-label flex items-center gap-1.5 text-emerald-400">
-                    <i data-lucide="heart" class="w-3.5 h-3.5"></i> Lo que ama / valora
+                    <i data-lucide="heart" class="w-3.5 h-3.5"></i> ${t('tabsCore.beliefs.loves')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="3" x-model="$store.characters.active.beliefs.loves"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Cosas, personas o gestos que aprecia de verdad..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCore.beliefs.lovesPlaceholder'))}"></textarea>
                 </div>
 
                 <div class="space-y-1.5 pt-2.5 border-t-2 border-rose-500/50">
                   <label class="form-label flex items-center gap-1.5 text-rose-400">
-                    <i data-lucide="flame" class="w-3.5 h-3.5"></i> Lo que odia / detesta
+                    <i data-lucide="flame" class="w-3.5 h-3.5"></i> ${t('tabsCore.beliefs.hates')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="3" x-model="$store.characters.active.beliefs.hates"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Actitudes, situaciones o cosas que no tolera..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCore.beliefs.hatesPlaceholder'))}"></textarea>
                 </div>
               </div>
 
@@ -286,21 +328,21 @@ export function renderTabBeliefs(): string {
               <div class="pl-3.5 py-2.5 pr-3 rounded-r-xl border-l-2 border-rose-500 space-y-1.5"
                 style="background: rgba(244, 63, 94, 0.06);">
                 <label class="form-label flex items-center gap-1.5 text-rose-400 font-bold">
-                  <i data-lucide="shield-x" class="w-4 h-4"></i> Línea roja infranqueable / Precio inaceptable
+                  <i data-lucide="shield-x" class="w-4 h-4"></i> ${t('tabsCore.beliefs.redLine')}
                 </label>
                 <input type="text"
                   class="form-input text-sm font-medium"
                   x-model="$store.characters.active.beliefs.redLine" @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Ej. Nunca traicionar a su familia ni dañar inocentes..." />
+                  placeholder="${escapeHtmlAttr(t('tabsCore.beliefs.redLinePlaceholder'))}" />
                 <p class="text-[11px] m-0 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                  Principio ético o precio que el personaje nunca cruzará sin quebrar su identidad.
+                  ${t('tabsCore.beliefs.redLineHint')}
                 </p>
               </div>
 
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <label class="form-label !mb-0 flex items-center gap-1.5 text-teal-300">
-                    <i data-lucide="clover" class="w-3.5 h-3.5"></i> Supersticiones / Creencias menores
+                    <i data-lucide="clover" class="w-3.5 h-3.5"></i> ${t('tabsCore.beliefs.superstitions')}
                   </label>
                   <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap">
                     <template x-for="item in superstitionPresets" :key="item">
@@ -316,7 +358,7 @@ export function renderTabBeliefs(): string {
                 </div>
                 <textarea class="form-textarea text-xs" rows="2" x-model="$store.characters.active.beliefs.superstitions"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Cábalas, manías o pequeñas creencias cotidianas..."></textarea>
+                  placeholder="${escapeHtmlAttr(t('tabsCore.beliefs.superstitionsPlaceholder'))}"></textarea>
               </div>
             </section>
 

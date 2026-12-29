@@ -1,0 +1,343 @@
+{
+  "sheet": {
+    "tabNames": {
+      "basics": "Datos Básicos",
+      "body": "Cuerpo",
+      "mind": "Mente",
+      "social": "Social",
+      "beliefs": "Creencias",
+      "priorities": "Prioridades",
+      "skills": "Habilidades",
+      "weapons": "Arsenal",
+      "power": "Power-Scaling",
+      "extras": "Extras",
+      "steam": "Steam"
+    },
+    "lockedBanner": {
+      "title": "Ficha protegida contra edición",
+      "desc": "Modo lectura activo: textos, imágenes y diseño están a salvo de cambios accidentales.",
+      "unlock": "Desbloquear ficha"
+    },
+    "skeleton": {
+      "loadingAria": "Cargando ficha de personaje..."
+    },
+    "sidebar": {
+      "navAria": "Pestañas de ficha",
+      "resizerTitle": "Arrastra para expandir o doble clic para ajustar",
+      "mobileTitle": "Secciones de Ficha",
+      "closeMobileAria": "Cerrar menú de secciones",
+      "sections": "Secciones",
+      "dragToReorderTitle": "Mantén presionado y arrastra para reordenar esta sección",
+      "dragHandleTitle": "Arrastra para reordenar",
+      "completionTitle": "Completitud de sección: {{percent}}% ({{filled}} de {{total}} campos)",
+      "hideTabAria": "Ocultar pestaña {{name}}",
+      "hideSectionTitle": "Ocultar sección {{name}}",
+      "addTab": "Añadir pestaña",
+      "newSection": "Nueva sección",
+      "newSectionTitle": "Crear una sección modular personalizada para esta ficha",
+      "viewSystem": "Ver del sistema",
+      "viewSystemTitle": "Inspeccionar categorías del sistema en solo lectura o copiarlas como base",
+      "inspectBlueprintTitle": "Ver estructura de {{name}} (solo lectura)",
+      "restore": "Restaurar",
+      "settings": "Ajustes",
+      "settingsTitle": "Ajustes (Ctrl + ,)"
+    },
+    "classic": {
+      "switchSectionTitle": "Cambiar sección de la ficha",
+      "sections": "Secciones",
+      "convertToUnifiedTitle": "Convertir de Ficha B (Compleja) a Ficha A (Simple) conservando todos los detalles (Alt + M)",
+      "switchToSheetA": "Pasar a Ficha A",
+      "sheetAShort": "Ficha A"
+    },
+    "unified": {
+      "topBar": {
+        "backToArchive": "← Volver al Archivo",
+        "backToArchiveTitle": "Volver al Archivo Central",
+        "folder": "Carpeta",
+        "changeFolderTitle": "Cambiar carpeta de esta ficha",
+        "noFolder": "Sin carpeta",
+        "addTab": "Añadir pestaña",
+        "addTabTitle": "Añadir u ocultar secciones opcionales como Power-Scaling",
+        "tabActive": "Activa ✓",
+        "tabAdd": "+ Añadir",
+        "editLayout": "Editar diseño",
+        "editLayoutTitle": "Reordenar cajas entre columnas, renombrar etiquetas, ocultar secciones o añadir bloques ligeros",
+        "switchToSheetB": "Pasar a Ficha B",
+        "convertToClassicTitle": "Convertir de Ficha A (Simple) a Ficha B (Compleja) sin perder detalles (Alt + M)"
+      },
+      "editBar": {
+        "title": "Modo edición de Ficha A",
+        "hint": "Arrastra cajas por su tirador o usa 1 / 2 / 3 para moverlas entre columnas, renombra títulos o añade bloques.",
+        "addBox": "Añadir caja",
+        "insertIn": "Insertar en:",
+        "colShort": "Col {{num}}",
+        "restoreHidden": "Mostrar ocultos · {{count}}",
+        "restoreHiddenTitle": "Volver a mostrar todas las cajas, campos, atributos y rasgos ocultos",
+        "reset": "Restablecer",
+        "resetTitle": "Restablecer orden y etiquetas originales de las 3 columnas sin borrar tu contenido",
+        "done": "Listo"
+      },
+      "boxCatalog": {
+        "text": {
+          "label": "Texto libre",
+          "desc": "Párrafo con colores, negritas y emojis"
+        },
+        "fields": {
+          "label": "Campos cortos",
+          "desc": "Pares de Etiqueta y Valor rápido"
+        },
+        "tags": {
+          "label": "Etiquetas / Rasgos",
+          "desc": "Pastillas rápidas (ej. gustos, afiliaciones)"
+        },
+        "stats": {
+          "label": "Barras numéricas",
+          "desc": "Medidores simples (ej. Fuerza 8/10)"
+        },
+        "checklist": {
+          "label": "Checklist",
+          "desc": "Objetivos, metas o logros marcables"
+        },
+        "image": {
+          "label": "Imagen de referencia",
+          "desc": "Boceto, emblema o foto adicional"
+        }
+      },
+      "banner": {
+        "alt": "Báner del personaje",
+        "change": "Cambiar Báner",
+        "remove": "Quitar",
+        "removeTitle": "Eliminar báner"
+      },
+      "header": {
+        "iconAlt": "Ícono",
+        "nameLabel": "Nombre del Personaje",
+        "fullNamePlaceholder": "Nombre completo...",
+        "roleLabel": "Clase / Rol",
+        "rolePlaceholder": "Ej. Investigador, Médico, Guerrero...",
+        "raceLabel": "Especie / Raza",
+        "racePlaceholder": "Ej. Humano, Mestizo...",
+        "alignmentLabel": "Alineamiento",
+        "alignmentToListTitle": "Cambiar a lista de alineamientos",
+        "alignmentToFreeTitle": "Cambiar a texto libre",
+        "alignmentList": "Lista",
+        "alignmentFree": "Libre",
+        "alignmentFreePlaceholder": "Ej. Caótico Leal, Neutral...",
+        "nicknameLabel": "Título / Alias",
+        "nicknamePlaceholder": "Apodo o título conocido...",
+        "selectPlaceholder": "Seleccionar...",
+        "showFieldTitle": "Mostrar este campo",
+        "hideFieldTitle": "Ocultar este campo"
+      },
+      "alignments": {
+        "lawfulGood": "Legal Bueno",
+        "lawfulNeutral": "Legal Neutral",
+        "lawfulEvil": "Legal Malvado",
+        "neutralGood": "Neutral Bueno",
+        "trueNeutral": "Neutral Absoluto",
+        "neutralEvil": "Neutral Malvado",
+        "chaoticGood": "Caótico Bueno",
+        "chaoticNeutral": "Caótico Neutral",
+        "chaoticEvil": "Caótico Malvado"
+      },
+      "boxes": {
+        "power_stats": "Atributos & Escala de Poder",
+        "skills": "Habilidades & Poderes",
+        "weapons": "Armas & Ataques",
+        "inventory": "Inventario & Objetos",
+        "visual_identity": "Identidad Visual",
+        "physical_traits": "Condición & Rasgos Físicos",
+        "personality": "Personalidad & Rasgos",
+        "lore": "Historia, Lore & Trasfondo",
+        "quotes": "Citas Célebres & Lemas",
+        "curiosities": "Notas & Curiosidades"
+      },
+      "stats": {
+        "showTitle": "Mostrar atributo",
+        "hideTitle": "Ocultar atributo",
+        "deleteTitle": "Eliminar atributo personalizado",
+        "add": "Añadir atributo",
+        "customPlaceholder": "Valor...",
+        "tier": {
+          "label": "Tier General",
+          "placeholder": "Ej. 8-C, 1-A"
+        },
+        "ap": {
+          "label": "Potencia (AP)",
+          "placeholder": "Potencia destructiva"
+        },
+        "speed": {
+          "label": "Velocidad",
+          "placeholder": "Velocidad de combate"
+        },
+        "durability": {
+          "label": "Durabilidad",
+          "placeholder": "Resistencia defensiva"
+        },
+        "range": {
+          "label": "Rango",
+          "placeholder": "Cuerpo a cuerpo, km..."
+        },
+        "stamina": {
+          "label": "Estamina",
+          "placeholder": "Aguante / fatiga"
+        }
+      },
+      "skills": {
+        "newPlaceholder": "Nueva habilidad o técnica...",
+        "addTitle": "Añadir habilidad",
+        "namePlaceholder": "Nombre de la habilidad...",
+        "deleteTitle": "Eliminar habilidad",
+        "summaryPlaceholder": "Descripción breve del efecto o técnica...",
+        "empty": "Sin habilidades registradas aún.",
+        "count_one": "{{count}} registrada",
+        "count_other": "{{count}} registradas"
+      },
+      "weapons": {
+        "newPlaceholder": "Nombre del arma o ataque...",
+        "addTitle": "Añadir arma",
+        "namePlaceholder": "Nombre del arma...",
+        "deleteTitle": "Eliminar arma",
+        "typePlaceholder": "Tipo de arma...",
+        "empty": "Sin armas registradas.",
+        "count_one": "{{count}} arma",
+        "count_other": "{{count}} armas"
+      },
+      "inventory": {
+        "label": "Objetos Clave y Equipamiento",
+        "placeholder": "Objetos personales, equipo habitual o pertenencias importantes..."
+      },
+      "visual": {
+        "tabs": {
+          "avatar": {
+            "label": "Imagen",
+            "title": "Imagen / Retrato del personaje",
+            "alt": "Imagen del Personaje",
+            "empty": "Sin Ilustración",
+            "upload": "Subir Imagen",
+            "change": "Cambiar Imagen",
+            "recommended": "768 × 1024 px · Retrato 3:4"
+          },
+          "banner": {
+            "label": "Báner",
+            "title": "Báner panorámico del personaje",
+            "alt": "Báner Panorámico",
+            "empty": "Sin Báner",
+            "upload": "Subir Báner",
+            "change": "Cambiar Báner",
+            "recommended": "1920 × 600 px · Panorámico 16:5"
+          },
+          "icon": {
+            "label": "Ícono",
+            "title": "Ícono cuadrado del personaje",
+            "alt": "Ícono de Perfil",
+            "empty": "Sin Ícono",
+            "upload": "Subir Ícono",
+            "change": "Cambiar Ícono",
+            "recommended": "512 × 512 px · Cuadrado 1:1"
+          }
+        },
+        "dropHere": "Arrastra una imagen aquí",
+        "crop": "Recortar",
+        "cropTitle": "Recortar y re-encuadrar",
+        "rotate": "Rotar",
+        "rotateTitle": "Rotar 90 grados",
+        "flip": "Espejo",
+        "flipTitle": "Efecto espejo",
+        "remove": "Quitar",
+        "removeTitle": "Eliminar recurso",
+        "pfpSource": "Foto en panel",
+        "pfpPortrait": "Retrato (3:4)",
+        "pfpIcon": "Ícono (1:1)",
+        "frameStyle": "Estilo de marco",
+        "frameSquare": "Recto",
+        "frameRounded": "Suave",
+        "frameCircle": "Círculo"
+      },
+      "traits": {
+        "showTitle": "Mostrar rasgo",
+        "hideTitle": "Ocultar rasgo",
+        "deleteTitle": "Eliminar rasgo",
+        "add": "Añadir rasgo físico",
+        "customPlaceholder": "Detalle...",
+        "height": {
+          "label": "Estatura",
+          "placeholder": "Ej. 1,78 m"
+        },
+        "weight": {
+          "label": "Peso / Complexión",
+          "placeholder": "Ej. 72 kg / Atlético"
+        },
+        "eyeColor": {
+          "label": "Ojos",
+          "placeholder": "Ej. Marrones, grises..."
+        },
+        "hairColor": {
+          "label": "Cabello",
+          "placeholder": "Ej. Negro, castaño..."
+        }
+      },
+      "personality": {
+        "summaryLabel": "Resumen de Personalidad",
+        "summaryPlaceholder": "¿Cómo se comporta, qué lo define emocionalmente?",
+        "virtuesLabel": "Virtudes / Ideales",
+        "virtuesPlaceholder": "Principios, valores o fortalezas de carácter...",
+        "flawsLabel": "Defectos / Flaws",
+        "flawsPlaceholder": "Debilidades, compulsiones o puntos ciegos..."
+      },
+      "lore": {
+        "badge": "Crónica Completa",
+        "placeholder": "Historia personal, origen y eventos importantes del personaje..."
+      },
+      "quotes": {
+        "newPlaceholder": "Escribe un lema o cita célebre...",
+        "addTitle": "Añadir cita",
+        "itemPlaceholder": "Cita o lema...",
+        "deleteTitle": "Eliminar cita",
+        "empty": "Sin citas célebres."
+      },
+      "curiosities": {
+        "placeholder": "Curiosidades, referencias, temas musicales o notas adicionales..."
+      },
+      "custom": {
+        "textPlaceholder": "Escribe aquí... (admite colores, negritas, cursivas y emojis)",
+        "fieldLabelPlaceholder": "Etiqueta...",
+        "fieldValuePlaceholder": "Valor...",
+        "removeFieldTitle": "Quitar campo",
+        "addField": "Añadir campo",
+        "tagPlaceholder": "Nueva etiqueta y Enter...",
+        "addTagTitle": "Añadir etiqueta",
+        "tagsEmpty": "Sin etiquetas aún.",
+        "barLabelPlaceholder": "Atributo...",
+        "removeBarTitle": "Quitar barra",
+        "addBar": "Añadir barra",
+        "checkPlaceholder": "Objetivo o punto...",
+        "removeCheckTitle": "Quitar ítem",
+        "addCheck": "Añadir ítem",
+        "imageAlt": "Referencia",
+        "imageCaptionPlaceholder": "Pie de foto opcional...",
+        "imageChange": "Cambiar",
+        "imageRemoveTitle": "Quitar imagen",
+        "imageUploadTitle": "Subir imagen o GIF de referencia",
+        "imageUploadFormats": "PNG, JPG, WebP o GIF"
+      },
+      "columns": {
+        "left": "Columna 1 · Izquierda",
+        "center": "Columna 2 · Centro",
+        "right": "Columna 3 · Derecha",
+        "addBoxInColTitle": "Añadir nueva caja en esta columna",
+        "boxShort": "Caja",
+        "emptyDropHint": "Arrastra cualquier caja aquí"
+      },
+      "boxControls": {
+        "dragTitle": "Arrastra para mover a cualquier posición o columna",
+        "moveUpTitle": "Subir caja",
+        "moveDownTitle": "Bajar caja",
+        "moveToColTitle": "Mover a Columna {{num}}",
+        "showBoxTitle": "Mostrar caja",
+        "hideBoxTitle": "Ocultar caja (sin borrar tus datos)",
+        "deleteBoxTitle": "Eliminar esta caja personalizada"
+      }
+    }
+  }
+}

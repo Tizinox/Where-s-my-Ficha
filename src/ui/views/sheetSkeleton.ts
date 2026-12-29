@@ -3,6 +3,9 @@
  * Esqueleto de carga (Skeleton Screen) mostrado durante hidratación de ficha.
  */
 
+import { t } from '@core/i18n/index.ts';
+import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
+
 export function renderSheetSkeleton(): string {
   return `<!-- ==============================================================
      SKELETON SCREEN: EDITOR DE FICHA (Transición HUD)
@@ -11,7 +14,7 @@ export function renderSheetSkeleton(): string {
      x-show="$store.characters.loading || $store.app.isSheetLoading"
      x-cloak
      class="space-y-6 animate-pulse-subtle min-h-[650px] select-none"
-     aria-label="Cargando ficha de personaje...">
+     aria-label="${escapeHtmlAttr(t('sheet.skeleton.loadingAria'))}">
 
   <div class="section-header-bar flex items-center justify-between pb-3 border-b border-white/10">
     <div class="flex items-center gap-3">
@@ -116,4 +119,3 @@ export function renderSheetSkeleton(): string {
   </div>
 </div>`;
 }
-

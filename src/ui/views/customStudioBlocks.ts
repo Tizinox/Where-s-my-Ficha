@@ -4,6 +4,9 @@
  * Mantiene paridad 100% WYSIWYG sin duplicar plantillas.
  */
 
+import { t } from '@core/i18n/index.ts';
+import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
+
 export interface StudioBlockRenderOptions {
   nested?: boolean;
   insideCollection?: boolean;
@@ -37,11 +40,11 @@ function renderInlineCharLinksFooter(isStudio: boolean, accentExpr: string): str
         <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10.5px] font-mono"
           :style="\`background: color-mix(in srgb, \${${accentExpr}} 10%, transparent); border-color: color-mix(in srgb, \${${accentExpr}} 35%, transparent); color: \${${accentExpr}};\`">
           <i data-lucide="contact" class="w-3 h-3"></i>
-          <span>Vínculos @ficha activos (escribe @ en la ficha)</span>
+          <span>${t('studio.blocks.charLinks.activeBadge')}</span>
         </span>
         <button type="button" @click.stop="$store.characters.enableFieldCharLinks(field, false)"
           class="text-[10.5px] opacity-60 hover:opacity-100 hover:text-rose-400 cursor-pointer px-1"
-          title="Desactivar vínculos @ficha en este bloque">Quitar @</button>
+          title="${escapeHtmlAttr(t('studio.blocks.charLinks.disableTitle'))}">${t('studio.blocks.charLinks.removeBtn')}</button>
       </div>`;
   }
   return `
@@ -54,7 +57,7 @@ function renderInlineCharLinksFooter(isStudio: boolean, accentExpr: string): str
         class="p-2 rounded-xl border shadow-2xl space-y-1.5 max-w-xs z-40"
         style="background: var(--wiki-bg-panel, #181a22); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16));">
         <input x-show="!mentionFromText" type="text" x-ref="inlineMentionSearch" x-model="mentionQuery"
-          placeholder="Buscar personaje (@)..."
+          placeholder="${escapeHtmlAttr(t('studio.blocks.charLinks.searchPlaceholder'))}"
           class="no-multiline form-input text-xs !py-1 w-full" />
         <div class="max-h-40 overflow-y-auto custom-scrollbar space-y-0.5">
           <template x-for="cand in $store.characters.getStudioCharLinkCandidates(field, mentionQuery)" :key="cand.id">
@@ -71,12 +74,12 @@ function renderInlineCharLinksFooter(isStudio: boolean, accentExpr: string): str
                 </template>
               </span>
               <span class="text-xs font-medium truncate" style="color: var(--wiki-text-main);"
-                x-text="cand.basics?.fullName || cand.name || 'Sin nombre'"></span>
+                x-text="cand.basics?.fullName || cand.name || $store.i18n.t('studio.common.unnamed')"></span>
             </button>
           </template>
           <div x-show="$store.characters.getStudioCharLinkCandidates(field, mentionQuery).length === 0"
             class="py-2 text-center text-[11px] opacity-65" style="color: var(--wiki-text-muted);">
-            Sin fichas disponibles para vincular.
+            ${t('studio.blocks.charLinks.emptyCandidates')}
           </div>
         </div>
       </div>
@@ -89,7 +92,7 @@ function renderInlineCharLinksFooter(isStudio: boolean, accentExpr: string): str
             <button type="button" @click="$store.characters.openStudioLinkedChar(lnk.charId)"
               class="inline-flex items-center gap-1.5 cursor-pointer hover:underline"
               style="color: var(--wiki-text-main);"
-              title="Ir a la ficha de este personaje">
+              title="${escapeHtmlAttr(t('studio.blocks.charLinks.openCharTitle'))}">
               <span class="w-4 h-4 rounded-full overflow-hidden shrink-0 bg-black/40 flex items-center justify-center text-[9px] font-bold"
                 :style="\`color: \${${accentExpr}};\`">
                 <template x-if="$store.characters.resolveStudioLinkedChar(lnk.charId)?.basics?.iconDataUrl || $store.characters.resolveStudioLinkedChar(lnk.charId)?.basics?.avatarDataUrl">
@@ -99,21 +102,21 @@ function renderInlineCharLinksFooter(isStudio: boolean, accentExpr: string): str
                   <span x-text="($store.characters.resolveStudioLinkedChar(lnk.charId)?.name || lnk.fallbackName || '?').slice(0, 1).toUpperCase()"></span>
                 </template>
               </span>
-              <span x-text="'@' + ($store.characters.resolveStudioLinkedChar(lnk.charId)?.basics?.fullName || $store.characters.resolveStudioLinkedChar(lnk.charId)?.name || lnk.fallbackName || 'Ficha')"></span>
+              <span x-text="'@' + ($store.characters.resolveStudioLinkedChar(lnk.charId)?.basics?.fullName || $store.characters.resolveStudioLinkedChar(lnk.charId)?.name || lnk.fallbackName || $store.i18n.t('studio.common.sheet'))"></span>
             </button>
             <button type="button" x-show="!$store.characters.isStudioFieldLocked(field)"
               @click.stop="$store.characters.removeStudioCharLink(field, lnk.charId)"
               class="opacity-50 hover:opacity-100 hover:text-rose-400 cursor-pointer leading-none"
-              title="Quitar vínculo">×</button>
+              title="${escapeHtmlAttr(t('studio.blocks.charLinks.removeLinkTitle'))}">×</button>
           </span>
         </template>
         <button type="button" x-show="!$store.characters.isStudioFieldLocked(field)"
           @click="mentionFromText = false; mentionQuery = ''; mentionOpen = !mentionOpen; if (mentionOpen) $nextTick(() => $refs.inlineMentionSearch?.focus());"
           class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-mono opacity-65 hover:opacity-100 hover:bg-white/[0.06] cursor-pointer transition-all"
           style="color: var(--wiki-text-muted);"
-          title="Vincular una ficha de personaje (o escribe @ en el texto)">
+          title="${escapeHtmlAttr(t('studio.blocks.charLinks.addBtnTitle'))}">
           <i data-lucide="user-plus" class="w-3 h-3"></i>
-          <span>@Ficha</span>
+          <span>${t('studio.blocks.charLinks.addBtnLabel')}</span>
         </button>
       </div>
     </div>`;
@@ -155,12 +158,12 @@ export function renderStudioBlockTemplates(
       <div class="flex items-center gap-1 opacity-0 group-hover/${hoverGroup}:opacity-100 group-focus-within/${hoverGroup}:opacity-100 transition-opacity shrink-0">
         <button type="button" @click="${duplicateExpr}"
           class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
-          title="Duplicar">
+          title="${escapeHtmlAttr(t('studio.common.duplicate'))}">
           <i data-lucide="copy" class="w-3.5 h-3.5"></i>
         </button>
         <button type="button" @click="${removeExpr}"
           class="p-1 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer"
-          title="Eliminar">
+          title="${escapeHtmlAttr(t('studio.common.delete'))}">
           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
         </button>
       </div>`
@@ -208,7 +211,7 @@ export function renderStudioBlockTemplates(
                 :data-studio-focus="field.id"
                 data-studio-custom-color="true"
                 @input="$store.characters.scheduleAutoSave()"
-                placeholder="Título de encabezado..."
+                placeholder="${escapeHtmlAttr(t('studio.blocks.heading.placeholder'))}"
                 class="no-multiline block w-full min-w-0 bg-transparent border-none font-bold focus:outline-none placeholder-white/25"
                 :class="field.fontSizePx ? '' : ((field.level || 1) === 1 ? 'text-lg sm:text-xl tracking-tight' : (field.level === 2 ? 'text-base sm:text-lg' : 'text-xs uppercase tracking-wider font-mono'))"
                 :style="{ color: field.barColor || ${accentExpr}, textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '800' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }" />`
@@ -252,7 +255,7 @@ export function renderStudioBlockTemplates(
                     ${textRemoveEmptyExpr}
                   }
                 "
-                placeholder="Escribe libremente o '/' para insertar un bloque..."
+                placeholder="${escapeHtmlAttr(t('studio.blocks.textBlock.placeholder'))}"
                 class="no-rich flex-1 leading-relaxed focus:outline-none placeholder-white/25 resize-none overflow-hidden"
                 :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
                 :style="{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '2px 0', color: field.textColor || 'var(--wiki-text-main, #e2e8f0)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"></textarea>`
@@ -278,16 +281,16 @@ export function renderStudioBlockTemplates(
               ? `<div class="flex items-center gap-2">
                   <input type="text" x-model="field.label" :data-studio-focus="field.id"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Título de la nota..."
+                    placeholder="${escapeHtmlAttr(t('studio.blocks.callout.titlePlaceholder'))}"
                     class="no-multiline flex-1 min-w-0 bg-transparent border-none text-xs font-semibold focus:outline-none placeholder-white/30"
                     style="color: var(--wiki-text-main, #f1f5f9);" />
                   <button type="button" x-show="!$store.characters.studioReadOnly"
                     data-callout-color-btn="true"
-                    @click.stop="openStudioColorPicker($el, { channelKey: 'callout_' + field.id, label: 'Color de nota', defaultColor: ${tabExpr}?.accentColor || '#C8AA6E', getHex: () => field.barColor || '', setHex: (c) => $store.characters.setStudioBarColor(field, c) })"
+                    @click.stop="openStudioColorPicker($el, { channelKey: 'callout_' + field.id, label: $store.i18n.t('studio.blocks.callout.pickerColorLabel'), defaultColor: ${tabExpr}?.accentColor || '#C8AA6E', getHex: () => field.barColor || '', setHex: (c) => $store.characters.setStudioBarColor(field, c) })"
                     class="w-3.5 h-3.5 rounded-full border border-white/30 hover:scale-110 transition-all cursor-pointer shrink-0 opacity-0 group-hover/callout:opacity-90 focus-within:opacity-100"
                     :class="field.barColor ? '!opacity-90' : ''"
                     :style="{ backgroundColor: field.barColor || ${accentExpr} }"
-                    title="Cambiar color de esta nota destacada"></button>
+                    title="${escapeHtmlAttr(t('studio.blocks.callout.colorBtnTitle'))}"></button>
                 </div>
                 <template x-if="!$store.characters.isStudioFieldLocked(field)">
                   <textarea x-model="field.placeholder"
@@ -295,8 +298,8 @@ export function renderStudioBlockTemplates(
                     x-init="$nextTick(() => $store.characters.bindStudioTextareaResize($el, field, true))"
                     x-effect="$store.characters.applyStudioTextareaHeight($el, field, true)"
                     @input="$store.characters.scheduleAutoSave()" rows="2"
-                    placeholder="Escribe aquí el texto placeholder de esta nota..."
-                    title="Lo que escribas aquí se mostrará como texto placeholder en la ficha (arrastra la esquina inferior derecha para definir su altura)"
+                    placeholder="${escapeHtmlAttr(t('studio.blocks.callout.placeholderInput'))}"
+                    title="${escapeHtmlAttr(t('studio.blocks.callout.placeholderTitle'))}"
                     class="no-rich w-full text-xs leading-relaxed focus:outline-none placeholder-white/25 resize-y"
                     :style="{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '0', color: 'var(--wiki-text-muted, #94a3b8)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"></textarea>
                 </template>
@@ -307,7 +310,7 @@ export function renderStudioBlockTemplates(
                       x-init="$nextTick(() => $store.characters.bindStudioTextareaResize($el, field, true))"
                       x-effect="$store.characters.applyStudioTextareaHeight($el, field, true)"
                       @input="$store.characters.scheduleAutoSave()" rows="2"
-                      placeholder="Escribe el texto fijo que verán en la ficha (solo lectura)..."
+                      placeholder="${escapeHtmlAttr(t('studio.blocks.callout.lockedPlaceholder'))}"
                       class="no-rich w-full text-xs leading-relaxed focus:outline-none placeholder-amber-200/35 resize-y"
                       :style="{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '0', color: 'var(--wiki-text-main, #f1f5f9)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"></textarea>
                   </div>
@@ -331,7 +334,7 @@ export function renderStudioBlockTemplates(
                       }
                     "
                     rows="2"
-                    :placeholder="field.placeholder || 'Nota...'"
+                    :placeholder="field.placeholder || $store.i18n.t('studio.blocks.callout.sheetFallbackPlaceholder')"
                     class="no-rich studio-ph-isolated w-full text-xs leading-relaxed focus:outline-none resize-y"
                     :style="{ background: 'transparent', border: 'none', boxShadow: 'none', padding: '0', color: 'var(--wiki-text-muted, #cbd5e1)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, '--ph-color': field.textColor || null, '--ph-weight': field.textBold ? '700' : null, '--ph-style': field.textItalic ? 'italic' : null, '--ph-decoration': (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"></textarea>
                 </template>`
@@ -353,8 +356,8 @@ export function renderStudioBlockTemplates(
                   x-init="$nextTick(() => $store.characters.bindStudioTextareaResize($el, field, true))"
                   x-effect="$store.characters.applyStudioTextareaHeight($el, field, true)"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Escribe aquí..."
-                  title="Lo que escribas aquí se mostrará como texto placeholder en la ficha (arrastra la esquina inferior derecha para fijar su altura en la ficha)"
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.textarea.placeholder'))}"
+                  title="${escapeHtmlAttr(t('studio.blocks.textarea.placeholderTitle'))}"
                   class="no-rich souls-textarea leading-relaxed w-full resize-y"
                   :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
                   :style="{ color: field.textColor || 'var(--wiki-text-muted, #94a3b8)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"
@@ -366,8 +369,8 @@ export function renderStudioBlockTemplates(
                   x-init="$nextTick(() => $store.characters.bindStudioTextareaResize($el, field, true))"
                   x-effect="$store.characters.applyStudioTextareaHeight($el, field, true)"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Escribe aquí el texto fijo que se mostrará protegido (solo lectura) en la ficha..."
-                  title="Bloque protegido: este texto viajará fijo al exportar y no podrá editarse en la ficha"
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.textarea.lockedPlaceholder'))}"
+                  title="${escapeHtmlAttr(t('studio.blocks.textarea.lockedTitle'))}"
                   class="no-rich souls-textarea leading-relaxed w-full resize-y"
                   :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
                   :style="{ color: field.textColor || 'var(--wiki-text-main, #f1f5f9)', borderColor: 'rgba(245, 158, 11, 0.4)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"
@@ -392,7 +395,7 @@ export function renderStudioBlockTemplates(
                       else if (mentionFromText) { mentionOpen = false; mentionFromText = false; }
                     }
                   "
-                  :placeholder="field.placeholder || 'Escribe aquí...'"
+                  :placeholder="field.placeholder || $store.i18n.t('studio.blocks.textarea.placeholder')"
                   class="form-textarea studio-ph-isolated leading-relaxed w-full"
                   :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
                   :style="{ textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, '--ph-color': field.textColor || null, '--ph-weight': field.textBold ? '700' : null, '--ph-style': field.textItalic ? 'italic' : null, '--ph-decoration': (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }"
@@ -412,8 +415,8 @@ export function renderStudioBlockTemplates(
                 <input type="text" x-model="field.placeholder"
                   data-studio-placeholder-input="input"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Valor breve..."
-                  title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.input.placeholder'))}"
+                  title="${escapeHtmlAttr(t('studio.blocks.input.placeholderTitle'))}"
                   class="no-multiline souls-input w-full"
                   :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
                   :style="{ color: field.textColor || 'var(--wiki-text-muted, #94a3b8)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }" />
@@ -422,8 +425,8 @@ export function renderStudioBlockTemplates(
                 <input type="text" x-model="field.value"
                   data-studio-locked-value-input="input"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Valor fijo (solo lectura en ficha)..."
-                  title="Bloque protegido: este valor viajará fijo al exportar y no podrá editarse en la ficha"
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.input.lockedPlaceholder'))}"
+                  title="${escapeHtmlAttr(t('studio.blocks.input.lockedTitle'))}"
                   class="no-multiline souls-input w-full"
                   :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
                   :style="{ color: field.textColor || 'var(--wiki-text-main, #f1f5f9)', borderColor: 'rgba(245, 158, 11, 0.4)', textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, fontWeight: field.textBold ? '700' : null, fontStyle: field.textItalic ? 'italic' : null, textDecoration: (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }" />
@@ -445,7 +448,7 @@ export function renderStudioBlockTemplates(
                       else if (mentionFromText) { mentionOpen = false; mentionFromText = false; }
                     }
                   "
-                  :placeholder="field.placeholder || 'Valor breve...'"
+                  :placeholder="field.placeholder || $store.i18n.t('studio.blocks.input.placeholder')"
                   class="no-multiline form-input studio-ph-isolated w-full"
                   :class="field.fontSizePx ? '' : (field.fontSize === 'sm' ? 'text-xs' : (field.fontSize === 'lg' ? 'text-base' : 'text-sm'))"
                   :style="{ textAlign: field.textAlign || 'left', fontSize: field.fontSizePx ? (field.fontSizePx + 'px') : null, lineHeight: field.lineHeight || null, '--ph-color': field.textColor || null, '--ph-weight': field.textBold ? '700' : null, '--ph-style': field.textItalic ? 'italic' : null, '--ph-decoration': (field.textUnderline && field.textStrike) ? 'underline line-through' : (field.textUnderline ? 'underline' : (field.textStrike ? 'line-through' : null)) }" />
@@ -463,14 +466,14 @@ export function renderStudioBlockTemplates(
           isStudio
             ? `<div class="flex items-center justify-between gap-2">
                 <span class="text-[11px]" style="color: var(--wiki-text-muted, #94a3b8);">
-                  Haz clic para seleccionar. Añade o quita opciones aquí mismo.
+                  ${t('studio.blocks.badgeSelect.helper')}
                 </span>
                 <button type="button" @click="$store.characters.toggleFieldMultiSelect(field)"
                   class="text-[10.5px] font-mono px-2 py-0.5 rounded-md transition-colors cursor-pointer shrink-0 hover:bg-white/[0.08]"
                   :style="field.multiSelect
                     ? { background: 'color-mix(in srgb, ' + ${accentExpr} + ' 16%, transparent)', color: ${accentExpr}, fontWeight: '600' }
                     : { color: 'var(--wiki-text-muted)' }"
-                  x-text="field.multiSelect ? 'Selección múltiple' : 'Selección única'"></button>
+                  x-text="field.multiSelect ? $store.i18n.t('studio.blocks.badgeSelect.multi') : $store.i18n.t('studio.blocks.badgeSelect.single')"></button>
               </div>`
             : ''
         }
@@ -485,7 +488,7 @@ export function renderStudioBlockTemplates(
                 isStudio
                   ? `<button type="button" @click.stop="$store.characters.cycleFieldTagColor(field, opt)"
                       class="pl-2 pr-0.5 py-1 flex items-center cursor-pointer opacity-75 hover:opacity-100"
-                      title="Cambiar color semántico de esta opción">
+                      title="${escapeHtmlAttr(t('studio.blocks.badgeSelect.cycleColorTitle'))}">
                       <span class="w-2 h-2 rounded-full border border-white/30"
                         :style="\`background: \${$store.characters.getFieldTagColor(field, opt) || 'rgba(255,255,255,0.28)'};\`"></span>
                     </button>`
@@ -499,7 +502,7 @@ export function renderStudioBlockTemplates(
                 isStudio
                   ? `<button type="button" @click.stop="$store.characters.removeFieldTagOption(field, opt)"
                       class="pr-1.5 pl-0.5 py-1 opacity-50 hover:opacity-100 hover:text-rose-400 cursor-pointer"
-                      title="Quitar opción">×</button>`
+                      title="${escapeHtmlAttr(t('studio.blocks.badgeSelect.removeOptionTitle'))}">×</button>`
                   : ''
               }
             </span>
@@ -511,13 +514,13 @@ export function renderStudioBlockTemplates(
                   style="border-color: var(--wiki-border-strong, rgba(255,255,255,0.18));">
                   <input type="text" x-model="newTagText"
                     @keydown.enter.prevent="if ($store.characters.addFieldTagOption(field, newTagText)) newTagText = '';"
-                    placeholder="+ Nueva opción"
+                    placeholder="${escapeHtmlAttr(t('studio.blocks.badgeSelect.newOptionPlaceholder'))}"
                     class="no-multiline bg-transparent border-none text-xs w-28 focus:outline-none placeholder-white/35"
                     style="color: var(--wiki-text-main, #f1f5f9);" />
                   <button type="button"
                     @click="if ($store.characters.addFieldTagOption(field, newTagText)) newTagText = '';"
                     class="text-xs font-bold opacity-60 hover:opacity-100 cursor-pointer"
-                    style="color: var(--wiki-accent, #C8AA6E);" title="Añadir opción">+</button>
+                    style="color: var(--wiki-accent, #C8AA6E);" title="${escapeHtmlAttr(t('studio.blocks.badgeSelect.addOptionTitle'))}">+</button>
                 </div>`
               : ''
           }
@@ -548,7 +551,7 @@ export function renderStudioBlockTemplates(
             style="background: var(--wiki-bg-canvas, rgba(0,0,0,0.28)); border-color: var(--wiki-border, rgba(255,255,255,0.12)); color: var(--wiki-text-main, #f1f5f9);">
             <span class="truncate text-left font-medium"
               :style="field.value ? 'color: var(--wiki-text-main);' : 'color: var(--wiki-text-muted); opacity: 0.75;'"
-              x-text="field.value || field.placeholder || '— Seleccionar opción —'"></span>
+              x-text="field.value || field.placeholder || $store.i18n.t('studio.blocks.dropdown.defaultPlaceholder')"></span>
             <i data-lucide="chevron-down"
               class="w-4 h-4 shrink-0 transition-transform duration-150"
               :style="\`color: \${${accentExpr}};\`"
@@ -565,7 +568,7 @@ export function renderStudioBlockTemplates(
                 <i data-lucide="search" class="w-3 h-3 opacity-55 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   style="color: var(--wiki-text-muted);"></i>
                 <input type="text" x-ref="dropSearch" x-model="q" @click.stop
-                  placeholder="Filtrar opción o descripción..."
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.dropdown.filterPlaceholder'))}"
                   style="padding-left: 1.75rem !important;"
                   class="no-multiline form-input text-[11px] !py-1 !pr-2 w-full" />
               </div>
@@ -575,7 +578,7 @@ export function renderStudioBlockTemplates(
               <div x-show="!q.trim()"
                 @click.stop.prevent="$store.characters.selectDropdownOption(field, ''); open = false; q = '';"
                 class="custom-dropdown-item text-xs italic opacity-75"
-                x-text="field.placeholder || '— Seleccionar opción —'"></div>
+                x-text="field.placeholder || $store.i18n.t('studio.blocks.dropdown.defaultPlaceholder')"></div>
 
               <template x-for="(opt, optIdx) in $store.characters.filterDropdownOptions(field, q)" :key="opt.id || optIdx">
                 <div
@@ -593,7 +596,7 @@ export function renderStudioBlockTemplates(
               <div x-show="$store.characters.filterDropdownOptions(field, q).length === 0"
                 class="px-2 py-3 text-center text-[11px] italic opacity-65"
                 style="color: var(--wiki-text-muted);">
-                Sin coincidencias para esa búsqueda.
+                ${t('studio.blocks.dropdown.noMatches')}
               </div>
             </div>
           </div>
@@ -607,14 +610,14 @@ export function renderStudioBlockTemplates(
                   x-model="field.customNotePlaceholder"
                   data-studio-placeholder-input="dropdown_note"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Nota o valor personalizado..."
-                  title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.dropdown.customNotePlaceholder'))}"
+                  title="${escapeHtmlAttr(t('studio.blocks.input.placeholderTitle'))}"
                   class="no-multiline souls-input text-xs w-full"
                   style="color: var(--wiki-text-muted, #94a3b8);" />`
               : `<input type="text"
                   x-model="field.customNote"
                   @input="$store.characters.scheduleAutoSave()"
-                  :placeholder="field.customNotePlaceholder || 'Nota o valor personalizado...'"
+                  :placeholder="field.customNotePlaceholder || $store.i18n.t('studio.blocks.dropdown.customNotePlaceholder')"
                   class="no-multiline form-input text-xs w-full" />`
           }
         </template>
@@ -641,7 +644,7 @@ export function renderStudioBlockTemplates(
                     style="color: var(--wiki-text-main, #f1f5f9);">
                     <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 shrink-0 opacity-75"
                       :style="\`color: \${${accentExpr}};\`"></i>
-                    <span class="truncate">Opciones y descripciones</span>
+                    <span class="truncate">${t('studio.blocks.dropdown.managerTitle')}</span>
                     <span class="text-[10px] font-mono px-1.5 py-0.5 rounded opacity-75"
                       style="background: rgba(255,255,255,0.06); color: var(--wiki-text-muted);"
                       x-text="$store.characters.getDropdownOptions(field).length"></span>
@@ -656,9 +659,9 @@ export function renderStudioBlockTemplates(
                     :style="field.allowCustomNote
                       ? \`background: color-mix(in srgb, \${${accentExpr}} 16%, transparent); border-color: \${${accentExpr}}; color: \${${accentExpr}};\`
                       : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted);'"
-                    title="Mostrar u ocultar el campo de nota personalizada debajo del desplegable">
+                    title="${escapeHtmlAttr(t('studio.blocks.dropdown.customNoteToggleTitle'))}">
                     <i data-lucide="pen-line" class="w-3 h-3"></i>
-                    <span x-text="field.allowCustomNote ? 'Nota libre: Sí' : 'Nota libre: No'"></span>
+                    <span x-text="field.allowCustomNote ? $store.i18n.t('studio.blocks.dropdown.customNoteOn') : $store.i18n.t('studio.blocks.dropdown.customNoteOff')"></span>
                   </button>
                 </div>
 
@@ -668,14 +671,14 @@ export function renderStudioBlockTemplates(
                     <input type="text"
                       x-model="field.placeholder"
                       @input="$store.characters.scheduleAutoSave()"
-                      placeholder="Texto vacío (ej. — Seleccionar nivel —)"
+                      placeholder="${escapeHtmlAttr(t('studio.blocks.dropdown.emptyTextPlaceholder'))}"
                       class="no-multiline bg-black/25 border rounded px-2 py-1 text-[11px] focus:outline-none placeholder-white/30"
                       style="border-color: var(--wiki-border, rgba(255,255,255,0.09)); color: var(--wiki-text-muted);" />
                     <input type="text"
                       x-show="field.allowCustomNote"
                       x-model="field.customNotePlaceholder"
                       @input="$store.characters.scheduleAutoSave()"
-                      placeholder="Guía de nota (ej. Nivel o nota de potencia...)"
+                      placeholder="${escapeHtmlAttr(t('studio.blocks.dropdown.noteHintPlaceholder'))}"
                       class="no-multiline bg-black/25 border rounded px-2 py-1 text-[11px] focus:outline-none placeholder-white/30"
                       style="border-color: var(--wiki-border, rgba(255,255,255,0.09)); color: var(--wiki-text-muted);" />
                   </div>
@@ -692,7 +695,7 @@ export function renderStudioBlockTemplates(
                           <input type="text"
                             :value="opt.label"
                             @input="$store.characters.updateDropdownOption(field, oIdx, 'label', $event.target.value)"
-                            placeholder="Título de la opción (ej. Tier 11-C)..."
+                            placeholder="${escapeHtmlAttr(t('studio.blocks.dropdown.optionTitlePlaceholder'))}"
                             class="no-multiline flex-1 min-w-0 bg-transparent border-none text-xs font-semibold focus:outline-none placeholder-white/30"
                             style="color: var(--wiki-text-main, #f1f5f9);" />
                           <div class="flex items-center gap-0.5 opacity-60 group-hover/dopt:opacity-100 shrink-0">
@@ -700,20 +703,20 @@ export function renderStudioBlockTemplates(
                               @click="$store.characters.moveDropdownOption(field, oIdx, oIdx - 1)"
                               :disabled="oIdx === 0"
                               class="p-0.5 rounded hover:bg-white/10 disabled:opacity-20 cursor-pointer"
-                              title="Subir opción">
+                              title="${escapeHtmlAttr(t('studio.blocks.dropdown.moveOptionUpTitle'))}">
                               <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
                             </button>
                             <button type="button"
                               @click="$store.characters.moveDropdownOption(field, oIdx, oIdx + 1)"
                               :disabled="oIdx === $store.characters.getDropdownOptions(field).length - 1"
                               class="p-0.5 rounded hover:bg-white/10 disabled:opacity-20 cursor-pointer"
-                              title="Bajar opción">
+                              title="${escapeHtmlAttr(t('studio.blocks.dropdown.moveOptionDownTitle'))}">
                               <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
                             </button>
                             <button type="button"
                               @click="$store.characters.removeDropdownOption(field, oIdx)"
                               class="p-0.5 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer"
-                              title="Eliminar opción">
+                              title="${escapeHtmlAttr(t('studio.blocks.dropdown.deleteOptionTitle'))}">
                               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                             </button>
                           </div>
@@ -721,7 +724,7 @@ export function renderStudioBlockTemplates(
                         <input type="text"
                           :value="opt.description"
                           @input="$store.characters.updateDropdownOption(field, oIdx, 'description', $event.target.value)"
-                          placeholder="Descripción o subtexto opcional (se muestra en el menú y al elegirla)..."
+                          placeholder="${escapeHtmlAttr(t('studio.blocks.dropdown.optionDescPlaceholder'))}"
                           class="no-multiline w-full bg-transparent border-none text-[11px] focus:outline-none placeholder-white/25 pl-5"
                           style="color: var(--wiki-text-muted, #94a3b8);" />
                       </div>
@@ -736,22 +739,22 @@ export function renderStudioBlockTemplates(
                         x-ref="newOptLabelInput"
                         x-model="newOptLabel"
                         @keydown.enter.prevent="if ($store.characters.addDropdownOption(field, newOptLabel, newOptDesc)) { newOptLabel = ''; newOptDesc = ''; ${inlineRootRefresh}; $nextTick(() => $refs.newOptLabelInput?.focus()); }"
-                        placeholder="Nueva opción (ej. Tier 8-C, Rango S)..."
+                        placeholder="${escapeHtmlAttr(t('studio.blocks.dropdown.newOptionPlaceholder'))}"
                         class="no-multiline flex-1 min-w-0 bg-transparent border-none text-xs font-medium focus:outline-none placeholder-white/35"
                         style="color: var(--wiki-text-main, #f1f5f9);" />
                       <button type="button"
                         @click="if ($store.characters.addDropdownOption(field, newOptLabel, newOptDesc)) { newOptLabel = ''; newOptDesc = ''; ${inlineRootRefresh}; $nextTick(() => $refs.newOptLabelInput?.focus()); }"
                         class="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold cursor-pointer transition-colors shrink-0"
                         :style="\`background: color-mix(in srgb, \${${accentExpr}} 20%, transparent); color: \${${accentExpr}};\`"
-                        title="Añadir opción al desplegable">
+                        title="${escapeHtmlAttr(t('studio.blocks.dropdown.addOptionTitle'))}">
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                        <span>Añadir</span>
+                        <span>${t('studio.common.add')}</span>
                       </button>
                     </div>
                     <input type="text"
                       x-model="newOptDesc"
                       @keydown.enter.prevent="if ($store.characters.addDropdownOption(field, newOptLabel, newOptDesc)) { newOptLabel = ''; newOptDesc = ''; ${inlineRootRefresh}; $nextTick(() => $refs.newOptLabelInput?.focus()); }"
-                      placeholder="Descripción opcional (ej. Punto / Hipoverso Bajo 0-D)..."
+                      placeholder="${escapeHtmlAttr(t('studio.blocks.dropdown.newOptionDescPlaceholder'))}"
                       class="no-multiline w-full bg-transparent border-none text-[11px] focus:outline-none placeholder-white/25"
                       style="color: var(--wiki-text-muted, #94a3b8);" />
                   </div>
@@ -778,7 +781,7 @@ export function renderStudioBlockTemplates(
             <input type="text" x-model="item.text"
               @input="$store.characters.syncChecklistSummary(field); $store.characters.scheduleAutoSave()"
               @keydown.enter.prevent="$store.characters.addChecklistItem(field, ''); ${inlineRootRefresh}"
-              placeholder="Escribe un elemento y pulsa Enter..."
+              placeholder="${escapeHtmlAttr(t('studio.blocks.checklist.itemPlaceholder'))}"
               class="no-multiline flex-1 bg-transparent border-none text-sm focus:outline-none placeholder-white/25"
               :class="item.done ? 'line-through opacity-55' : ''"
               style="color: var(--wiki-text-main, #f1f5f9);" />
@@ -792,7 +795,7 @@ export function renderStudioBlockTemplates(
           class="inline-flex items-center gap-1.5 text-xs pt-0.5 opacity-70 hover:opacity-100 cursor-pointer transition-opacity"
           style="color: var(--wiki-text-muted, #94a3b8);">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-          <span>Añadir elemento</span>
+          <span>${t('studio.blocks.checklist.addItem')}</span>
         </button>
       </div>
     </template>
@@ -808,11 +811,11 @@ export function renderStudioBlockTemplates(
                 data-studio-placeholder-input="number"
                 @input="$store.characters.scheduleAutoSave()"
                 placeholder="0"
-                title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+                title="${escapeHtmlAttr(t('studio.blocks.input.placeholderTitle'))}"
                 class="no-multiline flex-1 min-w-0 bg-transparent border-none text-center font-mono font-semibold text-base focus:outline-none placeholder-white/25"
                 style="color: var(--wiki-text-muted, #94a3b8);" />
               <input type="text" x-model="field.unit" @input="$store.characters.scheduleAutoSave()"
-                placeholder="ud."
+                placeholder="${escapeHtmlAttr(t('studio.blocks.number.unitPlaceholder'))}"
                 class="no-multiline w-12 bg-transparent border-none text-xs font-mono focus:outline-none placeholder-white/25 text-center"
                 style="color: var(--wiki-text-muted);" />
               <span class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center font-mono font-bold opacity-45 shrink-0 select-none">+</span>`
@@ -823,7 +826,7 @@ export function renderStudioBlockTemplates(
                 class="flex-1 min-w-0 bg-transparent border-none text-center font-mono font-bold text-base focus:outline-none placeholder-white/25"
                 style="color: var(--wiki-text-main, #f1f5f9);" />
               <input type="text" x-model="field.unit" @input="$store.characters.scheduleAutoSave()"
-                placeholder="ud."
+                placeholder="${escapeHtmlAttr(t('studio.blocks.number.unitPlaceholder'))}"
                 class="no-multiline w-12 bg-transparent border-none text-xs font-mono focus:outline-none placeholder-white/25 text-center"
                 style="color: var(--wiki-text-muted);" />
               <button type="button" @click="$store.characters.stepNumberField(field, 1)"
@@ -845,7 +848,7 @@ export function renderStudioBlockTemplates(
               class="souls-input !py-1 !px-2 w-14 text-center text-xs" />
           </div>
           <input type="text" x-model="field.unit" @input="$store.characters.scheduleAutoSave()"
-            placeholder="pts" class="no-multiline bg-transparent border-none text-right text-xs w-12 focus:outline-none"
+            placeholder="${escapeHtmlAttr(t('studio.blocks.stat.unitPlaceholder'))}" class="no-multiline bg-transparent border-none text-right text-xs w-12 focus:outline-none"
             style="color: var(--wiki-text-muted, #94a3b8);" />
         </div>
         <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
@@ -877,12 +880,12 @@ export function renderStudioBlockTemplates(
           ${
             isStudio
               ? `<input type="text" x-model="field.leftLabel" @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Extremo izq." class="no-multiline bg-transparent border-none text-xs w-32 focus:outline-none placeholder-white/30" style="color: var(--wiki-text-muted);" />
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.scale.leftPlaceholder'))}" class="no-multiline bg-transparent border-none text-xs w-32 focus:outline-none placeholder-white/30" style="color: var(--wiki-text-muted);" />
                 <div class="flex items-center gap-1.5 text-[10px] font-mono" style="color: var(--wiki-text-muted);">
                   <button type="button" @click="$store.characters.toggleScaleMode(field)"
                     data-scale-mode-toggle="true"
                     class="px-2 py-0.5 rounded-md cursor-pointer transition-colors hover:bg-white/[0.08] hover:text-white"
-                    x-text="(field.mode || 'discrete') === 'continuous' ? 'Eje 0–100%' : 'Pasos'"></button>
+                    x-text="(field.mode || 'discrete') === 'continuous' ? $store.i18n.t('studio.blocks.scale.continuousMode') : $store.i18n.t('studio.blocks.scale.discreteMode')"></button>
                   <select x-show="(field.mode || 'discrete') !== 'continuous'" x-model.number="field.max" @change="$store.characters.scheduleAutoSave()"
                     class="bg-black/40 border border-white/10 rounded px-1.5 py-0.5 text-[10px]" style="color: var(--wiki-text-main);">
                     <option :value="5">1–5</option>
@@ -891,7 +894,7 @@ export function renderStudioBlockTemplates(
                   </select>
                 </div>
                 <input type="text" x-model="field.rightLabel" @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Extremo der." class="no-multiline bg-transparent border-none text-xs text-right w-32 focus:outline-none placeholder-white/30" style="color: var(--wiki-text-muted);" />`
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.scale.rightPlaceholder'))}" class="no-multiline bg-transparent border-none text-xs text-right w-32 focus:outline-none placeholder-white/30" style="color: var(--wiki-text-muted);" />`
               : `<span class="text-xs font-medium" style="color: var(--wiki-text-muted);" x-text="field.leftLabel || ''"></span>
                 <span class="text-xs font-medium" style="color: var(--wiki-text-muted);" x-text="field.rightLabel || ''"></span>`
           }
@@ -930,7 +933,7 @@ export function renderStudioBlockTemplates(
             <button type="button" @click="field.value = (Number(field.value) === star ? 0 : star); $store.characters.scheduleAutoSave()"
               class="p-1 rounded-md transition-transform hover:scale-115 cursor-pointer"
               :style="star <= (Number(field.value) || 0) ? \`color: \${${accentExpr}};\` : 'color: rgba(255,255,255,0.2);'"
-              :title="\`\${star} de 5\`">
+              :title="$store.i18n.t('studio.blocks.rating.starOfFive', { star })">
               <svg class="w-5 h-5" viewBox="0 0 24 24" :fill="star <= (Number(field.value) || 0) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
               </svg>
@@ -954,20 +957,20 @@ export function renderStudioBlockTemplates(
             <input type="text" x-model="item.text"
               @input="$store.characters.syncRankingSummary(field); $store.characters.scheduleAutoSave()"
               @keydown.enter.prevent="$store.characters.addRankingItem(field, ''); ${inlineRootRefresh}"
-              placeholder="Elemento en el ranking..."
+              placeholder="${escapeHtmlAttr(t('studio.blocks.ranking.itemPlaceholder'))}"
               class="no-multiline flex-1 bg-transparent border-none text-sm focus:outline-none placeholder-white/25"
               style="color: var(--wiki-text-main, #f1f5f9);" />
             <div class="flex items-center gap-0.5 opacity-60 group-hover/rnk:opacity-100 shrink-0">
               <button type="button" @click="$store.characters.moveRankingItem(field, rIdx, rIdx - 1)" :disabled="rIdx === 0"
-                class="p-0.5 rounded hover:bg-white/10 disabled:opacity-20 cursor-pointer" title="Subir">
+                class="p-0.5 rounded hover:bg-white/10 disabled:opacity-20 cursor-pointer" title="${escapeHtmlAttr(t('studio.common.moveUp'))}">
                 <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
               </button>
               <button type="button" @click="$store.characters.moveRankingItem(field, rIdx, rIdx + 1)" :disabled="rIdx === (field.items || []).length - 1"
-                class="p-0.5 rounded hover:bg-white/10 disabled:opacity-20 cursor-pointer" title="Bajar">
+                class="p-0.5 rounded hover:bg-white/10 disabled:opacity-20 cursor-pointer" title="${escapeHtmlAttr(t('studio.common.moveDown'))}">
                 <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
               </button>
               <button type="button" @click="$store.characters.removeRankingItem(field, item.id)"
-                class="p-0.5 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer" title="Quitar">
+                class="p-0.5 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer" title="${escapeHtmlAttr(t('studio.common.remove'))}">
                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -977,7 +980,7 @@ export function renderStudioBlockTemplates(
           class="inline-flex items-center gap-1.5 text-xs pt-0.5 opacity-70 hover:opacity-100 cursor-pointer transition-opacity"
           style="color: var(--wiki-text-muted);">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-          <span>Añadir posición</span>
+          <span>${t('studio.blocks.ranking.addPosition')}</span>
         </button>
       </div>
     </template>
@@ -1028,7 +1031,7 @@ export function renderStudioBlockTemplates(
                             data-studio-placeholder-input="matrix_cell"
                             @input="$store.characters.setMatrixCellPlaceholder(row, cIdx, $event.target.value)"
                             placeholder="—"
-                            title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+                            title="${escapeHtmlAttr(t('studio.blocks.input.placeholderTitle'))}"
                             class="no-multiline w-full px-2 py-1 rounded bg-white/[0.04] border border-white/10 text-xs text-center focus:outline-none focus:border-[var(--wiki-accent)] placeholder-white/25"
                             style="color: var(--wiki-text-muted, #94a3b8);" />`
                         : `<input type="text" x-model="row.cells[cIdx]"
@@ -1056,10 +1059,10 @@ export function renderStudioBlockTemplates(
           isStudio
             ? `<div class="flex items-center gap-3 pt-1 text-xs" style="color: var(--wiki-text-muted);">
                 <button type="button" @click="$store.characters.addMatrixRow(field)" class="inline-flex items-center gap-1 hover:text-white cursor-pointer">
-                  <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Añadir fila</span>
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>${t('studio.blocks.matrix.addRow')}</span>
                 </button>
                 <button type="button" x-show="(field.columns || []).length < 6" @click="$store.characters.addMatrixCol(field)" class="inline-flex items-center gap-1 hover:text-white cursor-pointer">
-                  <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Añadir columna</span>
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>${t('studio.blocks.matrix.addCol')}</span>
                 </button>
               </div>`
             : ''
@@ -1080,12 +1083,12 @@ export function renderStudioBlockTemplates(
               ? `<input type="text" x-model="field.placeholder"
                   data-studio-placeholder-input="date"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Ej: 14 de Octubre · Año 412"
-                  title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.date.freePlaceholder'))}"
+                  title="${escapeHtmlAttr(t('studio.blocks.input.placeholderTitle'))}"
                   class="no-multiline souls-input text-sm flex-1"
                   style="color: var(--wiki-text-muted, #94a3b8);" />`
               : `<input type="text" x-model="field.value" @input="$store.characters.scheduleAutoSave()"
-                  :placeholder="field.placeholder || 'Ej: 14 de Octubre · Año 412'"
+                  :placeholder="field.placeholder || $store.i18n.t('studio.blocks.date.freePlaceholder')"
                   class="no-multiline form-input text-sm flex-1" />`
           }
         </template>
@@ -1093,9 +1096,9 @@ export function renderStudioBlockTemplates(
           isStudio
             ? `<button type="button" @click="field.useCalendar = !field.useCalendar; $store.characters.scheduleAutoSave()"
                 class="souls-btn !py-1.5 !px-2.5 text-[11px] shrink-0"
-                :title="field.useCalendar ? 'Cambiar a fecha libre de rol' : 'Cambiar a selector de calendario'">
+                :title="field.useCalendar ? $store.i18n.t('studio.blocks.date.switchToFreeTitle') : $store.i18n.t('studio.blocks.date.switchToCalendarTitle')">
                 <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
-                <span x-text="field.useCalendar ? 'Calendario' : 'Libre'"></span>
+                <span x-text="field.useCalendar ? $store.i18n.t('studio.blocks.date.calendarMode') : $store.i18n.t('studio.blocks.date.freeMode')"></span>
               </button>`
             : ''
         }
@@ -1121,7 +1124,7 @@ export function renderStudioBlockTemplates(
           @click="${isStudio ? "if (!field.value) { $el.parentElement.querySelector('input[type=file]')?.click(); }" : "if (field.value) { $store.app.openLightbox(field.value); } else if (!$store.characters.isStudioFieldLocked(field)) { $el.parentElement.querySelector('input[type=file]')?.click(); }"}"
           @dblclick="if (field.value) { $store.app.openLightbox(field.value); }">
           <template x-if="field.value">
-            <img :src="field.value" :alt="field.label || 'Imagen'"
+            <img :src="field.value" :alt="field.label || $store.i18n.t('studio.common.image')"
               class="w-full h-full object-center"
               :class="(field.imageFit || 'cover') === 'contain' ? 'object-contain' : 'object-cover'"
               :style="field.imageTransform || ''" />
@@ -1130,7 +1133,7 @@ export function renderStudioBlockTemplates(
             <div class="text-center p-4 space-y-1 pointer-events-none opacity-70">
               <i data-lucide="image-plus" class="w-6 h-6 mx-auto"></i>
               <div class="text-xs font-medium"
-                x-text="${isStudio ? "'Arrastra una imagen o GIF, o haz clic para subir'" : "$store.characters.isStudioFieldLocked(field) ? 'Espacio de imagen protegido (sin archivo)' : 'Arrastra una imagen o GIF, o haz clic para subir'"}"></div>
+                x-text="${isStudio ? "$store.i18n.t('studio.blocks.image.dropHint')" : "$store.characters.isStudioFieldLocked(field) ? $store.i18n.t('studio.blocks.image.lockedEmpty') : $store.i18n.t('studio.blocks.image.dropHint')"}"></div>
             </div>
           </template>
         </div>
@@ -1145,17 +1148,17 @@ export function renderStudioBlockTemplates(
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <label class="souls-btn !py-1 !px-2.5 text-xs cursor-pointer">
                     <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                    <span x-text="field.value ? 'Cambiar' : 'Subir archivo'"></span>
+                    <span x-text="field.value ? $store.i18n.t('studio.common.change') : $store.i18n.t('studio.blocks.image.uploadFile')"></span>
                     <input type="file" accept="image/*,image/gif" class="hidden"
                       @change="$store.characters.uploadCustomFieldImage($event, ${tabExpr}.id, field.id)" />
                   </label>
                 </div>
                 <div x-show="field.value" class="flex items-center gap-1 flex-wrap">
-                  <button type="button" @click="$store.characters.reCropCustomFieldImage(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs" title="Recortar"><i data-lucide="crop" class="w-3.5 h-3.5"></i></button>
-                  <button type="button" @click="$store.characters.rotateCustomFieldImage(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs" title="Rotar 90°"><i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i></button>
-                  <button type="button" @click="$store.characters.flipCustomFieldImage(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs" title="Espejo"><i data-lucide="flip-horizontal" class="w-3.5 h-3.5"></i></button>
-                  <button type="button" @click="$store.characters.toggleCustomFieldImageFit(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs" x-text="(field.imageFit || 'cover') === 'cover' ? 'Encajar' : 'Rellenar'"></button>
-                  <button type="button" @click="$store.characters.removeCustomFieldImage(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs text-rose-400" title="Quitar"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  <button type="button" @click="$store.characters.reCropCustomFieldImage(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs" title="${escapeHtmlAttr(t('studio.blocks.image.cropTitle'))}"><i data-lucide="crop" class="w-3.5 h-3.5"></i></button>
+                  <button type="button" @click="$store.characters.rotateCustomFieldImage(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs" title="${escapeHtmlAttr(t('studio.blocks.image.rotateTitle'))}"><i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i></button>
+                  <button type="button" @click="$store.characters.flipCustomFieldImage(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs" title="${escapeHtmlAttr(t('studio.blocks.image.flipTitle'))}"><i data-lucide="flip-horizontal" class="w-3.5 h-3.5"></i></button>
+                  <button type="button" @click="$store.characters.toggleCustomFieldImageFit(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs" x-text="(field.imageFit || 'cover') === 'cover' ? $store.i18n.t('studio.ribbon.image.fitContain') : $store.i18n.t('studio.ribbon.image.fitCover')"></button>
+                  <button type="button" @click="$store.characters.removeCustomFieldImage(${tabExpr}.id, field.id)" class="souls-btn !py-1 !px-2 text-xs text-rose-400" title="${escapeHtmlAttr(t('studio.common.remove'))}"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                 </div>
               </div>`
         }
@@ -1177,13 +1180,13 @@ export function renderStudioBlockTemplates(
           isStudio
             ? `<div class="space-y-1.5">
                 <input type="text" x-model="field.linkTitle" @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Título opcional (si lo dejas vacío se detecta automáticamente)..."
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.link.studioTitlePlaceholder'))}"
                   class="no-multiline souls-input w-full text-xs" />
                 <input type="url" x-model="field.value"
                   @input="playingYt = false; faviconFailed = false; $store.characters.scheduleAutoSave()"
                   @change="$store.characters.enrichStudioLinkMeta(field)"
                   @blur="$store.characters.enrichStudioLinkMeta(field)"
-                  placeholder="Pega enlace de Spotify, YouTube, SoundCloud, Wiki, Pinterest..."
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.link.studioUrlPlaceholder'))}"
                   class="souls-input w-full text-xs font-mono" />
                 <div class="flex items-center justify-end">
                   <button type="button"
@@ -1193,16 +1196,16 @@ export function renderStudioBlockTemplates(
                     :style="$store.characters.isStudioFieldLocked(field)
                       ? { background: 'rgba(245, 158, 11, 0.16)', color: '#fbbf24', fontWeight: '600' }
                       : { color: 'var(--wiki-text-muted)' }"
-                    :title="$store.characters.isStudioFieldLocked(field) ? 'Protegido: en la ficha solo se ve la tarjeta sin permitir cambiar la URL' : 'Editable: en la ficha se puede cambiar esta URL'">
+                    :title="$store.characters.isStudioFieldLocked(field) ? $store.i18n.t('studio.blocks.link.lockedTitle') : $store.i18n.t('studio.blocks.link.editableTitle')">
                     <span class="inline-flex items-center"
                       x-effect="(() => { const lk = $store.characters.isStudioFieldLocked(field); $el.innerHTML = '<i data-lucide=&quot;' + (lk ? 'lock' : 'unlock') + '&quot; class=&quot;w-3 h-3&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
-                    <span x-text="$store.characters.isStudioFieldLocked(field) ? 'Fijo en ficha' : 'Editable en ficha'"></span>
+                    <span x-text="$store.characters.isStudioFieldLocked(field) ? $store.i18n.t('studio.blocks.link.fixedInSheet') : $store.i18n.t('studio.blocks.link.editableInSheet')"></span>
                   </button>
                 </div>
               </div>`
             : `<div x-show="!$store.characters.isStudioFieldLocked(field) && (lp.kind === 'none' || editingUrl)" class="space-y-1.5">
                 <input type="text" x-model="field.linkTitle" @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Título opcional..."
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.link.sheetTitlePlaceholder'))}"
                   class="no-multiline form-input w-full text-xs" />
                 <div class="flex items-center gap-1.5">
                   <input type="url" x-model="field.value"
@@ -1210,11 +1213,11 @@ export function renderStudioBlockTemplates(
                     @change="$store.characters.enrichStudioLinkMeta(field)"
                     @blur="$store.characters.enrichStudioLinkMeta(field)"
                     @keydown.enter.prevent="if (lp.kind !== 'none') { $store.characters.enrichStudioLinkMeta(field); editingUrl = false; }"
-                    placeholder="Pega una URL (https://...)"
+                    placeholder="${escapeHtmlAttr(t('studio.blocks.link.sheetUrlPlaceholder'))}"
                     class="form-input flex-1 text-xs font-mono" />
                   <button type="button" x-show="editingUrl && lp.kind !== 'none'"
                     @click="$store.characters.enrichStudioLinkMeta(field); editingUrl = false"
-                    class="souls-btn souls-btn-primary !py-1 !px-2.5 text-xs shrink-0">Listo</button>
+                    class="souls-btn souls-btn-primary !py-1 !px-2.5 text-xs shrink-0">${t('studio.common.done')}</button>
                 </div>
               </div>`
         }
@@ -1224,7 +1227,7 @@ export function renderStudioBlockTemplates(
           <div class="space-y-1.5">
             <div x-show="field.linkTitle && !${isStudio ? 'true' : 'false'}" class="flex items-center justify-between gap-2 text-xs font-medium px-0.5">
               <span class="truncate" style="color: var(--wiki-text-main);" x-text="field.linkTitle"></span>
-              <a :href="lp.url" target="_blank" rel="noopener noreferrer" class="text-[10px] font-mono opacity-65 hover:opacity-100 shrink-0 no-underline" style="color: #1DB954;">Abrir</a>
+              <a :href="lp.url" target="_blank" rel="noopener noreferrer" class="text-[10px] font-mono opacity-65 hover:opacity-100 shrink-0 no-underline" style="color: #1DB954;">${t('studio.common.open')}</a>
             </div>
             <iframe :src="lp.embedSrc"
               class="w-full rounded-xl border-0 block"
@@ -1359,10 +1362,10 @@ export function renderStudioBlockTemplates(
                 <button type="button" data-sheet-edit-url="link" @click="editingUrl = true; ${inlineRootRefresh}"
                   class="wiki-flat-btn !py-0.5 !px-2 text-[11px]">
                   <i data-lucide="pencil" class="w-3 h-3"></i>
-                  <span>Cambiar</span>
+                  <span>${t('studio.common.change')}</span>
                 </button>
                 <button type="button" @click="field.value = ''; field.linkTitle = ''; field.linkMeta = null; playingYt = false; $store.characters.scheduleAutoSave()"
-                  class="wiki-flat-btn is-danger !p-1 text-[11px]" title="Quitar enlace">
+                  class="wiki-flat-btn is-danger !p-1 text-[11px]" title="${escapeHtmlAttr(t('studio.blocks.link.removeLinkTitle'))}">
                   <i data-lucide="trash-2" class="w-3 h-3"></i>
                 </button>
               </div>`
@@ -1380,7 +1383,7 @@ export function renderStudioBlockTemplates(
           isStudio
             ? `<div class="space-y-1.5">
                 <input type="url" x-model="field.value" @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Pega un enlace de Spotify o archivo .mp3 / .ogg..."
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.audio.urlPlaceholder'))}"
                   class="souls-input w-full text-xs font-mono" />
                 <div class="flex items-center justify-end">
                   <button type="button"
@@ -1390,20 +1393,20 @@ export function renderStudioBlockTemplates(
                     :style="$store.characters.isStudioFieldLocked(field)
                       ? { background: 'rgba(245, 158, 11, 0.16)', color: '#fbbf24', fontWeight: '600' }
                       : { color: 'var(--wiki-text-muted)' }"
-                    :title="$store.characters.isStudioFieldLocked(field) ? 'Protegido: en la ficha solo se ve el reproductor sin permitir cambiar el audio' : 'Editable: en la ficha se puede cambiar este audio'">
+                    :title="$store.characters.isStudioFieldLocked(field) ? $store.i18n.t('studio.blocks.audio.lockedTitle') : $store.i18n.t('studio.blocks.audio.editableTitle')">
                     <span class="inline-flex items-center"
                       x-effect="(() => { const lk = $store.characters.isStudioFieldLocked(field); $el.innerHTML = '<i data-lucide=&quot;' + (lk ? 'lock' : 'unlock') + '&quot; class=&quot;w-3 h-3&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
-                    <span x-text="$store.characters.isStudioFieldLocked(field) ? 'Fijo en ficha' : 'Editable en ficha'"></span>
+                    <span x-text="$store.characters.isStudioFieldLocked(field) ? $store.i18n.t('studio.blocks.link.fixedInSheet') : $store.i18n.t('studio.blocks.link.editableInSheet')"></span>
                   </button>
                 </div>
               </div>`
             : `<div x-show="!$store.characters.isStudioFieldLocked(field) && (!field.value || editingUrl)" class="flex items-center gap-1.5">
                 <input type="url" x-model="field.value" @input="$store.characters.scheduleAutoSave()"
                   @keydown.enter.prevent="if (field.value) editingUrl = false"
-                  placeholder="Pega un enlace de Spotify o archivo .mp3 / .ogg..."
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.audio.urlPlaceholder'))}"
                   class="form-input flex-1 text-xs font-mono" />
                 <button type="button" x-show="editingUrl && field.value" @click="editingUrl = false"
-                  class="souls-btn souls-btn-primary !py-1 !px-2.5 text-xs shrink-0">Listo</button>
+                  class="souls-btn souls-btn-primary !py-1 !px-2.5 text-xs shrink-0">${t('studio.common.done')}</button>
               </div>`
         }
         <template x-if="$store.characters.getStudioAudioEmbed(field.value).kind === 'spotify'">
@@ -1441,10 +1444,10 @@ export function renderStudioBlockTemplates(
                 <button type="button" data-sheet-edit-url="audio" @click="editingUrl = true; ${inlineRootRefresh}"
                   class="wiki-flat-btn !py-0.5 !px-2 text-[11px]">
                   <i data-lucide="pencil" class="w-3 h-3"></i>
-                  <span>Cambiar</span>
+                  <span>${t('studio.common.change')}</span>
                 </button>
                 <button type="button" @click="field.value = ''; $store.characters.scheduleAutoSave()"
-                  class="wiki-flat-btn is-danger !p-1 text-[11px]" title="Quitar audio">
+                  class="wiki-flat-btn is-danger !p-1 text-[11px]" title="${escapeHtmlAttr(t('studio.blocks.audio.removeAudioTitle'))}">
                   <i data-lucide="trash-2" class="w-3 h-3"></i>
                 </button>
               </div>`
@@ -1462,7 +1465,7 @@ export function renderStudioBlockTemplates(
           isStudio
             ? `<div class="space-y-1.5">
                 <input type="url" x-model="field.value" @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Pega un enlace de YouTube o Vimeo..."
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.video.urlPlaceholder'))}"
                   class="souls-input w-full text-xs font-mono" />
                 <div class="flex items-center justify-end">
                   <button type="button"
@@ -1472,20 +1475,20 @@ export function renderStudioBlockTemplates(
                     :style="$store.characters.isStudioFieldLocked(field)
                       ? { background: 'rgba(245, 158, 11, 0.16)', color: '#fbbf24', fontWeight: '600' }
                       : { color: 'var(--wiki-text-muted)' }"
-                    :title="$store.characters.isStudioFieldLocked(field) ? 'Protegido: en la ficha solo se muestra el video sin permitir cambiarlo' : 'Editable: en la ficha se puede cambiar este video'">
+                    :title="$store.characters.isStudioFieldLocked(field) ? $store.i18n.t('studio.blocks.video.lockedTitle') : $store.i18n.t('studio.blocks.video.editableTitle')">
                     <span class="inline-flex items-center"
                       x-effect="(() => { const lk = $store.characters.isStudioFieldLocked(field); $el.innerHTML = '<i data-lucide=&quot;' + (lk ? 'lock' : 'unlock') + '&quot; class=&quot;w-3 h-3&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
-                    <span x-text="$store.characters.isStudioFieldLocked(field) ? 'Fijo en ficha' : 'Editable en ficha'"></span>
+                    <span x-text="$store.characters.isStudioFieldLocked(field) ? $store.i18n.t('studio.blocks.link.fixedInSheet') : $store.i18n.t('studio.blocks.link.editableInSheet')"></span>
                   </button>
                 </div>
               </div>`
             : `<div x-show="!$store.characters.isStudioFieldLocked(field) && (!field.value || editingUrl)" class="flex items-center gap-1.5">
                 <input type="url" x-model="field.value" @input="$store.characters.scheduleAutoSave()"
                   @keydown.enter.prevent="if (field.value) editingUrl = false"
-                  placeholder="Pega un enlace de YouTube o Vimeo..."
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.video.urlPlaceholder'))}"
                   class="form-input flex-1 text-xs font-mono" />
                 <button type="button" x-show="editingUrl && field.value" @click="editingUrl = false"
-                  class="souls-btn souls-btn-primary !py-1 !px-2.5 text-xs shrink-0">Listo</button>
+                  class="souls-btn souls-btn-primary !py-1 !px-2.5 text-xs shrink-0">${t('studio.common.done')}</button>
               </div>`
         }
         <template x-if="$store.characters.getStudioVideoEmbed(field.value)">
@@ -1501,10 +1504,10 @@ export function renderStudioBlockTemplates(
                 <button type="button" data-sheet-edit-url="video" @click="editingUrl = true; ${inlineRootRefresh}"
                   class="wiki-flat-btn !py-0.5 !px-2 text-[11px]">
                   <i data-lucide="pencil" class="w-3 h-3"></i>
-                  <span>Cambiar</span>
+                  <span>${t('studio.common.change')}</span>
                 </button>
                 <button type="button" @click="field.value = ''; $store.characters.scheduleAutoSave()"
-                  class="wiki-flat-btn is-danger !p-1 text-[11px]" title="Quitar video">
+                  class="wiki-flat-btn is-danger !p-1 text-[11px]" title="${escapeHtmlAttr(t('studio.blocks.video.removeVideoTitle'))}">
                   <i data-lucide="trash-2" class="w-3 h-3"></i>
                 </button>
               </div>`
@@ -1524,7 +1527,7 @@ export function renderStudioBlockTemplates(
                 <input type="text" x-model="field.label"
                   :data-studio-focus="field.id"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Etiqueta opcional..."
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.divider.labelPlaceholder'))}"
                   class="no-multiline bg-transparent px-1 border-none text-center text-[11px] font-mono uppercase tracking-wider focus:outline-none placeholder-white/30 transition-all"
                   :class="(field.label || '').trim() ? 'w-40 opacity-100' : 'w-0 group-hover/${hoverGroup}:w-36 focus:w-36 opacity-0 group-hover/${hoverGroup}:opacity-100 focus:opacity-100'"
                   :style="{ color: field.barColor || 'var(--wiki-text-muted, #94a3b8)' }" />
@@ -1534,23 +1537,23 @@ export function renderStudioBlockTemplates(
               <div class="flex items-center gap-1 opacity-0 group-hover/${hoverGroup}:opacity-100 group-focus-within/${hoverGroup}:opacity-100 transition-opacity shrink-0">
                 <button type="button"
                   data-divider-color-btn="true"
-                  @click.stop="openStudioColorPicker($el, { channelKey: 'div_' + field.id, label: 'Color de separador', defaultColor: '#C8AA6E', getHex: () => field.barColor || '', setHex: (c) => $store.characters.setStudioBarColor(field, c) })"
+                  @click.stop="openStudioColorPicker($el, { channelKey: 'div_' + field.id, label: $store.i18n.t('studio.blocks.divider.pickerColorLabel'), defaultColor: '#C8AA6E', getHex: () => field.barColor || '', setHex: (c) => $store.characters.setStudioBarColor(field, c) })"
                   data-protect-circle data-protect-radius
                   class="w-4 h-4 rounded-full border border-white/30 hover:border-white cursor-pointer shrink-0"
                   :style="\`background: \${field.barColor || ${accentExpr}};\`"
-                  title="Elegir color del separador"></button>
+                  title="${escapeHtmlAttr(t('studio.blocks.divider.colorBtnTitle'))}"></button>
                 <button type="button"
                   @click.stop="$store.characters.setStudioBarThickness(field, (field.barThickness || 1) >= 3 ? 1 : (field.barThickness || 1) + 1)"
                   class="px-1.5 py-0.5 rounded text-[10px] font-mono hover:bg-white/10 cursor-pointer"
                   style="color: var(--wiki-text-muted);"
-                  title="Cambiar grosor (1px / 2px / 3px)"
+                  title="${escapeHtmlAttr(t('studio.blocks.divider.thicknessTitle'))}"
                   x-text="(field.barThickness || 1) + 'px'"></button>
                 <button type="button"
                   @click.stop="$store.characters.setStudioBarStyle(field, (field.barStyle || 'solid') === 'solid' ? 'gradient' : ((field.barStyle || 'solid') === 'gradient' ? 'dashed' : 'solid'))"
                   class="px-1.5 py-0.5 rounded text-[10px] font-mono hover:bg-white/10 cursor-pointer"
                   style="color: var(--wiki-text-muted);"
-                  title="Cambiar estilo (sólida / degradado / punteada)"
-                  x-text="(field.barStyle || 'solid') === 'gradient' ? 'Degrad.' : ((field.barStyle || 'solid') === 'dashed' ? 'Punteada' : 'Sólida')"></button>
+                  title="${escapeHtmlAttr(t('studio.blocks.divider.styleTitle'))}"
+                  x-text="(field.barStyle || 'solid') === 'gradient' ? $store.i18n.t('studio.blocks.divider.styleGradient') : ((field.barStyle || 'solid') === 'dashed' ? $store.i18n.t('studio.blocks.divider.styleDashed') : $store.i18n.t('studio.blocks.divider.styleSolid'))"></button>
               </div>
               ${headingActions}
             </div>`
@@ -1581,16 +1584,16 @@ export function renderStudioBlockTemplates(
                 <div class="flex items-center gap-1.5 text-[10.5px] font-mono" style="color: var(--wiki-text-muted);">
                   <button type="button"
                     data-accent-bar-color-btn="true"
-                    @click.stop="openStudioColorPicker($el, { channelKey: 'bar_' + field.id, label: 'Color de barra', defaultColor: '#C8AA6E', getHex: () => field.barColor || '', setHex: (c) => $store.characters.setStudioBarColor(field, c) })"
+                    @click.stop="openStudioColorPicker($el, { channelKey: 'bar_' + field.id, label: $store.i18n.t('studio.blocks.accentBar.pickerColorLabel'), defaultColor: '#C8AA6E', getHex: () => field.barColor || '', setHex: (c) => $store.characters.setStudioBarColor(field, c) })"
                     data-protect-circle data-protect-radius
                     class="w-4 h-4 rounded-full border border-white/30 hover:border-white cursor-pointer shrink-0"
                     :style="\`background: \${field.barColor || ${accentExpr}};\`"
-                    title="Elegir color de barra"></button>
+                    title="${escapeHtmlAttr(t('studio.blocks.accentBar.colorBtnTitle'))}"></button>
                   <button type="button"
                     data-accent-bar-orient-btn="true"
                     @click.stop="$store.characters.toggleStudioBarOrientation(field)"
                     class="px-1.5 py-0.5 rounded hover:bg-white/10 cursor-pointer"
-                    x-text="(field.barOrientation || 'horizontal') === 'vertical' ? 'Vertical' : 'Horizontal'"></button>
+                    x-text="(field.barOrientation || 'horizontal') === 'vertical' ? $store.i18n.t('studio.blocks.accentBar.vertical') : $store.i18n.t('studio.blocks.accentBar.horizontal')"></button>
                   <button type="button"
                     @click.stop="$store.characters.setStudioBarThickness(field, (field.barThickness || 3) >= 6 ? 2 : (field.barThickness || 3) + 2)"
                     class="px-1.5 py-0.5 rounded hover:bg-white/10 cursor-pointer"
@@ -1605,7 +1608,7 @@ export function renderStudioBlockTemplates(
                   <input type="text" x-model="field.label"
                     :data-studio-focus="field.id"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Etiqueta o lema opcional sobre la barra..."
+                    placeholder="${escapeHtmlAttr(t('studio.blocks.accentBar.horizontalPlaceholder'))}"
                     class="no-multiline w-full bg-transparent border-none text-xs font-semibold focus:outline-none placeholder-white/25"
                     :style="{ color: field.barColor || ${accentExpr}, textAlign: field.textAlign || 'left' }" />
                   <div class="w-full rounded-full transition-all"
@@ -1622,7 +1625,7 @@ export function renderStudioBlockTemplates(
                     <input type="text" x-model="field.label"
                       :data-studio-focus="field.id"
                       @input="$store.characters.scheduleAutoSave()"
-                      placeholder="Título de acento (opcional)..."
+                      placeholder="${escapeHtmlAttr(t('studio.blocks.accentBar.verticalTitlePlaceholder'))}"
                       class="no-multiline w-full bg-transparent border-none text-xs font-bold focus:outline-none placeholder-white/25"
                       :style="\`color: \${field.barColor || ${accentExpr}};\`" />
                     <textarea x-model="field.placeholder"
@@ -1631,7 +1634,7 @@ export function renderStudioBlockTemplates(
                       x-effect="$store.characters.applyStudioTextareaHeight($el, field, true)"
                       @input="$store.characters.scheduleAutoSave()"
                       rows="2"
-                      placeholder="Texto placeholder opcional junto a la barra vertical..."
+                      placeholder="${escapeHtmlAttr(t('studio.blocks.accentBar.verticalBodyPlaceholder'))}"
                       class="no-rich w-full text-xs leading-relaxed focus:outline-none placeholder-white/25 resize-y"
                       style="background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; color: var(--wiki-text-muted, #94a3b8);"></textarea>
                   </div>
@@ -1661,7 +1664,7 @@ export function renderStudioBlockTemplates(
                       x-effect="$store.characters.applyStudioTextareaHeight($el, field)"
                       @input="$store.characters.scheduleAutoSave()"
                       rows="2"
-                      :placeholder="field.placeholder || 'Escribe aquí...'"
+                      :placeholder="field.placeholder || $store.i18n.t('studio.blocks.textarea.placeholder')"
                       class="no-rich w-full text-xs leading-relaxed focus:outline-none resize-y"
                       style="background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; color: var(--wiki-text-main, #e2e8f0);"></textarea>
                   </div>
@@ -1678,46 +1681,46 @@ export function renderStudioBlockTemplates(
         ${
           isStudio
             ? `<div>
-                <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">TD (Duración)</span>
+                <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">${t('studio.blocks.timeCost.tdLabel')}</span>
                 <input type="text" x-model="field.tdPlaceholder"
                   data-studio-placeholder-input="time_cost_td"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Ej: 3 turnos"
-                  title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.timeCost.tdPlaceholder'))}"
+                  title="${escapeHtmlAttr(t('studio.blocks.input.placeholderTitle'))}"
                   class="no-multiline souls-input w-full text-xs"
                   style="color: var(--wiki-text-muted, #94a3b8);" />
               </div>
               <div>
-                <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">CD (Enfriamiento)</span>
+                <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">${t('studio.blocks.timeCost.cdLabel')}</span>
                 <input type="text" x-model="field.cdPlaceholder"
                   data-studio-placeholder-input="time_cost_cd"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Ej: 5 turnos"
-                  title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.timeCost.cdPlaceholder'))}"
+                  title="${escapeHtmlAttr(t('studio.blocks.input.placeholderTitle'))}"
                   class="no-multiline souls-input w-full text-xs"
                   style="color: var(--wiki-text-muted, #94a3b8);" />
               </div>
               <div>
-                <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">Coste</span>
+                <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">${t('studio.blocks.timeCost.costLabel')}</span>
                 <input type="text" x-model="field.costPlaceholder"
                   data-studio-placeholder-input="time_cost_cost"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Ej: 20 MP"
-                  title="Lo que escribas aquí se mostrará como texto placeholder en la ficha"
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.timeCost.costPlaceholder'))}"
+                  title="${escapeHtmlAttr(t('studio.blocks.input.placeholderTitle'))}"
                   class="no-multiline souls-input w-full text-xs"
                   style="color: var(--wiki-text-muted, #94a3b8);" />
               </div>`
             : `<div>
-                <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">TD (Duración)</span>
-                <input type="text" x-model="field.td" @input="$store.characters.scheduleAutoSave()" :placeholder="field.tdPlaceholder || 'Ej: 3 turnos'" class="no-multiline form-input w-full text-xs" />
+                <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">${t('studio.blocks.timeCost.tdLabel')}</span>
+                <input type="text" x-model="field.td" @input="$store.characters.scheduleAutoSave()" :placeholder="field.tdPlaceholder || $store.i18n.t('studio.blocks.timeCost.tdPlaceholder')" class="no-multiline form-input w-full text-xs" />
               </div>
               <div>
-                <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">CD (Enfriamiento)</span>
-                <input type="text" x-model="field.cd" @input="$store.characters.scheduleAutoSave()" :placeholder="field.cdPlaceholder || 'Ej: 5 turnos'" class="no-multiline form-input w-full text-xs" />
+                <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">${t('studio.blocks.timeCost.cdLabel')}</span>
+                <input type="text" x-model="field.cd" @input="$store.characters.scheduleAutoSave()" :placeholder="field.cdPlaceholder || $store.i18n.t('studio.blocks.timeCost.cdPlaceholder')" class="no-multiline form-input w-full text-xs" />
               </div>
               <div>
-                <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">Coste</span>
-                <input type="text" x-model="field.cost" @input="$store.characters.scheduleAutoSave()" :placeholder="field.costPlaceholder || 'Ej: 20 MP'" class="no-multiline form-input w-full text-xs" />
+                <span class="text-[10px] font-mono uppercase block mb-1" style="color: var(--wiki-text-muted);">${t('studio.blocks.timeCost.costLabel')}</span>
+                <input type="text" x-model="field.cost" @input="$store.characters.scheduleAutoSave()" :placeholder="field.costPlaceholder || $store.i18n.t('studio.blocks.timeCost.costPlaceholder')" class="no-multiline form-input w-full text-xs" />
               </div>`
         }
       </div>
@@ -1728,12 +1731,12 @@ export function renderStudioBlockTemplates(
       <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 p-2 rounded-xl border"
         style="background: ${panelBg}; border-color: var(--wiki-border, rgba(255,255,255,0.1));">
         <template x-for="r in [
-          { id: 'comun', label: 'Común', color: '#94a3b8' },
-          { id: 'poco_comun', label: 'Poco común', color: '#10b981' },
-          { id: 'raro', label: 'Raro', color: '#3b82f6' },
-          { id: 'epico', label: 'Épico', color: '#a855f7' },
-          { id: 'legendario', label: 'Legendario', color: '#f59e0b' },
-          { id: 'mitico', label: 'Mítico', color: '#f43f5e' }
+          { id: 'comun', label: $store.i18n.t('studio.blocks.rarity.comun'), color: '#94a3b8' },
+          { id: 'poco_comun', label: $store.i18n.t('studio.blocks.rarity.poco_comun'), color: '#10b981' },
+          { id: 'raro', label: $store.i18n.t('studio.blocks.rarity.raro'), color: '#3b82f6' },
+          { id: 'epico', label: $store.i18n.t('studio.blocks.rarity.epico'), color: '#a855f7' },
+          { id: 'legendario', label: $store.i18n.t('studio.blocks.rarity.legendario'), color: '#f59e0b' },
+          { id: 'mitico', label: $store.i18n.t('studio.blocks.rarity.mitico'), color: '#f43f5e' }
         ]" :key="r.id">
           <button type="button" @click="field.value = r.id; $store.characters.scheduleAutoSave()"
             class="px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition-all text-center cursor-pointer"
@@ -1756,7 +1759,7 @@ export function renderStudioBlockTemplates(
               style="background: rgba(255,255,255,0.025); border-color: var(--wiki-border, rgba(255,255,255,0.09));">
               <label class="relative w-8 h-8 rounded-lg border border-white/25 shrink-0 cursor-pointer overflow-hidden shadow-sm"
                 :style="\`background-color: \${sw.hex || '#C8AA6E'};\`"
-                title="Elegir color">
+                title="${escapeHtmlAttr(t('studio.blocks.colorPalette.pickColorTitle'))}">
                 <input type="color" x-model="sw.hex"
                   @input="$store.characters.syncColorPaletteSummary(field); $store.characters.scheduleAutoSave()"
                   class="opacity-0 absolute inset-0 w-full h-full cursor-pointer" />
@@ -1764,7 +1767,7 @@ export function renderStudioBlockTemplates(
               <div class="min-w-0 flex-1 space-y-0.5">
                 <input type="text" x-model="sw.label"
                   @input="$store.characters.syncColorPaletteSummary(field); $store.characters.scheduleAutoSave()"
-                  placeholder="Etiqueta (ej. Ojos, Aura...)"
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.colorPalette.labelPlaceholder'))}"
                   class="no-multiline w-full bg-transparent border-none text-xs font-semibold focus:outline-none placeholder-white/30"
                   style="color: var(--wiki-text-main, #f1f5f9);" />
                 <div class="flex items-center gap-1.5">
@@ -1774,7 +1777,7 @@ export function renderStudioBlockTemplates(
                     style="color: var(--wiki-text-muted, #94a3b8);" />
                   <button type="button" data-allow-when-locked="true" @click="$store.characters.copyStudioColorHex(sw.hex)"
                     class="text-[10px] opacity-55 hover:opacity-100 cursor-pointer"
-                    title="Copiar código HEX">
+                    title="${escapeHtmlAttr(t('studio.blocks.colorPalette.copyHexTitle'))}">
                     <i data-lucide="copy" class="w-3 h-3"></i>
                   </button>
                 </div>
@@ -1782,7 +1785,7 @@ export function renderStudioBlockTemplates(
               <button type="button" x-show="(field.swatches || []).length > 1"
                 @click="$store.characters.removeColorSwatch(field, sw.id)"
                 class="p-1 rounded opacity-0 group-hover/sw:opacity-100 hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer shrink-0"
-                title="Quitar color">
+                title="${escapeHtmlAttr(t('studio.blocks.colorPalette.removeColorTitle'))}">
                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -1792,7 +1795,7 @@ export function renderStudioBlockTemplates(
           class="inline-flex items-center gap-1.5 text-xs opacity-75 hover:opacity-100 cursor-pointer transition-opacity"
           style="color: var(--wiki-text-muted);">
           <i data-lucide="plus" class="w-3.5 h-3.5" :style="\`color: \${${accentExpr}};\`"></i>
-          <span>Añadir tono</span>
+          <span>${t('studio.blocks.colorPalette.addSwatch')}</span>
         </button>
       </div>
     </template>
@@ -1810,7 +1813,7 @@ export function renderStudioBlockTemplates(
               <button type="button" data-allow-when-locked="true" @click="$store.characters.openStudioLinkedChar(lnk.charId)"
                 class="w-9 h-9 rounded-lg overflow-hidden shrink-0 border border-white/15 bg-black/40 flex items-center justify-center text-xs font-bold cursor-pointer hover:scale-105 transition-transform"
                 :style="\`color: \${${accentExpr}};\`"
-                title="Ir a la ficha de este personaje">
+                title="${escapeHtmlAttr(t('studio.blocks.charLinks.openCharTitle'))}">
                 <template x-if="$store.characters.resolveStudioLinkedChar(lnk.charId)?.basics?.iconDataUrl || $store.characters.resolveStudioLinkedChar(lnk.charId)?.basics?.avatarDataUrl">
                   <img :src="$store.characters.resolveStudioLinkedChar(lnk.charId)?.basics?.iconDataUrl || $store.characters.resolveStudioLinkedChar(lnk.charId)?.basics?.avatarDataUrl"
                     alt="" class="w-full h-full object-cover" />
@@ -1823,16 +1826,16 @@ export function renderStudioBlockTemplates(
                 <button type="button" data-allow-when-locked="true" @click="$store.characters.openStudioLinkedChar(lnk.charId)"
                   class="text-xs font-semibold truncate block text-left hover:underline cursor-pointer"
                   style="color: var(--wiki-text-main, #f1f5f9);"
-                  x-text="$store.characters.resolveStudioLinkedChar(lnk.charId)?.basics?.fullName || $store.characters.resolveStudioLinkedChar(lnk.charId)?.name || lnk.fallbackName || 'Ficha eliminada'"></button>
+                  x-text="$store.characters.resolveStudioLinkedChar(lnk.charId)?.basics?.fullName || $store.characters.resolveStudioLinkedChar(lnk.charId)?.name || lnk.fallbackName || $store.i18n.t('studio.blocks.charLinks.deletedSheet')"></button>
                 <input type="text" x-model="lnk.note"
                   @input="$store.characters.syncCharLinksSummary(field); $store.characters.scheduleAutoSave()"
-                  placeholder="Vínculo o rol (ej. Rival, Mentor...)"
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.charLinks.notePlaceholder'))}"
                   class="no-multiline w-full bg-transparent border-none text-[11px] focus:outline-none placeholder-white/30"
                   style="color: var(--wiki-text-muted, #94a3b8);" />
               </div>
               <button type="button" @click="$store.characters.removeStudioCharLink(field, lnk.charId)"
                 class="p-1 rounded opacity-50 group-hover/clnk:opacity-100 hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer shrink-0"
-                title="Quitar vínculo">
+                title="${escapeHtmlAttr(t('studio.blocks.charLinks.removeLinkTitle'))}">
                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -1844,13 +1847,13 @@ export function renderStudioBlockTemplates(
             class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border cursor-pointer transition-colors hover:bg-white/[0.06]"
             style="border-color: var(--wiki-border-strong, rgba(255,255,255,0.14)); color: var(--wiki-text-main);">
             <i data-lucide="user-plus" class="w-3.5 h-3.5" :style="\`color: \${${accentExpr}};\`"></i>
-            <span>Vincular personaje (@)</span>
+            <span>${t('studio.blocks.charLinks.linkCharBtn')}</span>
           </button>
 
           <div x-show="openPicker" x-cloak
             class="mt-1.5 p-2 rounded-xl border shadow-2xl space-y-1.5 max-w-sm"
             style="background: var(--wiki-bg-panel, #181a22); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16));">
-            <input type="text" x-ref="clSearch" x-model="q" placeholder="Buscar ficha en tu archivo..."
+            <input type="text" x-ref="clSearch" x-model="q" placeholder="${escapeHtmlAttr(t('studio.blocks.charLinks.searchArchivePlaceholder'))}"
               class="no-multiline form-input text-xs !py-1.5 w-full" />
             <div class="max-h-44 overflow-y-auto custom-scrollbar space-y-1">
               <template x-for="cand in $store.characters.getStudioCharLinkCandidates(field, q)" :key="cand.id">
@@ -1867,12 +1870,12 @@ export function renderStudioBlockTemplates(
                     </template>
                   </span>
                   <span class="text-xs font-medium truncate" style="color: var(--wiki-text-main);"
-                    x-text="cand.basics?.fullName || cand.name || 'Sin nombre'"></span>
+                    x-text="cand.basics?.fullName || cand.name || $store.i18n.t('studio.common.unnamed')"></span>
                 </button>
               </template>
               <div x-show="$store.characters.getStudioCharLinkCandidates(field, q).length === 0"
                 class="py-3 text-center text-[11px] opacity-65" style="color: var(--wiki-text-muted);">
-                No hay otras fichas disponibles para vincular.
+                ${t('studio.blocks.charLinks.emptyArchiveCandidates')}
               </div>
             </div>
           </div>
@@ -1892,7 +1895,7 @@ export function renderStudioBlockTemplates(
 
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <span class="text-[11px] font-mono opacity-75" style="color: var(--wiki-text-muted);"
-            x-text="((field.items || []).length === 0) ? 'Sin imágenes aún' : ((field.items || []).length === 1 ? '1 imagen' : (field.items || []).length + ' imágenes')"></span>
+            x-text="((field.items || []).length === 0) ? $store.i18n.t('studio.blocks.gallery.emptyCount') : $store.i18n.t('studio.blocks.gallery.imageCount', { count: (field.items || []).length })"></span>
           <div class="flex items-center gap-2 flex-wrap">
             ${
               isStudio
@@ -1901,7 +1904,7 @@ export function renderStudioBlockTemplates(
                       <button type="button" @click="field.columns = cols; $store.characters.scheduleAutoSave()"
                         class="px-1.5 py-0.5 rounded-md cursor-pointer transition-colors hover:bg-white/[0.07]"
                         :style="(field.columns || 3) === cols ? { background: 'color-mix(in srgb, ' + ${accentExpr} + ' 18%, transparent)', color: ${accentExpr}, fontWeight: '700' } : { color: 'var(--wiki-text-muted)' }"
-                        x-text="cols + ' col'"></button>
+                        x-text="$store.i18n.t('studio.common.colUnit', { count: cols })"></button>
                     </template>
                   </div>
                   <button type="button"
@@ -1911,17 +1914,17 @@ export function renderStudioBlockTemplates(
                     :style="$store.characters.isStudioFieldLocked(field)
                       ? { background: 'rgba(245, 158, 11, 0.16)', color: '#fbbf24', fontWeight: '600' }
                       : { color: 'var(--wiki-text-muted)' }"
-                    :title="$store.characters.isStudioFieldLocked(field) ? 'Protegida: estas imágenes/GIFs viajarán fijas al exportar y no podrán editarse en la ficha' : 'Editable: quien reciba la sección podrá modificar esta galería'">
+                    :title="$store.characters.isStudioFieldLocked(field) ? $store.i18n.t('studio.blocks.gallery.lockedTitle') : $store.i18n.t('studio.blocks.gallery.editableTitle')">
                     <span class="inline-flex items-center"
                       x-effect="(() => { const lk = $store.characters.isStudioFieldLocked(field); $el.innerHTML = '<i data-lucide=&quot;' + (lk ? 'lock' : 'unlock') + '&quot; class=&quot;w-3 h-3&quot;></i>'; window.lucide?.createIcons?.({ root: $el }); })()"></span>
-                    <span x-text="$store.characters.isStudioFieldLocked(field) ? 'Protegida' : 'Editable'"></span>
+                    <span x-text="$store.characters.isStudioFieldLocked(field) ? $store.i18n.t('studio.ribbon.image.lockedLabel') : $store.i18n.t('studio.ribbon.image.editableLabel')"></span>
                   </button>`
                 : ''
             }
             <label x-show="${isStudio ? 'true' : '!$store.characters.isStudioFieldLocked(field)'}"
               class="wiki-flat-btn is-primary !py-1 !px-2 cursor-pointer">
               <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
-              <span>Añadir imágenes</span>
+              <span>${t('studio.blocks.gallery.addImages')}</span>
               <input type="file" accept="image/*,image/gif" multiple class="hidden"
                 @change="$store.characters.addStudioGalleryFiles($event, field)" />
             </label>
@@ -1937,20 +1940,20 @@ export function renderStudioBlockTemplates(
               <div data-allow-when-locked="true"
                 class="relative aspect-[4/3] overflow-hidden cursor-pointer bg-black/40"
                 @click="$store.app.openLightbox(imgItem.dataUrl)">
-                <img :src="imgItem.dataUrl" :alt="imgItem.caption || 'Imagen'"
+                <img :src="imgItem.dataUrl" :alt="imgItem.caption || $store.i18n.t('studio.common.image')"
                   class="w-full h-full object-cover transition-transform duration-200 group-hover/gal:scale-105" />
                 <div x-show="${isStudio ? 'true' : '!$store.characters.isStudioFieldLocked(field)'}"
                   class="absolute top-1.5 right-1.5 flex items-center gap-1 opacity-0 group-hover/gal:opacity-100 transition-opacity" @click.stop>
                   <button type="button" x-show="gIdx > 0" @click="$store.characters.moveStudioGalleryItem(field, imgItem.id, -1)"
-                    class="w-6 h-6 rounded-md bg-black/75 text-white hover:bg-black flex items-center justify-center cursor-pointer" title="Mover izquierda">
+                    class="w-6 h-6 rounded-md bg-black/75 text-white hover:bg-black flex items-center justify-center cursor-pointer" title="${escapeHtmlAttr(t('studio.blocks.gallery.moveLeftTitle'))}">
                     <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
                   </button>
                   <button type="button" x-show="gIdx < (field.items || []).length - 1" @click="$store.characters.moveStudioGalleryItem(field, imgItem.id, 1)"
-                    class="w-6 h-6 rounded-md bg-black/75 text-white hover:bg-black flex items-center justify-center cursor-pointer" title="Mover derecha">
+                    class="w-6 h-6 rounded-md bg-black/75 text-white hover:bg-black flex items-center justify-center cursor-pointer" title="${escapeHtmlAttr(t('studio.blocks.gallery.moveRightTitle'))}">
                     <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
                   </button>
                   <button type="button" @click="$store.characters.removeStudioGalleryItem(field, imgItem.id)"
-                    class="w-6 h-6 rounded-md bg-rose-600/85 text-white hover:bg-rose-500 flex items-center justify-center cursor-pointer" title="Eliminar imagen">
+                    class="w-6 h-6 rounded-md bg-rose-600/85 text-white hover:bg-rose-500 flex items-center justify-center cursor-pointer" title="${escapeHtmlAttr(t('studio.blocks.gallery.deleteImageTitle'))}">
                     <i data-lucide="trash-2" class="w-3 h-3"></i>
                   </button>
                 </div>
@@ -1958,7 +1961,7 @@ export function renderStudioBlockTemplates(
               <template x-if="${isStudio ? 'true' : '!$store.characters.isStudioFieldLocked(field)'}">
                 <input type="text" x-model="imgItem.caption"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Pie de foto (opcional)..."
+                  placeholder="${escapeHtmlAttr(t('studio.blocks.gallery.captionPlaceholder'))}"
                   class="no-multiline w-full px-2.5 py-1.5 bg-transparent border-t text-[11px] focus:outline-none placeholder-white/30"
                   style="border-color: var(--wiki-border, rgba(255,255,255,0.08)); color: var(--wiki-text-muted);" />
               </template>
@@ -1976,13 +1979,13 @@ export function renderStudioBlockTemplates(
           class="py-6 px-4 rounded-lg border border-dashed flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer hover:bg-white/[0.03] transition-colors"
           style="border-color: var(--wiki-border-strong, rgba(255,255,255,0.14)); color: var(--wiki-text-muted);">
           <i data-lucide="images" class="w-6 h-6 opacity-65"></i>
-          <span class="text-xs font-medium">Arrastra varias imágenes o GIFs aquí, o haz clic para subir</span>
+          <span class="text-xs font-medium">${t('studio.blocks.gallery.emptyDropHint')}</span>
           <input type="file" accept="image/*,image/gif" multiple class="hidden"
             @change="$store.characters.addStudioGalleryFiles($event, field)" />
         </label>
         <div x-show="(field.items || []).length === 0 && (${isStudio ? 'false' : '$store.characters.isStudioFieldLocked(field)'})"
           class="py-4 px-3 text-center text-xs opacity-60 italic" style="color: var(--wiki-text-muted);">
-          Galería protegida sin imágenes.
+          ${t('studio.blocks.gallery.lockedEmpty')}
         </div>
       </div>
     </template>
@@ -2005,17 +2008,17 @@ export function renderStudioBlockTemplates(
                 <div class="flex items-center gap-2 flex-wrap">
                   <button type="button"
                     data-collection-color-btn="true"
-                    @click.stop="openStudioColorPicker($el, { channelKey: 'col_' + field.id, label: 'Color de Tarjetas', defaultColor: '#C8AA6E', getHex: () => field.cardColor || '', setHex: (c) => $store.characters.setCollectionCardColor(field, c) })"
+                    @click.stop="openStudioColorPicker($el, { channelKey: 'col_' + field.id, label: $store.i18n.t('studio.blocks.collection.pickerColorLabel'), defaultColor: '#C8AA6E', getHex: () => field.cardColor || '', setHex: (c) => $store.characters.setCollectionCardColor(field, c) })"
                     data-protect-circle data-protect-radius
                     class="w-5 h-5 rounded-full border border-white/30 hover:border-white cursor-pointer shrink-0"
                     :style="\`background: \${field.cardColor || ${accentExpr}};\`"
-                    title="Color de acento predeterminado de las tarjetas"></button>
+                    title="${escapeHtmlAttr(t('studio.blocks.collection.colorBtnTitle'))}"></button>
 
                   <div class="flex items-center gap-1">
-                    <span class="text-[10px] font-mono opacity-65" style="color: var(--wiki-text-muted);">Cada tarjeta es:</span>
+                    <span class="text-[10px] font-mono opacity-65" style="color: var(--wiki-text-muted);">${t('studio.blocks.collection.eachCardIs')}</span>
                     <input type="text" x-model="field.itemNoun" @input="$store.characters.scheduleAutoSave()"
-                      placeholder="entrada"
-                      title="Nombre singular (ej. habilidad, arma, hechizo, vínculo)"
+                      placeholder="${escapeHtmlAttr(t('studio.blocks.collection.defaultNoun'))}"
+                      title="${escapeHtmlAttr(t('studio.blocks.collection.nounTitle'))}"
                       class="no-multiline w-24 px-2 py-0.5 rounded bg-black/35 border border-white/10 text-[11px] font-mono focus:outline-none"
                       style="color: var(--wiki-text-main);" />
                   </div>
@@ -2024,10 +2027,10 @@ export function renderStudioBlockTemplates(
                     style="background: rgba(0,0,0,0.3); border-color: var(--wiki-border, rgba(255,255,255,0.1));">
                     <button type="button" @click="field.layoutCols = 1; $store.characters.scheduleAutoSave()"
                       class="px-1.5 py-0.5 rounded cursor-pointer"
-                      :style="(field.layoutCols || 1) === 1 ? \`background: \${field.cardColor || ${accentExpr}}; color: #111; font-weight: 700;\` : 'color: var(--wiki-text-muted);'">1 col</button>
+                      :style="(field.layoutCols || 1) === 1 ? \`background: \${field.cardColor || ${accentExpr}}; color: #111; font-weight: 700;\` : 'color: var(--wiki-text-muted);'">${t('studio.common.colUnit', { count: 1 })}</button>
                     <button type="button" @click="field.layoutCols = 2; $store.characters.scheduleAutoSave()"
                       class="px-1.5 py-0.5 rounded cursor-pointer"
-                      :style="(field.layoutCols || 1) === 2 ? \`background: \${field.cardColor || ${accentExpr}}; color: #111; font-weight: 700;\` : 'color: var(--wiki-text-muted);'">2 col</button>
+                      :style="(field.layoutCols || 1) === 2 ? \`background: \${field.cardColor || ${accentExpr}}; color: #111; font-weight: 700;\` : 'color: var(--wiki-text-muted);'">${t('studio.common.colUnit', { count: 2 })}</button>
                   </div>
                 </div>
 
@@ -2036,7 +2039,7 @@ export function renderStudioBlockTemplates(
                   @click.stop="openSidebarForColumn(field.id, 'template', null)"
                   class="wiki-flat-btn is-primary !py-1 !px-2 text-[11px] shrink-0">
                   <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                  <span>Añadir campo a tarjeta</span>
+                  <span>${t('studio.blocks.collection.addFieldToCard')}</span>
                 </button>
               </div>
 
@@ -2057,13 +2060,13 @@ export function renderStudioBlockTemplates(
                       :value="$store.characters.getCollectionPlaceholder(field, 'title', '')"
                       data-studio-placeholder-input="collection_title"
                       @input="$store.characters.setCollectionPlaceholder(field, 'title', $event.target.value)"
-                      :placeholder="'Nombre de ' + (field.itemNoun || 'entrada') + '...'"
-                      title="Placeholder del título de cada tarjeta en la ficha"
+                      :placeholder="$store.i18n.t('studio.blocks.collection.titlePlaceholder', { noun: field.itemNoun || $store.i18n.t('studio.blocks.collection.defaultNoun') })"
+                      title="${escapeHtmlAttr(t('studio.blocks.collection.titlePlaceholderTip'))}"
                       class="no-multiline flex-1 min-w-0 bg-transparent border-none text-sm sm:text-base font-bold focus:outline-none placeholder-white/30"
                       style="color: var(--wiki-text-muted, #94a3b8); font-family: var(--font-wiki-heading, inherit);" />
                   </div>
                   <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.06] opacity-75 shrink-0"
-                    style="color: var(--wiki-text-muted);">Molde de tarjeta</span>
+                    style="color: var(--wiki-text-muted);">${t('studio.blocks.collection.templateBadge')}</span>
                 </div>
 
                 <!-- Grilla Bento real de 12 columnas de campos del molde -->
@@ -2078,7 +2081,7 @@ export function renderStudioBlockTemplates(
                           x-model="field.label"
                           :data-studio-focus="field.id"
                           @input="$store.characters.scheduleAutoSave()"
-                          placeholder="Nombre del campo..."
+                          placeholder="${escapeHtmlAttr(t('studio.containers.fieldNamePlaceholder'))}"
                           class="no-multiline flex-1 min-w-[72px] bg-transparent border-none text-xs font-semibold tracking-wide focus:outline-none placeholder-white/25"
                           style="color: var(--wiki-text-main, #f1f5f9);" />
 
@@ -2090,7 +2093,7 @@ export function renderStudioBlockTemplates(
                               @click="tfWidthMenu = (tfWidthMenu === cFieldIdx ? null : cFieldIdx)"
                               class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold hover:bg-white/10 cursor-pointer"
                               style="color: var(--wiki-text-muted);"
-                              title="Cambiar proporción dentro de la tarjeta"
+                              title="${escapeHtmlAttr(t('studio.blocks.collection.widthBtnTitle'))}"
                               x-text="$store.characters.getStudioWidthLabel(field.width)"></button>
                             <div x-show="tfWidthMenu === cFieldIdx" x-cloak @click.outside="tfWidthMenu = null"
                               class="absolute right-0 mt-1 w-32 p-1 rounded-xl border shadow-2xl z-50 space-y-0.5"
@@ -2107,22 +2110,22 @@ export function renderStudioBlockTemplates(
                           </div>
                           <button type="button" x-show="cFieldIdx > 0"
                             @click="$store.characters.moveCollectionTemplateField(colParent, cFieldIdx, -1)"
-                            class="p-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="Mover antes">
+                            class="p-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="${escapeHtmlAttr(t('studio.blocks.collection.moveBeforeTitle'))}">
                             <i data-lucide="chevron-left" class="w-3 h-3"></i>
                           </button>
                           <button type="button" x-show="cFieldIdx < (colParent.templateFields || []).length - 1"
                             @click="$store.characters.moveCollectionTemplateField(colParent, cFieldIdx, 1)"
-                            class="p-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="Mover después">
+                            class="p-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="${escapeHtmlAttr(t('studio.blocks.collection.moveAfterTitle'))}">
                             <i data-lucide="chevron-right" class="w-3 h-3"></i>
                           </button>
                           <button type="button"
                             @click="$store.characters.duplicateCollectionTemplateField(colParent, cFieldIdx)"
-                            class="p-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="Duplicar campo">
+                            class="p-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="${escapeHtmlAttr(t('studio.blocks.collection.duplicateFieldTitle'))}">
                             <i data-lucide="copy" class="w-3 h-3"></i>
                           </button>
                           <button type="button"
                             @click="$store.characters.removeCollectionTemplateField(colParent, cFieldIdx)"
-                            class="p-0.5 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer" title="Quitar campo">
+                            class="p-0.5 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer" title="${escapeHtmlAttr(t('studio.blocks.collection.removeFieldTitle'))}">
                             <i data-lucide="trash-2" class="w-3 h-3"></i>
                           </button>
                         </div>
@@ -2138,13 +2141,13 @@ export function renderStudioBlockTemplates(
                 <!-- Pie del molde para arrastrar o sumar más bloques -->
                 <div class="pt-2 border-t flex items-center justify-between gap-2 flex-wrap" style="border-color: var(--wiki-border, rgba(255,255,255,0.07));">
                   <span class="text-[11px] opacity-60" style="color: var(--wiki-text-muted);">
-                    Arrastra cualquier bloque aquí o pulsa «Añadir campo» para diseñar tu tarjeta ideal.
+                    ${t('studio.blocks.collection.footerHint')}
                   </span>
                   <button type="button"
                     @click.stop="openSidebarForColumn(field.id, 'template', (field.templateFields || []).length - 1)"
                     class="wiki-flat-btn !py-1 !px-2 text-[11px]">
                     <i data-lucide="plus" class="w-3 h-3" :style="\`color: \${field.cardColor || ${accentExpr}};\`"></i>
-                    <span>Añadir campo</span>
+                    <span>${t('studio.blocks.collection.addField')}</span>
                   </button>
                 </div>
               </div>`
@@ -2153,7 +2156,7 @@ export function renderStudioBlockTemplates(
                 <div class="flex items-center gap-2 flex-wrap flex-1 min-w-0">
                   <div x-show="(field.items || []).length > 1" class="relative w-48 max-w-full">
                     <i data-lucide="search" class="w-3.5 h-3.5 opacity-55 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style="color: var(--wiki-text-muted);"></i>
-                    <input type="text" data-allow-when-locked="true" x-model="colSearch" :placeholder="'Buscar ' + (field.itemNoun || 'entrada') + '...'"
+                    <input type="text" data-allow-when-locked="true" x-model="colSearch" :placeholder="$store.i18n.t('studio.blocks.collection.searchPlaceholder', { noun: field.itemNoun || $store.i18n.t('studio.blocks.collection.defaultNoun') })"
                       style="padding-left: 1.85rem !important;"
                       class="no-multiline form-input text-xs !py-1.5 !pr-2 w-full" />
                   </div>
@@ -2164,7 +2167,7 @@ export function renderStudioBlockTemplates(
                       :style="colTag === 'all'
                         ? \`background: color-mix(in srgb, \${field.cardColor || ${accentExpr}} 18%, transparent); border-color: \${field.cardColor || ${accentExpr}}; color: var(--wiki-text-main);\`
                         : 'background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.1); color: var(--wiki-text-muted);'">
-                      Todas
+                      ${t('studio.common.all')}
                     </button>
                     <template x-for="tf in $store.characters.getCollectionTagFilters(field)" :key="tf.tag">
                       <button type="button" data-allow-when-locked="true" @click="colTag = (colTag === tf.tag ? 'all' : tf.tag)"
@@ -2181,7 +2184,7 @@ export function renderStudioBlockTemplates(
                   <button type="button" data-allow-when-locked="true" x-show="(field.items || []).length > 1"
                     @click="$store.characters.setAllCollectionItemsCollapsed(field, !(field.items || []).every(i => i.collapsed))"
                     class="wiki-flat-btn !py-1 !px-2 text-[11px]"
-                    :title="(field.items || []).every(i => i.collapsed) ? 'Expandir todas' : 'Colapsar todas'">
+                    :title="(field.items || []).every(i => i.collapsed) ? $store.i18n.t('studio.blocks.collection.expandAllTitle') : $store.i18n.t('studio.blocks.collection.collapseAllTitle')">
                     <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
                   </button>
                   <button type="button"
@@ -2190,7 +2193,7 @@ export function renderStudioBlockTemplates(
                     @click="$store.characters.addCollectionItem(field); colTag = 'all'; colSearch = ''; ${inlineRootRefresh}"
                     class="wiki-flat-btn is-primary !py-1 !px-2.5">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                    <span x-text="'Añadir ' + (field.itemNoun || 'entrada')"></span>
+                    <span x-text="$store.i18n.t('studio.blocks.collection.addItem', { noun: field.itemNoun || $store.i18n.t('studio.blocks.collection.defaultNoun') })"></span>
                   </button>
                 </div>
               </div>
@@ -2222,7 +2225,7 @@ export function renderStudioBlockTemplates(
                           <div class="flex items-center gap-2 flex-wrap">
                             <input type="text" x-model="item.title"
                               @input="$store.characters.syncCollectionSummary(field); $store.characters.scheduleAutoSave()"
-                              :placeholder="$store.characters.getCollectionPlaceholder(field, 'title', 'Nombre de ' + (field.itemNoun || 'entrada') + '...')"
+                              :placeholder="$store.characters.getCollectionPlaceholder(field, 'title', $store.i18n.t('studio.blocks.collection.titlePlaceholder', { noun: field.itemNoun || $store.i18n.t('studio.blocks.collection.defaultNoun') }))"
                               class="no-multiline flex-1 min-w-[140px] bg-transparent border-none text-sm sm:text-base font-bold focus:outline-none placeholder-white/30"
                               style="color: var(--wiki-text-main, #f1f5f9); font-family: var(--font-wiki-heading, inherit);" />
 
@@ -2247,31 +2250,31 @@ export function renderStudioBlockTemplates(
                         <label class="relative w-4 h-4 rounded-full border border-white/25 cursor-pointer shrink-0 overflow-hidden opacity-60 hover:opacity-100 transition-opacity"
                           data-protect-circle data-protect-radius
                           :style="\`background: \${item.color || field.cardColor || ${accentExpr}};\`"
-                          title="Color de acento de esta tarjeta">
+                          title="${escapeHtmlAttr(t('studio.blocks.collection.itemColorTitle'))}">
                           <input type="color" :value="item.color || field.cardColor || '#C8AA6E'"
                             @input="$store.characters.setCollectionItemColor(item, $event.target.value)"
                             class="opacity-0 absolute inset-0 w-full h-full cursor-pointer" />
                         </label>
                         <button type="button" @click="$store.characters.moveCollectionItem(field, item.id, -1)"
-                          class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="Subir">
+                          class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="${escapeHtmlAttr(t('studio.common.moveUp'))}">
                           <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
                         </button>
                         <button type="button" @click="$store.characters.moveCollectionItem(field, item.id, 1)"
-                          class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="Bajar">
+                          class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="${escapeHtmlAttr(t('studio.common.moveDown'))}">
                           <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
                         </button>
                         <button type="button" @click="$store.characters.duplicateCollectionItem(field, item.id)"
-                          class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="Duplicar">
+                          class="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer" title="${escapeHtmlAttr(t('studio.common.duplicate'))}">
                           <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                         </button>
                         <button type="button" @click="$store.characters.removeCollectionItem(field, item.id)"
-                          class="p-1 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer" title="Eliminar">
+                          class="p-1 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 cursor-pointer" title="${escapeHtmlAttr(t('studio.common.delete'))}">
                           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                         </button>
                         <button type="button" @click="$store.characters.toggleCollectionItemCollapsed(field, item.id)"
                           class="p-1 rounded hover:bg-white/10 cursor-pointer"
                           :style="\`color: \${item.color || field.cardColor || ${accentExpr}};\`"
-                          :title="item.collapsed ? 'Expandir tarjeta' : 'Colapsar tarjeta'">
+                          :title="item.collapsed ? $store.i18n.t('studio.blocks.collection.expandCardTitle') : $store.i18n.t('studio.blocks.collection.collapseCardTitle')">
                           <i data-lucide="chevron-right" class="w-4 h-4 transition-transform duration-150"
                             :class="item.collapsed ? '' : 'rotate-90'"></i>
                         </button>
@@ -2302,12 +2305,12 @@ export function renderStudioBlockTemplates(
                         <div class="space-y-2.5">
                           <div class="flex items-center gap-2 flex-wrap">
                             <input type="text" x-model="item.tag" @input="$store.characters.syncCollectionSummary(field); $store.characters.scheduleAutoSave()"
-                              placeholder="Tipo / Etiqueta..." class="no-multiline form-input text-xs w-32" />
+                              placeholder="${escapeHtmlAttr(t('studio.blocks.collection.legacyTagPlaceholder'))}" class="no-multiline form-input text-xs w-32" />
                             <input type="text" x-model="item.subtitle" @input="$store.characters.syncCollectionSummary(field); $store.characters.scheduleAutoSave()"
-                              placeholder="Subtítulo..." class="no-multiline form-input text-xs flex-1 min-w-[120px]" />
+                              placeholder="${escapeHtmlAttr(t('studio.blocks.collection.legacySubtitlePlaceholder'))}" class="no-multiline form-input text-xs flex-1 min-w-[120px]" />
                           </div>
                           <textarea x-model="item.description" @input="$store.characters.syncCollectionSummary(field); $store.characters.scheduleAutoSave()"
-                            rows="2" placeholder="Descripción..." class="form-textarea text-xs leading-relaxed w-full"></textarea>
+                            rows="2" placeholder="${escapeHtmlAttr(t('studio.blocks.collection.legacyDescPlaceholder'))}" class="form-textarea text-xs leading-relaxed w-full"></textarea>
                         </div>
                       </template>
                     </div>
@@ -2319,11 +2322,11 @@ export function renderStudioBlockTemplates(
               <div x-show="(field.items || []).length === 0"
                 class="py-8 px-4 rounded-2xl border border-dashed text-center text-xs space-y-2.5"
                 style="border-color: var(--wiki-border, rgba(255,255,255,0.14)); color: var(--wiki-text-muted); background: rgba(0,0,0,0.16);">
-                <div x-text="'Aún no has añadido ninguna ' + (field.itemNoun || 'entrada') + '.'"></div>
+                <div x-text="$store.i18n.t('studio.blocks.collection.emptyState', { noun: field.itemNoun || $store.i18n.t('studio.blocks.collection.defaultNoun') })"></div>
                 <button type="button" @click="$store.characters.addCollectionItem(field); ${inlineRootRefresh}"
                   class="wiki-flat-btn is-primary">
                   <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                  <span x-text="'Añadir primera ' + (field.itemNoun || 'entrada')"></span>
+                  <span x-text="$store.i18n.t('studio.blocks.collection.addFirstItem', { noun: field.itemNoun || $store.i18n.t('studio.blocks.collection.defaultNoun') })"></span>
                 </button>
               </div>`
         }

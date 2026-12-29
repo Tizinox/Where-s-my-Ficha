@@ -5,6 +5,8 @@
  */
 
 import { type AlpineRegistry, registerUiControllers } from '@ui/controllers/uiControllers';
+import { t } from '@core/i18n/index.ts';
+import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
 import { renderDynamicBg } from '@ui/layout/dynamicBg';
 import { renderHeader } from '@ui/layout/header';
 import { renderSidebar } from '@ui/layout/sidebar';
@@ -35,7 +37,7 @@ export function renderAppShellHtml(): string {
     <!-- =======================================================
        MAIN CONTENT — Contenedor y Pestañas de la Ficha
        ======================================================= -->
-    <main id="app-content" role="main" aria-label="Contenido de la ficha" x-show="$store.app.activeView === 'editor'"
+    <main id="app-content" role="main" aria-label="${escapeHtmlAttr(t('nav.mainContentAria'))}" x-show="$store.app.activeView === 'editor'"
       x-cloak>
 
       ${renderSheetSkeleton()}
@@ -43,12 +45,12 @@ export function renderAppShellHtml(): string {
       <!-- Sin personaje activo -->
       <div x-show="!$store.characters.loading && !$store.characters.active" x-cloak class="empty-state">
         <i data-lucide="user" class="w-12 h-12"></i>
-        <h2 class="font-title" style="font-size:1.5rem;color:var(--text-primary);">Ningún personaje seleccionado</h2>
+        <h2 class="font-title" style="font-size:1.5rem;color:var(--text-primary);">${t('emptyState.noCharacterTitle')}</h2>
         <p style="font-size:0.85rem;color:var(--text-muted);max-width:280px;text-align:center;">
-          Crea una nueva ficha o selecciona un personaje desde el panel principal.</p>
+          ${t('emptyState.noCharacterDesc')}</p>
         <button class="header-btn-accent mt-3" @click="$store.characters.createNew()">
           <i data-lucide="plus" class="w-4 h-4"></i>
-          Crear Ficha
+          ${t('common.createSheet')}
         </button>
       </div>
 

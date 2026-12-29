@@ -2,6 +2,9 @@
  * @file src/ui/views/settings/settingsEnvironment.ts
  */
 
+import { t } from '@core/i18n/index.ts';
+import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
+
 export function renderSettingsEnvironment(): string {
   return `<!-- SUB-PESTAÑA 3: FONDOS DE PANTALLA (DIRECTO E INTERACTIVO) -->
 <div x-data="{
@@ -51,8 +54,8 @@ export function renderSettingsEnvironment(): string {
   }" x-effect="syncLightOutTimer()" class="space-y-5">
 
   <div class="wiki-settings-pane-head">
-    <h2 class="wiki-settings-pane-title">Fondos de Pantalla</h2>
-    <p class="wiki-settings-pane-desc">Elige una vista y haz clic o arrastra una imagen o GIF sobre el visor. La portada de la cabecera del panel se ajusta desde «Personalizar» en el Panel Principal.</p>
+    <h2 class="wiki-settings-pane-title">${t('settings.environment.title')}</h2>
+    <p class="wiki-settings-pane-desc">${t('settings.environment.desc')}</p>
   </div>
 
   <!-- Inputs ocultos (IDs estables para accesibilidad y tests) -->
@@ -72,19 +75,19 @@ export function renderSettingsEnvironment(): string {
       :class="{ 'is-active': $store.settings.activeEnvSurface === 'dashboard' }"
       class="wiki-segmented-btn flex-1 justify-center">
       <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
-      <span>Panel Principal</span>
+      <span>${t('settings.environment.surfaceDashboard')}</span>
     </button>
     <button type="button" @click="$store.settings.setEnvSurface('tierlist')"
       :class="{ 'is-active': $store.settings.activeEnvSurface === 'tierlist' }"
       class="wiki-segmented-btn flex-1 justify-center">
       <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
-      <span>Tier List</span>
+      <span>${t('settings.environment.surfaceTierlist')}</span>
     </button>
     <button type="button" @click="$store.settings.setEnvSurface('character')"
       :class="{ 'is-active': $store.settings.activeEnvSurface === 'character' }"
       class="wiki-segmented-btn flex-1 justify-center">
       <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-      <span>Ficha Abierta</span>
+      <span>${t('settings.environment.surfaceCharacter')}</span>
     </button>
   </div>
 
@@ -153,9 +156,9 @@ export function renderSettingsEnvironment(): string {
         :class="$store.settings.dashboardBgMode === 'pattern' ? 'opacity-70 group-hover:opacity-100' : 'opacity-90 group-hover:opacity-100'">
         <i data-lucide="image-plus" class="w-6 h-6" style="color: var(--wiki-accent);"></i>
         <span class="text-xs font-medium" style="color: var(--wiki-text-main);"
-          x-text="$store.settings.dashboardBgMode === 'pattern' ? 'Cuadrícula simple activa' : 'Haz clic o arrastra una imagen o GIF aquí'"></span>
+          x-text="$store.settings.dashboardBgMode === 'pattern' ? $store.i18n.t('settings.environment.gridActive') : $store.i18n.t('settings.environment.dropPrompt')"></span>
         <span class="text-[11px]" style="color: var(--wiki-text-dim);"
-          x-text="$store.settings.dashboardBgMode === 'pattern' ? 'Haz clic o arrastra una imagen para cambiar al instante' : ($store.settings.unlockedVideoBg ? 'PNG, JPG, WebP, GIF o MP4/WebM (máx. 12 MB · 25s · 1080p)' : 'PNG, JPG, WebP o GIF · también puedes pegar con Ctrl+V')"></span>
+          x-text="$store.settings.dashboardBgMode === 'pattern' ? $store.i18n.t('settings.environment.gridHint') : ($store.settings.unlockedVideoBg ? $store.i18n.t('settings.environment.videoFormatsHint') : $store.i18n.t('settings.environment.imageFormatsHint'))"></span>
       </div>
 
       <!-- Secreto "Apagar la luz": aparece despacio tras unos segundos en oscuridad total -->
@@ -173,12 +176,12 @@ export function renderSettingsEnvironment(): string {
             <span x-show="lightOutLevel >= 2"
               class="text-[11px] font-mono tracking-[0.28em] uppercase animate-pulse transition-opacity duration-1000"
               style="color: var(--wiki-accent);">
-              · · · SEÑAL DETECTADA · · ·
+              ${t('settings.environment.signalDetected')}
             </span>
             <span x-show="lightOutLevel >= 3"
               class="text-[10px] tracking-wider opacity-60 group-hover/sig:opacity-100 transition-opacity duration-700"
               style="color: var(--wiki-text-dim);">
-              Haz clic para sintonizar
+              ${t('settings.environment.clickToTune')}
             </span>
           </button>
         </div>
@@ -192,8 +195,8 @@ export function renderSettingsEnvironment(): string {
       <div x-show="$store.settings.dashboardBgMode === 'dynamic'"
         class="absolute inset-x-0 bottom-0 px-3 py-2 flex items-center justify-between gap-2 text-[11px] pointer-events-none"
         style="background: linear-gradient(to top, rgba(6,8,12,0.82), transparent); color: rgba(255,255,255,0.85);">
-        <span>Siguiendo al último personaje abierto</span>
-        <span class="opacity-70 group-hover:opacity-100 transition-opacity">Clic o arrastra para subir imagen propia</span>
+        <span>${t('settings.environment.followingCharacter')}</span>
+        <span class="opacity-70 group-hover:opacity-100 transition-opacity">${t('settings.environment.clickOrDragOwn')}</span>
       </div>
 
       <!-- Barra flotante limpia sobre imagen o fondo animado cargado -->
@@ -201,12 +204,12 @@ export function renderSettingsEnvironment(): string {
         class="absolute inset-x-0 bottom-0 px-3 py-2.5 flex items-center justify-between gap-2 transition-opacity duration-150 opacity-90 group-hover:opacity-100"
         style="background: linear-gradient(to top, rgba(6,8,12,0.88) 0%, rgba(6,8,12,0.45) 65%, transparent 100%);">
         <span class="text-[11px] text-white/70 pointer-events-none hidden sm:inline"
-          x-text="$store.settings.isAnimatedBg($store.settings.dashboardBgUrl) ? 'Fondo animado adaptado a tu tema actual' : ($store.settings.isVideoBg($store.settings.dashboardBgUrl) ? 'Video en bucle silencioso (pausa automática en segundo plano)' : 'Clic en el visor o arrastra otra imagen para cambiar')"></span>
+          x-text="$store.settings.isAnimatedBg($store.settings.dashboardBgUrl) ? $store.i18n.t('settings.environment.animatedHint') : ($store.settings.isVideoBg($store.settings.dashboardBgUrl) ? $store.i18n.t('settings.environment.videoLoopHint') : $store.i18n.t('settings.environment.viewerChangeHint'))"></span>
         <div class="flex items-center gap-1.5 ml-auto" @click.stop>
           <button type="button" @click="$store.settings.triggerEnvBgUpload('dashboard')"
             class="wiki-flat-btn !px-2 !py-1 text-xs !text-white/90 hover:!text-[var(--wiki-accent)]">
             <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-            <span>Cambiar</span>
+            <span>${t('common.change')}</span>
           </button>
           <template x-if="!$store.settings.isSpecialBg($store.settings.dashboardBgUrl)">
             <div class="contents">
@@ -214,17 +217,17 @@ export function renderSettingsEnvironment(): string {
               <button type="button" @click="$store.settings.openCropperForDashboard()"
                 class="wiki-flat-btn !px-2 !py-1 text-xs !text-white/90 hover:!text-[var(--wiki-accent)]">
                 <i data-lucide="crop" class="w-3.5 h-3.5"></i>
-                <span>Encuadrar</span>
+                <span>${t('settings.environment.frame')}</span>
               </button>
               <button type="button" @click="$store.settings.resetDashboardBgFrame()"
-                class="wiki-flat-btn !p-1.5 !text-white/80 hover:!text-white" title="Restablecer encuadre">
+                class="wiki-flat-btn !p-1.5 !text-white/80 hover:!text-white" title="${escapeHtmlAttr(t('settings.environment.resetFrame'))}">
                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
               </button>
             </div>
           </template>
           <span class="wiki-flat-divider !bg-white/20"></span>
           <button type="button" @click="$store.settings.removeDashboardBgImage()"
-            class="wiki-flat-btn is-danger !p-1.5" title="Quitar fondo">
+            class="wiki-flat-btn is-danger !p-1.5" title="${escapeHtmlAttr(t('settings.environment.removeBg'))}">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
           </button>
         </div>
@@ -235,39 +238,39 @@ export function renderSettingsEnvironment(): string {
         class="absolute inset-0 flex flex-col items-center justify-center gap-1.5 backdrop-blur-[2px] pointer-events-none"
         style="background: rgba(8,10,14,0.72);">
         <i data-lucide="upload-cloud" class="w-7 h-7" style="color: var(--wiki-accent);"></i>
-        <span class="text-xs font-semibold" style="color: var(--wiki-text-main);">Suelta tu imagen o GIF aquí</span>
+        <span class="text-xs font-semibold" style="color: var(--wiki-text-main);">${t('settings.environment.dropHere')}</span>
       </div>
     </div>
 
     <section class="wiki-settings-section space-y-4">
       <!-- Modo -->
       <div class="space-y-2">
-        <label class="text-xs font-semibold uppercase tracking-wider block" style="color: var(--wiki-text-muted);">Modo de fondo</label>
+        <label class="text-xs font-semibold uppercase tracking-wider block" style="color: var(--wiki-text-muted);">${t('settings.environment.modeLabel')}</label>
         <div class="wiki-segmented w-full">
           <button type="button" @click="$store.settings.dashboardBgMode = 'pattern'; $store.settings.saveDashboardBgSettings()"
             :class="{ 'is-active': $store.settings.dashboardBgMode === 'pattern' }"
-            class="wiki-segmented-btn flex-1 justify-center">Cuadrícula simple</button>
+            class="wiki-segmented-btn flex-1 justify-center">${t('settings.environment.modePattern')}</button>
           <button type="button" @click="$store.settings.dashboardBgMode = 'custom'; $store.settings.saveDashboardBgSettings()"
             :class="{ 'is-active': $store.settings.dashboardBgMode === 'custom' }"
-            class="wiki-segmented-btn flex-1 justify-center">Imagen o GIF</button>
+            class="wiki-segmented-btn flex-1 justify-center">${t('settings.environment.modeCustom')}</button>
           <button type="button" @click="$store.settings.dashboardBgMode = 'dynamic'; $store.settings.saveDashboardBgSettings()"
             :class="{ 'is-active': $store.settings.dashboardBgMode === 'dynamic' }"
-            class="wiki-segmented-btn flex-1 justify-center">Del personaje abierto</button>
+            class="wiki-segmented-btn flex-1 justify-center">${t('settings.environment.modeDynamic')}</button>
         </div>
       </div>
 
       <!-- Fondos incluidos + flecha secreta para Fondos Animados -->
       <div class="space-y-2 pt-2 border-t" style="border-color: var(--wiki-border);">
         <div class="flex items-center gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wider" style="color: var(--wiki-text-muted);">Fondos incluidos</span>
+          <span class="text-xs font-semibold uppercase tracking-wider" style="color: var(--wiki-text-muted);">${t('settings.environment.includedBgs')}</span>
           <template x-if="$store.settings.unlockedAnimatedBgs">
             <button type="button" @click="showAnimatedGallery = !showAnimatedGallery"
               class="wiki-flat-btn !px-1.5 !py-0.5 text-[11px] inline-flex items-center gap-1"
               :style="showAnimatedGallery ? 'color: var(--wiki-accent);' : 'color: var(--wiki-text-dim);'"
-              title="Mostrar u ocultar galería de fondos animados">
+              title="${escapeHtmlAttr(t('settings.environment.animatedToggleTitle'))}">
               <i data-lucide="chevron-right" class="w-3.5 h-3.5 transition-transform duration-200"
                 :class="showAnimatedGallery ? 'rotate-90' : ''"></i>
-              <span class="uppercase tracking-wider font-semibold">Animados</span>
+              <span class="uppercase tracking-wider font-semibold">${t('settings.environment.animatedLabel')}</span>
             </button>
           </template>
         </div>
@@ -314,7 +317,7 @@ export function renderSettingsEnvironment(): string {
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t" style="border-color: var(--wiki-border);">
         <div class="space-y-1.5">
           <div class="flex justify-between text-xs">
-            <span class="font-medium" style="color: var(--wiki-text-main);">Oscurecer fondo</span>
+            <span class="font-medium" style="color: var(--wiki-text-main);">${t('settings.environment.darken')}</span>
             <span class="font-mono font-semibold" x-text="\`\${$store.settings.dashboardBgOpacity}%\`"></span>
           </div>
           <input type="range" min="0" max="100" step="5" x-model.number="$store.settings.dashboardBgOpacity"
@@ -322,7 +325,7 @@ export function renderSettingsEnvironment(): string {
         </div>
         <div class="space-y-1.5">
           <div class="flex justify-between text-xs">
-            <span class="font-medium" style="color: var(--wiki-text-main);">Desenfoque</span>
+            <span class="font-medium" style="color: var(--wiki-text-main);">${t('settings.environment.blur')}</span>
             <span class="font-mono font-semibold" x-text="\`\${$store.settings.dashboardBgBlur} px\`"></span>
           </div>
           <input type="range" min="0" max="30" step="1" x-model.number="$store.settings.dashboardBgBlur"
@@ -403,9 +406,9 @@ export function renderSettingsEnvironment(): string {
         :class="$store.settings.tierlistBgMode === 'pattern' ? 'opacity-70 group-hover:opacity-100' : 'opacity-90 group-hover:opacity-100'">
         <i data-lucide="image-plus" class="w-6 h-6" style="color: var(--wiki-accent);"></i>
         <span class="text-xs font-medium" style="color: var(--wiki-text-main);"
-          x-text="$store.settings.tierlistBgMode === 'pattern' ? 'Cuadrícula simple activa' : 'Haz clic o arrastra una imagen o GIF aquí'"></span>
+          x-text="$store.settings.tierlistBgMode === 'pattern' ? $store.i18n.t('settings.environment.gridActive') : $store.i18n.t('settings.environment.dropPrompt')"></span>
         <span class="text-[11px]" style="color: var(--wiki-text-dim);"
-          x-text="$store.settings.tierlistBgMode === 'pattern' ? 'Haz clic o arrastra una imagen para cambiar al instante' : ($store.settings.unlockedVideoBg ? 'PNG, JPG, WebP, GIF o MP4/WebM (máx. 12 MB · 25s · 1080p)' : 'PNG, JPG, WebP o GIF · también puedes pegar con Ctrl+V')"></span>
+          x-text="$store.settings.tierlistBgMode === 'pattern' ? $store.i18n.t('settings.environment.gridHint') : ($store.settings.unlockedVideoBg ? $store.i18n.t('settings.environment.videoFormatsHint') : $store.i18n.t('settings.environment.imageFormatsHint'))"></span>
       </div>
 
       <!-- Secreto "Apagar la luz" en Tier List -->
@@ -423,12 +426,12 @@ export function renderSettingsEnvironment(): string {
             <span x-show="lightOutLevel >= 2"
               class="text-[11px] font-mono tracking-[0.28em] uppercase animate-pulse transition-opacity duration-1000"
               style="color: var(--wiki-accent);">
-              · · · SEÑAL DETECTADA · · ·
+              ${t('settings.environment.signalDetected')}
             </span>
             <span x-show="lightOutLevel >= 3"
               class="text-[10px] tracking-wider opacity-60 group-hover/sig:opacity-100 transition-opacity duration-700"
               style="color: var(--wiki-text-dim);">
-              Haz clic para sintonizar
+              ${t('settings.environment.clickToTune')}
             </span>
           </button>
         </div>
@@ -440,20 +443,20 @@ export function renderSettingsEnvironment(): string {
       <div x-show="$store.settings.tierlistBgMode === 'sync'"
         class="absolute inset-x-0 bottom-0 px-3 py-2 flex items-center justify-between gap-2 text-[11px] pointer-events-none"
         style="background: linear-gradient(to top, rgba(6,8,12,0.82), transparent); color: rgba(255,255,255,0.85);">
-        <span>Sincronizado con el Panel Principal</span>
-        <span class="opacity-70 group-hover:opacity-100 transition-opacity">Clic o arrastra para usar imagen propia</span>
+        <span>${t('settings.environment.syncedWithDashboard')}</span>
+        <span class="opacity-70 group-hover:opacity-100 transition-opacity">${t('settings.environment.clickOrDragCustom')}</span>
       </div>
 
       <div x-show="$store.settings.tierlistBgMode === 'custom' && $store.settings.tierlistBgUrl"
         class="absolute inset-x-0 bottom-0 px-3 py-2.5 flex items-center justify-between gap-2 transition-opacity duration-150 opacity-90 group-hover:opacity-100"
         style="background: linear-gradient(to top, rgba(6,8,12,0.88) 0%, rgba(6,8,12,0.45) 65%, transparent 100%);">
         <span class="text-[11px] text-white/70 pointer-events-none hidden sm:inline"
-          x-text="$store.settings.isAnimatedBg($store.settings.tierlistBgUrl) ? 'Fondo animado adaptado a tu tema actual' : ($store.settings.isVideoBg($store.settings.tierlistBgUrl) ? 'Video en bucle silencioso (pausa automática en segundo plano)' : 'Clic en el visor o arrastra otra imagen para cambiar')"></span>
+          x-text="$store.settings.isAnimatedBg($store.settings.tierlistBgUrl) ? $store.i18n.t('settings.environment.animatedHint') : ($store.settings.isVideoBg($store.settings.tierlistBgUrl) ? $store.i18n.t('settings.environment.videoLoopHint') : $store.i18n.t('settings.environment.viewerChangeHint'))"></span>
         <div class="flex items-center gap-1.5 ml-auto" @click.stop>
           <button type="button" @click="$store.settings.triggerEnvBgUpload('tierlist')"
             class="wiki-flat-btn !px-2 !py-1 text-xs !text-white/90 hover:!text-[var(--wiki-accent)]">
             <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-            <span>Cambiar</span>
+            <span>${t('common.change')}</span>
           </button>
           <template x-if="!$store.settings.isSpecialBg($store.settings.tierlistBgUrl)">
             <div class="contents">
@@ -461,17 +464,17 @@ export function renderSettingsEnvironment(): string {
               <button type="button" @click="$store.settings.openCropperForTierlist()"
                 class="wiki-flat-btn !px-2 !py-1 text-xs !text-white/90 hover:!text-[var(--wiki-accent)]">
                 <i data-lucide="crop" class="w-3.5 h-3.5"></i>
-                <span>Encuadrar</span>
+                <span>${t('settings.environment.frame')}</span>
               </button>
               <button type="button" @click="$store.settings.resetTierlistBgFrame()"
-                class="wiki-flat-btn !p-1.5 !text-white/80 hover:!text-white" title="Restablecer encuadre">
+                class="wiki-flat-btn !p-1.5 !text-white/80 hover:!text-white" title="${escapeHtmlAttr(t('settings.environment.resetFrame'))}">
                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
               </button>
             </div>
           </template>
           <span class="wiki-flat-divider !bg-white/20"></span>
           <button type="button" @click="$store.settings.removeTierlistBgImage()"
-            class="wiki-flat-btn is-danger !p-1.5" title="Quitar fondo">
+            class="wiki-flat-btn is-danger !p-1.5" title="${escapeHtmlAttr(t('settings.environment.removeBg'))}">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
           </button>
         </div>
@@ -481,37 +484,37 @@ export function renderSettingsEnvironment(): string {
         class="absolute inset-0 flex flex-col items-center justify-center gap-1.5 backdrop-blur-[2px] pointer-events-none"
         style="background: rgba(8,10,14,0.72);">
         <i data-lucide="upload-cloud" class="w-7 h-7" style="color: var(--wiki-accent);"></i>
-        <span class="text-xs font-semibold" style="color: var(--wiki-text-main);">Suelta tu imagen o GIF aquí</span>
+        <span class="text-xs font-semibold" style="color: var(--wiki-text-main);">${t('settings.environment.dropHere')}</span>
       </div>
     </div>
 
     <section class="wiki-settings-section space-y-4">
       <div class="space-y-2">
-        <label class="text-xs font-semibold uppercase tracking-wider block" style="color: var(--wiki-text-muted);">Modo de fondo</label>
+        <label class="text-xs font-semibold uppercase tracking-wider block" style="color: var(--wiki-text-muted);">${t('settings.environment.modeLabel')}</label>
         <div class="wiki-segmented w-full">
           <button type="button" @click="$store.settings.tierlistBgMode = 'pattern'; $store.settings.saveTierlistBgSettings()"
             :class="{ 'is-active': $store.settings.tierlistBgMode === 'pattern' }"
-            class="wiki-segmented-btn flex-1 justify-center">Cuadrícula simple</button>
+            class="wiki-segmented-btn flex-1 justify-center">${t('settings.environment.modePattern')}</button>
           <button type="button" @click="$store.settings.tierlistBgMode = 'custom'; $store.settings.saveTierlistBgSettings()"
             :class="{ 'is-active': $store.settings.tierlistBgMode === 'custom' }"
-            class="wiki-segmented-btn flex-1 justify-center">Imagen o GIF</button>
+            class="wiki-segmented-btn flex-1 justify-center">${t('settings.environment.modeCustom')}</button>
           <button type="button" @click="$store.settings.tierlistBgMode = 'sync'; $store.settings.saveTierlistBgSettings()"
             :class="{ 'is-active': $store.settings.tierlistBgMode === 'sync' }"
-            class="wiki-segmented-btn flex-1 justify-center">Igual que el Panel</button>
+            class="wiki-segmented-btn flex-1 justify-center">${t('settings.environment.modeSync')}</button>
         </div>
       </div>
 
       <div class="space-y-2 pt-2 border-t" style="border-color: var(--wiki-border);">
         <div class="flex items-center gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wider" style="color: var(--wiki-text-muted);">Fondos incluidos</span>
+          <span class="text-xs font-semibold uppercase tracking-wider" style="color: var(--wiki-text-muted);">${t('settings.environment.includedBgs')}</span>
           <template x-if="$store.settings.unlockedAnimatedBgs">
             <button type="button" @click="showAnimatedGallery = !showAnimatedGallery"
               class="wiki-flat-btn !px-1.5 !py-0.5 text-[11px] inline-flex items-center gap-1"
               :style="showAnimatedGallery ? 'color: var(--wiki-accent);' : 'color: var(--wiki-text-dim);'"
-              title="Mostrar u ocultar galería de fondos animados">
+              title="${escapeHtmlAttr(t('settings.environment.animatedToggleTitle'))}">
               <i data-lucide="chevron-right" class="w-3.5 h-3.5 transition-transform duration-200"
                 :class="showAnimatedGallery ? 'rotate-90' : ''"></i>
-              <span class="uppercase tracking-wider font-semibold">Animados</span>
+              <span class="uppercase tracking-wider font-semibold">${t('settings.environment.animatedLabel')}</span>
             </button>
           </template>
         </div>
@@ -556,7 +559,7 @@ export function renderSettingsEnvironment(): string {
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t" style="border-color: var(--wiki-border);">
         <div class="space-y-1.5">
           <div class="flex justify-between text-xs">
-            <span class="font-medium" style="color: var(--wiki-text-main);">Oscurecer fondo</span>
+            <span class="font-medium" style="color: var(--wiki-text-main);">${t('settings.environment.darken')}</span>
             <span class="font-mono font-semibold" x-text="\`\${$store.settings.tierlistBgOpacity}%\`"></span>
           </div>
           <input type="range" min="0" max="100" step="5" x-model.number="$store.settings.tierlistBgOpacity"
@@ -564,7 +567,7 @@ export function renderSettingsEnvironment(): string {
         </div>
         <div class="space-y-1.5">
           <div class="flex justify-between text-xs">
-            <span class="font-medium" style="color: var(--wiki-text-main);">Desenfoque</span>
+            <span class="font-medium" style="color: var(--wiki-text-main);">${t('settings.environment.blur')}</span>
             <span class="font-mono font-semibold" x-text="\`\${$store.settings.tierlistBgBlur} px\`"></span>
           </div>
           <input type="range" min="0" max="30" step="1" x-model.number="$store.settings.tierlistBgBlur"
@@ -572,7 +575,7 @@ export function renderSettingsEnvironment(): string {
         </div>
         <div class="space-y-1.5">
           <div class="flex justify-between text-xs">
-            <span class="font-medium" style="color: var(--wiki-text-main);">Opacidad filas</span>
+            <span class="font-medium" style="color: var(--wiki-text-main);">${t('settings.environment.rowOpacity')}</span>
             <span class="font-mono font-semibold" x-text="\`\${$store.tierlist.rowOpacity ?? 40}%\`"></span>
           </div>
           <input type="range" min="0" max="100" step="5" :value="$store.tierlist.rowOpacity ?? 40"
@@ -586,20 +589,20 @@ export function renderSettingsEnvironment(): string {
   <div x-show="$store.settings.activeEnvSurface === 'character'" class="space-y-4">
     <!-- Selector rápido de personaje para editar sin salir de Configuración -->
     <div class="flex items-center justify-between gap-3 flex-wrap">
-      <span class="text-xs font-medium" style="color: var(--wiki-text-muted);">Personaje seleccionado</span>
+      <span class="text-xs font-medium" style="color: var(--wiki-text-muted);">${t('settings.environment.selectedCharacter')}</span>
       <template x-if="$store.characters.list.length > 0">
         <select class="wiki-input !w-auto min-w-[200px] max-w-full !py-1 !text-xs"
           :value="$store.characters.activeId || ''"
           @change="if ($el.value) $store.characters.selectActive($el.value)">
-          <option value="" x-show="!$store.characters.activeId">Elige un personaje...</option>
+          <option value="" x-show="!$store.characters.activeId">${t('settings.environment.chooseCharacter')}</option>
           <template x-for="ch in $store.characters.list" :key="'env-char-opt-' + ch.id">
             <option :value="ch.id" :selected="$store.characters.activeId === ch.id"
-              x-text="ch.basics?.name || ch.name || 'Sin nombre'"></option>
+              x-text="ch.basics?.name || ch.name || $store.i18n.t('common.unnamed')"></option>
           </template>
         </select>
       </template>
       <template x-if="$store.characters.list.length === 0">
-        <span class="text-xs" style="color: var(--wiki-text-dim);">Aún no hay fichas creadas.</span>
+        <span class="text-xs" style="color: var(--wiki-text-dim);">${t('settings.environment.noSheetsYet')}</span>
       </template>
     </div>
 
@@ -679,10 +682,10 @@ export function renderSettingsEnvironment(): string {
         <i data-lucide="image-plus" class="w-6 h-6" style="color: var(--wiki-accent);"></i>
         <span class="text-xs font-medium" style="color: var(--wiki-text-main);"
           x-text="!$store.characters.active
-            ? 'Elige un personaje arriba para editar su fondo'
-            : (($store.characters.active?.presentation?.background?.mode || 'pattern') === 'pattern' ? 'Cuadrícula simple activa' : 'Haz clic o arrastra una imagen o GIF aquí')"></span>
+            ? $store.i18n.t('settings.environment.selectCharAbove')
+            : (($store.characters.active?.presentation?.background?.mode || 'pattern') === 'pattern' ? $store.i18n.t('settings.environment.gridActive') : $store.i18n.t('settings.environment.dropPrompt'))"></span>
         <span class="text-[11px]" style="color: var(--wiki-text-dim);" x-show="$store.characters.active"
-          x-text="($store.characters.active?.presentation?.background?.mode || 'pattern') === 'pattern' ? 'Haz clic o arrastra una imagen para cambiar al instante' : ($store.settings.unlockedVideoBg ? 'PNG, JPG, WebP, GIF o MP4/WebM (máx. 12 MB · 25s · 1080p)' : 'PNG, JPG, WebP o GIF · también puedes pegar con Ctrl+V')"></span>
+          x-text="($store.characters.active?.presentation?.background?.mode || 'pattern') === 'pattern' ? $store.i18n.t('settings.environment.gridHint') : ($store.settings.unlockedVideoBg ? $store.i18n.t('settings.environment.videoFormatsHint') : $store.i18n.t('settings.environment.imageFormatsHint'))"></span>
       </div>
 
       <!-- Secreto "Apagar la luz" en Ficha Abierta -->
@@ -700,12 +703,12 @@ export function renderSettingsEnvironment(): string {
             <span x-show="lightOutLevel >= 2"
               class="text-[11px] font-mono tracking-[0.28em] uppercase animate-pulse transition-opacity duration-1000"
               style="color: var(--wiki-accent);">
-              · · · SEÑAL DETECTADA · · ·
+              ${t('settings.environment.signalDetected')}
             </span>
             <span x-show="lightOutLevel >= 3"
               class="text-[10px] tracking-wider opacity-60 group-hover/sig:opacity-100 transition-opacity duration-700"
               style="color: var(--wiki-text-dim);">
-              Haz clic para sintonizar
+              ${t('settings.environment.clickToTune')}
             </span>
           </button>
         </div>
@@ -717,20 +720,20 @@ export function renderSettingsEnvironment(): string {
       <div x-show="$store.characters.active && ($store.characters.active?.presentation?.background?.mode || 'pattern') === 'sync'"
         class="absolute inset-x-0 bottom-0 px-3 py-2 flex items-center justify-between gap-2 text-[11px] pointer-events-none"
         style="background: linear-gradient(to top, rgba(6,8,12,0.82), transparent); color: rgba(255,255,255,0.85);">
-        <span>Sincronizado con el Panel Principal</span>
-        <span class="opacity-70 group-hover:opacity-100 transition-opacity">Clic o arrastra para usar imagen propia</span>
+        <span>${t('settings.environment.syncedWithDashboard')}</span>
+        <span class="opacity-70 group-hover:opacity-100 transition-opacity">${t('settings.environment.clickOrDragCustom')}</span>
       </div>
 
       <div x-show="$store.characters.active && ($store.characters.active?.presentation?.background?.mode || 'pattern') === 'custom' && $store.characters.active?.presentation?.background?.image"
         class="absolute inset-x-0 bottom-0 px-3 py-2.5 flex items-center justify-between gap-2 transition-opacity duration-150 opacity-90 group-hover:opacity-100"
         style="background: linear-gradient(to top, rgba(6,8,12,0.88) 0%, rgba(6,8,12,0.45) 65%, transparent 100%);">
         <span class="text-[11px] text-white/70 pointer-events-none hidden sm:inline"
-          x-text="$store.settings.isAnimatedBg($store.characters.active?.presentation?.background?.image) ? 'Fondo animado adaptado a tu tema actual' : ($store.settings.isVideoBg($store.characters.active?.presentation?.background?.image) ? 'Video en bucle silencioso (pausa automática en segundo plano)' : 'Clic en el visor o arrastra otra imagen para cambiar')"></span>
+          x-text="$store.settings.isAnimatedBg($store.characters.active?.presentation?.background?.image) ? $store.i18n.t('settings.environment.animatedHint') : ($store.settings.isVideoBg($store.characters.active?.presentation?.background?.image) ? $store.i18n.t('settings.environment.videoLoopHint') : $store.i18n.t('settings.environment.viewerChangeHint'))"></span>
         <div class="flex items-center gap-1.5 ml-auto" @click.stop>
           <button type="button" @click="$store.settings.triggerEnvBgUpload('character')"
             class="wiki-flat-btn !px-2 !py-1 text-xs !text-white/90 hover:!text-[var(--wiki-accent)]">
             <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-            <span>Cambiar</span>
+            <span>${t('common.change')}</span>
           </button>
           <template x-if="!$store.settings.isSpecialBg($store.characters.active?.presentation?.background?.image)">
             <div class="contents">
@@ -738,17 +741,17 @@ export function renderSettingsEnvironment(): string {
               <button type="button" @click="$store.characters.openCropperForCharacterBg()"
                 class="wiki-flat-btn !px-2 !py-1 text-xs !text-white/90 hover:!text-[var(--wiki-accent)]">
                 <i data-lucide="crop" class="w-3.5 h-3.5"></i>
-                <span>Encuadrar</span>
+                <span>${t('settings.environment.frame')}</span>
               </button>
               <button type="button" @click="$store.characters.resetBackgroundFrame()"
-                class="wiki-flat-btn !p-1.5 !text-white/80 hover:!text-white" title="Restablecer encuadre">
+                class="wiki-flat-btn !p-1.5 !text-white/80 hover:!text-white" title="${escapeHtmlAttr(t('settings.environment.resetFrame'))}">
                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
               </button>
             </div>
           </template>
           <span class="wiki-flat-divider !bg-white/20"></span>
           <button type="button" @click="$store.characters.removeBackgroundImage()"
-            class="wiki-flat-btn is-danger !p-1.5" title="Quitar fondo">
+            class="wiki-flat-btn is-danger !p-1.5" title="${escapeHtmlAttr(t('settings.environment.removeBg'))}">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
           </button>
         </div>
@@ -758,37 +761,37 @@ export function renderSettingsEnvironment(): string {
         class="absolute inset-0 flex flex-col items-center justify-center gap-1.5 backdrop-blur-[2px] pointer-events-none"
         style="background: rgba(8,10,14,0.72);">
         <i data-lucide="upload-cloud" class="w-7 h-7" style="color: var(--wiki-accent);"></i>
-        <span class="text-xs font-semibold" style="color: var(--wiki-text-main);">Suelta tu imagen o GIF aquí</span>
+        <span class="text-xs font-semibold" style="color: var(--wiki-text-main);">${t('settings.environment.dropHere')}</span>
       </div>
     </div>
 
     <section class="wiki-settings-section space-y-4" :class="!$store.characters.active ? 'opacity-50 pointer-events-none' : ''">
       <div class="space-y-2">
-        <label class="text-xs font-semibold uppercase tracking-wider block" style="color: var(--wiki-text-muted);">Modo de fondo</label>
+        <label class="text-xs font-semibold uppercase tracking-wider block" style="color: var(--wiki-text-muted);">${t('settings.environment.modeLabel')}</label>
         <div class="wiki-segmented w-full">
           <button type="button" @click="$store.characters.updateBackgroundMode('pattern')"
             :class="{ 'is-active': ($store.characters.active?.presentation?.background?.mode || 'pattern') === 'pattern' }"
-            class="wiki-segmented-btn flex-1 justify-center">Cuadrícula simple</button>
+            class="wiki-segmented-btn flex-1 justify-center">${t('settings.environment.modePattern')}</button>
           <button type="button" @click="$store.characters.updateBackgroundMode('custom')"
             :class="{ 'is-active': ($store.characters.active?.presentation?.background?.mode || 'pattern') === 'custom' }"
-            class="wiki-segmented-btn flex-1 justify-center">Imagen o GIF</button>
+            class="wiki-segmented-btn flex-1 justify-center">${t('settings.environment.modeCustom')}</button>
           <button type="button" @click="$store.characters.updateBackgroundMode('sync')"
             :class="{ 'is-active': ($store.characters.active?.presentation?.background?.mode || 'pattern') === 'sync' }"
-            class="wiki-segmented-btn flex-1 justify-center">Igual que el Panel</button>
+            class="wiki-segmented-btn flex-1 justify-center">${t('settings.environment.modeSync')}</button>
         </div>
       </div>
 
       <div class="space-y-2 pt-2 border-t" style="border-color: var(--wiki-border);">
         <div class="flex items-center gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wider" style="color: var(--wiki-text-muted);">Fondos incluidos</span>
+          <span class="text-xs font-semibold uppercase tracking-wider" style="color: var(--wiki-text-muted);">${t('settings.environment.includedBgs')}</span>
           <template x-if="$store.settings.unlockedAnimatedBgs">
             <button type="button" @click="showAnimatedGallery = !showAnimatedGallery"
               class="wiki-flat-btn !px-1.5 !py-0.5 text-[11px] inline-flex items-center gap-1"
               :style="showAnimatedGallery ? 'color: var(--wiki-accent);' : 'color: var(--wiki-text-dim);'"
-              title="Mostrar u ocultar galería de fondos animados">
+              title="${escapeHtmlAttr(t('settings.environment.animatedToggleTitle'))}">
               <i data-lucide="chevron-right" class="w-3.5 h-3.5 transition-transform duration-200"
                 :class="showAnimatedGallery ? 'rotate-90' : ''"></i>
-              <span class="uppercase tracking-wider font-semibold">Animados</span>
+              <span class="uppercase tracking-wider font-semibold">${t('settings.environment.animatedLabel')}</span>
             </button>
           </template>
         </div>
@@ -833,7 +836,7 @@ export function renderSettingsEnvironment(): string {
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t" style="border-color: var(--wiki-border);">
         <div class="space-y-1.5">
           <div class="flex justify-between text-xs">
-            <span class="font-medium" style="color: var(--wiki-text-main);">Oscurecer fondo</span>
+            <span class="font-medium" style="color: var(--wiki-text-main);">${t('settings.environment.darken')}</span>
             <span class="font-mono font-semibold" x-text="\`\${$store.characters.active?.presentation?.background?.scrim ?? 20}%\`"></span>
           </div>
           <input type="range" min="0" max="100" step="5"
@@ -842,7 +845,7 @@ export function renderSettingsEnvironment(): string {
         </div>
         <div class="space-y-1.5">
           <div class="flex justify-between text-xs">
-            <span class="font-medium" style="color: var(--wiki-text-main);">Desenfoque</span>
+            <span class="font-medium" style="color: var(--wiki-text-main);">${t('settings.environment.blur')}</span>
             <span class="font-mono font-semibold" x-text="\`\${$store.characters.active?.presentation?.background?.blur || 0} px\`"></span>
           </div>
           <input type="range" min="0" max="30" step="1"
@@ -851,7 +854,7 @@ export function renderSettingsEnvironment(): string {
         </div>
         <div class="space-y-1.5">
           <div class="flex justify-between text-xs">
-            <span class="font-medium" style="color: var(--wiki-text-main);" title="Qué tan visible es la imagen de fondo (0% oculto, 100% nítido)">Visibilidad</span>
+            <span class="font-medium" style="color: var(--wiki-text-main);" title="${escapeHtmlAttr(t('settings.environment.visibilityTitle'))}">${t('settings.environment.visibility')}</span>
             <span class="font-mono font-semibold" x-text="\`\${$store.characters.active?.presentation?.background?.opacity ?? 50}%\`"></span>
           </div>
           <input type="range" min="0" max="100" step="5"
@@ -865,14 +868,14 @@ export function renderSettingsEnvironment(): string {
   <!-- Barra compacta de acciones globales (con alcance explícito) -->
   <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t" style="border-color: var(--wiki-border);">
     <button type="button" @click="$store.settings.cloneDashboardBgToAll()" class="wiki-flat-btn !px-0 text-xs"
-      title="Copia el fondo y ajustes del Panel Principal a la Tier List y a la ficha seleccionada">
+      title="${escapeHtmlAttr(t('settings.environment.cloneToAllTitle'))}">
       <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-      <span>Aplicar fondo del Panel a Tier List y ficha actual</span>
+      <span>${t('settings.environment.cloneToAll')}</span>
     </button>
     <button type="button" @click="$store.settings.resetAllBackgrounds()" class="wiki-flat-btn is-danger !px-0 text-xs"
-      title="Vuelve a Cuadrícula simple en el Panel, Tier List y ficha seleccionada">
+      title="${escapeHtmlAttr(t('settings.environment.resetAllTitle'))}">
       <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-      <span>Quitar fondos (Panel, Tier List y ficha actual)</span>
+      <span>${t('settings.environment.resetAll')}</span>
     </button>
   </div>
 

@@ -4,6 +4,9 @@
  * acento semántico por tipo, dropzone clicable limpia y parámetros compactos integrados al tema.
  */
 
+import { t } from '@core/i18n/index.ts';
+import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
+
 export function renderTabSkills(): string {
   return `<!-- =========================================================
            PESTAÑA 7: HABILIDADES (REWORK ARMÓNICO ESTILO B)
@@ -142,7 +145,7 @@ export function renderTabSkills(): string {
                 skills.forEach(s => { map[s.id] = false; });
                 this.collapsedMap = map;
                 this.saveCollapsedState();
-                Alpine.store('app')?.toast('Todas las habilidades expandidas.', 'info', 1500);
+                Alpine.store('app')?.toast(Alpine.store('i18n')?.t('tabsCombat.skills.allExpandedToast') || '', 'info', 1500);
               },
 
               collapseAll() {
@@ -151,7 +154,7 @@ export function renderTabSkills(): string {
                 skills.forEach(s => { map[s.id] = true; });
                 this.collapsedMap = map;
                 this.saveCollapsedState();
-                Alpine.store('app')?.toast('Todas las habilidades colapsadas.', 'info', 1500);
+                Alpine.store('app')?.toast(Alpine.store('i18n')?.t('tabsCombat.skills.allCollapsedToast') || '', 'info', 1500);
               },
 
               onAddSkill(type) {
@@ -190,8 +193,8 @@ export function renderTabSkills(): string {
                   threshold: 7,
                   sourceEl: cardEl,
                   ghost: {
-                    label: (skill.title || '').trim() || 'Habilidad sin nombre',
-                    badge: 'Habilidad',
+                    label: (skill.title || '').trim() || Alpine.store('i18n')?.t('tabsCombat.skills.unnamed'),
+                    badge: Alpine.store('i18n')?.t('tabsCombat.skills.dragBadge'),
                   },
                   onStart: () => {
                     this.draggedId = skill.id;
@@ -235,7 +238,7 @@ export function renderTabSkills(): string {
                             const fromIdx = list.findIndex(s => String(s.id) === String(skill.id));
                             let toIdx = list.findIndex(s => String(s.id) === String(res.targetId));
                             if (fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
-                              if (typeof charStore.pushUndoSnapshot === 'function') charStore.pushUndoSnapshot('Reordenar habilidades');
+                              if (typeof charStore.pushUndoSnapshot === 'function') charStore.pushUndoSnapshot(Alpine.store('i18n')?.t('tabsCombat.skills.reorderUndo'));
                               const [moved] = list.splice(fromIdx, 1);
                               toIdx = list.findIndex(s => String(s.id) === String(res.targetId));
                               const insertAt = res.pos === 'after' ? toIdx + 1 : toIdx;
@@ -356,10 +359,10 @@ export function renderTabSkills(): string {
                 <div class="min-w-0">
                   <h3 class="text-base sm:text-lg font-bold tracking-tight m-0 leading-snug"
                     style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                    Habilidades del personaje
+                    ${t('tabsCombat.skills.title')}
                   </h3>
                   <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                    Técnicas activas, rasgos pasivos, definitivas, reacciones y transformaciones.
+                    ${t('tabsCombat.skills.subtitle')}
                   </p>
                 </div>
               </div>
@@ -370,26 +373,26 @@ export function renderTabSkills(): string {
                   class="flex items-center gap-1 no-print">
                   <button type="button"
                     class="wiki-flat-btn !py-1 !px-2 text-xs font-mono"
-                    @click="expandAll()" title="Expandir todas las tarjetas">
+                    @click="expandAll()" title="${escapeHtmlAttr(t('tabsCombat.skills.expandAllTitle'))}">
                     <i data-lucide="chevrons-down-up" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">Expandir</span>
+                    <span class="hidden sm:inline">${t('tabsCombat.skills.expandAll')}</span>
                   </button>
                   <button type="button"
                     class="wiki-flat-btn !py-1 !px-2 text-xs font-mono"
-                    @click="collapseAll()" title="Colapsar todas las tarjetas">
+                    @click="collapseAll()" title="${escapeHtmlAttr(t('tabsCombat.skills.collapseAllTitle'))}">
                     <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">Colapsar</span>
+                    <span class="hidden sm:inline">${t('tabsCombat.skills.collapseAll')}</span>
                   </button>
                 </div>
 
                 <!-- Añadir Pasiva / Activa -->
                 <button type="button" class="souls-btn !py-1.5 !px-3 text-xs gap-1.5 no-print" @click="onAddSkill('passive')">
                   <i data-lucide="shield" class="w-3.5 h-3.5 text-emerald-400"></i>
-                  <span>+ Pasiva</span>
+                  <span>${t('tabsCombat.skills.addPassive')}</span>
                 </button>
                 <button type="button" class="souls-btn souls-btn-primary !py-1.5 !px-3 text-xs gap-1.5 no-print" @click="onAddSkill('active')">
                   <i data-lucide="zap" class="w-3.5 h-3.5"></i>
-                  <span>+ Activa</span>
+                  <span>${t('tabsCombat.skills.addActive')}</span>
                 </button>
               </div>
             </div>
@@ -403,7 +406,7 @@ export function renderTabSkills(): string {
                     class="w-3.5 h-3.5 opacity-60 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                     style="color: var(--wiki-text-muted);"></i>
                   <input type="text" x-model="searchQuery"
-                    placeholder="Buscar habilidad por nombre, efecto, elemento o tag..."
+                    placeholder="${escapeHtmlAttr(t('tabsCombat.skills.searchPlaceholder'))}"
                     style="padding-left: 2.25rem !important; padding-right: 2rem !important;"
                     class="no-multiline form-input text-xs !pl-9 !pr-8 py-1.5 w-full" />
                   <button x-show="searchQuery" type="button" @click="searchQuery = ''"
@@ -418,14 +421,14 @@ export function renderTabSkills(): string {
                   <button type="button" class="weapon-filter-chip"
                     :class="typeFilter === 'all' ? 'is-active' : ''"
                     @click="typeFilter = 'all'">
-                    Todas <span class="opacity-65 tabular-nums ml-0.5" x-text="($store.characters.active?.skills ?? []).length"></span>
+                    ${t('tabsCombat.skills.filterAll')} <span class="opacity-65 tabular-nums ml-0.5" x-text="($store.characters.active?.skills ?? []).length"></span>
                   </button>
                   <template x-if="countSkillsByType('active') > 0">
                     <button type="button" class="weapon-filter-chip inline-flex items-center gap-1.5"
                       :class="typeFilter === 'active' ? 'is-active' : ''"
                       @click="typeFilter = (typeFilter === 'active' ? 'all' : 'active')">
                       <span class="w-1.5 h-1.5 rounded-full" data-protect-circle data-protect-radius style="background: var(--wiki-accent, #C8AA6E);"></span>
-                      <span>Activas <span class="opacity-65 tabular-nums ml-0.5" x-text="countSkillsByType('active')"></span></span>
+                      <span>${t('tabsCombat.skills.filterActives')} <span class="opacity-65 tabular-nums ml-0.5" x-text="countSkillsByType('active')"></span></span>
                     </button>
                   </template>
                   <template x-if="countSkillsByType('passive') > 0">
@@ -433,7 +436,7 @@ export function renderTabSkills(): string {
                       :style="typeFilter === 'passive' ? { color: '#34d399', borderBottomColor: '#10b981' } : {}"
                       @click="typeFilter = (typeFilter === 'passive' ? 'all' : 'passive')">
                       <span class="w-1.5 h-1.5 rounded-full bg-emerald-400" data-protect-circle data-protect-radius></span>
-                      <span>Pasivas <span class="opacity-65 tabular-nums ml-0.5" x-text="countSkillsByType('passive')"></span></span>
+                      <span>${t('tabsCombat.skills.filterPassives')} <span class="opacity-65 tabular-nums ml-0.5" x-text="countSkillsByType('passive')"></span></span>
                     </button>
                   </template>
                   <template x-if="countSkillsByType('ultimate') > 0">
@@ -441,7 +444,7 @@ export function renderTabSkills(): string {
                       :style="typeFilter === 'ultimate' ? { color: '#fda4af', borderBottomColor: '#f43f5e' } : {}"
                       @click="typeFilter = (typeFilter === 'ultimate' ? 'all' : 'ultimate')">
                       <span class="w-1.5 h-1.5 rounded-full bg-rose-400" data-protect-circle data-protect-radius></span>
-                      <span>Definitivas <span class="opacity-65 tabular-nums ml-0.5" x-text="countSkillsByType('ultimate')"></span></span>
+                      <span>${t('tabsCombat.skills.filterUltimates')} <span class="opacity-65 tabular-nums ml-0.5" x-text="countSkillsByType('ultimate')"></span></span>
                     </button>
                   </template>
                   <template x-if="countSkillsByType('reaction') > 0">
@@ -449,7 +452,7 @@ export function renderTabSkills(): string {
                       :style="typeFilter === 'reaction' ? { color: '#7dd3fc', borderBottomColor: '#38bdf8' } : {}"
                       @click="typeFilter = (typeFilter === 'reaction' ? 'all' : 'reaction')">
                       <span class="w-1.5 h-1.5 rounded-full bg-sky-400" data-protect-circle data-protect-radius></span>
-                      <span>Reacciones <span class="opacity-65 tabular-nums ml-0.5" x-text="countSkillsByType('reaction')"></span></span>
+                      <span>${t('tabsCombat.skills.filterReactions')} <span class="opacity-65 tabular-nums ml-0.5" x-text="countSkillsByType('reaction')"></span></span>
                     </button>
                   </template>
                   <template x-if="countSkillsByType('transformation') > 0">
@@ -457,7 +460,7 @@ export function renderTabSkills(): string {
                       :style="typeFilter === 'transformation' ? { color: '#d8b4fe', borderBottomColor: '#a855f7' } : {}"
                       @click="typeFilter = (typeFilter === 'transformation' ? 'all' : 'transformation')">
                       <span class="w-1.5 h-1.5 rounded-full bg-purple-400" data-protect-circle data-protect-radius></span>
-                      <span>Transformaciones <span class="opacity-65 tabular-nums ml-0.5" x-text="countSkillsByType('transformation')"></span></span>
+                      <span>${t('tabsCombat.skills.filterTransformations')} <span class="opacity-65 tabular-nums ml-0.5" x-text="countSkillsByType('transformation')"></span></span>
                     </button>
                   </template>
                 </div>
@@ -468,11 +471,11 @@ export function renderTabSkills(): string {
                 class="flex items-center flex-wrap gap-1.5 pt-2 border-t"
                 style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
                 <span class="text-[11px] font-medium mr-1 flex items-center gap-1" style="color: var(--wiki-text-muted);">
-                  <i data-lucide="tags" class="w-3 h-3" style="color: var(--wiki-accent);"></i> Tags:
+                  <i data-lucide="tags" class="w-3 h-3" style="color: var(--wiki-accent);"></i> ${t('tabsCombat.skills.tagsLabel')}
                 </span>
                 <button type="button" class="skill-tag-filter" :class="tagFilter === null ? 'active' : ''"
                   @click="tagFilter = null">
-                  Todos
+                  ${t('tabsCombat.skills.tagsAll')}
                 </button>
                 <template x-for="tag in allTags" :key="tag">
                   <button type="button" class="skill-tag-filter" :class="tagFilter === tag ? 'active' : ''"
@@ -489,10 +492,10 @@ export function renderTabSkills(): string {
               <i data-lucide="zap" class="w-10 h-10 opacity-30" style="color: var(--wiki-accent);"></i>
               <div class="space-y-1">
                 <p class="text-base font-bold m-0" style="color: var(--wiki-text-main); font-family: var(--font-wiki-heading, inherit);">
-                  Sin habilidades registradas
+                  ${t('tabsCombat.skills.emptyTitle')}
                 </p>
                 <p class="text-xs m-0 opacity-75" style="color: var(--wiki-text-muted);">
-                  Usa los botones superiores para añadir una habilidad activa o pasiva a este personaje.
+                  ${t('tabsCombat.skills.emptyDesc')}
                 </p>
               </div>
             </div>
@@ -501,11 +504,11 @@ export function renderTabSkills(): string {
             <div x-show="($store.characters.active?.skills?.length > 0) && filteredSkills.length === 0"
               class="form-card text-center py-10 space-y-2">
               <i data-lucide="search-x" class="w-8 h-8 mx-auto opacity-40" style="color: var(--wiki-text-muted);"></i>
-              <p class="text-xs m-0" style="color: var(--wiki-text-muted);">No se encontraron habilidades que coincidan con los filtros aplicados.</p>
+              <p class="text-xs m-0" style="color: var(--wiki-text-muted);">${t('tabsCombat.skills.noResults')}</p>
               <button type="button" class="souls-btn !py-1 !px-3 text-xs mx-auto"
                 @click="searchQuery = ''; typeFilter = 'all'; tagFilter = null">
                 <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
-                <span>Restablecer filtros</span>
+                <span>${t('tabsCombat.skills.resetFilters')}</span>
               </button>
             </div>
 
@@ -532,7 +535,7 @@ export function renderTabSkills(): string {
                     <!-- Lado Izquierdo: Handle drag + Thumbnail o Emblema de Tipo + Título + Badges -->
                     <div class="flex items-center gap-3 min-w-0 flex-1">
                       <div class="skill-drag-handle p-1 shrink-0 cursor-grab active:cursor-grabbing"
-                        title="Arrastrar para reordenar" @click.stop>
+                        title="${escapeHtmlAttr(t('tabsCombat.skills.dragTitle'))}" @click.stop>
                         <svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                           <circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/>
                           <circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>
@@ -544,9 +547,9 @@ export function renderTabSkills(): string {
                         <div class="skill-thumb-mini relative overflow-hidden"
                           draggable="false"
                           @click.stop="$store.app.openLightbox(skill.imageDataUrl)"
-                          title="Clic para ver a pantalla completa">
+                          title="${escapeHtmlAttr(t('tabsCombat.skills.openFullscreenTitle'))}">
                           <img :src="skill.imageDataUrl" class="thumb-blur-backdrop" alt="" />
-                          <img :src="skill.imageDataUrl" :alt="skill.title || 'Habilidad'"
+                          <img :src="skill.imageDataUrl" :alt="skill.title || $store.i18n.t('tabsCombat.skills.imageAltFallback')"
                             class="relative z-10 w-full h-full object-center"
                             :style="skill.imageTransform || ''"
                             :class="skill.imageTransform ? '' : ((skill.imageFit || 'cover') === 'contain' ? 'fit-contain' : 'fit-cover')" />
@@ -564,7 +567,7 @@ export function renderTabSkills(): string {
                         <div class="flex items-center gap-2 flex-wrap">
                           <h4 class="text-sm sm:text-base font-bold truncate m-0"
                             style="color: var(--wiki-text-main, #f1f5f9); font-family: var(--font-wiki-heading, inherit);"
-                            x-text="skill.title || 'Nueva habilidad (sin título)'"></h4>
+                            x-text="skill.title || $store.i18n.t('tabsCombat.skills.untitledSkill')"></h4>
 
                           <!-- Badge de Tipo Especial -->
                           <template x-if="['ultimate', 'reaction', 'transformation'].includes(skill.type)">
@@ -601,14 +604,14 @@ export function renderTabSkills(): string {
                               @click.stop="$store.app.focusWeaponById(lw.id)"
                               class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10.5px] font-semibold border shrink-0 max-w-[190px] transition-all hover:brightness-125 cursor-pointer"
                               :style="'color: ' + $store.app.getWeaponRarityColor(lw) + '; border-color: ' + $store.app.hexToRgba($store.app.getWeaponRarityColor(lw), 0.55) + '; background-color: ' + $store.app.hexToRgba($store.app.getWeaponRarityColor(lw), 0.14)"
-                              :title="'Ver arma vinculada en Arsenal: ' + (lw.name || 'Arma / Artefacto')">
+                              :title="$store.i18n.t('tabsCombat.skills.linkedWeaponTitle', { name: lw.name || $store.i18n.t('tabsCombat.skills.linkedWeaponFallback') })">
                               <svg class="w-3 h-3 pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/>
                                 <line x1="13" x2="19" y1="19" y2="13"/>
                                 <line x1="16" x2="20" y1="16" y2="20"/>
                                 <line x1="19" x2="21" y1="21" y2="19"/>
                               </svg>
-                              <span class="truncate" x-text="lw.name || 'Arma vinculada'"></span>
+                              <span class="truncate" x-text="lw.name || $store.i18n.t('tabsCombat.skills.linkedWeaponBadgeFallback')"></span>
                             </button>
                           </template>
                         </div>
@@ -616,32 +619,32 @@ export function renderTabSkills(): string {
                         <!-- Resumen corto cuando está colapsada -->
                         <p x-show="isSkillCollapsed(skill)" class="text-xs truncate italic m-0 opacity-75"
                           style="color: var(--wiki-text-muted);"
-                          x-text="skill.summary || skill.effect || 'Sin descripción detallada...'"></p>
+                          x-text="skill.summary || skill.effect || $store.i18n.t('tabsCombat.skills.noDescription')"></p>
 
                         <!-- Mini resumen de stats (Coste, CD, TD, Alcance) en vista colapsada -->
                         <div x-show="isSkillCollapsed(skill) && ((skill.cost && String(skill.cost).trim()) || (skill.cd && String(skill.cd).trim()) || (skill.td && String(skill.td).trim()) || (skill.range && String(skill.range).trim()))"
                           class="flex items-center flex-wrap gap-1.5 pt-0.5">
                           <template x-if="skill.cost && String(skill.cost).trim()">
                             <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/12 border border-amber-500/30 text-amber-300 text-[10px] font-mono">
-                              <span class="opacity-70">Coste:</span>
+                              <span class="opacity-70">${t('tabsCombat.skills.statCostShort')}</span>
                               <span x-text="skill.cost"></span>
                             </span>
                           </template>
                           <template x-if="skill.cd && String(skill.cd).trim()">
                             <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-500/12 border border-sky-500/30 text-sky-300 text-[10px] font-mono">
-                              <span class="opacity-70">CD:</span>
+                              <span class="opacity-70">${t('tabsCombat.skills.statCdShort')}</span>
                               <span x-text="skill.cd"></span>
                             </span>
                           </template>
                           <template x-if="skill.td && String(skill.td).trim()">
                             <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-purple-500/12 border border-purple-500/30 text-purple-300 text-[10px] font-mono">
-                              <span class="opacity-70">TD:</span>
+                              <span class="opacity-70">${t('tabsCombat.skills.statTdShort')}</span>
                               <span x-text="skill.td"></span>
                             </span>
                           </template>
                           <template x-if="skill.range && String(skill.range).trim()">
                             <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-cyan-500/12 border border-cyan-500/30 text-cyan-300 text-[10px] font-mono">
-                              <span class="opacity-70">Alcance:</span>
+                              <span class="opacity-70">${t('tabsCombat.skills.statRangeShort')}</span>
                               <span x-text="skill.range"></span>
                             </span>
                           </template>
@@ -664,11 +667,11 @@ export function renderTabSkills(): string {
                     <div class="flex items-center gap-1.5 shrink-0" @click.stop draggable="false">
                       <select class="skill-type-select" x-model="skill.type"
                         @change="$store.characters.scheduleAutoSave()">
-                        <option value="active">Activa</option>
-                        <option value="passive">Pasiva</option>
-                        <option value="ultimate">Definitiva</option>
-                        <option value="reaction">Reacción</option>
-                        <option value="transformation">Transformación</option>
+                        <option value="active">${t('tabsCombat.skills.types.active')}</option>
+                        <option value="passive">${t('tabsCombat.skills.types.passive')}</option>
+                        <option value="ultimate">${t('tabsCombat.skills.types.ultimate')}</option>
+                        <option value="reaction">${t('tabsCombat.skills.types.reaction')}</option>
+                        <option value="transformation">${t('tabsCombat.skills.types.transformation')}</option>
                       </select>
 
                       <!-- Flechas de Reordenamiento Rápido -->
@@ -679,7 +682,7 @@ export function renderTabSkills(): string {
                             class="p-1 rounded text-ink-slate hover:text-white hover:bg-white/10 transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
                             :disabled="getSkillRealIndex(skill.id) <= 0"
                             @click.stop="$store.characters.moveSkillById(skill.id, -1)"
-                            title="Mover arriba">
+                            title="${escapeHtmlAttr(t('tabsCombat.skills.moveUpTitle'))}">
                             <svg class="w-3.5 h-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                               <path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>
                             </svg>
@@ -688,7 +691,7 @@ export function renderTabSkills(): string {
                             class="p-1 rounded text-ink-slate hover:text-white hover:bg-white/10 transition-colors disabled:opacity-30 disabled:pointer-events-none cursor-pointer"
                             :disabled="getSkillRealIndex(skill.id) >= ($store.characters.active?.skills?.length || 1) - 1"
                             @click.stop="$store.characters.moveSkillById(skill.id, 1)"
-                            title="Mover abajo">
+                            title="${escapeHtmlAttr(t('tabsCombat.skills.moveDownTitle'))}">
                             <svg class="w-3.5 h-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                               <path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>
                             </svg>
@@ -699,7 +702,7 @@ export function renderTabSkills(): string {
                       <!-- Duplicar -->
                       <button type="button"
                         class="header-btn-ghost p-1.5 rounded hover:text-accent-gold transition-colors cursor-pointer"
-                        @click.stop="onDuplicateSkill(skill.id)" title="Duplicar habilidad">
+                        @click.stop="onDuplicateSkill(skill.id)" title="${escapeHtmlAttr(t('tabsCombat.skills.duplicateTitle'))}">
                         <svg class="w-3.5 h-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                           <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
                           <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
@@ -711,7 +714,7 @@ export function renderTabSkills(): string {
                         <template x-if="confirmDeleteId !== skill.id">
                           <button type="button"
                             class="header-btn-ghost p-1.5 rounded text-ink-slate hover:text-accent-ruby hover:bg-accent-ruby/15 transition-colors cursor-pointer"
-                            @click.stop="confirmDeleteId = skill.id" title="Eliminar habilidad">
+                            @click.stop="confirmDeleteId = skill.id" title="${escapeHtmlAttr(t('tabsCombat.skills.deleteTitle'))}">
                             <svg class="w-3.5 h-3.5 text-accent-ruby pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                               <path d="M3 6h18"/>
                               <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
@@ -724,16 +727,16 @@ export function renderTabSkills(): string {
 
                         <template x-if="confirmDeleteId === skill.id">
                           <div class="skill-delete-confirm" @click.stop>
-                            <span class="font-bold">¿Borrar?</span>
+                            <span class="font-bold">${t('tabsCombat.skills.confirmDeleteQuestion')}</span>
                             <button type="button"
                               class="px-1.5 py-0.5 rounded bg-accent-ruby text-white font-semibold text-[11px] hover:bg-red-600 cursor-pointer"
                               @click.stop="$store.characters.removeSkill(skill.id); confirmDeleteId = null">
-                              Sí
+                              ${t('tabsCombat.skills.confirmYes')}
                             </button>
                             <button type="button"
                               class="px-1.5 py-0.5 rounded bg-white/10 text-parchment-cream text-[11px] hover:bg-white/20 cursor-pointer"
                               @click.stop="confirmDeleteId = null">
-                              No
+                              ${t('tabsCombat.skills.confirmNo')}
                             </button>
                           </div>
                         </template>
@@ -743,7 +746,7 @@ export function renderTabSkills(): string {
                       <button type="button"
                         class="header-btn-ghost p-1.5 rounded text-ink-slate hover:text-parchment-cream cursor-pointer"
                         @click.stop="toggleSkill(skill.id)"
-                        :title="isSkillCollapsed(skill) ? 'Expandir habilidad' : 'Colapsar habilidad'">
+                        :title="isSkillCollapsed(skill) ? $store.i18n.t('tabsCombat.skills.expandCardTitle') : $store.i18n.t('tabsCombat.skills.collapseCardTitle')">
                         <svg x-show="isSkillCollapsed(skill)" class="w-4 h-4 pointer-events-none" style="color: var(--wiki-accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                           <path d="m6 9 6 6 6-6"/>
                         </svg>
@@ -762,17 +765,17 @@ export function renderTabSkills(): string {
                     <!-- Fila 1: Identidad (Título y Resumen corto) -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div class="space-y-1.5">
-                        <label class="form-label !mb-0">Título de la habilidad</label>
+                        <label class="form-label !mb-0">${t('tabsCombat.skills.titleLabel')}</label>
                         <input type="text" class="form-input text-sm font-semibold"
-                          placeholder="Nombre de la habilidad o técnica..." x-model="skill.title"
+                          placeholder="${escapeHtmlAttr(t('tabsCombat.skills.titlePlaceholder'))}" x-model="skill.title"
                           @input="$store.characters.scheduleAutoSave()" />
                       </div>
                       <div class="space-y-1.5">
                         <label class="form-label !mb-0">
-                          Resumen corto <span class="normal-case opacity-60 font-normal">(1 línea para vista colapsada)</span>
+                          ${t('tabsCombat.skills.summaryLabel')} <span class="normal-case opacity-60 font-normal">${t('tabsCombat.skills.summaryHint')}</span>
                         </label>
                         <input type="text" class="form-input text-sm"
-                          placeholder="Resumen breve en una línea..." x-model="skill.summary"
+                          placeholder="${escapeHtmlAttr(t('tabsCombat.skills.summaryPlaceholder'))}" x-model="skill.summary"
                           @input="$store.characters.scheduleAutoSave()" />
                       </div>
                     </div>
@@ -786,14 +789,14 @@ export function renderTabSkills(): string {
                           <div class="flex items-center justify-between gap-2">
                             <label class="form-label !mb-0 flex items-center gap-1.5">
                               <i data-lucide="image" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
-                              <span>Imagen o GIF</span>
+                              <span>${t('tabsCombat.skills.imageLabel')}</span>
                             </label>
                             <span x-show="skill.imageDataUrl"
                               class="text-[10.5px] font-mono cursor-pointer hover:underline inline-flex items-center gap-1"
                               style="color: var(--wiki-accent);"
                               @click="$store.app.openLightbox(skill.imageDataUrl)">
                               <i data-lucide="maximize-2" class="w-3 h-3"></i>
-                              <span>Ampliar</span>
+                              <span>${t('tabsCombat.skills.enlarge')}</span>
                             </span>
                           </div>
 
@@ -814,16 +817,16 @@ export function renderTabSkills(): string {
                               if (f && (f.type.startsWith('image/') || /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i.test(f.name || ''))) {
                                 $store.app.openCropper(f, 'skill', skill.id);
                               } else {
-                                $store.app.toast('Arrastra un archivo de imagen, WebP o GIF válido.', 'warning');
+                                $store.app.toast($store.i18n.t('tabsCombat.skills.invalidImageToast'), 'warning');
                               }
                             "
                             @click="skill.imageDataUrl ? $store.app.openLightbox(skill.imageDataUrl) : document.getElementById('skill-upload-' + skill.id)?.click()"
-                            :title="skill.imageDataUrl ? 'Clic para ampliar a pantalla completa' : 'Clic o arrastra una imagen o GIF aquí'">
+                            :title="skill.imageDataUrl ? $store.i18n.t('tabsCombat.skills.imageBoxTitleLoaded') : $store.i18n.t('tabsCombat.skills.imageBoxTitleEmpty')">
 
                             <!-- Imagen cargada (absolute inset-0 evita que los GIFs con position:absolute colapsen a 0px) -->
                             <div x-show="skill.imageDataUrl" class="absolute inset-0 w-full h-full overflow-hidden">
                               <img :src="skill.imageDataUrl" class="thumb-blur-backdrop" alt="" />
-                              <img :src="skill.imageDataUrl" :alt="skill.title || 'Imagen de habilidad'"
+                              <img :src="skill.imageDataUrl" :alt="skill.title || $store.i18n.t('tabsCombat.skills.imageAlt')"
                                 class="relative z-10 w-full h-full object-center transition-transform duration-200"
                                 :style="skill.imageTransform || ''"
                                 :class="skill.imageTransform ? '' : ((skill.imageFit || 'cover') === 'contain' ? 'fit-contain' : 'fit-cover')" />
@@ -834,10 +837,10 @@ export function renderTabSkills(): string {
                               class="flex flex-col items-center justify-center gap-1.5 p-4 w-full h-full text-center select-none">
                               <i data-lucide="image-plus" class="w-6 h-6 opacity-60 group-hover:opacity-100 transition-opacity" style="color: var(--wiki-accent);"></i>
                               <span class="text-[11px] font-semibold" style="color: var(--wiki-text-main);">
-                                Clic o arrastra una imagen / GIF
+                                ${t('tabsCombat.skills.dropzonePrompt')}
                               </span>
                               <span class="text-[10px] font-mono opacity-60" style="color: var(--wiki-text-muted);">
-                                16:9 · PNG, JPG, WebP o GIF
+                                ${t('tabsCombat.skills.dropzoneFormats')}
                               </span>
                             </div>
 
@@ -846,7 +849,7 @@ export function renderTabSkills(): string {
                               class="absolute inset-0 bg-accent-gold/20 backdrop-blur-[2px] z-30 flex items-center justify-center border-2 border-dashed border-accent-gold">
                               <span class="px-2.5 py-1 rounded bg-black/90 text-accent-gold text-[10.5px] font-bold uppercase tracking-wider flex items-center gap-1">
                                 <i data-lucide="download" class="w-3.5 h-3.5 animate-bounce"></i>
-                                <span>Soltar para recortar</span>
+                                <span>${t('tabsCombat.skills.dropToCrop')}</span>
                               </span>
                             </div>
                           </div>
@@ -856,21 +859,21 @@ export function renderTabSkills(): string {
                             <div class="grid grid-cols-2 gap-1">
                               <button type="button" class="wiki-flat-btn justify-center !px-2 !py-1 text-[11px]"
                                 @click="$store.characters.reCropSkillImage(skill.id)"
-                                title="Recortar, rotar o espejar imagen">
+                                title="${escapeHtmlAttr(t('tabsCombat.skills.cropTitle'))}">
                                 <i data-lucide="crop" class="w-3.5 h-3.5 shrink-0"></i>
-                                <span class="truncate">Encuadrar</span>
+                                <span class="truncate">${t('tabsCombat.skills.cropBtn')}</span>
                               </button>
 
                               <button type="button" class="wiki-flat-btn justify-center !px-2 !py-1 text-[11px]"
                                 @click="$store.characters.toggleSkillImageFit(skill.id)"
-                                :title="(skill.imageFit || 'cover') === 'cover' ? 'Modo actual: Rellenar. Clic para Encajar' : 'Modo actual: Encajar. Clic para Rellenar'">
+                                :title="(skill.imageFit || 'cover') === 'cover' ? $store.i18n.t('tabsCombat.skills.fitModeCoverTitle') : $store.i18n.t('tabsCombat.skills.fitModeContainTitle')">
                                 <span x-show="(skill.imageFit || 'cover') === 'cover'" class="inline-flex items-center justify-center shrink-0">
                                   <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
                                 </span>
                                 <span x-show="(skill.imageFit || 'cover') !== 'cover'" x-cloak class="inline-flex items-center justify-center shrink-0">
                                   <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
                                 </span>
-                                <span class="truncate" x-text="(skill.imageFit || 'cover') === 'cover' ? 'Encajar' : 'Rellenar'"></span>
+                                <span class="truncate" x-text="(skill.imageFit || 'cover') === 'cover' ? $store.i18n.t('tabsCombat.skills.fitContain') : $store.i18n.t('tabsCombat.skills.fitCover')"></span>
                               </button>
                             </div>
 
@@ -878,17 +881,17 @@ export function renderTabSkills(): string {
                               style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
                               <label :for="'skill-upload-' + skill.id"
                                 class="wiki-flat-btn !px-2 !py-1 text-[11px] cursor-pointer"
-                                title="Subir otra imagen">
+                                title="${escapeHtmlAttr(t('tabsCombat.skills.changeImageTitle'))}">
                                 <i data-lucide="upload" class="w-3.5 h-3.5 shrink-0"></i>
-                                <span>Cambiar imagen</span>
+                                <span>${t('tabsCombat.skills.changeImage')}</span>
                               </label>
 
                               <button type="button"
                                 class="wiki-flat-btn !px-2 !py-1 text-[11px] !text-rose-400 hover:!text-rose-200"
                                 @click="$store.characters.removeSkillImage(skill.id)"
-                                title="Eliminar imagen de la habilidad">
+                                title="${escapeHtmlAttr(t('tabsCombat.skills.removeImageTitle'))}">
                                 <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i>
-                                <span>Quitar</span>
+                                <span>${t('tabsCombat.skills.removeImage')}</span>
                               </button>
                             </div>
                           </div>
@@ -898,15 +901,15 @@ export function renderTabSkills(): string {
                         <div class="pt-3 border-t space-y-1.5" style="border-color: var(--wiki-border, rgba(255,255,255,0.08));">
                           <label class="form-label !mb-0 flex items-center gap-1.5">
                             <i data-lucide="tags" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
-                            <span>Etiquetas</span>
-                            <span class="normal-case opacity-60 font-normal text-[11px]">(Enter)</span>
+                            <span>${t('tabsCombat.skills.tagsFieldLabel')}</span>
+                            <span class="normal-case opacity-60 font-normal text-[11px]">${t('tabsCombat.skills.tagsFieldHint')}</span>
                           </label>
                           <div class="form-input flex items-center flex-wrap gap-1.5 p-2 min-h-[40px]">
                             <template x-for="(t, tIndex) in (skill.tags ?? [])" :key="tIndex">
                               <span class="skill-tag-chip" :class="skill.type === 'passive' ? 'passive-tag' : ''">
                                 <span x-text="'#' + t"></span>
                                 <button type="button" class="skill-tag-chip-remove" @click="removeTag(skill, tIndex)"
-                                  title="Quitar tag">
+                                  title="${escapeHtmlAttr(t('tabsCombat.skills.removeTagTitle'))}">
                                   <svg class="w-2.5 h-2.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M18 6 6 18"></path>
                                     <path d="m6 6 12 12"></path>
@@ -915,7 +918,7 @@ export function renderTabSkills(): string {
                               </span>
                             </template>
 
-                            <input type="text" class="no-multiline skill-tag-input text-xs" placeholder="Añadir etiqueta..."
+                            <input type="text" class="no-multiline skill-tag-input text-xs" placeholder="${escapeHtmlAttr(t('tabsCombat.skills.addTagPlaceholder'))}"
                               @keydown.enter.prevent="addTag(skill, $event)" @blur="addTag(skill, $event)" />
                           </div>
                         </div>
@@ -928,10 +931,10 @@ export function renderTabSkills(): string {
                           <div class="pl-3 border-l-2 space-y-1.5" :style="\`border-color: \${getSkillTypeAccent(skill.type)};\`">
                             <label class="form-label !mb-0 flex items-center gap-1.5">
                               <i data-lucide="zap" class="w-3.5 h-3.5" :style="\`color: \${getSkillTypeAccent(skill.type)};\`"></i>
-                              <span>Explicación / Efecto</span>
+                              <span>${t('tabsCombat.skills.effectLabel')}</span>
                             </label>
                             <textarea class="form-textarea text-xs" rows="3"
-                              placeholder="Describe qué hace la habilidad, cómo se usa y sus efectos..."
+                              placeholder="${escapeHtmlAttr(t('tabsCombat.skills.effectPlaceholder'))}"
                               x-model="skill.effect" @input="$store.characters.scheduleAutoSave()"></textarea>
                           </div>
 
@@ -939,10 +942,10 @@ export function renderTabSkills(): string {
                             class="pl-3 border-l-2 border-amber-400/60 space-y-1.5">
                             <label class="form-label !mb-0 flex items-center gap-1.5 text-amber-300">
                               <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
-                              <span>Condición de activación</span>
+                              <span>${t('tabsCombat.skills.conditionLabel')}</span>
                             </label>
                             <textarea class="form-textarea text-xs" rows="3"
-                              placeholder="Cuándo o bajo qué circunstancia se activa..."
+                              placeholder="${escapeHtmlAttr(t('tabsCombat.skills.conditionPlaceholder'))}"
                               x-model="skill.condicion" @input="$store.characters.scheduleAutoSave()"></textarea>
                           </div>
                         </div>
@@ -953,27 +956,27 @@ export function renderTabSkills(): string {
                             <div class="weapon-stat-tile">
                               <div class="weapon-stat-tile-label text-purple-300">
                                 <i data-lucide="clock" class="w-3.5 h-3.5 text-purple-400"></i>
-                                <span>TD (Duración)</span>
+                                <span>${t('tabsCombat.skills.tdLabel')}</span>
                               </div>
-                              <input type="text" class="weapon-stat-tile-input" placeholder="Ej. 3 turnos, 10 s..."
+                              <input type="text" class="weapon-stat-tile-input" placeholder="${escapeHtmlAttr(t('tabsCombat.skills.tdPlaceholder'))}"
                                 x-model="skill.td" @input="$store.characters.scheduleAutoSave()" />
                             </div>
 
                             <div class="weapon-stat-tile">
                               <div class="weapon-stat-tile-label text-sky-300">
                                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-sky-400"></i>
-                                <span>CD (Enfriamiento)</span>
+                                <span>${t('tabsCombat.skills.cdLabel')}</span>
                               </div>
-                              <input type="text" class="weapon-stat-tile-input" placeholder="Ej. 2 turnos..."
+                              <input type="text" class="weapon-stat-tile-input" placeholder="${escapeHtmlAttr(t('tabsCombat.skills.cdPlaceholder'))}"
                                 x-model="skill.cd" @input="$store.characters.scheduleAutoSave()" />
                             </div>
 
                             <div class="weapon-stat-tile">
                               <div class="weapon-stat-tile-label text-amber-300">
                                 <i data-lucide="gem" class="w-3.5 h-3.5 text-amber-400"></i>
-                                <span>Coste / Recurso</span>
+                                <span>${t('tabsCombat.skills.costLabel')}</span>
                               </div>
-                              <input type="text" class="weapon-stat-tile-input" placeholder="Ej. Maná, energía..."
+                              <input type="text" class="weapon-stat-tile-input" placeholder="${escapeHtmlAttr(t('tabsCombat.skills.costPlaceholder'))}"
                                 x-model="skill.cost" @input="$store.characters.scheduleAutoSave()" />
                             </div>
                           </div>
@@ -982,27 +985,27 @@ export function renderTabSkills(): string {
                             <div class="weapon-stat-tile">
                               <div class="weapon-stat-tile-label">
                                 <i data-lucide="award" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
-                                <span>Rango</span>
+                                <span>${t('tabsCombat.skills.tierLabel')}</span>
                               </div>
-                              <input type="text" class="weapon-stat-tile-input" placeholder="Ej. Básico, Rango A..."
+                              <input type="text" class="weapon-stat-tile-input" placeholder="${escapeHtmlAttr(t('tabsCombat.skills.tierPlaceholder'))}"
                                 x-model="skill.tier" @input="$store.characters.scheduleAutoSave()" />
                             </div>
 
                             <div class="weapon-stat-tile">
                               <div class="weapon-stat-tile-label text-cyan-300">
                                 <i data-lucide="target" class="w-3.5 h-3.5 text-cyan-400"></i>
-                                <span>Alcance</span>
+                                <span>${t('tabsCombat.skills.rangeLabel')}</span>
                               </div>
-                              <input type="text" class="weapon-stat-tile-input" placeholder="Ej. Cuerpo a cuerpo, 15 m..."
+                              <input type="text" class="weapon-stat-tile-input" placeholder="${escapeHtmlAttr(t('tabsCombat.skills.rangePlaceholder'))}"
                                 x-model="skill.range" @input="$store.characters.scheduleAutoSave()" />
                             </div>
 
                             <div class="weapon-stat-tile">
                               <div class="weapon-stat-tile-label text-orange-300">
                                 <i data-lucide="flame" class="w-3.5 h-3.5 text-orange-400"></i>
-                                <span>Elemento / Daño</span>
+                                <span>${t('tabsCombat.skills.elementLabel')}</span>
                               </div>
-                              <input type="text" class="weapon-stat-tile-input" placeholder="Ej. Físico, fuego..."
+                              <input type="text" class="weapon-stat-tile-input" placeholder="${escapeHtmlAttr(t('tabsCombat.skills.elementPlaceholder'))}"
                                 x-model="skill.elementType" @input="$store.characters.scheduleAutoSave()" />
                             </div>
                           </div>
@@ -1012,11 +1015,11 @@ export function renderTabSkills(): string {
                         <div class="pl-3 border-l-2 border-rose-500/60 space-y-1.5">
                           <label class="form-label !mb-0 flex items-center gap-1.5 text-rose-400">
                             <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
-                            <span>Repercusión / Desventaja</span>
-                            <span class="normal-case opacity-60 font-normal text-[11px]" style="color: var(--wiki-text-muted);">(Opcional)</span>
+                            <span>${t('tabsCombat.skills.drawbackLabel')}</span>
+                            <span class="normal-case opacity-60 font-normal text-[11px]" style="color: var(--wiki-text-muted);">${t('tabsCombat.skills.optionalHint')}</span>
                           </label>
                           <textarea class="form-textarea text-xs" rows="2"
-                            placeholder="Agotamiento, riesgo o límite de uso..."
+                            placeholder="${escapeHtmlAttr(t('tabsCombat.skills.drawbackPlaceholder'))}"
                             x-model="skill.drawback" @input="$store.characters.scheduleAutoSave()"></textarea>
                         </div>
                       </div>

@@ -2,6 +2,9 @@
  * @file src/ui/tabs/tabBasics.ts
  */
 
+import { t } from '@core/i18n/index.ts';
+import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
+
 export function renderTabBasics(): string {
   return `<!-- =========================================================
            PESTAÑA 1: DATOS BÁSICOS
@@ -14,38 +17,38 @@ export function renderTabBasics(): string {
                 <div class="flex items-center justify-between border-b border-parchment-brown/20 pb-2.5">
                   <div class="flex items-center gap-2">
                     <i data-lucide="scan-face" class="w-5 h-5 shrink-0" style="color: var(--wiki-accent, #C8AA6E);"></i>
-                    <h3 class="category-header-title">ID Visual</h3>
+                    <h3 class="category-header-title">${t('tabsCore.basics.visualIdTitle')}</h3>
                   </div>
-                  <span class="text-[10px] font-mono text-ink-slate uppercase tracking-wider">3 Recursos</span>
+                  <span class="text-[10px] font-mono text-ink-slate uppercase tracking-wider">${t('tabsCore.basics.resourcesCount')}</span>
                 </div>
 
                 <!-- 1. BARRA DE PESTAÑAS Y ESTADO DE ASIGNACIÓN -->
                 <div class="visual-asset-tabs">
                   <!-- Tab AVATAR -->
                   <button type="button" class="visual-asset-tab-btn" :class="{ 'is-active': visualTab === 'avatar' }"
-                    @click="visualTab = 'avatar'" title="Avatar / Retrato del Personaje">
+                    @click="visualTab = 'avatar'" title="${escapeHtmlAttr(t('tabsCore.basics.avatarTabTitle'))}">
                     <span class="visual-asset-dot"
                       :class="$store.characters.active?.basics?.avatarDataUrl ? 'has-image' : 'is-empty'"></span>
                     <i data-lucide="user" class="w-3.5 h-3.5"></i>
-                    <span>AVATAR</span>
+                    <span>${t('tabsCore.basics.avatarTab')}</span>
                   </button>
 
                   <!-- Tab BÁNER -->
                   <button type="button" class="visual-asset-tab-btn" :class="{ 'is-active': visualTab === 'banner' }"
-                    @click="visualTab = 'banner'" title="Báner Panorámico de Fondo">
+                    @click="visualTab = 'banner'" title="${escapeHtmlAttr(t('tabsCore.basics.bannerTabTitle'))}">
                     <span class="visual-asset-dot"
                       :class="$store.characters.active?.basics?.bannerDataUrl ? 'has-image' : 'is-empty'"></span>
                     <i data-lucide="image" class="w-3.5 h-3.5"></i>
-                    <span>BÁNER</span>
+                    <span>${t('tabsCore.basics.bannerTab')}</span>
                   </button>
 
                   <!-- Tab ÍCONO -->
                   <button type="button" class="visual-asset-tab-btn" :class="{ 'is-active': visualTab === 'icon' }"
-                    @click="visualTab = 'icon'" title="Ícono Cuadrado para Tarjeta y Badges">
+                    @click="visualTab = 'icon'" title="${escapeHtmlAttr(t('tabsCore.basics.iconTabTitle'))}">
                     <span class="visual-asset-dot"
                       :class="$store.characters.active?.basics?.iconDataUrl ? 'has-image' : 'is-empty'"></span>
                     <i data-lucide="square" class="w-3.5 h-3.5"></i>
-                    <span>ÍCONO</span>
+                    <span>${t('tabsCore.basics.iconTab')}</span>
                   </button>
                 </div>
 
@@ -88,7 +91,7 @@ export function renderTabBasics(): string {
                           <line x1="46" y1="32" x2="56" y2="32" stroke="currentColor" stroke-width="1.5" />
                         </svg>
                         <span class="font-hud text-[10px] uppercase font-bold tracking-wider opacity-85"
-                          x-text="'SIN ' + visualTab.toUpperCase()"></span>
+                          x-text="$store.i18n.t('tabsCore.basics.noAsset.' + visualTab)"></span>
                         <span class="text-[9px] font-mono mt-0.5 opacity-70" x-text="activeData.aspectLabel"></span>
                       </div>
                     </template>
@@ -118,30 +121,30 @@ export function renderTabBasics(): string {
                   <div x-show="activeData.dataUrl" class="flex items-center justify-center gap-1.5 flex-wrap">
                     <!-- Re-recortar -->
                     <button type="button" class="visual-tool-btn" @click="$store.characters.reCropAsset(visualTab)"
-                      title="Ajustar recorte y encuadre">
+                      title="${escapeHtmlAttr(t('tabsCore.basics.cropTitle'))}">
                       <i data-lucide="crop" class="w-3.5 h-3.5"></i>
-                      <span>Recortar</span>
+                      <span>${t('tabsCore.basics.crop')}</span>
                     </button>
 
                     <!-- Rotar 90° -->
                     <button type="button" class="visual-tool-btn" @click="$store.characters.rotateAsset(visualTab)"
-                      title="Rotar 90 grados en sentido horario">
+                      title="${escapeHtmlAttr(t('tabsCore.basics.rotateTitle'))}">
                       <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
-                      <span>Rotar</span>
+                      <span>${t('tabsCore.basics.rotate')}</span>
                     </button>
 
                     <!-- Efecto Espejo -->
                     <button type="button" class="visual-tool-btn" @click="$store.characters.flipAsset(visualTab)"
-                      title="Voltear horizontalmente (Efecto Espejo)">
+                      title="${escapeHtmlAttr(t('tabsCore.basics.flipTitle'))}">
                       <i data-lucide="flip-horizontal" class="w-3.5 h-3.5"></i>
-                      <span>Espejo</span>
+                      <span>${t('tabsCore.basics.flip')}</span>
                     </button>
 
                     <!-- Eliminar Recurso -->
                     <button type="button" class="visual-tool-btn danger"
-                      @click="$store.characters.removeAsset(visualTab)" title="Eliminar este recurso gráfico">
+                      @click="$store.characters.removeAsset(visualTab)" title="${escapeHtmlAttr(t('tabsCore.basics.removeAssetTitle'))}">
                       <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                      <span>Quitar</span>
+                      <span>${t('tabsCore.basics.removeAsset')}</span>
                     </button>
                   </div>
 
@@ -150,7 +153,7 @@ export function renderTabBasics(): string {
                     <label class="chamfer-btn-primary w-full cursor-pointer select-none">
                       <i data-lucide="upload" class="w-3.5 h-3.5 shrink-0"></i>
                       <span class="truncate"
-                        x-text="activeData.dataUrl ? 'CAMBIAR ' + visualTab.toUpperCase() : 'SUBIR ' + visualTab.toUpperCase()"></span>
+                        x-text="activeData.dataUrl ? $store.i18n.t('tabsCore.basics.changeAsset.' + visualTab) : $store.i18n.t('tabsCore.basics.uploadAsset.' + visualTab)"></span>
                       <input type="file" accept="image/*" class="hidden" @change="
                           if (visualTab === 'avatar') $store.characters.uploadAvatar($event);
                           else if (visualTab === 'banner') $store.characters.uploadBanner($event, $store.characters.active?.id);
@@ -162,9 +165,9 @@ export function renderTabBasics(): string {
                   <!-- Avisos de Formato y Límites -->
                   <div class="p-2 rounded-lg bg-black/30 border border-parchment-brown/20 text-center space-y-0.5">
                     <p class="text-[10px] font-mono text-parchment-cream/90"
-                      x-text="'Recomendado: ' + activeData.recommended"></p>
+                      x-text="$store.i18n.t('tabsCore.basics.recommended', { value: activeData.recommended })"></p>
                     <p class="text-[9px] font-mono text-ink-slate uppercase tracking-wider">
-                      Formatos: JPG · PNG · GIF (Animado) · WEBP · Drag y Drop Activo
+                      ${t('tabsCore.basics.formatsHint')}
                     </p>
                   </div>
                 </div>
@@ -174,16 +177,16 @@ export function renderTabBasics(): string {
                   <div class="flex items-center justify-between flex-wrap gap-1.5">
                     <span
                       class="text-[10px] font-mono font-bold uppercase tracking-wider text-accent-gold flex items-center gap-1.5 shrink-0">
-                      <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-accent-gold"></i> Vista Previa
+                      <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-accent-gold"></i> ${t('tabsCore.basics.preview')}
                     </span>
                     <!-- Switch Fuente PFP: Ícono vs Avatar -->
                     <button type="button"
                       class="text-[9px] font-mono px-2 py-0.5 rounded-full border transition-all cursor-pointer flex items-center gap-1 shrink-0"
                       :class="$store.characters.active?.basics?.useIconForPfp ? 'border-accent-gold/50 bg-accent-gold/15 text-accent-gold' : 'border-accent-cyan/50 bg-accent-cyan/15 text-accent-cyan'"
                       @click="$store.characters.togglePfpSource()"
-                      title="Clic para alternar si la tarjeta utiliza el Ícono o el Avatar Principal">
-                      <span>PFP:</span>
-                      <strong x-text="$store.characters.active?.basics?.useIconForPfp ? 'ÍCONO' : 'AVATAR'"></strong>
+                      title="${escapeHtmlAttr(t('tabsCore.basics.pfpSwitchTitle'))}">
+                      <span>${t('tabsCore.basics.pfpLabel')}</span>
+                      <strong x-text="$store.characters.active?.basics?.useIconForPfp ? $store.i18n.t('tabsCore.basics.iconTab') : $store.i18n.t('tabsCore.basics.avatarTab')"></strong>
                     </button>
                   </div>
 
@@ -254,11 +257,11 @@ export function renderTabBasics(): string {
                           <h4
                             class="font-title text-sm font-bold uppercase tracking-wider text-white truncate"
                             :class="($store.characters.active?.basics?.bannerDataUrl || $store.characters.active?.visualSettings?.backgroundUrl) ? 'drop-shadow-md' : ''"
-                            x-text="$store.characters.active?.name || $store.characters.active?.basics?.fullName || 'Sin Nombre'">
+                            x-text="$store.characters.active?.name || $store.characters.active?.basics?.fullName || $store.i18n.t('tabsCore.basics.unnamed')">
                           </h4>
                           <p class="text-[10px] text-parchment-cream/90 font-sans truncate"
                             :class="($store.characters.active?.basics?.bannerDataUrl || $store.characters.active?.visualSettings?.backgroundUrl) ? 'drop-shadow' : ''"
-                            x-text="$store.characters.active?.basics?.nickname ? '«' + $store.characters.active.basics.nickname + '»' : ($store.characters.active?.basics?.race || 'Operativo')">
+                            x-text="$store.characters.active?.basics?.nickname ? '«' + $store.characters.active.basics.nickname + '»' : ($store.characters.active?.basics?.race || $store.i18n.t('tabsCore.basics.defaultSubtitle'))">
                           </p>
                         </div>
                       </div>
@@ -272,12 +275,12 @@ export function renderTabBasics(): string {
                     <div class="flex items-center gap-1.5 min-w-0">
                       <i data-lucide="steam" class="w-3.5 h-3.5 text-accent-cyan shrink-0"></i>
                       <span class="text-[10.5px] font-mono text-accent-cyan truncate"
-                        x-text="$store.characters.active.basics.avatarFrame.name || 'Marco Steam'"></span>
+                        x-text="$store.characters.active.basics.avatarFrame.name || $store.i18n.t('tabsCore.basics.steamFrameFallback')"></span>
                     </div>
                     <button type="button"
                       @click="$store.app.activeTabs.includes('steam') ? $store.app.setTab('steam') : $store.app.addTab('steam')"
                       class="px-2 py-0.5 rounded bg-accent-cyan/15 hover:bg-accent-cyan/25 border border-accent-cyan/40 text-accent-cyan text-[10px] font-mono font-bold uppercase transition-all shrink-0 cursor-pointer flex items-center gap-1">
-                      <span>Ver en Steam</span>
+                      <span>${t('tabsCore.basics.viewInSteam')}</span>
                       <i data-lucide="arrow-right" class="w-2.5 h-2.5"></i>
                     </button>
                   </div>
@@ -304,12 +307,12 @@ export function renderTabBasics(): string {
                     <span class="flex items-center gap-2 min-w-0">
                       <i data-lucide="shapes" class="w-3.5 h-3.5 text-accent-cyan shrink-0"></i>
                       <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-parchment-cream truncate">
-                        Marco y Bordes
+                        ${t('tabsCore.basics.frameAndBorders')}
                       </span>
                     </span>
                     <span class="flex items-center gap-2 shrink-0">
                       <span class="text-[10px] font-mono text-ink-slate"
-                        x-text="($store.characters.getAvatarAspect() === 'portrait' ? '3:4' : '1:1') + ' · ' + ($store.characters.isAvatarCircle() ? 'Círculo' : ($store.characters.getAvatarRadius() + '%'))">
+                        x-text="($store.characters.getAvatarAspect() === 'portrait' ? '3:4' : '1:1') + ' · ' + ($store.characters.isAvatarCircle() ? $store.i18n.t('tabsCore.basics.shapeCircle') : ($store.characters.getAvatarRadius() + '%'))">
                       </span>
                       <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-ink-slate transition-transform duration-150"
                         :class="frameOpen ? 'rotate-180' : ''"></i>
@@ -322,7 +325,7 @@ export function renderTabBasics(): string {
 
                     <!-- Fila 1: Formato (1:1 vs 3:4) -->
                     <div class="px-3 py-2.5 flex items-center justify-between gap-2">
-                      <span class="text-[11px] font-sans text-parchment-cream/85 shrink-0">Formato</span>
+                      <span class="text-[11px] font-sans text-parchment-cream/85 shrink-0">${t('tabsCore.basics.aspectFormat')}</span>
                       <div class="inline-flex rounded-md bg-black/70 p-0.5 border border-white/15 shrink-0">
                         <button type="button"
                           @click="$store.characters.setAvatarAspect('square')"
@@ -331,7 +334,7 @@ export function renderTabBasics(): string {
                           :style="$store.characters.getAvatarAspect() === 'square'
                             ? ('background-color: ' + $store.settings.accentColor + '; color: var(--accent-text, #0B0F19);')
                             : ''"
-                          title="Cuadrado 1:1 (compatible con marcos de Steam)">
+                          title="${escapeHtmlAttr(t('tabsCore.basics.aspectSquareTitle'))}">
                           1:1
                         </button>
                         <button type="button"
@@ -341,7 +344,7 @@ export function renderTabBasics(): string {
                           :style="$store.characters.getAvatarAspect() === 'portrait'
                             ? ('background-color: ' + $store.settings.accentColor + '; color: var(--accent-text, #0B0F19);')
                             : ''"
-                          title="Retrato vertical 3:4">
+                          title="${escapeHtmlAttr(t('tabsCore.basics.aspectPortraitTitle'))}">
                           3:4
                         </button>
                       </div>
@@ -350,7 +353,7 @@ export function renderTabBasics(): string {
                     <!-- Fila 2: Bordes (3 estilos esenciales + ajuste fino) -->
                     <div class="px-3 py-2.5 space-y-2.5">
                       <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-sans text-parchment-cream/85">Bordes</span>
+                        <span class="text-[11px] font-sans text-parchment-cream/85">${t('tabsCore.basics.borders')}</span>
                         <div class="flex items-center gap-2">
                           <span class="font-mono text-[11px] font-bold"
                             :style="'color: ' + $store.settings.accentColor + ';'"
@@ -359,7 +362,7 @@ export function renderTabBasics(): string {
                             x-show="sliderVal !== 25"
                             @click="$store.characters.setAvatarRadius(25); sliderVal = 25;"
                             class="text-ink-slate hover:text-white transition-colors cursor-pointer"
-                            title="Restablecer curvatura por defecto (25%)">
+                            title="${escapeHtmlAttr(t('tabsCore.basics.resetRadiusTitle'))}">
                             <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
                           </button>
                         </div>
@@ -371,38 +374,38 @@ export function renderTabBasics(): string {
                           class="py-1 text-[10px] font-mono font-bold uppercase rounded transition-all cursor-pointer text-center"
                           :class="sliderVal === 0 ? '' : 'text-parchment-cream/60 hover:text-white'"
                           :style="sliderVal === 0 ? ('background-color: ' + $store.settings.accentColor + '; color: #000;') : ''">
-                          Recto
+                          ${t('tabsCore.basics.shapeSquare')}
                         </button>
                         <button type="button"
                           @click="$store.characters.setAvatarShape('rounded'); sliderVal = 25;"
                           class="py-1 text-[10px] font-mono font-bold uppercase rounded transition-all cursor-pointer text-center"
                           :class="(sliderVal > 0 && sliderVal < 50) ? '' : 'text-parchment-cream/60 hover:text-white'"
                           :style="(sliderVal > 0 && sliderVal < 50) ? ('background-color: ' + $store.settings.accentColor + '; color: #000;') : ''">
-                          Suave
+                          ${t('tabsCore.basics.shapeRounded')}
                         </button>
                         <button type="button"
                           @click="$store.characters.setAvatarShape('circle'); sliderVal = 50;"
                           class="py-1 text-[10px] font-mono font-bold uppercase rounded transition-all cursor-pointer text-center"
                           :class="sliderVal === 50 ? '' : 'text-parchment-cream/60 hover:text-white'"
                           :style="sliderVal === 50 ? ('background-color: ' + $store.settings.accentColor + '; color: #000;') : ''">
-                          Círculo
+                          ${t('tabsCore.basics.shapeCircle')}
                         </button>
                       </div>
 
                       <input type="range" min="0" max="50" step="1"
                         x-model.number="sliderVal"
                         @input="$store.characters.setAvatarRadius(sliderVal)"
-                        @change="$store.characters.pushUndoSnapshot('Ajustar curvatura de avatar'); $store.characters.scheduleAutoSave();"
+                        @change="$store.characters.pushUndoSnapshot($store.i18n.t('tabsCore.basics.undoAvatarRadius')); $store.characters.scheduleAutoSave();"
                         class="w-full h-1.5 bg-black/80 rounded-lg appearance-none cursor-pointer"
                         :style="'accent-color: ' + $store.settings.accentColor + ';'"
-                        aria-label="Curvatura de bordes del perfil" />
+                        aria-label="${escapeHtmlAttr(t('tabsCore.basics.radiusAria'))}" />
                     </div>
 
                     <!-- Nota contextual solo si hay marco de Steam -->
                     <template x-if="$store.characters.active?.basics?.avatarFrame?.url">
                       <div class="px-3 py-2 text-[10px] text-accent-cyan/80 font-sans flex items-start gap-1.5 leading-snug">
                         <i data-lucide="info" class="w-3.5 h-3.5 text-accent-cyan shrink-0 mt-0.5"></i>
-                        <span>Marco de Steam activo: solo se muestra cuando el avatar es un <strong>cuadrado perfecto</strong> (1:1 y esquinas rectas).</span>
+                        <span>${t('tabsCore.basics.steamFrameNotePrefix')}<strong>${t('tabsCore.basics.steamFrameNoteStrong')}</strong>${t('tabsCore.basics.steamFrameNoteSuffix')}</span>
                       </div>
                     </template>
                   </div>
@@ -413,69 +416,69 @@ export function renderTabBasics(): string {
               <!-- Columna Formulario (8 cols) -->
               <div class="lg:col-span-8 form-card" data-export-hide-on-id-card>
                 <h3 class="form-card-title">
-                  <i data-lucide="id-card" class="w-5 h-5"></i> IDENTIDAD Y ROL
+                  <i data-lucide="id-card" class="w-5 h-5"></i> ${t('tabsCore.basics.identityTitle')}
                 </h3>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label class="form-label">Nombre Completo</label>
+                    <label class="form-label">${t('tabsCore.basics.fullName')}</label>
                     <input type="text" class="no-multiline form-input" x-model="$store.characters.active.basics.fullName"
                       @keydown.ctrl.enter.prevent @keydown.meta.enter.prevent @keydown.shift.enter.prevent
                       @input="$store.characters.active.name = $store.characters.active.basics.fullName; $store.characters.scheduleAutoSave()"
-                      placeholder="Nombre y apellido..." />
+                      placeholder="${escapeHtmlAttr(t('tabsCore.basics.fullNamePlaceholder'))}" />
                   </div>
 
                   <div>
-                    <label class="form-label">Apodo / Alias / Títulos</label>
+                    <label class="form-label">${t('tabsCore.basics.nickname')}</label>
                     <input type="text" class="no-multiline form-input" x-model="$store.characters.active.basics.nickname"
                       @keydown.ctrl.enter.prevent @keydown.meta.enter.prevent @keydown.shift.enter.prevent
-                      @input="$store.characters.scheduleAutoSave()" placeholder="Apodo o título conocido..." />
+                      @input="$store.characters.scheduleAutoSave()" placeholder="${escapeHtmlAttr(t('tabsCore.basics.nicknamePlaceholder'))}" />
                   </div>
 
                   <div>
-                    <label class="form-label">Edad Real</label>
+                    <label class="form-label">${t('tabsCore.basics.realAge')}</label>
                     <input type="text" class="no-multiline form-input" x-model="$store.characters.active.basics.realAge"
                       @keydown.ctrl.enter.prevent @keydown.meta.enter.prevent @keydown.shift.enter.prevent
-                      @input="$store.characters.scheduleAutoSave()" placeholder="Ej. 28 años" />
+                      @input="$store.characters.scheduleAutoSave()" placeholder="${escapeHtmlAttr(t('tabsCore.basics.realAgePlaceholder'))}" />
                   </div>
 
                   <div>
-                    <label class="form-label">Edad Aparente</label>
+                    <label class="form-label">${t('tabsCore.basics.apparentAge')}</label>
                     <input type="text" class="no-multiline form-input" x-model="$store.characters.active.basics.apparentAge"
                       @keydown.ctrl.enter.prevent @keydown.meta.enter.prevent @keydown.shift.enter.prevent
-                      @input="$store.characters.scheduleAutoSave()" placeholder="Ej. Aparenta unos 25" />
+                      @input="$store.characters.scheduleAutoSave()" placeholder="${escapeHtmlAttr(t('tabsCore.basics.apparentAgePlaceholder'))}" />
                   </div>
 
                   <div>
-                    <label class="form-label">Género y Pronombres</label>
+                    <label class="form-label">${t('tabsCore.basics.genderPronouns')}</label>
                     <input type="text" class="no-multiline form-input" x-model="$store.characters.active.basics.genderPronouns"
                       @keydown.ctrl.enter.prevent @keydown.meta.enter.prevent @keydown.shift.enter.prevent
-                      @input="$store.characters.scheduleAutoSave()" placeholder="Ej. Masculino (él), Femenino (ella)..." />
+                      @input="$store.characters.scheduleAutoSave()" placeholder="${escapeHtmlAttr(t('tabsCore.basics.genderPronounsPlaceholder'))}" />
                   </div>
 
                   <div>
-                    <label class="form-label">Raza / Especie</label>
+                    <label class="form-label">${t('tabsCore.basics.race')}</label>
                     <input type="text" class="no-multiline form-input" x-model="$store.characters.active.basics.race"
                       @keydown.ctrl.enter.prevent @keydown.meta.enter.prevent @keydown.shift.enter.prevent
-                      @input="$store.characters.scheduleAutoSave()" placeholder="Ej. Humano, Mestizo..." />
+                      @input="$store.characters.scheduleAutoSave()" placeholder="${escapeHtmlAttr(t('tabsCore.basics.racePlaceholder'))}" />
                   </div>
 
                   <div>
-                    <label class="form-label">Orientación</label>
+                    <label class="form-label">${t('tabsCore.basics.orientation')}</label>
                     <input type="text" class="no-multiline form-input" x-model="$store.characters.active.basics.orientation"
                       @keydown.ctrl.enter.prevent @keydown.meta.enter.prevent @keydown.shift.enter.prevent
-                      @input="$store.characters.scheduleAutoSave()" placeholder="Orientación o preferencias..." />
+                      @input="$store.characters.scheduleAutoSave()" placeholder="${escapeHtmlAttr(t('tabsCore.basics.orientationPlaceholder'))}" />
                   </div>
 
                   <div>
-                    <label class="form-label">Ocupación / Rol</label>
+                    <label class="form-label">${t('tabsCore.basics.role')}</label>
                     <input type="text" class="no-multiline form-input" x-model="$store.characters.active.basics.role"
                       @keydown.ctrl.enter.prevent @keydown.meta.enter.prevent @keydown.shift.enter.prevent
-                      @input="$store.characters.scheduleAutoSave()" placeholder="Ej. Médico, Investigador, Mercenario..." />
+                      @input="$store.characters.scheduleAutoSave()" placeholder="${escapeHtmlAttr(t('tabsCore.basics.rolePlaceholder'))}" />
                   </div>
 
                   <div class="sm:col-span-2">
-                    <label class="form-label">Alineación Moral / Arquetipo</label>
+                    <label class="form-label">${t('tabsCore.basics.alignment')}</label>
                     <div class="space-y-2">
                       <select class="form-select"
                         :value="['Legal Bueno', 'Legal Neutral', 'Legal Malvado', 'Neutral Bueno', 'Neutral Absoluto', 'Neutral Malvado', 'Caótico Bueno', 'Caótico Neutral', 'Caótico Malvado'].includes($store.characters.active.basics.alignment) ? $store.characters.active.basics.alignment : 'Personalizado'"
@@ -487,16 +490,16 @@ export function renderTabBasics(): string {
                           }
                           $store.characters.scheduleAutoSave();
                         ">
-                        <option value="Legal Bueno">Legal Bueno (Lawful Good)</option>
-                        <option value="Legal Neutral">Legal Neutral (Lawful Neutral)</option>
-                        <option value="Legal Malvado">Legal Malvado (Lawful Evil)</option>
-                        <option value="Neutral Bueno">Neutral Bueno (Neutral Good)</option>
-                        <option value="Neutral Absoluto">Neutral Absoluto (True Neutral)</option>
-                        <option value="Neutral Malvado">Neutral Malvado (Neutral Evil)</option>
-                        <option value="Caótico Bueno">Caótico Bueno (Chaotic Good)</option>
-                        <option value="Caótico Neutral">Caótico Neutral (Chaotic Neutral)</option>
-                        <option value="Caótico Malvado">Caótico Malvado (Chaotic Evil)</option>
-                        <option value="Personalizado"> Personalizada / Filosofía propia...</option>
+                        <option value="Legal Bueno">${t('tabsCore.basics.alignmentOptions.lawfulGood')}</option>
+                        <option value="Legal Neutral">${t('tabsCore.basics.alignmentOptions.lawfulNeutral')}</option>
+                        <option value="Legal Malvado">${t('tabsCore.basics.alignmentOptions.lawfulEvil')}</option>
+                        <option value="Neutral Bueno">${t('tabsCore.basics.alignmentOptions.neutralGood')}</option>
+                        <option value="Neutral Absoluto">${t('tabsCore.basics.alignmentOptions.trueNeutral')}</option>
+                        <option value="Neutral Malvado">${t('tabsCore.basics.alignmentOptions.neutralEvil')}</option>
+                        <option value="Caótico Bueno">${t('tabsCore.basics.alignmentOptions.chaoticGood')}</option>
+                        <option value="Caótico Neutral">${t('tabsCore.basics.alignmentOptions.chaoticNeutral')}</option>
+                        <option value="Caótico Malvado">${t('tabsCore.basics.alignmentOptions.chaoticEvil')}</option>
+                        <option value="Personalizado">${t('tabsCore.basics.alignmentOptions.custom')}</option>
                       </select>
 
                       <!-- Campo de texto para Alineación Personalizada -->
@@ -506,12 +509,25 @@ export function renderTabBasics(): string {
                           @keydown.ctrl.enter.prevent @keydown.meta.enter.prevent @keydown.shift.enter.prevent
                           x-model="$store.characters.active.basics.alignment"
                           @input="$store.characters.scheduleAutoSave()"
-                          placeholder="Describe su postura moral o filosofía propia..." />
+                          placeholder="${escapeHtmlAttr(t('tabsCore.basics.alignmentCustomPlaceholder'))}" />
                       </div>
                     </div>
 
                     <!-- Recuadro informativo dinámico de Alineación Moral -->
                     <div
+                      x-data="{
+                        alignmentKeyMap: {
+                          'Legal Bueno': 'lawfulGood',
+                          'Legal Neutral': 'lawfulNeutral',
+                          'Legal Malvado': 'lawfulEvil',
+                          'Neutral Bueno': 'neutralGood',
+                          'Neutral Absoluto': 'trueNeutral',
+                          'Neutral Malvado': 'neutralEvil',
+                          'Caótico Bueno': 'chaoticGood',
+                          'Caótico Neutral': 'chaoticNeutral',
+                          'Caótico Malvado': 'chaoticEvil'
+                        }
+                      }"
                       x-show="$store.characters.active?.basics.alignment && $store.app.alignments[$store.characters.active?.basics.alignment]"
                       x-transition:enter="transition ease-out duration-200"
                       x-transition:enter-start="opacity-0 -translate-y-1"
@@ -521,14 +537,14 @@ export function renderTabBasics(): string {
                       <div class="space-y-1 flex-1">
                         <div class="flex items-center justify-between gap-2">
                           <span class="font-semibold text-parchment-cream"
-                            x-text="$store.characters.active?.basics.alignment"></span>
-                          <span class="text-[10px] text-accent-gold/80 italic"
+                            x-text="alignmentKeyMap[$store.characters.active?.basics.alignment] ? $store.i18n.t('tabsCore.basics.alignmentInfo.' + alignmentKeyMap[$store.characters.active?.basics.alignment] + '.name') : $store.characters.active?.basics.alignment"></span>
+                          <span x-show="$store.i18n.locale !== 'en'" class="text-[10px] text-accent-gold/80 italic"
                             x-text="$store.app.alignments[$store.characters.active?.basics.alignment]?.english"></span>
                         </div>
                         <p class="text-parchment-cream/80 leading-relaxed"
-                          x-text="$store.app.alignments[$store.characters.active?.basics.alignment]?.description"></p>
+                          x-text="alignmentKeyMap[$store.characters.active?.basics.alignment] ? $store.i18n.t('tabsCore.basics.alignmentInfo.' + alignmentKeyMap[$store.characters.active?.basics.alignment] + '.desc') : $store.app.alignments[$store.characters.active?.basics.alignment]?.description"></p>
                         <p class="text-[11px] text-ink-sage/90">
-                          <strong class="text-accent-gold/70 font-medium">Ejemplos:</strong>
+                          <strong class="text-accent-gold/70 font-medium">${t('tabsCore.basics.alignmentExamples')}</strong>
                           <span
                             x-text="$store.app.alignments[$store.characters.active?.basics.alignment]?.examples.join(', ')"></span>
                         </p>
@@ -539,8 +555,7 @@ export function renderTabBasics(): string {
                     <div class="mt-6 pt-5 border-t border-parchment-brown/20 space-y-3">
                       <div class="flex flex-wrap items-center justify-between gap-3">
                         <label class="form-label flex items-center gap-1.5 mb-0 select-none">
-                          <i data-lucide="quote" class="w-3.5 h-3.5 text-accent-gold"></i> Frases Célebres y Citas
-                          del Personaje
+                          <i data-lucide="quote" class="w-3.5 h-3.5 text-accent-gold"></i> ${t('tabsCore.basics.quotesTitle')}
                         </label>
 
                         <!-- Controles de Visualización en el Panel -->
@@ -552,7 +567,7 @@ export function renderTabBasics(): string {
                               :checked="$store.characters.active?.basics?.showQuoteOnCard !== false"
                               @change="if (!$store.characters.active.basics) $store.characters.active.basics = {}; $store.characters.active.basics.showQuoteOnCard = $event.target.checked; $store.characters.scheduleAutoSave()"
                               class="rounded bg-black/40 border-parchment-brown/40 text-accent-cyan focus:ring-0 w-3.5 h-3.5 cursor-pointer" />
-                            <span class="text-[11px] font-mono">Mostrar en tarjeta</span>
+                            <span class="text-[11px] font-mono">${t('tabsCore.basics.showQuoteOnCard')}</span>
                           </label>
 
                           <!-- Toggle para rotar automáticamente entre frases -->
@@ -564,15 +579,14 @@ export function renderTabBasics(): string {
                               @change="if (!$store.characters.active.basics) $store.characters.active.basics = {}; $store.characters.active.basics.rotateQuotesOnCard = $event.target.checked; $store.characters.scheduleAutoSave()"
                               class="rounded bg-black/40 border-parchment-brown/40 text-accent-gold focus:ring-0 w-3.5 h-3.5 cursor-pointer" />
                             <span class="text-[11px] font-mono flex items-center gap-1 text-accent-gold/90 font-medium">
-                              <i data-lucide="refresh-cw" class="w-3 h-3"></i> Rotar Frases
+                              <i data-lucide="refresh-cw" class="w-3 h-3"></i> ${t('tabsCore.basics.rotateQuotes')}
                             </span>
                           </label>
                         </div>
                       </div>
 
                       <p class="text-[11px] text-ink-slate leading-tight">
-                        Añade frases icónicas, lemas o citas que definan la personalidad del personaje. Puedes editarlas
-                        directamente haciendo clic sobre cualquier frase de la lista.
+                        ${t('tabsCore.basics.quotesHint')}
                       </p>
 
                       <!-- Input con botón "+" para añadir frase -->
@@ -583,7 +597,7 @@ export function renderTabBasics(): string {
                               $store.characters.addQuote(newQuoteText.trim());
                               newQuoteText = '';
                             }
-                          " placeholder="Frase, lema o cita representativa del personaje..." />
+                          " placeholder="${escapeHtmlAttr(t('tabsCore.basics.quoteInputPlaceholder'))}" />
                         <button type="button" @click="
                             if (newQuoteText.trim()) {
                               $store.characters.addQuote(newQuoteText.trim());
@@ -591,9 +605,9 @@ export function renderTabBasics(): string {
                             }
                           "
                           class="px-3.5 py-2 rounded-lg bg-accent-gold/20 text-accent-gold border border-accent-gold/40 hover:bg-accent-gold hover:text-black font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-sm shrink-0"
-                          title="Añadir frase a la lista">
+                          title="${escapeHtmlAttr(t('tabsCore.basics.addQuoteTitle'))}">
                           <i data-lucide="plus" class="w-4 h-4"></i>
-                          <span class="hidden sm:inline">Añadir</span>
+                          <span class="hidden sm:inline">${t('tabsCore.basics.addQuote')}</span>
                         </button>
                       </div>
 
@@ -607,10 +621,10 @@ export function renderTabBasics(): string {
                             <input type="text"
                               class="form-input text-xs italic font-serif flex-1 bg-transparent border-0 focus:ring-0 focus:outline-none p-1 text-parchment-cream"
                               x-model="$store.characters.active.basics.quotes[qIdx]"
-                              @input="$store.characters.scheduleAutoSave()" placeholder="Escribe o edita la frase..." />
+                              @input="$store.characters.scheduleAutoSave()" placeholder="${escapeHtmlAttr(t('tabsCore.basics.quoteEditPlaceholder'))}" />
                             <button type="button" @click="$store.characters.removeQuote(qIdx)"
                               class="p-1 rounded text-ink-slate hover:text-accent-ruby hover:bg-accent-ruby/10 transition-colors cursor-pointer shrink-0"
-                              title="Eliminar frase">
+                              title="${escapeHtmlAttr(t('tabsCore.basics.removeQuoteTitle'))}">
                               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                             </button>
                           </div>

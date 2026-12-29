@@ -5,6 +5,9 @@
  * interactivo (muestra de voz + playlist con reproductores embebidos).
  */
 
+import { t } from '@core/i18n/index.ts';
+import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
+
 function renderMediaEmbedPreview(urlExpr: string, metaExpr: string, titleExpr: string): string {
   return `
     <div x-data="{ lp: $store.characters.getExtrasLinkPreview(${urlExpr}, ${metaExpr}), playingYt: false }"
@@ -52,18 +55,18 @@ function renderMediaEmbedPreview(urlExpr: string, metaExpr: string, titleExpr: s
                   <div class="flex-1 min-w-0 px-3 py-2.5 flex items-center justify-between gap-2">
                     <div class="min-w-0 space-y-0.5">
                       <p class="text-xs font-semibold truncate m-0" style="color: var(--wiki-text-main, #f1f5f9);"
-                        x-text="${titleExpr} || lp.title || 'Reproducir video / audio'"></p>
+                        x-text="${titleExpr} || lp.title || $store.i18n.t('tabsCombat.extras.media.playVideoAudio')"></p>
                       <p class="text-[11px] truncate m-0 opacity-70" style="color: var(--wiki-text-muted, #94a3b8);"
                         x-text="lp.author ? (lp.author + ' · ' + lp.provider) : lp.host"></p>
                       <button type="button" @click="playingYt = true"
                         class="wiki-flat-btn !px-0 !py-0.5 text-[11px] font-mono mt-1"
                         style="color: var(--wiki-accent, #C8AA6E);">
                         <i data-lucide="play" class="w-3 h-3"></i>
-                        <span>Reproducir aquí</span>
+                        <span>${t('tabsCombat.extras.media.playHere')}</span>
                       </button>
                     </div>
                     <a :href="lp.url" target="_blank" rel="noopener noreferrer"
-                      class="wiki-flat-btn !p-1.5 shrink-0" title="Abrir en YouTube">
+                      class="wiki-flat-btn !p-1.5 shrink-0" title="${escapeHtmlAttr(t('tabsCombat.extras.media.openYoutubeTitle'))}">
                       <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                     </a>
                   </div>
@@ -111,10 +114,10 @@ function renderMediaEmbedPreview(urlExpr: string, metaExpr: string, titleExpr: s
               <div class="flex items-center justify-between gap-2 text-[11px]">
                 <span class="font-medium truncate flex items-center gap-1.5" style="color: var(--wiki-text-main, #f1f5f9);">
                   <i data-lucide="volume-2" class="w-3.5 h-3.5 shrink-0" style="color: var(--wiki-accent, #C8AA6E);"></i>
-                  <span class="truncate" x-text="${titleExpr} || lp.title || 'Audio directo'"></span>
+                  <span class="truncate" x-text="${titleExpr} || lp.title || $store.i18n.t('tabsCombat.extras.media.directAudio')"></span>
                 </span>
                 <a :href="lp.url" target="_blank" rel="noopener noreferrer"
-                  class="wiki-flat-btn !p-1 shrink-0" title="Abrir enlace">
+                  class="wiki-flat-btn !p-1 shrink-0" title="${escapeHtmlAttr(t('tabsCombat.extras.media.openLinkTitle'))}">
                   <i data-lucide="external-link" class="w-3 h-3"></i>
                 </a>
               </div>
@@ -152,10 +155,40 @@ export function renderTabExtras(): string {
           <div x-show="$store.app.currentTab === 'extras'" class="space-y-5" data-tab-section="extras"
             x-data="{
               galleryDragOver: false,
-              tropePresets: ['Protagonista', 'Antihéroe', 'Mentor', 'Rival', 'Estratega', 'Lobo solitario', 'Alivio cómico', 'Trágico'],
-              aestheticPresets: ['Nocturno', 'Gótico', 'Minimalista', 'Solar', 'Industrial', 'Melancólico', 'Vintage'],
-              rpPresets: ['Slow burn', 'Enemigos a aliados', 'Found family', 'Drama político', 'Acción', 'Slice of life'],
-              trackTagPresets: ['Tema principal', 'Combate', 'Emocional', 'Opening', 'Ambiente'],
+              tropePresets: [
+                $store.i18n.t('tabsCombat.extras.presets.tropes.protagonist'),
+                $store.i18n.t('tabsCombat.extras.presets.tropes.antihero'),
+                $store.i18n.t('tabsCombat.extras.presets.tropes.mentor'),
+                $store.i18n.t('tabsCombat.extras.presets.tropes.rival'),
+                $store.i18n.t('tabsCombat.extras.presets.tropes.strategist'),
+                $store.i18n.t('tabsCombat.extras.presets.tropes.loneWolf'),
+                $store.i18n.t('tabsCombat.extras.presets.tropes.comicRelief'),
+                $store.i18n.t('tabsCombat.extras.presets.tropes.tragic')
+              ],
+              aestheticPresets: [
+                $store.i18n.t('tabsCombat.extras.presets.aesthetics.nocturnal'),
+                $store.i18n.t('tabsCombat.extras.presets.aesthetics.gothic'),
+                $store.i18n.t('tabsCombat.extras.presets.aesthetics.minimalist'),
+                $store.i18n.t('tabsCombat.extras.presets.aesthetics.solar'),
+                $store.i18n.t('tabsCombat.extras.presets.aesthetics.industrial'),
+                $store.i18n.t('tabsCombat.extras.presets.aesthetics.melancholic'),
+                $store.i18n.t('tabsCombat.extras.presets.aesthetics.vintage')
+              ],
+              rpPresets: [
+                $store.i18n.t('tabsCombat.extras.presets.rp.slowBurn'),
+                $store.i18n.t('tabsCombat.extras.presets.rp.enemiesToAllies'),
+                $store.i18n.t('tabsCombat.extras.presets.rp.foundFamily'),
+                $store.i18n.t('tabsCombat.extras.presets.rp.politicalDrama'),
+                $store.i18n.t('tabsCombat.extras.presets.rp.action'),
+                $store.i18n.t('tabsCombat.extras.presets.rp.sliceOfLife')
+              ],
+              trackTagPresets: [
+                $store.i18n.t('tabsCombat.extras.presets.trackTags.mainTheme'),
+                $store.i18n.t('tabsCombat.extras.presets.trackTags.combat'),
+                $store.i18n.t('tabsCombat.extras.presets.trackTags.emotional'),
+                $store.i18n.t('tabsCombat.extras.presets.trackTags.opening'),
+                $store.i18n.t('tabsCombat.extras.presets.trackTags.ambient')
+              ],
               newTrackTitle: '',
               newTrackUrl: '',
               newTrackTag: '',
@@ -221,10 +254,10 @@ export function renderTabExtras(): string {
                   <div class="min-w-0">
                     <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                       style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                      Concepto creativo e inspiración narrativa
+                      ${t('tabsCombat.extras.concept.title')}
                     </h4>
                     <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                      Referencias de origen, arquetipos y el papel que cumple dentro del relato.
+                      ${t('tabsCombat.extras.concept.subtitle')}
                     </p>
                   </div>
                 </div>
@@ -239,22 +272,22 @@ export function renderTabExtras(): string {
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 items-start">
                 <div class="space-y-2">
                   <label class="form-label !mb-0 flex items-center gap-1.5">
-                    <i data-lucide="layers" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Fuentes de inspiración / Mezcla de concepto
+                    <i data-lucide="layers" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> ${t('tabsCombat.extras.concept.inspirationsLabel')}
                   </label>
                   <textarea class="form-textarea text-xs min-h-[104px]" rows="4"
                     x-model="$store.characters.active.extras.conceptInspirations"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Obras, personajes, mitos o ideas que inspiraron el concepto..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCombat.extras.concept.inspirationsPlaceholder'))}"></textarea>
                 </div>
 
                 <div class="space-y-2">
                   <label class="form-label !mb-0 flex items-center gap-1.5">
-                    <i data-lucide="clapperboard" class="w-3.5 h-3.5 text-amber-300"></i> Rol narrativo / Tropo
+                    <i data-lucide="clapperboard" class="w-3.5 h-3.5 text-amber-300"></i> ${t('tabsCombat.extras.concept.tropesLabel')}
                   </label>
                   <textarea class="form-textarea text-xs min-h-[104px]" rows="4"
                     x-model="$store.characters.active.extras.narrativeRoleTropes"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Rol en la historia y dinámicas narrativas habituales..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCombat.extras.concept.tropesPlaceholder'))}"></textarea>
                   <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap pt-0.5">
                     <template x-for="tr in tropePresets" :key="tr">
                       <button type="button"
@@ -279,10 +312,10 @@ export function renderTabExtras(): string {
                   <div class="min-w-0">
                     <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                       style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                      Reliquias, estética y galería visual
+                      ${t('tabsCombat.extras.aesthetic.title')}
                     </h4>
                     <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                      Objetos con carga emocional, atmósfera, paleta de colores y referencias gráficas.
+                      ${t('tabsCombat.extras.aesthetic.subtitle')}
                     </p>
                   </div>
                 </div>
@@ -290,29 +323,29 @@ export function renderTabExtras(): string {
                   style="background: rgba(255,255,255,0.04); color: var(--wiki-text-muted, #94a3b8);">
                   <span class="w-1.5 h-1.5 rounded-full transition-colors"
                     :style="($store.characters.active?.extras?.gallery ?? []).length > 0 ? 'background: var(--wiki-accent, #C8AA6E);' : 'background: rgba(255,255,255,0.2);'"></span>
-                  <span x-text="($store.characters.active?.extras?.gallery ?? []).length + ' ' + (($store.characters.active?.extras?.gallery ?? []).length === 1 ? 'imagen' : 'imágenes')"></span>
+                  <span x-text="$store.i18n.t('tabsCombat.extras.aesthetic.imageCount', { count: ($store.characters.active?.extras?.gallery ?? []).length })"></span>
                 </span>
               </header>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 items-start">
                 <div class="space-y-2 pt-2.5 border-t-2 border-rose-400/50">
                   <label class="form-label !mb-0 flex items-center gap-1.5 text-rose-300">
-                    <i data-lucide="heart" class="w-3.5 h-3.5"></i> Objetos sentimentales / Reliquias
+                    <i data-lucide="heart" class="w-3.5 h-3.5"></i> ${t('tabsCombat.extras.aesthetic.sentimentalLabel')}
                   </label>
                   <textarea class="form-textarea text-xs min-h-[104px]" rows="4"
                     x-model="$store.characters.active.extras.sentimentalItems"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Objetos con valor personal, recuerdos o pertenencias que siempre lleva..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCombat.extras.aesthetic.sentimentalPlaceholder'))}"></textarea>
                 </div>
 
                 <div class="space-y-2 pt-2.5 border-t-2" style="border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 55%, transparent);">
                   <label class="form-label !mb-0 flex items-center gap-1.5">
-                    <i data-lucide="palette" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Aesthetic / Paleta HEX / Moodboard
+                    <i data-lucide="palette" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> ${t('tabsCombat.extras.aesthetic.moodboardLabel')}
                   </label>
                   <textarea class="form-textarea text-xs min-h-[104px]" rows="4"
                     x-model="$store.characters.active.extras.aestheticMoodboard"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Colores (ej. #C8AA6E, #0F172A), estaciones, ambientes o estética asociada..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCombat.extras.aesthetic.moodboardPlaceholder'))}"></textarea>
                   <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap pt-0.5">
                     <template x-for="aes in aestheticPresets" :key="aes">
                       <button type="button"
@@ -327,7 +360,7 @@ export function renderTabExtras(): string {
 
                   <!-- Muestras HEX detectadas automáticamente -->
                   <div x-show="extractMoodHexes().length > 0" class="flex items-center gap-1.5 flex-wrap pt-0.5">
-                    <span class="text-[10px] font-mono opacity-60" style="color: var(--wiki-text-muted);">Paleta detectada:</span>
+                    <span class="text-[10px] font-mono opacity-60" style="color: var(--wiki-text-muted);">${t('tabsCombat.extras.aesthetic.detectedPalette')}</span>
                     <template x-for="hex in extractMoodHexes()" :key="hex">
                       <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono border border-white/15 bg-white/[0.04]"
                         style="color: var(--wiki-text-main, #f1f5f9);">
@@ -348,17 +381,17 @@ export function renderTabExtras(): string {
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <div class="flex items-center gap-2">
                     <i data-lucide="images" class="w-4 h-4" style="color: var(--wiki-accent, #C8AA6E);"></i>
-                    <span class="text-xs font-semibold tracking-wide" style="color: var(--wiki-text-main, #f1f5f9);">Galería de referencia visual</span>
-                    <span class="text-[10.5px] font-mono opacity-60 hidden sm:inline" style="color: var(--wiki-text-muted);">· Sin límite</span>
+                    <span class="text-xs font-semibold tracking-wide" style="color: var(--wiki-text-main, #f1f5f9);">${t('tabsCombat.extras.gallery.title')}</span>
+                    <span class="text-[10.5px] font-mono opacity-60 hidden sm:inline" style="color: var(--wiki-text-muted);">${t('tabsCombat.extras.gallery.unlimited')}</span>
                   </div>
                   <div class="flex items-center gap-2.5">
                     <span x-show="($store.characters.active?.extras?.gallery ?? []).length > 0"
                       class="text-[11px] font-mono opacity-65 hidden md:inline" style="color: var(--wiki-text-muted, #94a3b8);">
-                      Clic en una imagen para ampliar · Arrastra para subir más
+                      ${t('tabsCombat.extras.gallery.hint')}
                     </span>
                     <label for="gallery-upload" class="souls-btn !py-1 !px-2.5 text-xs no-print cursor-pointer">
                       <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
-                      <span>Subir imágenes</span>
+                      <span>${t('tabsCombat.extras.gallery.uploadBtn')}</span>
                     </label>
                   </div>
                 </div>
@@ -374,10 +407,10 @@ export function renderTabExtras(): string {
                   <i data-lucide="image-plus" class="w-7 h-7 opacity-80" style="color: var(--wiki-accent, #C8AA6E);"></i>
                   <div class="space-y-0.5">
                     <div class="text-xs font-semibold" style="color: var(--wiki-text-main, #f1f5f9);">
-                      Arrastra tus referencias aquí o haz clic para explorar
+                      ${t('tabsCombat.extras.gallery.dropTitle')}
                     </div>
                     <div class="text-[11px] opacity-70" style="color: var(--wiki-text-muted, #94a3b8);">
-                      Puedes subir varias imágenes a la vez (PNG, JPG, WebP o GIF animado) sin límite de cantidad.
+                      ${t('tabsCombat.extras.gallery.dropDesc')}
                     </div>
                   </div>
                 </label>
@@ -387,8 +420,8 @@ export function renderTabExtras(): string {
                   <template x-for="(img, imgIdx) in ($store.characters.active?.extras?.gallery ?? [])" :key="img.id">
                     <div class="gallery-cell group">
                       <div class="relative w-full h-48 flex items-center justify-center bg-black/35 overflow-hidden">
-                        <img :src="img.dataUrl" :alt="img.caption || 'Referencia visual del personaje'"
-                          @click="$store.app.openLightbox(img.dataUrl)" title="Clic para pantalla completa"
+                        <img :src="img.dataUrl" :alt="img.caption || $store.i18n.t('tabsCombat.extras.gallery.imgAltFallback')"
+                          @click="$store.app.openLightbox(img.dataUrl)" title="${escapeHtmlAttr(t('tabsCombat.extras.gallery.fullscreenTitle'))}"
                           class="gallery-img print-exact"
                           :class="(img.imageFit || 'contain') === 'cover' ? 'w-full h-full object-cover fit-cover' : 'max-h-full max-w-full w-auto h-auto object-contain fit-contain'" />
 
@@ -398,29 +431,29 @@ export function renderTabExtras(): string {
                             <button type="button"
                               class="px-2 py-1 rounded-md bg-black/80 backdrop-blur-md text-[10px] font-medium border border-white/15 text-parchment-cream hover:text-accent-gold transition-colors inline-flex items-center gap-1 cursor-pointer"
                               @click.stop="$store.characters.toggleGalleryImageFit(img.id)"
-                              title="Alternar entre Encajar y Rellenar">
+                              title="${escapeHtmlAttr(t('tabsCombat.extras.gallery.toggleFitTitle'))}">
                               <i :data-lucide="(img.imageFit || 'contain') === 'cover' ? 'minimize-2' : 'maximize-2'"
                                 class="w-3 h-3"></i>
-                              <span x-text="(img.imageFit || 'contain') === 'cover' ? 'Rellenar' : 'Encajar'"></span>
+                              <span x-text="(img.imageFit || 'contain') === 'cover' ? $store.i18n.t('tabsCombat.extras.gallery.fitCover') : $store.i18n.t('tabsCombat.extras.gallery.fitContain')"></span>
                             </button>
                             <button type="button"
                               class="w-6 h-6 rounded-md bg-black/80 backdrop-blur-md border border-white/15 text-white/75 hover:text-white disabled:opacity-30 inline-flex items-center justify-center cursor-pointer"
                               :disabled="imgIdx === 0"
                               @click.stop="$store.characters.moveGalleryImage(img.id, -1)"
-                              title="Mover a la izquierda">
+                              title="${escapeHtmlAttr(t('tabsCombat.extras.gallery.moveLeftTitle'))}">
                               <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
                             </button>
                             <button type="button"
                               class="w-6 h-6 rounded-md bg-black/80 backdrop-blur-md border border-white/15 text-white/75 hover:text-white disabled:opacity-30 inline-flex items-center justify-center cursor-pointer"
                               :disabled="imgIdx === (($store.characters.active?.extras?.gallery ?? []).length - 1)"
                               @click.stop="$store.characters.moveGalleryImage(img.id, 1)"
-                              title="Mover a la derecha">
+                              title="${escapeHtmlAttr(t('tabsCombat.extras.gallery.moveRightTitle'))}">
                               <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
                             </button>
                           </div>
 
                           <button type="button" class="gallery-cell-remove"
-                            @click.stop="$store.characters.removeGalleryImage(img.id)" title="Eliminar imagen">
+                            @click.stop="$store.characters.removeGalleryImage(img.id)" title="${escapeHtmlAttr(t('tabsCombat.extras.gallery.removeTitle'))}">
                             <i data-lucide="x" class="w-3.5 h-3.5"></i>
                           </button>
                         </div>
@@ -438,7 +471,7 @@ export function renderTabExtras(): string {
                           style="color: var(--wiki-text-main, #f1f5f9);"
                           x-model="img.caption"
                           @input="$store.characters.scheduleAutoSave()"
-                          placeholder="Etiqueta o nota opcional..." />
+                          placeholder="${escapeHtmlAttr(t('tabsCombat.extras.gallery.captionPlaceholder'))}" />
                       </div>
                     </div>
                   </template>
@@ -447,8 +480,8 @@ export function renderTabExtras(): string {
                   <label for="gallery-upload" class="gallery-add-btn no-print"
                     :class="galleryDragOver ? 'is-dragover' : ''">
                     <i data-lucide="image-plus" class="w-6 h-6"></i>
-                    <span class="text-xs font-semibold">Añadir más</span>
-                    <span class="text-[10.5px] opacity-65 font-normal">Clic o arrastra aquí</span>
+                    <span class="text-xs font-semibold">${t('tabsCombat.extras.gallery.addMore')}</span>
+                    <span class="text-[10.5px] opacity-65 font-normal">${t('tabsCombat.extras.gallery.addMoreHint')}</span>
                   </label>
                 </div>
               </div>
@@ -463,10 +496,10 @@ export function renderTabExtras(): string {
                   <div class="min-w-0">
                     <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                       style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                      Guía de rol escrito, dinámicas y trivia
+                      ${t('tabsCombat.extras.rp.title')}
                     </h4>
                     <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                      Tramas ideales, ritmo de diálogo, curiosidades cotidianas y pasatiempos.
+                      ${t('tabsCombat.extras.rp.subtitle')}
                     </p>
                   </div>
                 </div>
@@ -482,7 +515,7 @@ export function renderTabExtras(): string {
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <label class="form-label !mb-0 flex items-center gap-1.5 text-orange-300">
-                    <i data-lucide="flame" class="w-3.5 h-3.5"></i> Dinámicas de rol / Ships
+                    <i data-lucide="flame" class="w-3.5 h-3.5"></i> ${t('tabsCombat.extras.rp.dynamicsLabel')}
                   </label>
                   <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap">
                     <template x-for="dyn in rpPresets" :key="dyn">
@@ -499,38 +532,38 @@ export function renderTabExtras(): string {
                 <textarea class="form-textarea text-xs" rows="2"
                   x-model="$store.characters.active.extras.rpDynamicsShips"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Tipo de tramas, vínculos o interacciones que disfruta jugar..."></textarea>
+                  placeholder="${escapeHtmlAttr(t('tabsCombat.extras.rp.dynamicsPlaceholder'))}"></textarea>
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="space-y-1.5 pt-2.5 border-t-2" style="border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 50%, transparent);">
                   <label class="form-label flex items-center gap-1.5">
-                    <i data-lucide="type" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Estilo de diálogo / Formato
+                    <i data-lucide="type" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> ${t('tabsCombat.extras.rp.dialogueLabel')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="3"
                     x-model="$store.characters.active.extras.dialogueFormattingStyle"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Muletillas, registro verbal o forma particular de hablar..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCombat.extras.rp.dialoguePlaceholder'))}"></textarea>
                 </div>
 
                 <div class="space-y-1.5 pt-2.5 border-t-2 border-sky-400/50">
                   <label class="form-label flex items-center gap-1.5 text-sky-300">
-                    <i data-lucide="help-circle" class="w-3.5 h-3.5"></i> Curiosidades y trivia
+                    <i data-lucide="help-circle" class="w-3.5 h-3.5"></i> ${t('tabsCombat.extras.rp.curiositiesLabel')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="3"
                     x-model="$store.characters.active.extras.curiosities"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Datos curiosos, anécdotas o detalles menores del personaje..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCombat.extras.rp.curiositiesPlaceholder'))}"></textarea>
                 </div>
 
                 <div class="space-y-1.5 pt-2.5 border-t-2 border-emerald-400/50">
                   <label class="form-label flex items-center gap-1.5 text-emerald-400">
-                    <i data-lucide="coffee" class="w-3.5 h-3.5"></i> Gustos secundarios y hobbies
+                    <i data-lucide="coffee" class="w-3.5 h-3.5"></i> ${t('tabsCombat.extras.rp.hobbiesLabel')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="3"
                     x-model="$store.characters.active.extras.secondaryLikes"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Comida favorita, pasatiempos, libros, música o costumbres..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCombat.extras.rp.hobbiesPlaceholder'))}"></textarea>
                 </div>
               </div>
             </section>
@@ -544,10 +577,10 @@ export function renderTabExtras(): string {
                   <div class="min-w-0">
                     <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                       style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                      Multimedia, voz y banda sonora
+                      ${t('tabsCombat.extras.soundtrack.title')}
                     </h4>
                     <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                      Referencia de voz con vista previa interactiva y playlist reproducible de temas musicales.
+                      ${t('tabsCombat.extras.soundtrack.subtitle')}
                     </p>
                   </div>
                 </div>
@@ -555,9 +588,7 @@ export function renderTabExtras(): string {
                   style="background: rgba(255,255,255,0.04); color: var(--wiki-text-muted, #94a3b8);">
                   <span class="w-1.5 h-1.5 rounded-full transition-colors"
                     :style="countMediaFilled() > 0 ? 'background: var(--wiki-accent, #C8AA6E);' : 'background: rgba(255,255,255,0.2);'"></span>
-                  <span x-text="($store.characters.active?.extras?.mediaTracks?.length || 0) === 1
-                    ? '1 tema'
-                    : (($store.characters.active?.extras?.mediaTracks?.length || 0) + ' temas')"></span>
+                  <span x-text="$store.i18n.t('tabsCombat.extras.soundtrack.trackCount', { count: $store.characters.active?.extras?.mediaTracks?.length || 0 })"></span>
                 </span>
               </header>
 
@@ -568,34 +599,34 @@ export function renderTabExtras(): string {
                     <div class="flex items-center justify-between gap-2">
                       <label class="form-label !mb-0 flex items-center gap-1.5">
                         <i data-lucide="mic" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
-                        <span>Actor de voz / Seiyuu</span>
+                        <span>${t('tabsCombat.extras.soundtrack.voiceActorLabel')}</span>
                       </label>
                       <button type="button"
                         x-show="isValidHttpUrl($store.characters.active?.extras?.voiceActor)" x-cloak
                         @click="$store.characters.moveVoiceActorUrlToSample()"
                         class="wiki-flat-btn !px-1.5 !py-0.5 text-[10.5px] font-mono"
                         style="color: var(--wiki-accent, #C8AA6E);"
-                        title="Mover este enlace al campo de Muestra de voz para reproducirlo">
-                        Mover a muestra →
+                        title="${escapeHtmlAttr(t('tabsCombat.extras.soundtrack.moveToSampleTitle'))}">
+                        ${t('tabsCombat.extras.soundtrack.moveToSample')}
                       </button>
                     </div>
                     <input type="text" class="form-input text-xs"
                       x-model="$store.characters.active.extras.voiceActor"
                       @input="$store.characters.scheduleAutoSave()"
-                      placeholder="Nombre del actor, actriz o personaje de referencia..." />
+                      placeholder="${escapeHtmlAttr(t('tabsCombat.extras.soundtrack.voiceActorPlaceholder'))}" />
                   </div>
 
                   <div class="space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
                       <label class="form-label !mb-0 flex items-center gap-1.5">
                         <i data-lucide="volume-2" class="w-3.5 h-3.5 text-sky-300"></i>
-                        <span>Muestra de voz (URL)</span>
+                        <span>${t('tabsCombat.extras.soundtrack.voiceSampleLabel')}</span>
                       </label>
                       <a x-show="isValidHttpUrl($store.characters.active?.extras?.voiceUrl)" x-cloak
                         :href="$store.characters.active?.extras?.voiceUrl"
                         target="_blank" rel="noopener noreferrer"
                         class="wiki-flat-btn !px-1.5 !py-0.5 text-[10.5px] font-mono !text-sky-300">
-                        <span>Abrir</span>
+                        <span>${t('tabsCombat.extras.soundtrack.open')}</span>
                         <i data-lucide="external-link" class="w-3 h-3"></i>
                       </a>
                     </div>
@@ -604,7 +635,7 @@ export function renderTabExtras(): string {
                       @input="$store.characters.scheduleAutoSave()"
                       @change="$store.characters.enrichExtrasVoiceMeta()"
                       @blur="$store.characters.enrichExtrasVoiceMeta()"
-                      placeholder="YouTube, Vocaroo, SoundCloud, Spotify o enlace .mp3..." />
+                      placeholder="${escapeHtmlAttr(t('tabsCombat.extras.soundtrack.voiceSamplePlaceholder'))}" />
                   </div>
                 </div>
 
@@ -624,10 +655,10 @@ export function renderTabExtras(): string {
                   <div class="flex items-center gap-2">
                     <i data-lucide="music" class="w-4 h-4" style="color: var(--wiki-accent, #C8AA6E);"></i>
                     <span class="text-xs font-semibold tracking-wide" style="color: var(--wiki-text-main, #f1f5f9);">
-                      Banda sonora y playlist
+                      ${t('tabsCombat.extras.soundtrack.playlistTitle')}
                     </span>
                     <span class="text-[10.5px] font-mono opacity-60 hidden sm:inline" style="color: var(--wiki-text-muted);">
-                      · Spotify, YouTube, SoundCloud, Vocaroo o audio directo
+                      ${t('tabsCombat.extras.soundtrack.playlistSupported')}
                     </span>
                   </div>
                 </div>
@@ -639,22 +670,22 @@ export function renderTabExtras(): string {
                     <input type="text" class="no-multiline form-input text-xs md:col-span-5"
                       x-model="newTrackTitle"
                       @keydown.enter.prevent="submitNewTrack()"
-                      placeholder="Título del tema o pega un enlace directo..." />
+                      placeholder="${escapeHtmlAttr(t('tabsCombat.extras.soundtrack.newTitlePlaceholder'))}" />
                     <input type="url" class="no-multiline form-input text-xs font-mono md:col-span-5"
                       x-model="newTrackUrl"
                       @keydown.enter.prevent="submitNewTrack()"
-                      placeholder="URL opcional (Spotify, YouTube, SoundCloud...)" />
+                      placeholder="${escapeHtmlAttr(t('tabsCombat.extras.soundtrack.newUrlPlaceholder'))}" />
                     <button type="button" @click="submitNewTrack()"
                       :disabled="!newTrackTitle.trim() && !newTrackUrl.trim()"
                       class="souls-btn souls-btn-primary !py-2 !px-3 text-xs justify-center md:col-span-2 disabled:opacity-40 cursor-pointer">
                       <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                      <span>Añadir</span>
+                      <span>${t('tabsCombat.extras.soundtrack.addBtn')}</span>
                     </button>
                   </div>
 
                   <!-- Chips rápidos de contexto / etiqueta -->
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-[10px] font-mono opacity-60 mr-0.5" style="color: var(--wiki-text-muted);">Contexto:</span>
+                    <span class="text-[10px] font-mono opacity-60 mr-0.5" style="color: var(--wiki-text-muted);">${t('tabsCombat.extras.soundtrack.contextLabel')}</span>
                     <template x-for="tagOpt in trackTagPresets" :key="tagOpt">
                       <button type="button"
                         @click="newTrackTag = (newTrackTag === tagOpt ? '' : tagOpt)"
@@ -683,31 +714,31 @@ export function renderTabExtras(): string {
                             style="color: var(--wiki-text-main, #f1f5f9);"
                             x-model="track.title"
                             @input="$store.characters.scheduleAutoSave()"
-                            placeholder="Nombre de la canción o tema..." />
+                            placeholder="${escapeHtmlAttr(t('tabsCombat.extras.soundtrack.trackTitlePlaceholder'))}" />
                           <input type="text"
                             class="no-multiline w-28 sm:w-32 bg-white/[0.04] border border-white/10 rounded-full px-2.5 py-0.5 text-[10.5px] font-mono text-center focus:outline-none focus:border-[var(--wiki-accent,#C8AA6E)] transition-colors"
                             style="color: var(--wiki-accent, #C8AA6E);"
                             x-model="track.tag"
                             @input="$store.characters.scheduleAutoSave()"
-                            placeholder="Etiqueta..." />
+                            placeholder="${escapeHtmlAttr(t('tabsCombat.extras.soundtrack.trackTagPlaceholder'))}" />
                         </div>
 
                         <div class="flex items-center gap-0.5 shrink-0 no-print">
                           <button type="button" class="wiki-flat-btn !p-1 disabled:opacity-30"
                             :disabled="tIdx === 0"
                             @click="$store.characters.moveExtrasMediaTrack(track.id, -1)"
-                            title="Subir tema">
+                            title="${escapeHtmlAttr(t('tabsCombat.extras.soundtrack.moveUpTitle'))}">
                             <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
                           </button>
                           <button type="button" class="wiki-flat-btn !p-1 disabled:opacity-30"
                             :disabled="tIdx === (($store.characters.active?.extras?.mediaTracks?.length || 1) - 1)"
                             @click="$store.characters.moveExtrasMediaTrack(track.id, 1)"
-                            title="Bajar tema">
+                            title="${escapeHtmlAttr(t('tabsCombat.extras.soundtrack.moveDownTitle'))}">
                             <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
                           </button>
                           <button type="button" class="wiki-flat-btn !p-1 !text-rose-400 hover:!text-rose-200"
                             @click="$store.characters.removeExtrasMediaTrack(track.id)"
-                            title="Eliminar tema">
+                            title="${escapeHtmlAttr(t('tabsCombat.extras.soundtrack.removeTitle'))}">
                             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                           </button>
                         </div>
@@ -723,7 +754,7 @@ export function renderTabExtras(): string {
                           @input="$store.characters.scheduleAutoSave()"
                           @change="$store.characters.enrichExtrasTrackMeta(track)"
                           @blur="$store.characters.enrichExtrasTrackMeta(track)"
-                          placeholder="Añadir o cambiar URL (Spotify, YouTube, SoundCloud, .mp3)..." />
+                          placeholder="${escapeHtmlAttr(t('tabsCombat.extras.soundtrack.trackUrlPlaceholder'))}" />
                       </div>
 
                       <!-- Reproductor / tarjeta multimedia en vivo -->
@@ -739,7 +770,7 @@ export function renderTabExtras(): string {
                   class="py-5 text-center rounded-xl border border-dashed space-y-1 opacity-75"
                   style="border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-muted, #94a3b8);">
                   <i data-lucide="music" class="w-5 h-5 mx-auto opacity-60"></i>
-                  <p class="text-xs m-0">Aún no hay temas añadidos. Pega un enlace de Spotify, YouTube o SoundCloud arriba para reproducirlo aquí.</p>
+                  <p class="text-xs m-0">${t('tabsCombat.extras.soundtrack.empty')}</p>
                 </div>
 
                 <!-- Notas libres / lista en texto plano (visible automáticamente si ya tenía datos previos) -->
@@ -749,18 +780,18 @@ export function renderTabExtras(): string {
                     @click="showLegacyPlaylistNotes = true"
                     class="wiki-flat-btn !px-0 !py-1 text-[11px] font-mono opacity-75 hover:opacity-100 no-print">
                     <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-                    <span>Añadir notas libres de playlist / letra</span>
+                    <span>${t('tabsCombat.extras.soundtrack.addNotesBtn')}</span>
                   </button>
 
                   <div x-show="showLegacyPlaylistNotes || Boolean(($store.characters.active?.extras?.playlist || '').trim())" x-cloak class="space-y-1.5">
                     <label class="form-label !mb-0 flex items-center gap-1.5 text-[11px] opacity-80">
                       <i data-lucide="file-text" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i>
-                      <span>Notas de playlist / letras o referencias en texto</span>
+                      <span>${t('tabsCombat.extras.soundtrack.notesLabel')}</span>
                     </label>
                     <textarea class="form-textarea text-xs min-h-[76px]" rows="3"
                       x-model="$store.characters.active.extras.playlist"
                       @input="$store.characters.scheduleAutoSave()"
-                      placeholder="Lista libre de canciones, fragmentos de letra o notas musicales..."></textarea>
+                      placeholder="${escapeHtmlAttr(t('tabsCombat.extras.soundtrack.notesPlaceholder'))}"></textarea>
                   </div>
                 </div>
               </div>

@@ -4,14 +4,17 @@
  * en cada tarjeta (sistema y usuario) y controles completos de edición.
  */
 
+import { t } from '@core/i18n/index.ts';
+import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
+
 export function renderSettingsPresets(): string {
   return `<!-- SUB-PESTAÑA 2: TEMAS Y KITS (PREVISUALIZACIÓN INTEGRADA EN CADA TEMA) -->
 <div class="space-y-5" x-data x-init="$store.settings.preloadAllKitFonts()">
 
   <div class="wiki-settings-pane-head flex flex-wrap items-end justify-between gap-3">
     <div>
-      <h2 class="wiki-settings-pane-title">Temas y Kits</h2>
-      <p class="wiki-settings-pane-desc">Elige un tema listo para usar o arma tu propio estilo visual en tiempo real con el Diseñador de Kits.</p>
+      <h2 class="wiki-settings-pane-title">${t('settings.presets.title')}</h2>
+      <p class="wiki-settings-pane-desc">${t('settings.presets.desc')}</p>
     </div>
 
     <div class="flex items-center gap-1.5 flex-wrap">
@@ -21,9 +24,9 @@ export function renderSettingsPresets(): string {
             data-open-custom-fonts-modal="true"
             @click="$store.settings.openCustomFontsModal()"
             class="wiki-flat-btn"
-            title="Abrir gestor de fuentes locales (Living Jukebox)">
+            title="${escapeHtmlAttr(t('settings.presets.localFontsTitle'))}">
             <i data-lucide="type" class="w-3.5 h-3.5"></i>
-            <span>Fuentes locales</span>
+            <span>${t('settings.presets.localFonts')}</span>
             <span x-show="($store.settings.customLocalFonts || []).length > 0"
               class="text-[10px] font-mono px-1.5 py-0.5 rounded-full"
               style="background: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 18%, transparent); color: var(--wiki-accent, #C8AA6E);"
@@ -32,14 +35,14 @@ export function renderSettingsPresets(): string {
           <span class="wiki-flat-divider"></span>
         </div>
       </template>
-      <button type="button" @click="$store.settings.openImportKitModal()" class="wiki-flat-btn" title="Importar kit desde código o JSON">
+      <button type="button" @click="$store.settings.openImportKitModal()" class="wiki-flat-btn" title="${escapeHtmlAttr(t('settings.presets.importTitle'))}">
         <i data-lucide="download" class="w-3.5 h-3.5"></i>
-        <span>Importar</span>
+        <span>${t('common.import')}</span>
       </button>
       <span class="wiki-flat-divider"></span>
       <button type="button" @click="$store.settings.openDesigner()" class="wiki-flat-btn is-primary">
         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-        <span>Crear kit</span>
+        <span>${t('settings.presets.createKit')}</span>
       </button>
     </div>
   </div>
@@ -51,23 +54,23 @@ export function renderSettingsPresets(): string {
       <div class="flex items-center gap-2.5 flex-wrap">
         <span class="text-[10px] font-mono font-bold uppercase tracking-wider"
           style="color: var(--wiki-accent);">
-          Tema activo
+          ${t('settings.presets.activeTheme')}
         </span>
         <span class="wiki-flat-divider"></span>
         <span class="text-sm font-semibold text-[var(--wiki-text-main)] truncate"
-          x-text="activeKit ? activeKit.name : 'Estilo personalizado'"></span>
+          x-text="activeKit ? activeKit.name : $store.i18n.t('settings.presets.customStyle')"></span>
       </div>
 
       <div class="flex items-center gap-3 flex-wrap text-xs" style="color: var(--wiki-text-muted);">
         <div class="flex items-center gap-1.5">
-          <span class="w-3.5 h-3.5 rounded-full border border-black/35" data-protect-circle data-protect-radius :style="'background-color:' + ($store.settings.accentColor || '#C8AA6E')" title="Primario"></span>
-          <span class="w-3.5 h-3.5 rounded-full border border-black/35" data-protect-circle data-protect-radius :style="'background-color:' + ($store.settings.secondaryColor || '#8B7355')" title="Secundario"></span>
-          <span class="w-3.5 h-3.5 rounded-full border border-black/35" data-protect-circle data-protect-radius :style="'background-color:' + ($store.settings.tertiaryColor || '#94A3B8')" title="Terciario"></span>
-          <span class="w-3.5 h-3.5 rounded-full border border-black/35" data-protect-circle data-protect-radius :style="'background-color:' + ($store.settings.surfaceColor || '#1E1F26')" title="Superficie"></span>
-          <span class="w-3.5 h-3.5 rounded-full border border-black/35" data-protect-circle data-protect-radius :style="'background-color:' + ($store.settings.borderColor || '#3D4154')" title="Bordes"></span>
+          <span class="w-3.5 h-3.5 rounded-full border border-black/35" data-protect-circle data-protect-radius :style="'background-color:' + ($store.settings.accentColor || '#C8AA6E')" title="${escapeHtmlAttr(t('settings.presets.channelPrimary'))}"></span>
+          <span class="w-3.5 h-3.5 rounded-full border border-black/35" data-protect-circle data-protect-radius :style="'background-color:' + ($store.settings.secondaryColor || '#8B7355')" title="${escapeHtmlAttr(t('settings.presets.channelSecondary'))}"></span>
+          <span class="w-3.5 h-3.5 rounded-full border border-black/35" data-protect-circle data-protect-radius :style="'background-color:' + ($store.settings.tertiaryColor || '#94A3B8')" title="${escapeHtmlAttr(t('settings.presets.channelTertiary'))}"></span>
+          <span class="w-3.5 h-3.5 rounded-full border border-black/35" data-protect-circle data-protect-radius :style="'background-color:' + ($store.settings.surfaceColor || '#1E1F26')" title="${escapeHtmlAttr(t('settings.presets.channelSurface'))}"></span>
+          <span class="w-3.5 h-3.5 rounded-full border border-black/35" data-protect-circle data-protect-radius :style="'background-color:' + ($store.settings.borderColor || '#3D4154')" title="${escapeHtmlAttr(t('settings.presets.channelBorder'))}"></span>
         </div>
         <span class="truncate"
-          x-text="\`\${$store.settings.resolveFontName($store.settings.fontDisplay, 'Barlow Condensed')} · \${$store.settings.cornerStyle === 'chamfer' ? 'Biselado' : ($store.settings.cornerStyle === 'sharp' ? 'Recto' : 'Suave')} · \${$store.settings.density === 'compact' ? 'Compacto' : ($store.settings.density === 'comfortable' ? 'Amplio' : 'Normal')}\`"></span>
+          x-text="\`\${$store.settings.resolveFontName($store.settings.fontDisplay, 'Barlow Condensed')} · \${$store.settings.cornerStyle === 'chamfer' ? $store.i18n.t('settings.identity.cornerChamfer') : ($store.settings.cornerStyle === 'sharp' ? $store.i18n.t('settings.identity.cornerSharp') : $store.i18n.t('settings.identity.cornerRounded'))} · \${$store.settings.density === 'compact' ? $store.i18n.t('settings.identity.densityCompact') : ($store.settings.density === 'comfortable' ? $store.i18n.t('settings.identity.densityComfortable') : $store.i18n.t('settings.identity.densityNormal'))}\`"></span>
       </div>
     </div>
 
@@ -75,7 +78,7 @@ export function renderSettingsPresets(): string {
       <button type="button" @click="$store.settings.openActiveThemeInDesigner()"
         class="wiki-flat-btn is-primary">
         <i data-lucide="palette" class="w-3.5 h-3.5"></i>
-        <span>Personalizar tema actual</span>
+        <span>${t('settings.presets.customizeCurrent')}</span>
       </button>
     </div>
   </section>
@@ -86,12 +89,12 @@ export function renderSettingsPresets(): string {
       <i data-lucide="search" class="w-3.5 h-3.5 absolute left-1 top-1/2 -translate-y-1/2 pointer-events-none"
         style="color: var(--wiki-text-dim);"></i>
       <input type="text" x-model="$store.settings.kitSearchQuery"
-        placeholder="Buscar tema..."
+        placeholder="${escapeHtmlAttr(t('settings.presets.searchPlaceholder'))}"
         class="wiki-flat-input w-full !pl-6 !pr-6" />
       <button type="button" x-show="$store.settings.kitSearchQuery"
         @click="$store.settings.kitSearchQuery = ''"
         class="absolute right-1 top-1/2 -translate-y-1/2 cursor-pointer"
-        style="color: var(--wiki-text-muted);" title="Limpiar">
+        style="color: var(--wiki-text-muted);" title="${escapeHtmlAttr(t('common.clear'))}">
         <i data-lucide="x" class="w-3.5 h-3.5"></i>
       </button>
     </div>
@@ -99,13 +102,13 @@ export function renderSettingsPresets(): string {
     <div class="flex items-center gap-1">
       <button type="button" @click="$store.settings.kitCategoryFilter = 'all'"
         :class="{ 'is-active': $store.settings.kitCategoryFilter === 'all' }"
-        class="wiki-flat-tab">Todos</button>
+        class="wiki-flat-tab">${t('common.all')}</button>
       <button type="button" @click="$store.settings.kitCategoryFilter = 'system'"
         :class="{ 'is-active': $store.settings.kitCategoryFilter === 'system' }"
-        class="wiki-flat-tab">Incluidos</button>
+        class="wiki-flat-tab">${t('settings.presets.filterSystem')}</button>
       <button type="button" @click="$store.settings.kitCategoryFilter = 'custom'"
         :class="{ 'is-active': $store.settings.kitCategoryFilter === 'custom' }"
-        class="wiki-flat-tab">Mis kits</button>
+        class="wiki-flat-tab">${t('settings.presets.filterCustom')}</button>
     </div>
   </div>
 
@@ -150,8 +153,8 @@ export function renderSettingsPresets(): string {
               <div class="flex items-center gap-2 text-[8px] uppercase tracking-wider shrink-0"
                 :style="'font-family: \\'' + (pv?.fontHud || 'Inter Tight') + '\\', sans-serif;'">
                 <span class="pb-0.5 font-semibold"
-                  :style="'color: ' + (pv?.accent || '#C8AA6E') + '; border-bottom: 1.5px solid ' + (pv?.accent || '#C8AA6E')">Fichas</span>
-                <span :style="'color: ' + (pv?.headerMuted || '#a4aab9')">Tier List</span>
+                  :style="'color: ' + (pv?.accent || '#C8AA6E') + '; border-bottom: 1.5px solid ' + (pv?.accent || '#C8AA6E')">${t('nav.charactersShort')}</span>
+                <span :style="'color: ' + (pv?.headerMuted || '#a4aab9')">${t('nav.tierList')}</span>
               </div>
             </div>
 
@@ -165,19 +168,19 @@ export function renderSettingsPresets(): string {
                     x-text="kit.name"></div>
                   <div class="text-[10px] truncate mt-0.5"
                     :style="'font-family: \\'' + (pv?.fontInput || 'Inter Tight') + '\\', sans-serif; color: ' + (pv?.textMuted || '#a0a4b8')">
-                    Crónica &amp; Perfil de Personaje
+                    ${t('settings.presets.previewSubtitle')}
                   </div>
                 </div>
 
                 <span x-show="$store.settings.isKitActive(kit)"
                   class="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 shrink-0"
                   :style="'background: ' + (pv?.accent || '#C8AA6E') + '22; color: ' + (pv?.accent || '#C8AA6E') + '; border: 1px solid ' + (pv?.accent || '#C8AA6E') + '; border-radius: ' + (pv?.cornerStyle === 'rounded' ? '4px' : '0px')">
-                  Activo
+                  ${t('settings.presets.badgeActive')}
                 </span>
                 <span x-show="!$store.settings.isKitActive(kit)"
                   class="text-[9px] font-mono uppercase px-1.5 py-0.5 shrink-0"
                   :style="'color: ' + (pv?.textMuted || '#a0a4b8') + '; border: 1px solid ' + (pv?.border || '#3d4154') + '; border-radius: ' + (pv?.cornerStyle === 'rounded' ? '4px' : '0px')"
-                  x-text="kit.isCustom ? 'Propio' : 'Sistema'">
+                  x-text="kit.isCustom ? $store.i18n.t('settings.presets.badgeCustom') : $store.i18n.t('settings.presets.badgeSystem')">
                 </span>
               </div>
 
@@ -205,7 +208,7 @@ export function renderSettingsPresets(): string {
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
               <p class="text-[11px] m-0 truncate" style="color: var(--wiki-text-muted);"
-                x-text="\`\${kit.fontDisplay || 'Estándar'} · \${kit.fontHud || 'Estándar'} · \${kit.cornerStyle === 'chamfer' ? 'Bisel' : (kit.cornerStyle === 'sharp' ? 'Recto' : 'Curvo')}\`"></p>
+                x-text="\`\${kit.fontDisplay || $store.i18n.t('settings.presets.standardFont')} · \${kit.fontHud || $store.i18n.t('settings.presets.standardFont')} · \${kit.cornerStyle === 'chamfer' ? $store.i18n.t('settings.presets.cornerChamferShort') : (kit.cornerStyle === 'sharp' ? $store.i18n.t('settings.presets.cornerSharp') : $store.i18n.t('settings.presets.cornerRoundedShort'))}\`"></p>
             </div>
 
             <!-- Paleta visual completa (6 canales) -->
@@ -224,27 +227,27 @@ export function renderSettingsPresets(): string {
               x-show="!$store.settings.isKitActive(kit)"
               @click="$store.settings.applyThemeKit(kit)"
               class="wiki-flat-btn is-primary !px-0">
-              <span>Aplicar</span>
+              <span>${t('common.apply')}</span>
             </button>
             <span x-show="$store.settings.isKitActive(kit)"
               class="wiki-flat-btn is-active !px-0 !cursor-default">
               <i data-lucide="check" class="w-3.5 h-3.5"></i>
-              <span>En uso</span>
+              <span>${t('settings.presets.inUse')}</span>
             </span>
 
             <div class="flex items-center gap-1.5">
               <button type="button"
                 @click="$store.settings.openDesigner(kit)"
                 class="wiki-flat-btn"
-                :title="kit.isCustom ? 'Editar este kit personalizado' : 'Personalizar una copia editable de este tema'">
+                :title="kit.isCustom ? $store.i18n.t('settings.presets.editCustomTitle') : $store.i18n.t('settings.presets.modifyCopyTitle')">
                 <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
-                <span x-text="kit.isCustom ? 'Editar' : 'Modificar'"></span>
+                <span x-text="kit.isCustom ? $store.i18n.t('common.edit') : $store.i18n.t('settings.presets.modify')"></span>
               </button>
 
               <span class="wiki-flat-divider"></span>
 
               <div class="relative" @click.outside="kitMenuOpen = false">
-                <button type="button" @click="kitMenuOpen = !kitMenuOpen" class="wiki-flat-btn !p-1" title="Más opciones del kit">
+                <button type="button" @click="kitMenuOpen = !kitMenuOpen" class="wiki-flat-btn !p-1" title="${escapeHtmlAttr(t('settings.presets.moreOptions'))}">
                   <i data-lucide="more-horizontal" class="w-3.5 h-3.5"></i>
                 </button>
 
@@ -258,19 +261,19 @@ export function renderSettingsPresets(): string {
                   class="w-full text-left px-2.5 py-1.5 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
                   style="color: var(--wiki-text-main);">
                   <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                  <span>Duplicar</span>
+                  <span>${t('common.duplicate')}</span>
                 </button>
                 <button type="button" @click="$store.settings.openExportKit(kit); kitMenuOpen = false"
                   class="w-full text-left px-2.5 py-1.5 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
                   style="color: var(--wiki-text-main);">
                   <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
-                  <span>Exportar JSON</span>
+                  <span>${t('settings.presets.exportJson')}</span>
                 </button>
                 <template x-if="kit.isCustom">
                   <button type="button" @click="$store.settings.deleteCustomKit(kit.id); kitMenuOpen = false"
                     class="w-full text-left px-2.5 py-1.5 hover:bg-rose-500/20 text-rose-400 flex items-center gap-2 cursor-pointer border-t border-white/10">
                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    <span>Eliminar</span>
+                    <span>${t('common.delete')}</span>
                   </button>
                 </template>
               </div>
@@ -285,11 +288,11 @@ export function renderSettingsPresets(): string {
   <!-- Estado vacío -->
   <template x-if="$store.settings.filteredThemeKits.length === 0">
     <div class="py-10 text-center space-y-2">
-      <p class="text-sm m-0" style="color: var(--wiki-text-muted);">No hay temas que coincidan con tu búsqueda.</p>
+      <p class="text-sm m-0" style="color: var(--wiki-text-muted);">${t('settings.presets.emptySearch')}</p>
       <button type="button"
         @click="$store.settings.kitSearchQuery = ''; $store.settings.kitCategoryFilter = 'all'"
         class="wiki-flat-btn is-primary mt-1">
-        Ver todos los temas
+        ${t('settings.presets.viewAllThemes')}
       </button>
     </div>
   </template>

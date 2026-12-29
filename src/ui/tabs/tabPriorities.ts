@@ -4,15 +4,52 @@
  * barra viva de hitos secundarios, chips rápidos de urgencia/jerarquía/reacción y semántica visual.
  */
 
+import { t } from '@core/i18n/index.ts';
+import { escapeHtmlAttr } from '@ui/components/uiPrimitives';
+
+function getPrioritiesPresets() {
+  return {
+    urgencyPresets: [
+      t('tabsCore.priorities.urgencyPresets.immediate'),
+      t('tabsCore.priorities.urgencyPresets.deadline'),
+      t('tabsCore.priorities.urgencyPresets.shortTerm'),
+      t('tabsCore.priorities.urgencyPresets.longTerm'),
+      t('tabsCore.priorities.urgencyPresets.noRush'),
+      t('tabsCore.priorities.urgencyPresets.lifeGoal'),
+    ],
+    hierarchyPresets: [
+      t('tabsCore.priorities.hierarchyPresets.family'),
+      t('tabsCore.priorities.hierarchyPresets.duty'),
+      t('tabsCore.priorities.hierarchyPresets.honor'),
+      t('tabsCore.priorities.hierarchyPresets.survival'),
+      t('tabsCore.priorities.hierarchyPresets.truth'),
+      t('tabsCore.priorities.hierarchyPresets.freedom'),
+      t('tabsCore.priorities.hierarchyPresets.power'),
+      t('tabsCore.priorities.hierarchyPresets.love'),
+    ],
+    failurePresets: [
+      t('tabsCore.priorities.failurePresets.planB'),
+      t('tabsCore.priorities.failurePresets.coldAdapt'),
+      t('tabsCore.priorities.failurePresets.selfCriticism'),
+      t('tabsCore.priorities.failurePresets.fury'),
+      t('tabsCore.priorities.failurePresets.isolation'),
+      t('tabsCore.priorities.failurePresets.denial'),
+      t('tabsCore.priorities.failurePresets.revenge'),
+    ],
+  };
+}
+
 export function renderTabPriorities(): string {
+  const presets = getPrioritiesPresets();
+
   return `<!-- =========================================================
            PESTAÑA 6: PRIORIDADES Y METAS (ESTILO B CON PERSONALIDAD)
            ========================================================= -->
           <div x-show="$store.app.currentTab === 'priorities'" class="space-y-5" data-tab-section="priorities"
             x-data="{
-              urgencyPresets: ['Inmediata', 'Plazo límite', 'Corto plazo', 'Largo plazo', 'Sin apuro', 'Meta de vida'],
-              hierarchyPresets: ['Familia', 'Deber', 'Honor', 'Supervivencia', 'Verdad', 'Libertad', 'Poder', 'Amor'],
-              failurePresets: ['Plan B metódico', 'Adaptación fría', 'Autocrítica severa', 'Impulso / Furia', 'Aislamiento', 'Negación', 'Revancha'],
+              urgencyPresets: ${escapeHtmlAttr(JSON.stringify(presets.urgencyPresets))},
+              hierarchyPresets: ${escapeHtmlAttr(JSON.stringify(presets.hierarchyPresets))},
+              failurePresets: ${escapeHtmlAttr(JSON.stringify(presets.failurePresets))},
               countFilled(keys) {
                 const p = $store.characters.active?.priorities || {};
                 return keys.filter(k => typeof p[k] === 'string' && p[k].trim().length > 0).length;
@@ -58,10 +95,10 @@ export function renderTabPriorities(): string {
                   <div class="min-w-0">
                     <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                       style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                      Metas, ambición e hitos
+                      ${t('tabsCore.priorities.goalsTitle')}
                     </h4>
                     <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                      El norte principal que persigue, su urgencia y los pasos intermedios en camino.
+                      ${t('tabsCore.priorities.goalsSubtitle')}
                     </p>
                   </div>
                 </div>
@@ -76,20 +113,20 @@ export function renderTabPriorities(): string {
               <!-- Objetivo Principal destacado editorialmente -->
               <div class="pl-3.5 border-l-2 space-y-1.5" style="border-color: var(--wiki-accent, #C8AA6E);">
                 <label class="form-label flex items-center gap-1.5 font-semibold" style="color: var(--wiki-accent, #C8AA6E);">
-                  <i data-lucide="crosshair" class="w-4 h-4"></i> Objetivo principal / Meta cumbre
+                  <i data-lucide="crosshair" class="w-4 h-4"></i> ${t('tabsCore.priorities.mainGoal')}
                 </label>
                 <input type="text"
                   class="form-input text-sm font-medium"
                   x-model="$store.characters.active.priorities.mainGoal"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="La meta definitiva que organiza su vida o su arco actual..." />
+                  placeholder="${escapeHtmlAttr(t('tabsCore.priorities.mainGoalPlaceholder'))}" />
               </div>
 
               <!-- Horizonte temporal con chips de urgencia rápidos -->
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <label class="form-label !mb-0 flex items-center gap-1.5 text-amber-300">
-                    <i data-lucide="hourglass" class="w-3.5 h-3.5"></i> Horizonte temporal y urgencia
+                    <i data-lucide="hourglass" class="w-3.5 h-3.5"></i> ${t('tabsCore.priorities.timeHorizonUrgency')}
                   </label>
                   <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap">
                     <template x-for="preset in urgencyPresets" :key="preset">
@@ -106,28 +143,28 @@ export function renderTabPriorities(): string {
                 <textarea class="form-textarea text-xs" rows="2"
                   x-model="$store.characters.active.priorities.timeHorizonUrgency"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Marca un ritmo arriba o detalla si tiene un plazo concreto, cuenta regresiva o paciencia infinita..."></textarea>
+                  placeholder="${escapeHtmlAttr(t('tabsCore.priorities.timeHorizonUrgencyPlaceholder'))}"></textarea>
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="space-y-1.5 pt-2.5 border-t-2" style="border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 50%, transparent);">
                   <label class="form-label flex items-center gap-1.5">
-                    <i data-lucide="split" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Deseo vs. Necesidad (Want vs. Need)
+                    <i data-lucide="split" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> ${t('tabsCore.priorities.wantVsNeed')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="3"
                     x-model="$store.characters.active.priorities.wantVsNeed"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Lo que cree querer conscientemente frente a lo que realmente necesita..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCore.priorities.wantVsNeedPlaceholder'))}"></textarea>
                 </div>
 
                 <div class="space-y-1.5 pt-2.5 border-t-2 border-emerald-400/50">
                   <label class="form-label flex items-center gap-1.5 text-emerald-400">
-                    <i data-lucide="trophy" class="w-3.5 h-3.5"></i> Fantasía de victoria / Recompensa
+                    <i data-lucide="trophy" class="w-3.5 h-3.5"></i> ${t('tabsCore.priorities.victoryFantasy')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="3"
                     x-model="$store.characters.active.priorities.victoryFantasy"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Cómo imagina su vida, paz o gloria el día en que lo consiga..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCore.priorities.victoryFantasyPlaceholder'))}"></textarea>
                 </div>
               </div>
 
@@ -136,18 +173,18 @@ export function renderTabPriorities(): string {
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <div class="flex items-center gap-2.5 flex-wrap">
                     <label class="form-label !mb-0 flex items-center gap-1.5 font-semibold" style="color: var(--wiki-text-main, #f1f5f9);">
-                      <i data-lucide="list-checks" class="w-4 h-4" style="color: var(--wiki-accent, #C8AA6E);"></i> Objetivos secundarios e hitos
+                      <i data-lucide="list-checks" class="w-4 h-4" style="color: var(--wiki-accent, #C8AA6E);"></i> ${t('tabsCore.priorities.secondaryGoals')}
                     </label>
                     <span x-show="goalStats().total > 0"
                       class="text-[10.5px] font-mono px-2 py-0.5 rounded-full"
                       style="background: rgba(255,255,255,0.05); color: var(--wiki-text-muted);"
-                      x-text="goalStats().completed + ' / ' + goalStats().total + ' cumplidos'"></span>
+                      x-text="$store.i18n.t('tabsCore.priorities.goalsCompletedCount', { completed: goalStats().completed, total: goalStats().total })"></span>
                   </div>
                   <button type="button"
                     class="souls-btn souls-btn-primary !py-1 !px-2.5 text-xs"
                     @click="$store.characters.addSecondaryGoal('in_progress'); $nextTick(() => window.lucide?.createIcons?.())">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                    <span>Añadir objetivo</span>
+                    <span>${t('tabsCore.priorities.addGoal')}</span>
                   </button>
                 </div>
 
@@ -174,35 +211,35 @@ export function renderTabPriorities(): string {
                           'bg-amber-500/15 text-accent-gold border border-amber-500/35': goal.status === 'pending' || !goal.status,
                           'bg-rose-500/15 text-rose-400 border border-rose-500/35': goal.status === 'abandoned'
                         }" @click="$store.characters.cycleSecondaryGoalStatus(goal.id)"
-                        :title="'Clic para rotar estado. Actual: ' + (goal.status || 'pending')">
-                        <span x-show="goal.status === 'in_progress'">En curso</span>
-                        <span x-show="goal.status === 'completed'">Cumplido</span>
-                        <span x-show="goal.status === 'pending' || !goal.status">Pendiente</span>
-                        <span x-show="goal.status === 'abandoned'">Descartado</span>
+                        :title="$store.i18n.t('tabsCore.priorities.cycleStatusTitle', { status: $store.i18n.t('tabsCore.priorities.status.' + (goal.status || 'pending')) })">
+                        <span x-show="goal.status === 'in_progress'">${t('tabsCore.priorities.status.in_progress')}</span>
+                        <span x-show="goal.status === 'completed'">${t('tabsCore.priorities.status.completed')}</span>
+                        <span x-show="goal.status === 'pending' || !goal.status">${t('tabsCore.priorities.status.pending')}</span>
+                        <span x-show="goal.status === 'abandoned'">${t('tabsCore.priorities.status.abandoned')}</span>
                       </button>
 
                       <input type="text" class="form-input text-xs flex-1 transition-opacity"
                         :class="goal.status === 'completed' ? 'line-through opacity-70' : (goal.status === 'abandoned' ? 'opacity-50' : '')"
                         x-model="goal.text"
                         @input="$store.characters.scheduleAutoSave()"
-                        placeholder="Describe este objetivo secundario o hito..." />
+                        placeholder="${escapeHtmlAttr(t('tabsCore.priorities.secondaryGoalPlaceholder'))}" />
 
                       <div class="flex items-center gap-0.5 opacity-45 group-hover:opacity-100 transition-opacity shrink-0">
                         <button type="button"
                           class="p-1 text-ink-slate hover:text-white disabled:opacity-25 transition-colors cursor-pointer"
                           :disabled="idx === 0" @click="$store.characters.reorderSecondaryGoals(idx, idx - 1)"
-                          title="Mover arriba">
+                          title="${escapeHtmlAttr(t('tabsCore.priorities.moveUpTitle'))}">
                           <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
                         </button>
                         <button type="button"
                           class="p-1 text-ink-slate hover:text-white disabled:opacity-25 transition-colors cursor-pointer"
                           :disabled="idx === ($store.characters.active?.priorities?.secondaryGoals?.length - 1)"
-                          @click="$store.characters.reorderSecondaryGoals(idx, idx + 1)" title="Mover abajo">
+                          @click="$store.characters.reorderSecondaryGoals(idx, idx + 1)" title="${escapeHtmlAttr(t('tabsCore.priorities.moveDownTitle'))}">
                           <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
                         </button>
                         <button type="button"
                           class="p-1 text-ink-slate hover:text-rose-400 transition-colors cursor-pointer"
-                          @click="$store.characters.removeSecondaryGoal(goal.id)" title="Eliminar objetivo">
+                          @click="$store.characters.removeSecondaryGoal(goal.id)" title="${escapeHtmlAttr(t('tabsCore.priorities.removeGoalTitle'))}">
                           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                         </button>
                       </div>
@@ -214,26 +251,26 @@ export function renderTabPriorities(): string {
                 <div x-show="!$store.characters.active?.priorities?.secondaryGoals || $store.characters.active?.priorities?.secondaryGoals?.length === 0"
                   class="py-3 text-center space-y-2.5">
                   <p class="text-xs m-0 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                    Sin hitos secundarios todavía. Añade uno directamente con su estado inicial:
+                    ${t('tabsCore.priorities.emptyGoalsHint')}
                   </p>
                   <div class="flex items-center justify-center gap-2 flex-wrap">
                     <button type="button"
                       @click="$store.characters.addSecondaryGoal('in_progress'); $nextTick(() => window.lucide?.createIcons?.())"
                       class="px-3 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer hover:brightness-110"
                       style="background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.4); color: #38bdf8;">
-                      + Meta en curso
+                      ${t('tabsCore.priorities.quickAddInProgress')}
                     </button>
                     <button type="button"
                       @click="$store.characters.addSecondaryGoal('pending'); $nextTick(() => window.lucide?.createIcons?.())"
                       class="px-3 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer hover:brightness-110"
                       style="background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.4); color: #fbbf24;">
-                      + Hito pendiente
+                      ${t('tabsCore.priorities.quickAddPending')}
                     </button>
                     <button type="button"
                       @click="$store.characters.addSecondaryGoal('completed'); $nextTick(() => window.lucide?.createIcons?.())"
                       class="px-3 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer hover:brightness-110"
                       style="background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.4); color: #34d399;">
-                      + Logro cumplido
+                      ${t('tabsCore.priorities.quickAddCompleted')}
                     </button>
                   </div>
                 </div>
@@ -249,10 +286,10 @@ export function renderTabPriorities(): string {
                   <div class="min-w-0">
                     <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                       style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                      Motor interno y conflicto activo
+                      ${t('tabsCore.priorities.driveTitle')}
                     </h4>
                     <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                      Lo que enciende su voluntad, lo que teme perder y el dilema que lo presiona hoy.
+                      ${t('tabsCore.priorities.driveSubtitle')}
                     </p>
                   </div>
                 </div>
@@ -267,33 +304,33 @@ export function renderTabPriorities(): string {
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="space-y-1.5 pt-2.5 border-t-2 border-amber-400/50">
                   <label class="form-label flex items-center gap-1.5 text-amber-300">
-                    <i data-lucide="flame" class="w-3.5 h-3.5"></i> Motivación profunda
+                    <i data-lucide="flame" class="w-3.5 h-3.5"></i> ${t('tabsCore.priorities.deepMotivation')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="3"
                     x-model="$store.characters.active.priorities.deepMotivation"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="La razón de fondo que lo mueve a levantarse y seguir adelante..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCore.priorities.deepMotivationPlaceholder'))}"></textarea>
                 </div>
 
                 <div class="space-y-1.5 pt-2.5 border-t-2 border-rose-500/50">
                   <label class="form-label flex items-center gap-1.5 text-rose-400">
-                    <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> Mayor temor / Lo que evita
+                    <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i> ${t('tabsCore.priorities.greatestFear')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="3"
                     x-model="$store.characters.active.priorities.greatestFear"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Aquello que más teme perder, repetir o enfrentar..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCore.priorities.greatestFearPlaceholder'))}"></textarea>
                 </div>
               </div>
 
               <div class="pl-3.5 border-l-2 border-orange-400/65 space-y-1.5">
                 <label class="form-label flex items-center gap-1.5 text-orange-300">
-                  <i data-lucide="swords" class="w-3.5 h-3.5"></i> Conflicto actual y dilema activo
+                  <i data-lucide="swords" class="w-3.5 h-3.5"></i> ${t('tabsCore.priorities.currentConflict')}
                 </label>
                 <textarea class="form-textarea text-xs" rows="2"
                   x-model="$store.characters.active.priorities.currentConflict"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="El problema o encrucijada principal que enfrenta en este momento..."></textarea>
+                  placeholder="${escapeHtmlAttr(t('tabsCore.priorities.currentConflictPlaceholder'))}"></textarea>
               </div>
             </section>
 
@@ -306,10 +343,10 @@ export function renderTabPriorities(): string {
                   <div class="min-w-0">
                     <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                       style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                      Límites de sacrificio, lealtades y jerarquía
+                      ${t('tabsCore.priorities.limitsTitle')}
                     </h4>
                     <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                      Qué está dispuesto a pagar, a quién responde primero y cómo decide cuando todo choca.
+                      ${t('tabsCore.priorities.limitsSubtitle')}
                     </p>
                   </div>
                 </div>
@@ -324,22 +361,22 @@ export function renderTabPriorities(): string {
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="space-y-1.5 pt-2.5 border-t-2 border-amber-400/50">
                   <label class="form-label flex items-center gap-1.5 text-amber-300">
-                    <i data-lucide="heart-handshake" class="w-3.5 h-3.5"></i> Línea de sacrificio
+                    <i data-lucide="heart-handshake" class="w-3.5 h-3.5"></i> ${t('tabsCore.priorities.sacrificeLine')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="2"
                     x-model="$store.characters.active.priorities.sacrificeLine"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Qué estaría dispuesto a sacrificar por su meta..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCore.priorities.sacrificeLinePlaceholder'))}"></textarea>
                 </div>
 
                 <div class="space-y-1.5 pt-2.5 border-t-2 border-sky-400/50">
                   <label class="form-label flex items-center gap-1.5 text-sky-300">
-                    <i data-lucide="shield" class="w-3.5 h-3.5"></i> Lealtad máxima
+                    <i data-lucide="shield" class="w-3.5 h-3.5"></i> ${t('tabsCore.priorities.maxLoyalty')}
                   </label>
                   <textarea class="form-textarea text-xs" rows="2"
                     x-model="$store.characters.active.priorities.maxLoyalty"
                     @input="$store.characters.scheduleAutoSave()"
-                    placeholder="Persona, causa o promesa que pone por encima de todo..."></textarea>
+                    placeholder="${escapeHtmlAttr(t('tabsCore.priorities.maxLoyaltyPlaceholder'))}"></textarea>
                 </div>
               </div>
 
@@ -347,7 +384,7 @@ export function renderTabPriorities(): string {
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <label class="form-label !mb-0 flex items-center gap-1.5">
-                    <i data-lucide="git-merge" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> Escala de jerarquía en conflicto
+                    <i data-lucide="git-merge" class="w-3.5 h-3.5" style="color: var(--wiki-accent, #C8AA6E);"></i> ${t('tabsCore.priorities.conflictHierarchy')}
                   </label>
                   <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap">
                     <template x-for="val in hierarchyPresets" :key="val">
@@ -364,7 +401,7 @@ export function renderTabPriorities(): string {
                 <textarea class="form-textarea text-xs" rows="2"
                   x-model="$store.characters.active.priorities.conflictHierarchy"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Pulsa valores arriba en orden de importancia (ej. Familia > Deber > Supervivencia) o escríbelo libremente..."></textarea>
+                  placeholder="${escapeHtmlAttr(t('tabsCore.priorities.conflictHierarchyPlaceholder'))}"></textarea>
               </div>
             </section>
 
@@ -377,10 +414,10 @@ export function renderTabPriorities(): string {
                   <div class="min-w-0">
                     <h4 class="text-base sm:text-[17px] font-bold tracking-tight m-0 leading-snug"
                       style="color: var(--wiki-accent, #C8AA6E); font-family: var(--font-wiki-heading, inherit);">
-                      Reacción al fracaso y contingencia
+                      ${t('tabsCore.priorities.failureTitle')}
                     </h4>
                     <p class="text-xs m-0 mt-0.5 opacity-75" style="color: var(--wiki-text-muted, #94a3b8);">
-                      Respuesta emocional y táctica cuando el plan colapsa o pierde lo que buscaba.
+                      ${t('tabsCore.priorities.failureSubtitle')}
                     </p>
                   </div>
                 </div>
@@ -388,13 +425,13 @@ export function renderTabPriorities(): string {
                   style="background: rgba(255,255,255,0.04); color: var(--wiki-text-muted, #94a3b8);">
                   <span class="w-1.5 h-1.5 rounded-full transition-colors"
                     :style="countFilled(['failureReaction']) > 0 ? 'background: #10b981;' : 'background: rgba(255,255,255,0.2);'"></span>
-                  <span x-text="countFilled(['failureReaction']) > 0 ? 'Definido' : 'Pendiente'"></span>
+                  <span x-text="countFilled(['failureReaction']) > 0 ? $store.i18n.t('tabsCore.priorities.statusDefined') : $store.i18n.t('tabsCore.priorities.statusPending')"></span>
                 </span>
               </header>
 
               <div class="space-y-2">
                 <div data-quick-chips="true" class="flex items-center gap-1 flex-wrap">
-                  <span class="text-[10px] font-mono opacity-55 mr-1" style="color: var(--wiki-text-muted);">Reacción típica:</span>
+                  <span class="text-[10px] font-mono opacity-55 mr-1" style="color: var(--wiki-text-muted);">${t('tabsCore.priorities.typicalReactionLabel')}</span>
                   <template x-for="react in failurePresets" :key="react">
                     <button type="button"
                       @click="toggleToken('failureReaction', react)"
@@ -408,7 +445,7 @@ export function renderTabPriorities(): string {
                 <textarea class="form-textarea text-xs" rows="3"
                   x-model="$store.characters.active.priorities.failureReaction"
                   @input="$store.characters.scheduleAutoSave()"
-                  placeholder="Cómo reacciona psicológicamente y qué hace cuando un plan sale mal o sus metas colapsan..."></textarea>
+                  placeholder="${escapeHtmlAttr(t('tabsCore.priorities.failureReactionPlaceholder'))}"></textarea>
               </div>
             </section>
 

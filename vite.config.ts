@@ -163,7 +163,7 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
-    include: ['alpinejs', '@alpinejs/collapse', 'cropperjs', 'dexie', 'lucide'],
+    include: ['alpinejs', '@alpinejs/collapse', 'cropperjs', 'dexie', 'i18next', 'lucide'],
   },
   server: {
     open: true,
