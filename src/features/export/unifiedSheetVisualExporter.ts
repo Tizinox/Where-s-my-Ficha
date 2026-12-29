@@ -14,6 +14,11 @@
 import { parseMarkdownToHtml, sanitizeCorruptedTokens } from '@core/rich-text/textFormatterEngine.js';
 import { escapeHtml, sanitizeImageUrl } from '@core/security/sanitize.ts';
 import {
+  hasAbsoluteCropTransform,
+  normalizeExportImgStyle,
+  bakeAbsoluteCroppedImagesInStage,
+} from './exportMediaFrame.ts';
+import {
   resolveSafeExportScale,
   buildLosslessPdfFromPngBytes,
   triggerBlobDownload,
@@ -450,9 +455,13 @@ export function buildUnifiedSheetExportHtml(
     ? resolveOptimizedAssetUrl(b.useIconForPfp ? (b.iconDataUrl || b.avatarDataUrl) : (b.avatarDataUrl || b.iconDataUrl))
     : '';
   const isSquarePortrait = Boolean(b.useIconForPfp && b.iconDataUrl) || (!b.avatarDataUrl && Boolean(b.iconDataUrl));
-  const avatarTransform = isSquarePortrait
-    ? (b.iconTransform || 'width:100%;height:100%;object-fit:cover;display:block;')
-    : (b.avatarTransform || 'width:100%;height:100%;object-fit:cover;display:block;');
+  const defaultCoverStyle = 'width:100%;height:100%;object-fit:cover;display:block;';
+  const avatarTransform = normalizeExportImgStyle(
+    isSquarePortrait ? b.iconTransform : b.avatarTransform,
+    defaultCoverStyle,
+  );
+  const bannerImgStyle = normalizeExportImgStyle(b.bannerTransform, defaultCoverStyle);
+  const iconImgStyle = normalizeExportImgStyle(b.iconTransform, defaultCoverStyle);
   const avatarRadiusCss = resolveAvatarBorderRadius(char);
   const steamFrameUrl =
     includeImages && isSquarePortrait && b.avatarFrame?.url
@@ -466,7 +475,7 @@ export function buildUnifiedSheetExportHtml(
     ? `
       <div class="wimsf-exp-banner">
         <img src="${escapeHtml(bannerUrl)}" alt="Báner"${imgCrossOrigin(bannerUrl)}
-          style="${escapeHtml(b.bannerTransform || 'width:100%;height:100%;object-fit:cover;display:block;')}" />
+          style="${escapeHtml(bannerImgStyle)}" />
       </div>
     `
     : '';
@@ -499,7 +508,7 @@ export function buildUnifiedSheetExportHtml(
         <div class="wimsf-exp-title-row">
           ${
             iconUrl
-              ? `<div class="wimsf-exp-icon-box"><img src="${escapeHtml(iconUrl)}" alt=""${imgCrossOrigin(iconUrl)} style="${escapeHtml(b.iconTransform || 'width:100%;height:100%;object-fit:cover;display:block;')}" /></div>`
+              ? `<div class="wimsf-exp-icon-box"><img src="${escapeHtml(iconUrl)}" alt=""${imgCrossOrigin(iconUrl)} style="${escapeHtml(iconImgStyle)}" /></div>`
               : ''
           }
           <div class="wimsf-exp-title-text">
@@ -839,11 +848,16 @@ export function buildUnifiedSheetExportHtml(
       const resolvedUrl = resolveOptimizedAssetUrl(box.imageUrl);
       if (!resolvedUrl) return '';
       const captionHtml = formatUnifiedExportRichText(box.imageCaption);
+      const rawRefTransform = (box as any).imageTransform;
+      const hasAbsCrop = hasAbsoluteCropTransform(rawRefTransform);
+      const refImgHtml = hasAbsCrop
+        ? `<div class="wimsf-exp-ref-frame"><img src="${escapeHtml(resolvedUrl)}" alt="${escapeHtml(title)}"${imgCrossOrigin(resolvedUrl)} style="${escapeHtml(normalizeExportImgStyle(rawRefTransform, 'width:100%;height:100%;object-fit:cover;display:block;'))}" /></div>`
+        : `<img src="${escapeHtml(resolvedUrl)}" alt="${escapeHtml(title)}"${imgCrossOrigin(resolvedUrl)} class="wimsf-exp-ref-img" />`;
       return buildSectionBox(
         title,
         `
         <div class="wimsf-exp-ref-wrap">
-          <img src="${escapeHtml(resolvedUrl)}" alt="${escapeHtml(title)}"${imgCrossOrigin(resolvedUrl)} class="wimsf-exp-ref-img" />
+          ${refImgHtml}
           ${captionHtml ? `<p class="wimsf-exp-ref-cap wimsf-rich">${captionHtml}</p>` : ''}
         </div>
         `,
@@ -985,6 +999,7 @@ export function buildUnifiedSheetExportHtml(
           overflow: hidden;
           margin-bottom: 18px;
           position: relative;
+          isolation: isolate;
           background: ${pal.bgElevated};
         }
         .wimsf-exp-header-grid {
@@ -1011,6 +1026,8 @@ export function buildUnifiedSheetExportHtml(
           min-width: 0;
         }
         .wimsf-exp-icon-box {
+          position: relative;
+          isolation: isolate;
           width: 46px;
           height: 46px;
           border: 1px solid ${pal.borderStrong};
@@ -1202,6 +1219,7 @@ export function buildUnifiedSheetExportHtml(
           height: 100%;
           overflow: hidden;
           position: relative;
+          isolation: isolate;
           background: transparent;
         }
         .wimsf-exp-steam-frame {
@@ -1405,6 +1423,17 @@ export function buildUnifiedSheetExportHtml(
           border-radius: ${pal.radiusMd};
           border: 1px solid ${pal.border};
         }
+        .wimsf-exp-ref-frame {
+          position: relative;
+          isolation: isolate;
+          width: 100%;
+          aspect-ratio: 16 / 9;
+          max-height: 300px;
+          overflow: hidden;
+          border-radius: ${pal.radiusMd};
+          border: 1px solid ${pal.border};
+          background: ${pal.bgOuter};
+        }
         .wimsf-exp-ref-cap {
           margin: 8px 0 0;
           font-family: ${pal.fontInput};
@@ -1565,6 +1594,9 @@ export async function renderUnifiedSheetVisual(
     const logicalW = Math.max(320, Math.round(rect.width || width));
     const logicalH = Math.max(200, Math.round(rect.height || rootEl.scrollHeight || 700));
     const { effectiveScale, clamped } = resolveSafeExportScale(logicalW, logicalH, requestedScale);
+
+    await bakeAbsoluteCroppedImagesInStage(rootEl, effectiveScale);
+    await new Promise((resolve) => requestAnimationFrame(resolve));
 
     const { snapdom } = await import('@zumer/snapdom');
     const capture = await snapdom(rootEl, {

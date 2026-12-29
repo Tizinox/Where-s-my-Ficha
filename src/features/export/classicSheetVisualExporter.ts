@@ -14,6 +14,7 @@ import { escapeHtml } from '@core/security/sanitize.ts';
 import {
   resolveCharacterSheetBackground,
 } from './unifiedSheetVisualExporter.ts';
+import { bakeAbsoluteCroppedImagesInStage } from './exportMediaFrame.ts';
 import {
   renderClassicSectionBodyHtml,
   richInline,
@@ -285,11 +286,41 @@ export async function exportClassicSheetVisual(
       const rootEl = host.firstElementChild as HTMLElement | null;
       if (!rootEl) continue;
 
+      const imgs = Array.from(rootEl.querySelectorAll('img'));
+      await Promise.all(
+        imgs.map(
+          (img) =>
+            new Promise<void>((resolve) => {
+              const timer = setTimeout(resolve, 2000);
+              const done = () => {
+                clearTimeout(timer);
+                resolve();
+              };
+              if (!img.getAttribute('src')) {
+                done();
+                return;
+              }
+              if (img.complete && img.naturalWidth > 0) {
+                if (typeof img.decode === 'function') {
+                  img.decode().then(done).catch(done);
+                } else {
+                  done();
+                }
+                return;
+              }
+              img.addEventListener('load', done, { once: true });
+              img.addEventListener('error', done, { once: true });
+            }),
+        ),
+      );
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const rect = rootEl.getBoundingClientRect();
       const logicalW = Math.max(320, Math.round(rect.width || width));
       const logicalH = Math.max(200, Math.round(rect.height || rootEl.scrollHeight || 600));
       const { effectiveScale } = resolveSafeExportScale(logicalW, logicalH, requestedScale);
+
+      await bakeAbsoluteCroppedImagesInStage(rootEl, effectiveScale);
+      await new Promise((r) => requestAnimationFrame(r));
 
       const capture = await snapdom(rootEl, {
         scale: effectiveScale,

@@ -14,6 +14,7 @@ import { DEFAULT_RARITY_COLORS } from '@app/constants.ts';
 import { escapeHtml, sanitizeImageUrl } from '@core/security/sanitize.ts';
 import { POWER_SCALING_LABELS } from '@features/characters/data/powerScalingDict.js';
 import { formatUnifiedExportRichText } from './unifiedSheetVisualExporter.ts';
+import { hasAbsoluteCropTransform, normalizeExportImgStyle } from './exportMediaFrame.ts';
 import type { ClassicExportOrientation, ClassicExportSectionItem } from './classicSheetExportModel.ts';
 
 export interface ClassicThemeTokens {
@@ -250,6 +251,10 @@ function renderCustomSingleField(
     const barSide = String(f.cardBarSide || 'left');
     const showHeader = f.showHeader !== false && (Boolean(label) || Boolean(subtitle));
     const iconUrl = includeImages && typeof f.cardCustomIconUrl === 'string' ? safeAsset(f.cardCustomIconUrl) : '';
+    const iconTransform = normalizeExportImgStyle(
+      f.cardCustomIconTransform,
+      'width:100%;height:100%;object-fit:contain;display:block;'
+    );
     const borderCss =
       styleKind === 'transparent'
         ? `${barSide === 'top' ? `border-top:3px solid ${escapeHtml(cardCol)};padding-top:12px;` : `border-left:3px solid ${escapeHtml(cardCol)};padding-left:14px;`}`
@@ -259,7 +264,7 @@ function renderCustomSingleField(
       ${
         showHeader
           ? `<div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid ${tokens.border};padding-bottom:8px;">
-              ${iconUrl ? `<img src="${escapeHtml(iconUrl)}" alt="" style="width:22px;height:22px;object-fit:contain;border-radius:4px;flex-shrink:0;" />` : ''}
+              ${iconUrl ? `<div style="position:relative;isolation:isolate;width:22px;height:22px;overflow:hidden;border-radius:4px;flex-shrink:0;"><img src="${escapeHtml(iconUrl)}" alt="" style="${escapeHtml(iconTransform)}" /></div>` : ''}
               <div style="min-width:0;flex:1;">
                 ${label ? `<div style="font-family:${tokens.fontDisplay};font-size:15px;font-weight:700;color:${escapeHtml(cardCol)};line-height:1.25;">${richInline(label)}</div>` : ''}
                 ${subtitle ? `<div style="font-size:11.5px;color:${tokens.textMuted};margin-top:2px;">${richInline(subtitle)}</div>` : ''}
@@ -384,11 +389,16 @@ function renderCustomSingleField(
     if (!safe) return '';
     const fit = f.imageFit === 'contain' ? 'contain' : 'cover';
     const aspectCss = getCustomAspectCss(f.aspectRatio);
-    const transformCss = typeof f.imageTransform === 'string' ? f.imageTransform : '';
+    const hasAbsCrop = hasAbsoluteCropTransform(f.imageTransform);
+    const effectiveAspectCss = aspectCss || (hasAbsCrop ? 'aspect-ratio:16/9;' : '');
+    const imgStyle = normalizeExportImgStyle(
+      f.imageTransform,
+      `width:100%;height:${effectiveAspectCss ? '100%' : 'auto'};max-height:420px;object-fit:${fit};display:block;`
+    );
     return `<div style="overflow:hidden;border:1px solid ${tokens.border};border-radius:${tokens.radius};background:${tokens.bgCard};">
       ${label ? `<div style="padding:8px 12px;font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:${escapeHtml(fieldAccent)};border-bottom:1px solid ${tokens.border};">${richInline(label)}</div>` : ''}
-      <div style="width:100%;overflow:hidden;${aspectCss || 'max-height:380px;'}background:${tokens.bgOuter};">
-        <img src="${escapeHtml(safe)}" alt="" style="width:100%;height:${aspectCss ? '100%' : 'auto'};max-height:420px;object-fit:${fit};display:block;${transformCss}" />
+      <div style="position:relative;isolation:isolate;width:100%;overflow:hidden;${effectiveAspectCss || 'max-height:380px;'}background:${tokens.bgOuter};">
+        <img src="${escapeHtml(safe)}" alt="" style="${escapeHtml(imgStyle)}" />
       </div>
     </div>`;
   }
@@ -400,6 +410,7 @@ function renderCustomSingleField(
       .map((it) => ({
         url: safeAsset(typeof it === 'string' ? it : it?.url || it?.dataUrl || it?.imageUrl),
         caption: typeof it === 'object' ? String(it?.caption || it?.title || '') : '',
+        transform: typeof it === 'object' ? it?.imageTransform : '',
       }))
       .filter((it) => Boolean(it.url));
     if (imgs.length === 0) return '';
@@ -410,7 +421,9 @@ function renderCustomSingleField(
         ${imgs
           .map(
             (g) => `<div style="overflow:hidden;border:1px solid ${tokens.border};border-radius:${tokens.radius};background:${tokens.bgCard};">
-              <img src="${escapeHtml(g.url)}" alt="" style="width:100%;height:140px;object-fit:cover;display:block;" />
+              <div style="position:relative;isolation:isolate;width:100%;height:140px;overflow:hidden;background:${tokens.bgOuter};">
+                <img src="${escapeHtml(g.url)}" alt="" style="${escapeHtml(normalizeExportImgStyle(g.transform, 'width:100%;height:100%;object-fit:cover;display:block;'))}" />
+              </div>
               ${g.caption ? `<div style="padding:5px 8px;font-size:10.5px;color:${tokens.textMuted};">${richInline(g.caption)}</div>` : ''}
             </div>`
           )
@@ -841,16 +854,16 @@ function renderBasicsSection(
   }
 
   const bannerBlock = banner
-    ? `<div style="width:100%;height:${orientation === 'landscape' ? '210px' : '175px'};overflow:hidden;border:1px solid ${tokens.border};border-radius:${tokens.radius};">
-        <img src="${escapeHtml(banner)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;${bannerTransform}" />
+    ? `<div style="position:relative;isolation:isolate;width:100%;height:${orientation === 'landscape' ? '210px' : '175px'};overflow:hidden;border:1px solid ${tokens.border};border-radius:${tokens.radius};background:${tokens.bgOuter};">
+        <img src="${escapeHtml(banner)}" alt="" style="${escapeHtml(normalizeExportImgStyle(bannerTransform, 'width:100%;height:100%;object-fit:cover;display:block;'))}" />
       </div>`
     : '';
 
   const avatarBlock =
     avatar && avatarCfg
       ? `<div data-export-avatar-aspect="${avatarCfg.aspect}" style="position:relative;width:${avatarCfg.width}px;height:${avatarCfg.height}px;flex-shrink:0;">
-          <div style="width:100%;height:100%;overflow:hidden;border:1px solid ${tokens.border};border-radius:${avatarCfg.radiusCss};background:${tokens.bgOuter};">
-            <img src="${escapeHtml(avatar)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;${avatarCfg.transform}" />
+          <div style="position:relative;isolation:isolate;width:100%;height:100%;overflow:hidden;border:1px solid ${tokens.border};border-radius:${avatarCfg.radiusCss};background:${tokens.bgOuter};">
+            <img src="${escapeHtml(avatar)}" alt="" style="${escapeHtml(normalizeExportImgStyle(avatarCfg.transform, 'width:100%;height:100%;object-fit:cover;display:block;'))}" />
           </div>
           ${frameImg ? `<img src="${escapeHtml(frameImg)}" alt="" style="position:absolute;inset:-9px;width:${avatarCfg.width + 18}px;height:${avatarCfg.height + 18}px;object-fit:contain;pointer-events:none;" />` : ''}
         </div>`
@@ -1133,7 +1146,7 @@ function renderSkillsSection(
       const tagsHtml = renderBadgeRow(sk.tags || [], tokens);
 
       return `<article style="padding:15px 17px;background:${tokens.bgCard};border:1px solid ${tokens.border};border-left:3px solid ${meta.color};border-radius:${tokens.radius};display:flex;gap:14px;align-items:flex-start;">
-        ${img ? `<img src="${escapeHtml(img)}" alt="" style="width:86px;height:86px;object-fit:${fit};border:1px solid ${tokens.border};border-radius:${tokens.radius};flex-shrink:0;background:${tokens.bgOuter};" />` : ''}
+        ${img ? `<div style="position:relative;isolation:isolate;width:86px;height:86px;overflow:hidden;border:1px solid ${tokens.border};border-radius:${tokens.radius};flex-shrink:0;background:${tokens.bgOuter};"><img src="${escapeHtml(img)}" alt="" style="${escapeHtml(normalizeExportImgStyle(sk.imageTransform, `width:100%;height:100%;object-fit:${fit};display:block;`))}" /></div>` : ''}
         <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <div style="font-family:${tokens.fontDisplay};font-size:16.5px;font-weight:700;color:${tokens.textMain};">${titleHtml}</div>
@@ -1209,7 +1222,7 @@ function renderWeaponsSection(
       const tagsHtml = renderBadgeRow(w.tags || [], tokens);
 
       return `<article style="padding:15px 17px;background:${tokens.bgCard};border:1px solid ${tokens.border};border-left:3px solid ${escapeHtml(rarityCol)};border-radius:${tokens.radius};display:flex;gap:16px;align-items:flex-start;">
-        ${img ? `<img src="${escapeHtml(img)}" alt="" style="width:${isVert ? 86 : 126}px;height:${isVert ? 116 : 86}px;object-fit:${fit};border:1px solid ${tokens.border};border-radius:${tokens.radius};flex-shrink:0;background:${tokens.bgOuter};" />` : ''}
+        ${img ? `<div style="position:relative;isolation:isolate;width:${isVert ? 86 : 126}px;height:${isVert ? 116 : 86}px;overflow:hidden;border:1px solid ${tokens.border};border-radius:${tokens.radius};flex-shrink:0;background:${tokens.bgOuter};"><img src="${escapeHtml(img)}" alt="" style="${escapeHtml(normalizeExportImgStyle(w.imageTransform, `width:100%;height:100%;object-fit:${fit};display:block;`))}" /></div>` : ''}
         <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <div style="font-family:${tokens.fontDisplay};font-size:17px;font-weight:700;color:${tokens.textMain};">${richInline(w.name || 'Artefacto sin nombre')}</div>
@@ -1370,7 +1383,9 @@ function renderExtrasSection(char: any, tokens: ClassicThemeTokens, includeImage
               .slice(0, 9)
               .map(
                 (g: any) => `<div style="overflow:hidden;border:1px solid ${tokens.border};border-radius:${tokens.radius};background:${tokens.bgCard};">
-                  <img src="${escapeHtml(g.url)}" alt="" style="width:100%;height:140px;object-fit:cover;display:block;" />
+                  <div style="position:relative;isolation:isolate;width:100%;height:140px;overflow:hidden;background:${tokens.bgOuter};">
+                    <img src="${escapeHtml(g.url)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" />
+                  </div>
                   ${g.caption ? `<div style="padding:6px 8px;font-size:10.5px;color:${tokens.textMuted};">${richInline(g.caption)}</div>` : ''}
                 </div>`
               )
@@ -1404,7 +1419,7 @@ function renderSteamSection(char: any, tokens: ClassicThemeTokens, includeImages
   if (icon?.name) {
     const iImg = includeImages ? safeAsset(icon.imageUrl || icon.url) : '';
     parts.push(`<div style="padding:14px 16px;background:${tokens.bgCard};border:1px solid ${tokens.border};border-radius:${tokens.radius};display:flex;align-items:center;gap:14px;">
-      ${iImg ? `<img src="${escapeHtml(iImg)}" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:${tokens.radius};flex-shrink:0;" />` : ''}
+      ${iImg ? `<div style="position:relative;isolation:isolate;width:52px;height:52px;overflow:hidden;border-radius:${tokens.radius};flex-shrink:0;background:${tokens.bgOuter};"><img src="${escapeHtml(iImg)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>` : ''}
       <div>
         <div style="font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:${tokens.accent};">Avatar / Ícono Steam</div>
         <div style="font-size:14px;font-weight:700;color:${tokens.textMain};margin-top:2px;">${escapeHtml(icon.name)}</div>
