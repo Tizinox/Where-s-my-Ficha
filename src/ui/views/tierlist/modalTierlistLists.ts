@@ -98,7 +98,7 @@ export function renderModalTierlistLists(): string {
       style="border-color: var(--border-subtle, rgba(255,255,255,0.1)); background-color: var(--bg-panel-elevated, #181b24);">
 
       <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-        <div class="sm:col-span-6 space-y-1">
+        <div class="sm:col-span-5 space-y-1">
           <label class="block text-[11px] font-mono uppercase tracking-wider"
             style="color: var(--text-secondary, #94a3b8);">
             Nombre de la lista
@@ -110,7 +110,21 @@ export function renderModalTierlistLists(): string {
             class="souls-input no-multiline text-xs w-full !py-2" />
         </div>
 
-        <div class="sm:col-span-4 space-y-1">
+        <div class="sm:col-span-3 space-y-1">
+          <label class="block text-[11px] font-mono uppercase tracking-wider"
+            style="color: var(--text-secondary, #94a3b8);">
+            Plantilla
+          </label>
+          <select x-model="$store.tierlist.newListForm.templateId"
+            class="souls-select text-xs w-full !py-2 cursor-pointer"
+            title="Estructura inicial de rangos">
+            <template x-for="tpl in $store.tierlist.tierTemplates" :key="tpl.id">
+              <option :value="tpl.id" x-text="tpl.name"></option>
+            </template>
+          </select>
+        </div>
+
+        <div class="sm:col-span-2 space-y-1">
           <label class="block text-[11px] font-mono uppercase tracking-wider"
             style="color: var(--text-secondary, #94a3b8);">
             Ícono

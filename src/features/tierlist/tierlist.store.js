@@ -17,6 +17,8 @@ import {
 import {
   STORAGE_KEY,
   DEFAULT_TIERS,
+  TIER_TEMPLATES,
+  buildTiersFromTemplate,
   TIER_PRESET_COLORS,
   TIER_PRESET_GRADIENTS,
   TIERLIST_ICONS,
@@ -37,6 +39,8 @@ import {
 export {
   STORAGE_KEY,
   DEFAULT_TIERS,
+  TIER_TEMPLATES,
+  buildTiersFromTemplate,
   TIER_PRESET_COLORS,
   TIER_PRESET_GRADIENTS,
   TIERLIST_ICONS,
@@ -60,6 +64,7 @@ export function registerTierListStore(Alpine) {
         tiers: JSON.parse(JSON.stringify(DEFAULT_TIERS)),
         characterModifiers: {},
         dividerLabels: {},
+        characterNotes: {},
         templateCharacters: [],
         createdAt: Date.now(),
         updatedAt: Date.now()
@@ -67,6 +72,7 @@ export function registerTierListStore(Alpine) {
     ],
     activeListId: 'list_default',
     availableIcons: TIERLIST_ICONS,
+    tierTemplates: TIER_TEMPLATES,
     ratingTools: TIER_RATING_TOOLS,
     selectedToolId: null,
     bracketPairStep: { ctx_combo: 'open', ctx_cond: 'open' },
@@ -110,12 +116,19 @@ export function registerTierListStore(Alpine) {
     iconSearchQuery: '',
     newListForm: {
       title: '',
-      icon: 'trophy'
+      icon: 'trophy',
+      templateId: 'classic',
+      includeRegistered: true,
+      includeGuests: false
     },
 
     searchQuery: '',
     draggingCharId: null,
     dragSource: null,
+    tierRowDragId: null,
+    tierRowDragOverId: null,
+    tierRowDragSide: 'before',
+    recentlyAssignedCharIds: {},
     editingTierId: null,
     colorPickerTierId: null,
     showHelp: false,
@@ -384,6 +397,7 @@ export function registerTierListStore(Alpine) {
           iconY: l.iconY,
           characterModifiers: JSON.parse(JSON.stringify(l.characterModifiers || {})),
           dividerLabels: JSON.parse(JSON.stringify(l.dividerLabels || {})),
+          characterNotes: JSON.parse(JSON.stringify(l.characterNotes || {})),
           poolCharacterIds: Array.isArray(l.poolCharacterIds) ? [...l.poolCharacterIds] : [],
           includeRegistered: l.includeRegistered,
           includeGuests: l.includeGuests,
@@ -985,6 +999,7 @@ export function registerTierListStore(Alpine) {
           iconY: list.iconY !== undefined ? Number(list.iconY) : 50,
           characterModifiers: (list.characterModifiers && typeof list.characterModifiers === 'object') ? list.characterModifiers : {},
           dividerLabels: (list.dividerLabels && typeof list.dividerLabels === 'object') ? list.dividerLabels : {},
+          characterNotes: (list.characterNotes && typeof list.characterNotes === 'object') ? list.characterNotes : {},
           poolCharacterIds: Array.isArray(list.poolCharacterIds) ? list.poolCharacterIds : [],
           includeRegistered: list.includeRegistered !== false,
           includeGuests: list.includeGuests !== false,
@@ -1014,6 +1029,7 @@ export function registerTierListStore(Alpine) {
             iconY: 50,
             characterModifiers: (parsed.characterModifiers && typeof parsed.characterModifiers === 'object') ? parsed.characterModifiers : {},
             dividerLabels: (parsed.dividerLabels && typeof parsed.dividerLabels === 'object') ? parsed.dividerLabels : {},
+            characterNotes: (parsed.characterNotes && typeof parsed.characterNotes === 'object') ? parsed.characterNotes : {},
             poolCharacterIds: Array.isArray(parsed.poolCharacterIds) ? parsed.poolCharacterIds : [],
             includeRegistered: true,
             includeGuests: true,
@@ -1159,6 +1175,7 @@ export function registerTierListStore(Alpine) {
             iconY: l.iconY !== undefined ? Number(l.iconY) : 50,
             characterModifiers: (l.characterModifiers && typeof l.characterModifiers === 'object') ? l.characterModifiers : {},
             dividerLabels: (l.dividerLabels && typeof l.dividerLabels === 'object') ? l.dividerLabels : {},
+            characterNotes: (l.characterNotes && typeof l.characterNotes === 'object') ? l.characterNotes : {},
             poolCharacterIds: Array.isArray(l.poolCharacterIds) ? l.poolCharacterIds : [],
             includeRegistered: l.includeRegistered !== false,
             includeGuests: l.includeGuests !== false,
@@ -1234,6 +1251,7 @@ export function registerTierListStore(Alpine) {
       this.newListForm = {
         title: '',
         icon: 'swords',
+        templateId: 'classic',
         includeRegistered: true,
         includeGuests: false
       };
@@ -1245,9 +1263,10 @@ export function registerTierListStore(Alpine) {
       this.showListsModal = false;
     },
 
-    createTierList(titleParam = null, iconParam = null) {
+    createTierList(titleParam = null, iconParam = null, templateIdParam = null) {
       const title = (titleParam || this.newListForm.title || '').trim() || `Tier List #${this.lists.length + 1}`;
       const icon = iconParam || this.newListForm.icon || 'trophy';
+      const templateId = templateIdParam || this.newListForm?.templateId || 'classic';
       const id = `list_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
       const newList = {
         id,
@@ -1259,9 +1278,10 @@ export function registerTierListStore(Alpine) {
         iconZoom: 100,
         iconX: 50,
         iconY: 50,
-        tiers: JSON.parse(JSON.stringify(DEFAULT_TIERS)),
+        tiers: buildTiersFromTemplate(templateId),
         characterModifiers: {},
         dividerLabels: {},
+        characterNotes: {},
         poolCharacterIds: [],
         includeRegistered: this.newListForm?.includeRegistered !== false,
         includeGuests: this.newListForm?.includeGuests === true,
@@ -1273,7 +1293,7 @@ export function registerTierListStore(Alpine) {
       this.activeListId = id;
       this.poolBatchLimit = 80;
       this.poolTab = 'all';
-      this.newListForm = { title: '', icon: 'trophy', includeRegistered: true, includeGuests: false };
+      this.newListForm = { title: '', icon: 'trophy', templateId: 'classic', includeRegistered: true, includeGuests: false };
       this.saveState();
       this.showListsModal = false;
       Alpine.store('app')?.toast?.(`Tier List "${title}" creada con éxito.`, 'success');
@@ -1313,6 +1333,7 @@ export function registerTierListStore(Alpine) {
         iconY: source.iconY ?? 50,
         characterModifiers: JSON.parse(JSON.stringify(source.characterModifiers || {})),
         dividerLabels: JSON.parse(JSON.stringify(source.dividerLabels || {})),
+        characterNotes: JSON.parse(JSON.stringify(source.characterNotes || {})),
         poolCharacterIds: Array.isArray(source.poolCharacterIds) ? [...source.poolCharacterIds] : [],
         includeRegistered: source.includeRegistered !== false,
         includeGuests: source.includeGuests !== false,
@@ -1348,6 +1369,11 @@ export function registerTierListStore(Alpine) {
           remappedModifiers[idRemap.get(cid) || cid] = mods;
         });
         copy.characterModifiers = remappedModifiers;
+        const remappedNotes = {};
+        Object.entries(copy.characterNotes || {}).forEach(([cid, note]) => {
+          remappedNotes[idRemap.get(cid) || cid] = note;
+        });
+        copy.characterNotes = remappedNotes;
         this.guestCharacters = [...(this.guestCharacters || []), ...clonedGuests];
       }
 

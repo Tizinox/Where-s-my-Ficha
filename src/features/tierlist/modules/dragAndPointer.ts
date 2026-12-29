@@ -1407,5 +1407,86 @@ export function createTierlistDragAndPointerMethods(Alpine: any): Record<string,
       this.unassignCharacter(raw);
       this.endDrag();
     },
+
+
+    /**
+     * Arrastrar un rango verticalmente desde el asa del monumento para reordenar filas en 1 paso.
+     */
+    beginTierRowDrag(event: any, tierId: any) {
+      if (!event || !tierId || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      event.preventDefault();
+      event.stopPropagation();
+
+      const startY = event.clientY;
+      let started = false;
+      let overId: string | null = null;
+      let overSide: 'before' | 'after' = 'before';
+
+      const onMove = (ev: PointerEvent) => {
+        if (!started) {
+          if (Math.abs(ev.clientY - startY) < 6) return;
+          started = true;
+          this.tierRowDragId = tierId;
+          document.body.classList.add('is-tier-dragging');
+        }
+
+        const lanes = Array.from(document.querySelectorAll('#tierlist-render-board .tierlist-row-lane[data-tier-id]')) as HTMLElement[];
+        let matchedId: string | null = null;
+        let matchedSide: 'before' | 'after' = 'before';
+
+        for (const lane of lanes) {
+          const rect = lane.getBoundingClientRect();
+          if (ev.clientY >= rect.top && ev.clientY <= rect.bottom) {
+            matchedId = lane.dataset.tierId || null;
+            matchedSide = ev.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+            break;
+          }
+        }
+
+        if (!matchedId && lanes.length > 0) {
+          const firstRect = lanes[0].getBoundingClientRect();
+          const lastRect = lanes[lanes.length - 1].getBoundingClientRect();
+          if (ev.clientY < firstRect.top) {
+            matchedId = lanes[0].dataset.tierId || null;
+            matchedSide = 'before';
+          } else if (ev.clientY > lastRect.bottom) {
+            matchedId = lanes[lanes.length - 1].dataset.tierId || null;
+            matchedSide = 'after';
+          }
+        }
+
+        overId = matchedId;
+        overSide = matchedSide;
+        this.tierRowDragOverId = matchedId && matchedId !== tierId ? matchedId : null;
+        this.tierRowDragSide = matchedSide;
+      };
+
+      const cleanup = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onCancel);
+        document.body.classList.remove('is-tier-dragging');
+        this.tierRowDragId = null;
+        this.tierRowDragOverId = null;
+        this.tierRowDragSide = 'before';
+      };
+
+      const onUp = () => {
+        const src = tierId;
+        const dst = overId;
+        const side = overSide;
+        const didStart = started;
+        cleanup();
+        if (didStart && dst && dst !== src) {
+          this.reorderTierById(src, dst, side);
+        }
+      };
+
+      const onCancel = () => cleanup();
+
+      window.addEventListener('pointermove', onMove, { passive: true });
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onCancel);
+    },
   };
 }

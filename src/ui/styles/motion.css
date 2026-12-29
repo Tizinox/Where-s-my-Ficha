@@ -135,6 +135,21 @@
   }
 }
 
+@keyframes wimsf-token-land {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.86);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 /* ── 1. Cambio fluido de pestañas (Ficha B + Configuración) ── */
 #tab-content [data-tab-section] {
   animation: wimsf-panel-enter 220ms var(--ease-editorial) backwards;
@@ -328,9 +343,13 @@
   transition: transform 0.2s var(--ease-spring-pop);
 }
 
-/* ── 7. Toasts con curva editorial elástica ──────────────── */
+/* ── 7. Toasts y aterrizaje de tokens en Tier List ───────── */
 .tactical-toast {
   animation: wimsf-toast-enter 240ms var(--ease-editorial) backwards;
+}
+
+.wimsf-token-land {
+  animation: wimsf-token-land 260ms var(--ease-spring-pop) backwards;
 }
 
 /* ── 8. Respeto estricto a accesibilidad (Movimiento Reducido) ── */
@@ -357,7 +376,8 @@
   .wimsf-pop-on-active.is-active-pop i[data-lucide],
   .wimsf-save-check,
   #mobile-bottom-nav .wimsf-mobile-nav-pill,
-  .tactical-toast {
+  .tactical-toast,
+  .wimsf-token-land {
     animation: none !important;
     transition: none !important;
   }

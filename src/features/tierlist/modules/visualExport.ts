@@ -289,6 +289,7 @@ export function createTierlistVisualExportMethods(Alpine: any): Record<string, a
         cleanTarget.poolCharacterIds = [...allReferencedIds];
         cleanTarget.dividerLabels = {};
         cleanTarget.characterModifiers = {};
+        cleanTarget.characterNotes = {};
       }
 
       // 2. Construir instantáneas (snapshots) completas y autocontenidas de todos los personajes:
@@ -418,6 +419,7 @@ export function createTierlistVisualExportMethods(Alpine: any): Record<string, a
             tiers: data.tiers || JSON.parse(JSON.stringify(DEFAULT_TIERS)),
             characterModifiers: data.characterModifiers || {},
             dividerLabels: data.dividerLabels || {},
+            characterNotes: data.characterNotes || {},
             poolCharacterIds: Array.isArray(data.poolCharacterIds) ? data.poolCharacterIds : [],
             includeRegistered: data.includeRegistered !== false,
             includeGuests: data.includeGuests !== false,
@@ -437,6 +439,9 @@ export function createTierlistVisualExportMethods(Alpine: any): Record<string, a
           }
           if (!importedList.dividerLabels || typeof importedList.dividerLabels !== 'object') {
             importedList.dividerLabels = (data.dividerLabels && typeof data.dividerLabels === 'object') ? data.dividerLabels : {};
+          }
+          if (!importedList.characterNotes || typeof importedList.characterNotes !== 'object') {
+            importedList.characterNotes = (data.characterNotes && typeof data.characterNotes === 'object') ? data.characterNotes : {};
           }
           if (!Array.isArray(importedList.poolCharacterIds)) {
             importedList.poolCharacterIds = Array.isArray(data.poolCharacterIds) ? data.poolCharacterIds : [];

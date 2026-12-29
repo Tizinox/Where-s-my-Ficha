@@ -4,9 +4,17 @@
  */
 
 import { ls } from '@core/db/storage.ts';
-import { DEFAULT_TIERS } from '../constants.js';
+import { DEFAULT_TIERS, TIER_TEMPLATES, buildTiersFromTemplate } from '../constants.js';
 import { pointerDragRuntime } from './dragAndPointer.ts';
 import type { TierListStoreContext } from './types.ts';
+
+function normalizeTierSearchText(val: any): string {
+  return String(val || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
 
 export function createTierlistSelectionAndNavMethods(Alpine: any): Record<string, any> & ThisType<TierListStoreContext> {
   return {
@@ -90,6 +98,217 @@ export function createTierlistSelectionAndNavMethods(Alpine: any): Record<string
       this.tiers.splice(targetIdx, 0, item);
       this.saveState();
       this.refreshIcons();
+    },
+
+
+    reorderTierById(sourceTierId: any, targetTierId: any, side: 'before' | 'after' = 'before') {
+      if (!sourceTierId || !targetTierId || sourceTierId === targetTierId) return false;
+      const fromIdx = this.tiers.findIndex((t: any) => t.id === sourceTierId);
+      const rawToIdx = this.tiers.findIndex((t: any) => t.id === targetTierId);
+      if (fromIdx === -1 || rawToIdx === -1) return false;
+
+      let insertIdx = side === 'after' ? rawToIdx + 1 : rawToIdx;
+      if (fromIdx < insertIdx) insertIdx -= 1;
+      if (insertIdx === fromIdx) return false;
+
+      this.pushUndoSnapshot('Reordenar rangos');
+      const [moved] = this.tiers.splice(fromIdx, 1);
+      this.tiers.splice(insertIdx, 0, moved);
+      this.saveState();
+      this.refreshIcons();
+      return true;
+    },
+
+
+    insertTierRelative(tierId: any, position: 'above' | 'below' = 'below') {
+      const idx = this.tiers.findIndex((t: any) => t.id === tierId);
+      if (idx === -1) return null;
+      this.pushUndoSnapshot(position === 'above' ? 'Insertar rango arriba' : 'Insertar rango abajo');
+      const refTier = this.tiers[idx];
+      const baseColor = refTier?.solidColor || (refTier?.color && !String(refTier.color).includes('gradient') ? refTier.color : '#3b82f6');
+      const newTier = {
+        id: `tier_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+        label: 'NUEVO',
+        color: baseColor,
+        colorType: 'solid',
+        solidColor: baseColor,
+        color1: baseColor,
+        color2: '#00c9a7',
+        gradientDir: 'to bottom',
+        collapsed: false,
+        characterIds: []
+      };
+      const insertAt = position === 'above' ? idx : idx + 1;
+      this.tiers.splice(insertAt, 0, newTier);
+      this.saveState();
+      Alpine.store('app')?.toast?.(
+        position === 'above' ? `Nuevo rango insertado arriba de ${refTier?.label || 'este nivel'}.` : `Nuevo rango insertado debajo de ${refTier?.label || 'este nivel'}.`,
+        'success'
+      );
+      this.refreshIcons();
+      return newTier;
+    },
+
+
+    duplicateTier(tierId: any) {
+      const idx = this.tiers.findIndex((t: any) => t.id === tierId);
+      if (idx === -1) return null;
+      const src = this.tiers[idx];
+      this.pushUndoSnapshot(`Duplicar rango ${src?.label || ''}`);
+      const copy = {
+        ...JSON.parse(JSON.stringify(src)),
+        id: `tier_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+        label: `${(src?.label || 'RANGO').trim()} 2`,
+        collapsed: false,
+        characterIds: []
+      };
+      this.tiers.splice(idx + 1, 0, copy);
+      this.saveState();
+      Alpine.store('app')?.toast?.(`Rango "${src?.label || 'Rango'}" duplicado.`, 'success');
+      this.refreshIcons();
+      return copy;
+    },
+
+
+    applyTierTemplate(templateId: string) {
+      const tpl = TIER_TEMPLATES.find((t: any) => t.id === templateId);
+      if (!tpl) return;
+      this.pushUndoSnapshot(`Plantilla ${tpl.name}`);
+      this.tiers = buildTiersFromTemplate(templateId);
+      this.activeTargetTierId = null;
+      this.saveState();
+      Alpine.store('app')?.toast?.(`Plantilla «${tpl.name}» aplicada (${tpl.summary}).`, 'success');
+      this.refreshIcons();
+    },
+
+
+    confirmApplyTierTemplate(templateId: string) {
+      const tpl = TIER_TEMPLATES.find((t: any) => t.id === templateId);
+      if (!tpl) return;
+      const rankedCount = this.assignedCount || 0;
+      if (rankedCount === 0) {
+        this.applyTierTemplate(templateId);
+        return;
+      }
+      this.openConfirm({
+        title: `¿Aplicar plantilla ${tpl.name}?`,
+        message: `Los rangos actuales se cambiarán a: ${tpl.summary}.`,
+        submessage: `${rankedCount} operativo(s) clasificados volverán al banco (puedes deshacer con Ctrl+Z).`,
+        confirmText: 'Aplicar plantilla',
+        confirmType: 'warning',
+        icon: 'layers',
+        onConfirm: () => {
+          this.applyTierTemplate(templateId);
+        }
+      });
+    },
+
+
+    // ── Notas breves opcionales por operativo (por lista) ────────────
+    getCharacterNote(charId: any): string {
+      if (!charId || !this.currentList?.characterNotes) return '';
+      return String(this.currentList.characterNotes[charId] || '');
+    },
+
+
+    setCharacterNote(charId: any, rawNote: any) {
+      if (!charId || !this.currentList) return;
+      if (!this.currentList.characterNotes || typeof this.currentList.characterNotes !== 'object') {
+        this.currentList.characterNotes = {};
+      }
+      const cleaned = String(rawNote || '').replace(/[\r\n]+/g, ' ').slice(0, 120);
+      const trimmed = cleaned.trim();
+      if (trimmed) {
+        this.currentList.characterNotes[charId] = cleaned;
+      } else {
+        delete this.currentList.characterNotes[charId];
+      }
+      this.currentList.characterNotes = { ...this.currentList.characterNotes };
+      this.saveState();
+    },
+
+
+    // ── Búsqueda sincronizada sobre el Tablero ───────────────────────
+    isBoardSearchActive(): boolean {
+      return normalizeTierSearchText(this.searchQuery).length > 0;
+    },
+
+
+    doesCharacterMatchSearch(char: any): boolean {
+      const q = normalizeTierSearchText(this.searchQuery);
+      if (!q) return true;
+      if (!char) return false;
+      const haystack = [
+        char.name,
+        char.role,
+        char.basics?.fullName,
+        char.basics?.nickname,
+        char.basics?.role,
+        this.getCharacterNote(char.id)
+      ].map(normalizeTierSearchText).join(' ');
+      return haystack.includes(q);
+    },
+
+
+    get boardSearchMatchCount(): number {
+      if (!this.isBoardSearchActive()) return 0;
+      let count = 0;
+      for (const tier of (this.tiers || [])) {
+        const chars = this.getTierCharacters(tier.id) || [];
+        for (const c of chars) {
+          if (this.doesCharacterMatchSearch(c)) count++;
+        }
+      }
+      return count;
+    },
+
+
+    jumpToFirstBoardSearchMatch() {
+      if (!this.isBoardSearchActive() || typeof document === 'undefined') return;
+      for (const tier of (this.tiers || [])) {
+        const chars = this.getTierCharacters(tier.id) || [];
+        const match = chars.find((c: any) => this.doesCharacterMatchSearch(c));
+        if (match) {
+          if (tier.collapsed) {
+            tier.collapsed = false;
+            this.saveState();
+          }
+          setTimeout(() => {
+            const safeId = String(match.id).replace(/"/g, '\\"');
+            const el = document.querySelector(`#tierlist-render-board [data-board-char-id="${safeId}"]`);
+            el?.scrollIntoView?.({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+          }, 40);
+          return;
+        }
+      }
+    },
+
+
+    // ── Micro-animación de aterrizaje al clasificar tokens ───────────
+    _markRecentlyAssigned(charIds: string[]) {
+      if (!Array.isArray(charIds) || charIds.length === 0) return;
+      const next = { ...(this.recentlyAssignedCharIds || {}) };
+      const now = Date.now();
+      charIds.forEach((id) => {
+        if (id) next[id] = now;
+      });
+      this.recentlyAssignedCharIds = next;
+      setTimeout(() => {
+        const curr = { ...(this.recentlyAssignedCharIds || {}) };
+        let changed = false;
+        charIds.forEach((id) => {
+          if (curr[id] === now) {
+            delete curr[id];
+            changed = true;
+          }
+        });
+        if (changed) this.recentlyAssignedCharIds = curr;
+      }, 360);
+    },
+
+
+    isRecentlyAssigned(charId: any): boolean {
+      return Boolean(charId && this.recentlyAssignedCharIds && this.recentlyAssignedCharIds[charId]);
     },
 
 
@@ -279,6 +498,7 @@ export function createTierlistSelectionAndNavMethods(Alpine: any): Record<string
         } else {
           targetTier.characterIds.push(charId);
         }
+        this._markRecentlyAssigned([charId]);
         this.saveState();
       }
 
@@ -759,9 +979,15 @@ export function createTierlistSelectionAndNavMethods(Alpine: any): Record<string
         return 'display: none !important;';
       }
       const settings = Alpine.store('settings');
-      const rgb = settings?.rgbChannels || '0, 240, 255';
-      const surface = settings?.surfaceColor || '#07090d';
-      return `background-color: ${surface}f2; border-color: rgba(${rgb}, 0.55); box-shadow: 0 20px 50px rgba(0,0,0,0.95), 0 0 35px rgba(${rgb}, 0.35);`;
+      const isLight = Boolean(settings?.isLightSurface);
+      const rgb = settings?.rgbChannels || '200, 170, 110';
+      const bg = isLight
+        ? 'color-mix(in srgb, var(--wiki-bg-canvas, #f4f1ea) 96%, transparent)'
+        : 'color-mix(in srgb, var(--wiki-bg-elevated, #14161e) 96%, transparent)';
+      const shadow = isLight
+        ? '0 14px 36px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.08)'
+        : `0 18px 44px rgba(0, 0, 0, 0.72), 0 0 24px rgba(${rgb}, 0.22)`;
+      return `background-color: ${bg}; border-color: rgba(${rgb}, 0.45); box-shadow: ${shadow}; color: var(--wiki-text-main);`;
     },
 
 
@@ -833,6 +1059,7 @@ export function createTierlistSelectionAndNavMethods(Alpine: any): Record<string
 
       const count = charIds.length;
       const label = targetTier.label || 'el rango';
+      this._markRecentlyAssigned(orderedIds);
       this.clearSelectedCharacters();
       this.saveState();
       Alpine.store('app')?.toast?.(`${count} operativos asignados a Rango ${label}.`, 'success');

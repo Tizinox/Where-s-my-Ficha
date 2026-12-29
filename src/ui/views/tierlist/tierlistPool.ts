@@ -6,9 +6,9 @@ import { renderSatelliteRing } from '@ui/components/satelliteRing';
 
 export function renderTierlistPool(): string {
   return `<!-- ──── BANCO DE OPERATIVOS (Unassigned Operatives Pool) ──── -->
-<div id="tierlist-pool-panel" class="tierlist-cyber-panel relative z-20 w-full rounded-2xl flex flex-col shadow-2xl"
+<div id="tierlist-pool-panel" class="tierlist-cyber-panel relative z-20 w-full rounded-xl flex flex-col"
   :class="$store.tierlist.isPoolDocked
-    ? 'p-3 sm:p-4 gap-2.5 !bg-[#090c14]/95 border border-white/15 shadow-[0_-12px_40px_rgba(0,0,0,0.85)]'
+    ? 'tierlist-pool-docked p-3 sm:p-4 gap-2.5 border'
     : 'p-4 sm:p-6 gap-4'"
   @dragover.prevent="$store.tierlist.handleDragOverPool($event)"
   @dragenter.prevent="$store.tierlist.handleDragEnterPool($event)"
@@ -23,47 +23,66 @@ export function renderTierlistPool(): string {
     x-transition:leave="transition ease-in duration-100"
     x-transition:leave-start="opacity-100 scale-100"
     x-transition:leave-end="opacity-0 scale-98"
-    class="absolute inset-0 z-50 rounded-2xl pointer-events-none">
-    <div class="w-full h-full rounded-2xl flex flex-col items-center justify-center p-6 text-center backdrop-blur-md border-2 border-dashed"
-      :style="\`background-color: rgba(7, 9, 13, 0.94); border-color: \${$store.settings.accentColor || '#00f0ff'}; box-shadow: inset 0 0 45px rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.25), 0 0 35px rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.35);\`">
-      <div class="w-16 h-16 rounded-2xl flex items-center justify-center mb-3 shadow-lg animate-bounce"
-        :style="\`background: rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.2); border: 1px solid \${$store.settings.accentColor || '#00f0ff'}; color: \${$store.settings.accentColor || '#00f0ff'};\`">
-        <i data-lucide="image-plus" class="w-8 h-8"></i>
+    class="absolute inset-0 z-50 rounded-xl pointer-events-none">
+    <div class="w-full h-full rounded-xl flex flex-col items-center justify-center p-6 text-center backdrop-blur-md border-2 border-dashed"
+      style="background-color: color-mix(in srgb, var(--wiki-bg-canvas, #0d1018) 94%, transparent); border-color: var(--wiki-accent, #C8AA6E);">
+      <div class="w-14 h-14 rounded-xl flex items-center justify-center mb-3 animate-bounce border"
+        style="background: var(--wiki-accent-dim); border-color: var(--wiki-accent); color: var(--wiki-accent);">
+        <i data-lucide="image-plus" class="w-7 h-7"></i>
       </div>
-      <h3 class="font-title text-xl sm:text-2xl font-bold uppercase tracking-wider text-white"
-        :style="\`color: \${$store.settings.accentColor || '#00f0ff'}; text-shadow: 0 0 12px rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.5);\`">
+      <h3 class="font-title text-xl sm:text-2xl font-bold uppercase tracking-wider"
+        style="color: var(--wiki-accent);">
         Suelta aquí tus imágenes o GIFs
       </h3>
-      <p class="font-mono text-xs text-slate-300 mt-1 max-w-md">
+      <p class="font-mono text-xs mt-1 max-w-md" style="color: var(--wiki-text-muted);">
         Se importarán automáticamente como operativos invitados individuales con sus nombres de archivo.
       </p>
     </div>
   </div>
 
   <!-- Top del Banco: Identidad y Barra de Herramientas -->
-  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/10 pb-4">
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b pb-4"
+    style="border-color: var(--wiki-border, rgba(255,255,255,0.1));">
     <!-- Identidad del Banco (sin cajas ni contador redundante) -->
     <div class="flex items-start gap-2.5">
       <i data-lucide="users" class="w-5 h-5 shrink-0 mt-0.5"
-        :style="{ color: $store.settings.accentColor || 'var(--wiki-accent, #C8AA6E)' }"></i>
+        style="color: var(--wiki-accent, #C8AA6E);"></i>
       <div>
-        <h3 class="font-title text-lg text-white uppercase font-bold tracking-wider leading-tight">
+        <h3 class="font-title text-lg uppercase font-bold tracking-wider leading-tight"
+          style="color: var(--wiki-text-main);">
           Banco de Operativos
         </h3>
-        <p x-show="!$store.tierlist.isPoolDocked" class="text-[11px] font-mono text-slate-400 mt-0.5">Arrastra los personajes a cualquier fila o haz clic para asignación rápida.</p>
+        <p x-show="!$store.tierlist.isPoolDocked" class="text-[11px] font-mono mt-0.5" style="color: var(--wiki-text-muted);">
+          Arrastra a cualquier fila, haz clic para asignar o pega imágenes con <kbd class="px-1 py-0.2 rounded border text-[10px]" style="border-color: var(--wiki-border);">Ctrl+V</kbd>.
+        </p>
       </div>
     </div>
 
     <!-- Barra de Herramientas y Búsqueda -->
     <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
-      <!-- Buscador de Operativos -->
-      <div class="relative w-36 sm:w-44 shrink-0">
-        <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
-        <input type="text" x-model="$store.tierlist.searchQuery" placeholder="Buscar..."
-          class="w-full pl-8 pr-7 py-2 rounded-xl bg-black/60 border border-white/15 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition-colors" />
-        <button x-show="$store.tierlist.searchQuery" @click="$store.tierlist.searchQuery = ''"
-          class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer">
-          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+      <!-- Buscador de Operativos (filtra banco + resalta coincidencias en el tablero) -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="relative w-36 sm:w-48">
+          <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 opacity-60" style="color: var(--wiki-text-muted);"></i>
+          <input type="text" x-model="$store.tierlist.searchQuery"
+            @keydown.enter.prevent="$store.tierlist.jumpToFirstBoardSearchMatch()"
+            placeholder="Buscar en banco y tablero..."
+            class="w-full pl-8 pr-7 py-1.5 rounded-lg border text-xs focus:outline-none transition-colors"
+            style="background: var(--wiki-bg-elevated); border-color: var(--wiki-border-strong); color: var(--wiki-text-main);" />
+          <button type="button" x-show="$store.tierlist.searchQuery" @click="$store.tierlist.searchQuery = ''"
+            class="absolute right-2 top-1/2 -translate-y-1/2 opacity-60 hover:opacity-100 cursor-pointer"
+            style="color: var(--wiki-text-muted);" title="Limpiar búsqueda">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <button type="button"
+          x-show="$store.tierlist.isBoardSearchActive() && $store.tierlist.boardSearchMatchCount > 0" x-cloak
+          @click="$store.tierlist.jumpToFirstBoardSearchMatch()"
+          class="px-2 py-1 rounded-md border text-[10px] font-mono font-bold transition-colors cursor-pointer whitespace-nowrap"
+          style="background: var(--wiki-accent-dim); border-color: color-mix(in srgb, var(--wiki-accent) 45%, transparent); color: var(--wiki-accent);"
+          title="Ir a la primera coincidencia resaltada en el tablero (Enter)">
+          <span x-text="$store.tierlist.boardSearchMatchCount + ' en tablero'"></span>
         </button>
       </div>
 
@@ -81,15 +100,12 @@ export function renderTierlistPool(): string {
           </button>
 
           <div x-show="openFolderFilter" @click.outside="openFolderFilter = false"
-            x-transition:enter="transition ease-out duration-100"
-            x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
-            x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-            class="tierlist-dropdown-surface absolute right-0 top-full mt-1.5 w-52 p-1.5 rounded-xl shadow-2xl z-50 space-y-1 text-xs font-mono max-h-60 overflow-y-auto custom-scrollbar"
-            style="background-color: #0b0f19 !important;"
+            x-transition:leave="transition ease-in duration-100"
+            class="tierlist-dropdown-surface wimsf-cascade-menu absolute right-0 top-full mt-1.5 w-52 p-1.5 rounded-xl shadow-2xl z-50 space-y-0.5 text-xs font-mono max-h-60 overflow-y-auto custom-scrollbar"
             x-cloak>
             <button type="button" @click="$store.tierlist.poolFolderFilter = 'all'; openFolderFilter = false"
-              class="w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between cursor-pointer"
-              :class="$store.tierlist.poolFolderFilter === 'all' ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-slate-300 hover:bg-white/5'">
+              class="tierlist-menu-item w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between cursor-pointer"
+              :style="$store.tierlist.poolFolderFilter === 'all' ? 'background: var(--wiki-accent-dim); color: var(--wiki-accent); font-weight: 700;' : ''">
               <span class="flex items-center gap-2">
                 <i data-lucide="layers" class="w-3.5 h-3.5"></i>
                 <span>Todas las carpetas</span>
@@ -97,21 +113,21 @@ export function renderTierlistPool(): string {
               <i x-show="$store.tierlist.poolFolderFilter === 'all'" data-lucide="check" class="w-3 h-3"></i>
             </button>
             <button type="button" @click="$store.tierlist.poolFolderFilter = 'unassigned'; openFolderFilter = false"
-              class="w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between cursor-pointer"
-              :class="$store.tierlist.poolFolderFilter === 'unassigned' ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-slate-300 hover:bg-white/5'">
+              class="tierlist-menu-item w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between cursor-pointer"
+              :style="$store.tierlist.poolFolderFilter === 'unassigned' ? 'background: var(--wiki-accent-dim); color: var(--wiki-accent); font-weight: 700;' : ''">
               <span class="flex items-center gap-2">
                 <i data-lucide="folder-minus" class="w-3.5 h-3.5"></i>
                 <span>Sin Carpeta</span>
               </span>
               <i x-show="$store.tierlist.poolFolderFilter === 'unassigned'" data-lucide="check" class="w-3 h-3"></i>
             </button>
-            <div class="h-px bg-white/10 my-1"></div>
+            <div class="h-px my-1" style="background: var(--wiki-border);"></div>
             <template x-for="f in $store.characters.folders" :key="f.id">
               <button type="button" @click="$store.tierlist.poolFolderFilter = f.id; openFolderFilter = false"
-                class="w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between cursor-pointer"
-                :class="$store.tierlist.poolFolderFilter === f.id ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-slate-300 hover:bg-white/5'">
+                class="tierlist-menu-item w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between cursor-pointer"
+                :style="$store.tierlist.poolFolderFilter === f.id ? 'background: var(--wiki-accent-dim); color: var(--wiki-accent); font-weight: 700;' : ''">
                 <span class="flex items-center gap-2 truncate">
-                  <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="\`background-color: \${f.color || $store.settings.accentColor || '#00F0FF'};\`"></span>
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="\`background-color: \${f.color || $store.settings.accentColor || '#C8AA6E'};\`"></span>
                   <span class="truncate" x-text="f.name"></span>
                 </span>
                 <i x-show="$store.tierlist.poolFolderFilter === f.id" data-lucide="check" class="w-3 h-3 shrink-0"></i>
@@ -132,36 +148,30 @@ export function renderTierlistPool(): string {
         </button>
 
         <div x-show="openSort" @click.outside="openSort = false"
-          x-transition:enter="transition ease-out duration-100"
-          x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
-          x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-          class="tierlist-dropdown-surface absolute right-0 top-full mt-1.5 w-44 p-1.5 rounded-xl shadow-2xl z-50 space-y-1 text-xs font-mono" style="background-color: #0b0f19 !important;"
+          x-transition:leave="transition ease-in duration-100"
+          class="tierlist-dropdown-surface wimsf-cascade-menu absolute right-0 top-full mt-1.5 w-44 p-1.5 rounded-xl shadow-2xl z-50 space-y-0.5 text-xs font-mono"
           x-cloak>
           <button type="button" @click="$store.tierlist.setPoolSortOrder('default'); openSort = false"
-            class="w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between cursor-pointer"
-            :class="$store.tierlist.poolSortOrder === 'default' ? 'font-bold' : 'text-slate-300 hover:bg-white/5'"
-            :style="$store.tierlist.poolSortOrder === 'default' ? ('background-color: rgba(' + ($store.settings.rgbChannels || '0, 240, 255') + ', 0.2); color: ' + ($store.settings.accentColor || '#00f0ff') + ';') : ''">
+            class="tierlist-menu-item w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between cursor-pointer"
+            :style="$store.tierlist.poolSortOrder === 'default' ? 'background: var(--wiki-accent-dim); color: var(--wiki-accent); font-weight: 700;' : ''">
             <span>Por defecto</span>
             <i x-show="$store.tierlist.poolSortOrder === 'default'" data-lucide="check" class="w-3 h-3"></i>
           </button>
           <button type="button" @click="$store.tierlist.setPoolSortOrder('name-asc'); openSort = false"
-            class="w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between cursor-pointer"
-            :class="$store.tierlist.poolSortOrder === 'name-asc' ? 'font-bold' : 'text-slate-300 hover:bg-white/5'"
-            :style="$store.tierlist.poolSortOrder === 'name-asc' ? ('background-color: rgba(' + ($store.settings.rgbChannels || '0, 240, 255') + ', 0.2); color: ' + ($store.settings.accentColor || '#00f0ff') + ';') : ''">
+            class="tierlist-menu-item w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between cursor-pointer"
+            :style="$store.tierlist.poolSortOrder === 'name-asc' ? 'background: var(--wiki-accent-dim); color: var(--wiki-accent); font-weight: 700;' : ''">
             <span>Nombre (A ➔ Z)</span>
             <i x-show="$store.tierlist.poolSortOrder === 'name-asc'" data-lucide="check" class="w-3 h-3"></i>
           </button>
           <button type="button" @click="$store.tierlist.setPoolSortOrder('name-desc'); openSort = false"
-            class="w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between cursor-pointer"
-            :class="$store.tierlist.poolSortOrder === 'name-desc' ? 'font-bold' : 'text-slate-300 hover:bg-white/5'"
-            :style="$store.tierlist.poolSortOrder === 'name-desc' ? ('background-color: rgba(' + ($store.settings.rgbChannels || '0, 240, 255') + ', 0.2); color: ' + ($store.settings.accentColor || '#00f0ff') + ';') : ''">
+            class="tierlist-menu-item w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between cursor-pointer"
+            :style="$store.tierlist.poolSortOrder === 'name-desc' ? 'background: var(--wiki-accent-dim); color: var(--wiki-accent); font-weight: 700;' : ''">
             <span>Nombre (Z ➔ A)</span>
             <i x-show="$store.tierlist.poolSortOrder === 'name-desc'" data-lucide="check" class="w-3 h-3"></i>
           </button>
           <button type="button" @click="$store.tierlist.setPoolSortOrder('type'); openSort = false"
-            class="w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between cursor-pointer"
-            :class="$store.tierlist.poolSortOrder === 'type' ? 'font-bold' : 'text-slate-300 hover:bg-white/5'"
-            :style="$store.tierlist.poolSortOrder === 'type' ? ('background-color: rgba(' + ($store.settings.rgbChannels || '0, 240, 255') + ', 0.2); color: ' + ($store.settings.accentColor || '#00f0ff') + ';') : ''">
+            class="tierlist-menu-item w-full text-left px-2.5 py-1.5 rounded-lg flex items-center justify-between cursor-pointer"
+            :style="$store.tierlist.poolSortOrder === 'type' ? 'background: var(--wiki-accent-dim); color: var(--wiki-accent); font-weight: 700;' : ''">
             <span>Por tipo de origen</span>
             <i x-show="$store.tierlist.poolSortOrder === 'type'" data-lucide="check" class="w-3 h-3"></i>
           </button>
@@ -220,43 +230,41 @@ export function renderTierlistPool(): string {
         </button>
 
         <div x-show="openAddMenu" @click.outside="openAddMenu = false"
-          x-transition:enter="transition ease-out duration-100"
-          x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
-          x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-          class="tierlist-dropdown-surface absolute right-0 top-full mt-1.5 w-60 p-2 rounded-xl shadow-2xl z-50 space-y-1.5 text-xs font-mono"
-          style="background-color: #0b0f19 !important;"
+          x-transition:leave="transition ease-in duration-100"
+          class="tierlist-dropdown-surface wimsf-cascade-menu absolute right-0 top-full mt-1.5 w-60 p-2 rounded-xl shadow-2xl z-50 space-y-1 text-xs font-mono"
           x-cloak>
           
-          <div class="px-2 py-1 text-[10px] uppercase font-bold tracking-wider text-slate-400 border-b border-white/10">
+          <div class="px-2 py-1 text-[10px] uppercase font-bold tracking-wider border-b"
+            style="color: var(--wiki-text-muted); border-color: var(--wiki-border);">
             Añadir a la Reserva
           </div>
 
           <!-- Opción Unificada: Añadir Invitado(s) (Individual o Lote Automático) -->
           <button type="button" @click="$store.tierlist.openAddGuestModal(); openAddMenu = false"
-            class="w-full text-left px-2.5 py-2 rounded-lg bg-transparent hover:bg-violet-500/15 border-0 text-violet-200 hover:text-white flex items-center gap-2.5 transition-colors cursor-pointer">
-            <i data-lucide="user-plus" class="w-4 h-4 text-violet-300 shrink-0"></i>
+            class="tierlist-menu-item w-full text-left px-2.5 py-2 rounded-lg flex items-center gap-2.5 transition-colors cursor-pointer">
+            <i data-lucide="user-plus" class="w-4 h-4 text-violet-400 shrink-0"></i>
             <div class="min-w-0">
               <p class="font-bold leading-tight">Añadir Invitado(s)</p>
-              <p class="text-[9.5px] text-slate-400 font-normal truncate">1 imagen o varias en lote</p>
+              <p class="text-[9.5px] font-normal truncate opacity-70" style="color: var(--wiki-text-muted);">1 imagen, varias en lote o Ctrl+V</p>
             </div>
           </button>
 
           <!-- Opción: Importar desde TierMaker / TierBuddy -->
           <button type="button" @click="$store.tierlist.openTierMakerModal(); openAddMenu = false"
-            class="w-full text-left px-2.5 py-2 rounded-lg bg-transparent hover:bg-amber-500/15 border-0 text-amber-200 hover:text-white flex items-center gap-2.5 transition-colors cursor-pointer">
-            <i data-lucide="globe" class="w-4 h-4 text-amber-300 shrink-0"></i>
+            class="tierlist-menu-item w-full text-left px-2.5 py-2 rounded-lg flex items-center gap-2.5 transition-colors cursor-pointer">
+            <i data-lucide="globe" class="w-4 h-4 text-amber-500 shrink-0"></i>
             <div class="min-w-0">
               <p class="font-bold leading-tight">TierMaker / TierBuddy</p>
-              <p class="text-[9.5px] text-slate-400 font-normal truncate">Importar plantilla desde URL</p>
+              <p class="text-[9.5px] font-normal truncate opacity-70" style="color: var(--wiki-text-muted);">Importar plantilla desde URL</p>
             </div>
           </button>
 
-          <div class="my-1 border-t border-white/10"></div>
+          <div class="my-1 border-t" style="border-color: var(--wiki-border);"></div>
 
           <!-- Opción: Exportar Pack de Invitados -->
           <button type="button" @click="$store.tierlist.exportGuestsPack(); openAddMenu = false"
-            class="w-full text-left px-2.5 py-2 rounded-lg bg-transparent hover:bg-emerald-500/15 border-0 text-emerald-200 hover:text-white flex items-center gap-2.5 transition-colors cursor-pointer">
-            <i data-lucide="download" class="w-4 h-4 text-emerald-300 shrink-0"></i>
+            class="tierlist-menu-item w-full text-left px-2.5 py-2 rounded-lg flex items-center gap-2.5 transition-colors cursor-pointer">
+            <i data-lucide="download" class="w-4 h-4 text-emerald-500 shrink-0"></i>
             <div class="min-w-0">
               <p class="font-bold leading-tight">Exportar Pack Invitados</p>
               <p class="text-[9.5px] text-slate-400 font-normal truncate">Guardar paquete en JSON</p>
@@ -480,7 +488,7 @@ export function renderTierlistPool(): string {
             $store.tierlist.isItemDimmedOnDrag(char.id) ? 'opacity-35 scale-95' : '',
             $store.tierlist.isCharacterSelected(char.id) ? 'scale-105 z-20' : ''
           ]"
-          :title="\`\${char.name || 'Sin Nombre'}\${char.role || char.basics?.role ? ' • ' + (char.role || char.basics?.role) : ''} (Arrastrar: reposicionar en banco o clasificar · Clic: seleccionar · Ctrl+Clic: múltiple · Shift+Clic: rango · Clic derecho: menú)\`">
+          :title="\`\${char.name || 'Sin Nombre'}\${char.role || char.basics?.role ? ' • ' + (char.role || char.basics?.role) : ''}\${$store.tierlist.getCharacterNote(char.id) ? ' — Nota: ' + $store.tierlist.getCharacterNote(char.id) : ''} (Arrastrar: reposicionar en banco o clasificar · Clic: seleccionar · Ctrl+Clic: múltiple · Shift+Clic: rango · Clic derecho: menú)\`">
 
           <!-- Avatar Wrapper -->
           <div class="relative shrink-0 flex items-center justify-center"
@@ -531,11 +539,16 @@ export function renderTierlistPool(): string {
 
               <template
                 x-if="!(char.basics?.useIconForPfp ? Boolean(char.basics?.iconDataUrl || char.basics?.avatarDataUrl) : Boolean(char.basics?.avatarDataUrl || char.basics?.iconDataUrl))">
-                <span class="w-full h-full flex items-center justify-center bg-[#090c12]/80 font-title font-black"
-                  :style="\`font-size: \${Math.round(($store.tierlist.tokenSize || 72) * 0.32)}px;\`"
-                  :class="char.isTemplate ? 'text-amber-300' : (char.isGuest ? 'text-violet-300' : 'text-white/90')"
+                <span class="w-full h-full flex items-center justify-center font-title font-black"
+                  :style="\`background: var(--wiki-bg-elevated); color: var(--wiki-text-main); font-size: \${Math.round(($store.tierlist.tokenSize || 72) * 0.32)}px;\`"
                   x-text="(char.name || '?').charAt(0).toUpperCase()"></span>
               </template>
+
+              <!-- Indicador discreto de nota breve -->
+              <span x-show="Boolean($store.tierlist.getCharacterNote(char.id))" x-cloak
+                data-tierlist-note-dot="true" data-protect-circle="true" data-protect-radius="true"
+                class="absolute bottom-1 left-1 w-2 h-2 rounded-full z-30 pointer-events-none ring-1 ring-black/60"
+                style="background-color: var(--wiki-accent, #C8AA6E);"></span>
 
               <!-- Etiqueta PLANTILLA para personajes de TierMaker / plantilla web -->
               <template x-if="$store.tierlist.shouldShowTemplateBadge(char)">
@@ -584,15 +597,13 @@ export function renderTierlistPool(): string {
           <template x-teleport="body">
           <div @click.outside="showQuickMenu = false"
             @keydown.escape.window="showQuickMenu = false"
-            x-transition:enter="transition ease-out duration-150"
-            x-transition:enter-start="opacity-0 scale-95"
-            x-transition:enter-end="opacity-100 scale-100"
-            class="tierlist-dropdown-surface p-2.5 rounded-2xl shadow-2xl text-xs flex flex-col gap-2 select-none"
-            :style="'background-color: #0b0f19 !important; ' + quickMenuPos"
-            :class="$store.tierlist.hasLongTierLabels ? 'w-56 sm:w-60' : 'w-48'">
+            class="tierlist-dropdown-surface wimsf-cascade-menu p-2.5 rounded-xl shadow-2xl text-xs flex flex-col gap-2 select-none"
+            :style="quickMenuPos"
+            :class="$store.tierlist.hasLongTierLabels ? 'w-56 sm:w-64' : 'w-52'">
 
             <div
-              class="text-[10px] font-mono uppercase tracking-wider text-cyan-400 font-bold px-1 text-center border-b border-white/10 pb-1">
+              class="text-[10px] font-mono uppercase tracking-wider font-bold px-1 text-center border-b pb-1"
+              style="color: var(--wiki-accent); border-color: var(--wiki-border);">
               Clasificar en:
             </div>
 
@@ -610,17 +621,35 @@ export function renderTierlistPool(): string {
               </template>
             </div>
 
+            <!-- Nota breve opcional (1 línea compacta) -->
+            <div class="pt-1.5 border-t flex items-center gap-1.5" style="border-color: var(--wiki-border);" @click.stop>
+              <i data-lucide="message-square-text" class="w-3.5 h-3.5 shrink-0 opacity-65" style="color: var(--wiki-accent);"></i>
+              <input type="text" maxlength="120"
+                :value="$store.tierlist.getCharacterNote(char.id)"
+                @input="$store.tierlist.setCharacterNote(char.id, $el.value)"
+                @keydown.enter.prevent="showQuickMenu = false"
+                placeholder="Nota breve (opcional)..."
+                class="no-multiline flex-1 min-w-0 bg-transparent border-b text-[11px] py-0.5 focus:outline-none"
+                style="border-color: var(--wiki-border); color: var(--wiki-text-main);" />
+              <button type="button" x-show="Boolean($store.tierlist.getCharacterNote(char.id))"
+                @click="$store.tierlist.setCharacterNote(char.id, '')"
+                class="p-0.5 opacity-60 hover:opacity-100 cursor-pointer shrink-0"
+                style="color: var(--wiki-text-muted);" title="Borrar nota">
+                <i data-lucide="x" class="w-3 h-3"></i>
+              </button>
+            </div>
+
             <!-- Opción extra: Editar, Promover o Eliminar personaje temporal si es Guest -->
             <template x-if="char.isGuest">
-              <div class="mt-1.5 pt-1.5 border-t border-white/10 space-y-0.5">
+              <div class="mt-0.5 pt-1.5 border-t space-y-0.5" style="border-color: var(--wiki-border);">
                 <button type="button" @click="$store.tierlist.promoteGuestToOfficial(char.id); showQuickMenu = false"
-                  class="w-full py-1.5 px-2 rounded-lg hover:bg-emerald-500/15 text-emerald-300 font-mono text-[10.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  class="w-full py-1.5 px-2 rounded-lg hover:bg-emerald-500/15 text-emerald-500 font-mono text-[10.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   title="Promover este invitado temporal a una ficha oficial guardada permanentemente">
                   <i data-lucide="sparkles" class="w-3 h-3"></i>
                   <span>Convertir a Ficha Oficial</span>
                 </button>
                 <button type="button" @click="$store.tierlist.editGuestCharacter(char.id); showQuickMenu = false"
-                  class="w-full py-1.5 px-2 rounded-lg hover:bg-white/10 text-slate-200 font-mono text-[10.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  class="tierlist-menu-item w-full py-1.5 px-2 rounded-lg font-mono text-[10.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   title="Editar nombre, reencuadrar o cambiar imagen de este invitado">
                   <i data-lucide="crop" class="w-3 h-3"></i>
                   <span>Editar / Encuadrar</span>

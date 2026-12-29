@@ -9,15 +9,17 @@ export function renderTierlistBoard(): string {
 
 <!-- ──── TABLERO DE TIER LIST RENDERIZABLE (Render Board) ──── -->
 <div id="tierlist-render-board"
-  class="tierlist-board-container relative z-20 w-full rounded-2xl border-2 border-white/15 shadow-[0_25px_60px_rgba(0,0,0,0.85)] flex flex-col divide-y divide-white/10 transition-colors overflow-visible"
-  :style="\`background-color: rgba(6, 8, 11, \${($store.tierlist.rowOpacity ?? 40) / 100}); \${$store.tierlist.toolboxPosition === 'bottom' ? 'order: 1;' : 'order: 2;'}\`">
+  class="tierlist-board-container relative z-20 w-full rounded-xl border flex flex-col divide-y transition-colors overflow-visible"
+  :style="\`background-color: color-mix(in srgb, var(--wiki-bg-canvas, #12141c) \${Math.min(100, Math.max(45, ($store.tierlist.rowOpacity ?? 40) + 48))}%, transparent); border-color: var(--wiki-border-strong, rgba(255,255,255,0.14)); --tw-divide-opacity: 1; \${$store.tierlist.toolboxPosition === 'bottom' ? 'order: 1;' : 'order: 2;'}\`">
 
   <!-- Barra de Encabezado Integrada para el Tablero -->
   <div data-tierlist-export-header="true"
-    class="px-5 py-3.5 bg-gradient-to-r from-black/90 via-black/70 to-black/90 border-b border-white/10 flex items-center justify-between select-none rounded-t-2xl">
+    class="px-5 py-3.5 border-b flex items-center justify-between select-none rounded-t-xl"
+    style="background-color: var(--wiki-bg-elevated, #181a22); border-color: var(--wiki-border, rgba(255,255,255,0.1)); color: var(--wiki-text-main, #eef0f6);">
     <div class="flex items-center gap-3">
       <div id="tierlist-board-header-icon"
-        class="w-8 h-8 rounded-lg bg-amber-400/15 border border-amber-400/40 text-amber-300 flex items-center justify-center shrink-0 overflow-hidden relative cursor-pointer"
+        class="w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 overflow-hidden relative cursor-pointer"
+        style="background: var(--wiki-accent-dim); border-color: color-mix(in srgb, var(--wiki-accent) 45%, transparent); color: var(--wiki-accent);"
         @click="$store.tierlist.openIconPicker()"
         title="Personalizar emblema">
         <!-- Imagen personalizada -->
@@ -29,13 +31,15 @@ export function renderTierlistBoard(): string {
         <!-- Ícono vectorial estándar (separado y aislado para que Lucide nunca altere el nodo de Alpine) -->
         <div x-show="!$store.tierlist.customIconUrl"
           class="tierlist-board-vector-icon flex items-center justify-center w-full h-full">
-          <i :data-lucide="$store.tierlist.icon || 'trophy'" class="w-4 h-4 text-amber-300 stroke-amber-300"></i>
+          <i :data-lucide="$store.tierlist.icon || 'trophy'" class="w-4 h-4"></i>
         </div>
       </div>
       <div class="min-w-0" x-data="{ editingSubtitle: false, draftSubtitle: '' }">
-        <h2 class="font-title text-base sm:text-lg font-black uppercase tracking-wider text-white leading-tight"
+        <h2 class="font-title text-base sm:text-lg font-black uppercase tracking-wider leading-tight"
+          style="color: var(--wiki-text-main);"
           x-text="$store.tierlist.title"></h2>
-        <div class="flex items-center gap-1.5 text-[9.5px] font-mono tracking-widest text-slate-400 mt-0.5 flex-nowrap whitespace-nowrap">
+        <div class="flex items-center gap-1.5 text-[9.5px] font-mono tracking-widest mt-0.5 flex-nowrap whitespace-nowrap"
+          style="color: var(--wiki-text-muted);">
           <span class="uppercase shrink-0">WHERE'S MY FICHA</span>
           <span x-show="Boolean(($store.tierlist.subtitle || '').trim())" class="uppercase shrink-0">//</span>
           <span x-show="!($store.tierlist.subtitle || '').trim()" data-export-ignore="true" class="uppercase shrink-0 opacity-60">//</span>
@@ -44,11 +48,12 @@ export function renderTierlistBoard(): string {
             :data-export-ignore="($store.tierlist.subtitle || '').trim() ? null : 'true'"
             data-tierlist-subtitle-trigger="true"
             @click="editingSubtitle = true; draftSubtitle = $store.tierlist.subtitle || ''; $nextTick(() => { $refs.subtitleInput?.focus(); $refs.subtitleInput?.select(); })"
-            class="group/sub inline-flex items-center gap-1.5 text-left transition-colors hover:text-white cursor-text rounded px-1 -mx-1 py-0.5 hover:bg-white/[0.06] whitespace-nowrap shrink-0"
+            class="group/sub inline-flex items-center gap-1.5 text-left transition-colors cursor-text rounded px-1 -mx-1 py-0.5 whitespace-nowrap shrink-0"
             title="Haz clic para escribir una descripción personalizada de tu Tier List">
             <span data-tierlist-subtitle-text="true"
               class="whitespace-nowrap"
-              :class="($store.tierlist.subtitle || '').trim() ? 'normal-case tracking-wide text-slate-300' : 'normal-case tracking-normal text-slate-500 italic'"
+              :style="($store.tierlist.subtitle || '').trim() ? 'color: var(--wiki-text-main);' : 'color: var(--wiki-text-dim); font-style: italic;'"
+              :class="($store.tierlist.subtitle || '').trim() ? 'normal-case tracking-wide' : 'normal-case tracking-normal'"
               x-text="($store.tierlist.subtitle || '').trim() || 'Escribir posible descripción...'"></span>
             <i data-export-ignore="true" data-lucide="pencil" class="w-2.5 h-2.5 opacity-0 group-hover/sub:opacity-75 transition-opacity shrink-0"></i>
           </button>
@@ -65,24 +70,26 @@ export function renderTierlistBoard(): string {
             @keydown.escape.prevent="editingSubtitle = false"
             @blur="if (editingSubtitle) { editingSubtitle = false; $store.tierlist.setSubtitle(draftSubtitle); }"
             placeholder="Escribir posible descripción..."
-            class="no-multiline bg-black/60 border border-white/20 focus:border-[var(--wiki-accent,#C8AA6E)] rounded px-1.5 py-0.5 text-[10px] font-mono text-white tracking-wide focus:outline-none min-w-[180px] sm:min-w-[240px]" />
+            class="no-multiline border rounded px-1.5 py-0.5 text-[10px] font-mono tracking-wide focus:outline-none min-w-[180px] sm:min-w-[240px]"
+            style="background: var(--wiki-bg-canvas); border-color: var(--wiki-accent); color: var(--wiki-text-main);" />
         </div>
       </div>
     </div>
 
-    <div class="header-counter-badge flex items-center gap-2 text-[10px] font-mono text-slate-400 shrink-0">
+    <div class="header-counter-badge flex items-center gap-2 text-[10px] font-mono shrink-0" style="color: var(--wiki-text-muted);">
       <button type="button" data-export-ignore="true" @click="$store.tierlist.toggleCollapseAllTiers()"
-        class="px-2.5 py-1 rounded-md bg-white/5 hover:bg-white/10 border text-slate-300 hover:text-white font-mono text-[9.5px] sm:text-[10px] font-bold flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
-        :style="\`border-width: var(--border-width, 1px); border-color: \${$store.tierlist.areAllTiersCollapsed ? 'var(--accent-primary)' : 'var(--border-subtle)'};\`"
+        class="wiki-flat-btn !px-2 !py-1 font-mono text-[9.5px] sm:text-[10px] font-bold flex items-center gap-1.5 cursor-pointer"
+        :class="$store.tierlist.areAllTiersCollapsed ? 'is-primary' : ''"
         :title="$store.tierlist.areAllTiersCollapsed ? 'Expandir todos los rangos (Ctrl + Alt + C)' : 'Colapsar todos los rangos (Ctrl + Alt + C)'">
-        <i x-show="!$store.tierlist.areAllTiersCollapsed" data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-accent-cyan"></i>
-        <i x-show="$store.tierlist.areAllTiersCollapsed" data-lucide="chevrons-down-up" class="w-3.5 h-3.5 text-accent-cyan"></i>
+        <i x-show="!$store.tierlist.areAllTiersCollapsed" data-lucide="chevrons-up-down" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
+        <i x-show="$store.tierlist.areAllTiersCollapsed" data-lucide="chevrons-down-up" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
         <span x-text="$store.tierlist.areAllTiersCollapsed ? 'EXPANDIR TODOS' : 'COLAPSAR TODOS'"></span>
       </button>
 
       <span data-tierlist-classified-counter="true"
         x-show="$store.tierlist.showExportVisualModal ? $store.tierlist.exportVisualIncludeCounter : $store.tierlist.showClassifiedCounter"
-        class="px-2.5 py-1 rounded-md bg-white/5 border border-white/15 text-slate-300 font-bold"
+        class="px-2.5 py-1 rounded-md border font-bold"
+        style="background: var(--wiki-bg-canvas); border-color: var(--wiki-border); color: var(--wiki-text-main);"
         x-text="\`\${$store.tierlist.assignedCount} OPERATIVOS CLASIFICADOS\`"></span>
     </div>
   </div>
@@ -99,7 +106,10 @@ export function renderTierlistBoard(): string {
         'z-50': $store.tierlist.isQuickMenuInTier(tier.id) || $store.tierlist.colorPickerTierId === tier.id,
         'z-10': !$store.tierlist.isQuickMenuInTier(tier.id) && $store.tierlist.colorPickerTierId !== tier.id,
         'tier-drag-target': $store.tierlist.draggingCharId !== null,
-        'tier-collapsed !min-h-[46px] sm:!min-h-[48px]': $store.tierlist.isTierCollapsed(tier.id)
+        'tier-collapsed !min-h-[46px] sm:!min-h-[48px]': $store.tierlist.isTierCollapsed(tier.id),
+        'tier-row-dragging': $store.tierlist.tierRowDragId === tier.id,
+        'tier-row-drop-before': $store.tierlist.tierRowDragOverId === tier.id && $store.tierlist.tierRowDragSide === 'before',
+        'tier-row-drop-after': $store.tierlist.tierRowDragOverId === tier.id && $store.tierlist.tierRowDragSide === 'after'
       }" 
       x-init="$nextTick(() => $store.tierlist.refreshIcons())"
       @mouseenter="$store.tierlist.hoveredTierId = tier.id"
@@ -166,6 +176,16 @@ export function renderTierlistBoard(): string {
           <span x-text="$store.tierlist.getTierCharacterCount(tier.id)"></span> OP
         </span>
 
+        <!-- Asa táctil de arrastre vertical para reordenar rangos en 1 paso -->
+        <button data-export-ignore="true" type="button"
+          x-show="$store.tierlist.tiers.length > 1"
+          @pointerdown.stop="$store.tierlist.beginTierRowDrag($event, tier.id)"
+          @click.stop
+          class="absolute bottom-1.5 left-1.5 w-5 h-5 rounded flex items-center justify-center bg-black/55 hover:bg-black/85 text-white/80 hover:text-white border border-white/20 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing z-20"
+          title="Arrastra verticalmente para reordenar este rango">
+          <i data-lucide="grip-vertical" class="w-3 h-3 pointer-events-none"></i>
+        </button>
+
         <!-- Tirador lateral derecho: ajustar ancho uniforme de todos los rangos -->
         <div data-export-ignore="true" class="tier-monument-resizer hidden sm:flex absolute top-0 right-0 bottom-3 w-2.5 cursor-col-resize z-30 items-center justify-center group/resize"
           @click.stop
@@ -198,7 +218,7 @@ export function renderTierlistBoard(): string {
           ($store.app.tierRowMinHeight && $store.app.tierRowMinHeight < 76) ? 'p-1.5 sm:p-2' : 'p-2.5 sm:p-3.5'
         ]"
         :style="{
-          backgroundColor: \`rgba(0, 0, 0, \${(($store.tierlist.rowOpacity ?? 40) * 0.4) / 100})\`,
+          backgroundColor: \`color-mix(in srgb, var(--wiki-bg-outer, #080a0d) \${Math.round(($store.tierlist.rowOpacity ?? 40) * 0.55)}%, transparent)\`,
           minHeight: \`\${$store.app.tierRowMinHeight ? $store.app.tierRowMinHeight : Math.max(90, ($store.tierlist.tokenSize || 72) + 32)}px\`,
           gap: \`\${$store.tierlist.itemGap ?? 10}px\`
         }"
@@ -254,19 +274,32 @@ export function renderTierlistBoard(): string {
                       : ('position: fixed; z-index: 999950; left: ' + Math.round(left) + 'px; top: ' + Math.round(rect.bottom + 8) + 'px;');
                   }
                 }"
+                :data-board-char-id="item.char.id"
                 @mouseenter="$store.tierlist.hoveredCharId = item.char.id"
                 @mouseleave="if ($store.tierlist.hoveredCharId === item.char.id) $store.tierlist.hoveredCharId = null"
                 :class="[
                   $store.tierlist.isItemDimmedOnDrag(item.char.id) ? 'opacity-35 scale-95' : '',
+                  $store.tierlist.isBoardSearchActive() && !$store.tierlist.doesCharacterMatchSearch(item.char) ? 'opacity-25 saturate-50 scale-[0.97]' : '',
                   $store.tierlist.isCharacterSelected(item.char.id) ? 'scale-105 z-20' : '',
-                  $store.tierlist.isBoardQuickMenuOpen(item.char.id) ? 'z-50' : ''
+                  $store.tierlist.isBoardQuickMenuOpen(item.char.id) ? 'z-50' : '',
+                  $store.tierlist.isRecentlyAssigned(item.char.id) ? 'wimsf-token-land' : ''
                 ]"
                 draggable="false"
                 @pointerdown="$store.tierlist.beginPointerDrag($event, item.char.id, { type: 'tier', tierId: tier.id, index: item.index })"
                 @click.stop="$store.tierlist.handleTokenClick($event, item.char.id, () => { if ($store.tierlist.selectedToolId) $store.tierlist.handleCharacterClick(item.char.id, $event); else $store.tierlist.selectSingleCharacter(item.char.id, 'tier:' + tier.id); }, 'tier:' + tier.id)"
                 @contextmenu.prevent="if ($store.tierlist.selectedToolId) { $store.tierlist.clearSelectedTool(); } else { updateBoardMenuPos(); $store.tierlist.toggleBoardQuickMenu(item.char.id); }"
-                :style="$store.tierlist.isDragging && $store.tierlist.dragOverTarget?.type === 'badge' && $store.tierlist.dragOverTarget?.charId === item.char.id ? { outline: '2px solid ' + ($store.tierlist.dragOverTarget.color || 'var(--wiki-accent)'), outlineOffset: '2px', borderRadius: '14px' } : {}"
-                :title="\`\${item.char.name || 'Sin Nombre'}\${item.char.role || item.char.basics?.role ? ' • ' + (item.char.role || item.char.basics?.role) : ''}\${item.modifiers?.length ? ' [' + item.modifiers.map(m => m.symbol).join(', ') + ']' : ''} (Clic: seleccionar · Ctrl+Clic: múltiple · Shift+Clic: rango · Clic derecho: opciones)\`">
+                :style="$store.tierlist.isDragging && $store.tierlist.dragOverTarget?.type === 'badge' && $store.tierlist.dragOverTarget?.charId === item.char.id
+                  ? { outline: '2px solid ' + ($store.tierlist.dragOverTarget.color || 'var(--wiki-accent)'), outlineOffset: '2px', borderRadius: '14px' }
+                  : ($store.tierlist.isBoardSearchActive() && $store.tierlist.doesCharacterMatchSearch(item.char)
+                    ? { outline: '2px solid var(--wiki-accent, #C8AA6E)', outlineOffset: '2px', borderRadius: '12px' }
+                    : {})"
+                :title="\`\${item.char.name || 'Sin Nombre'}\${item.char.role || item.char.basics?.role ? ' • ' + (item.char.role || item.char.basics?.role) : ''}\${$store.tierlist.getCharacterNote(item.char.id) ? ' — Nota: ' + $store.tierlist.getCharacterNote(item.char.id) : ''}\${item.modifiers?.length ? ' [' + item.modifiers.map(m => m.symbol).join(', ') + ']' : ''} (Clic: seleccionar · Clic derecho: opciones/nota)\`">
+
+                <!-- Hover tooltip ultra-compacto cuando el operativo tiene nota breve -->
+                <div x-show="Boolean($store.tierlist.getCharacterNote(item.char.id))" x-cloak data-export-ignore="true"
+                  class="pointer-events-none opacity-0 group-hover/char:opacity-100 transition-opacity duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-50 px-2 py-1 rounded-md border text-[10px] leading-snug max-w-[190px] w-max shadow-lg text-center"
+                  style="background: var(--wiki-bg-elevated); border-color: var(--wiki-border-strong); color: var(--wiki-text-main);"
+                  x-text="$store.tierlist.getCharacterNote(item.char.id)"></div>
 
                 <!-- Avatar Wrapper (Avatar + Marco de Steam) -->
                 <div class="relative shrink-0 flex items-center justify-center"
@@ -308,11 +341,16 @@ export function renderTierlistBoard(): string {
 
                     <template
                       x-if="!(item.char.basics?.useIconForPfp ? Boolean(item.char.basics?.iconDataUrl || item.char.basics?.avatarDataUrl) : Boolean(item.char.basics?.avatarDataUrl || item.char.basics?.iconDataUrl))">
-                      <span class="w-full h-full flex items-center justify-center bg-[#090c12]/80 font-title font-black"
-                        :style="\`font-size: \${Math.round(($store.tierlist.tokenSize || 72) * 0.32)}px;\`"
-                        :class="item.char.isTemplate ? 'text-amber-300' : (item.char.isGuest ? 'text-violet-300' : 'text-white/90')"
+                      <span class="w-full h-full flex items-center justify-center font-title font-black"
+                        :style="\`background: var(--wiki-bg-elevated); color: var(--wiki-text-main); font-size: \${Math.round(($store.tierlist.tokenSize || 72) * 0.32)}px;\`"
                         x-text="(item.char.name || '?').charAt(0).toUpperCase()"></span>
                     </template>
+
+                    <!-- Indicador discreto de nota breve (7px, no se exporta) -->
+                    <span x-show="Boolean($store.tierlist.getCharacterNote(item.char.id))" x-cloak
+                      data-tierlist-note-dot="true" data-export-ignore="true" data-protect-circle="true" data-protect-radius="true"
+                      class="absolute bottom-1 left-1 w-2 h-2 rounded-full z-30 pointer-events-none ring-1 ring-black/60"
+                      style="background-color: var(--wiki-accent, #C8AA6E);"></span>
 
                     <!-- Etiqueta PLANTILLA para personajes de TierMaker / plantilla web -->
                     <template x-if="$store.tierlist.shouldShowTemplateBadge(item.char)">
@@ -374,16 +412,14 @@ export function renderTierlistBoard(): string {
                   <template x-teleport="body">
                   <div @click.outside="$store.tierlist.closeBoardQuickMenu()"
                     @keydown.escape.window="$store.tierlist.closeBoardQuickMenu()"
-                    x-transition:enter="transition ease-out duration-150"
-                    x-transition:enter-start="opacity-0 scale-95"
-                    x-transition:enter-end="opacity-100 scale-100"
-                    class="tierlist-dropdown-surface p-2.5 rounded-2xl shadow-2xl text-xs flex flex-col gap-2 select-none"
-                    :style="'background-color: #0b0f19 !important; ' + quickMenuPos"
-                    :class="$store.tierlist.hasLongTierLabels ? 'w-56 sm:w-60' : 'w-48'">
+                    class="tierlist-dropdown-surface wimsf-cascade-menu p-2.5 rounded-xl shadow-2xl text-xs flex flex-col gap-2 select-none"
+                    :style="quickMenuPos"
+                    :class="$store.tierlist.hasLongTierLabels ? 'w-56 sm:w-64' : 'w-52'">
                     
-                    <div class="text-[10px] font-mono uppercase tracking-wider text-cyan-400 font-bold px-1 text-center border-b border-white/10 pb-1 flex items-center justify-between">
-                      <span class="truncate max-w-[120px]" x-text="item.char.name || 'Operativo'"></span>
-                      <span class="text-[9px] text-slate-400 font-normal">Reasignar</span>
+                    <div class="text-[10px] font-mono uppercase tracking-wider font-bold px-1 border-b pb-1 flex items-center justify-between"
+                      style="color: var(--wiki-accent); border-color: var(--wiki-border);">
+                      <span class="truncate max-w-[130px]" x-text="item.char.name || 'Operativo'"></span>
+                      <span class="text-[9px] font-normal" style="color: var(--wiki-text-muted);">Reasignar</span>
                     </div>
 
                     <div class="grid gap-1.5 max-h-48 overflow-y-auto custom-scrollbar p-0.5"
@@ -401,26 +437,44 @@ export function renderTierlistBoard(): string {
                       </template>
                     </div>
 
-                    <div class="pt-1 border-t border-white/10 flex flex-col gap-1">
+                    <!-- Nota breve opcional (1 sola línea compacta) -->
+                    <div class="pt-1.5 border-t flex items-center gap-1.5" style="border-color: var(--wiki-border);" @click.stop>
+                      <i data-lucide="message-square-text" class="w-3.5 h-3.5 shrink-0 opacity-65" style="color: var(--wiki-accent);"></i>
+                      <input type="text" maxlength="120"
+                        :value="$store.tierlist.getCharacterNote(item.char.id)"
+                        @input="$store.tierlist.setCharacterNote(item.char.id, $el.value)"
+                        @keydown.enter.prevent="$store.tierlist.closeBoardQuickMenu()"
+                        placeholder="Nota breve (opcional)..."
+                        class="no-multiline flex-1 min-w-0 bg-transparent border-b text-[11px] py-0.5 focus:outline-none"
+                        style="border-color: var(--wiki-border); color: var(--wiki-text-main);" />
+                      <button type="button" x-show="Boolean($store.tierlist.getCharacterNote(item.char.id))"
+                        @click="$store.tierlist.setCharacterNote(item.char.id, '')"
+                        class="p-0.5 opacity-60 hover:opacity-100 cursor-pointer shrink-0"
+                        style="color: var(--wiki-text-muted);" title="Borrar nota">
+                        <i data-lucide="x" class="w-3 h-3"></i>
+                      </button>
+                    </div>
+
+                    <div class="pt-1 border-t flex flex-col gap-1" style="border-color: var(--wiki-border);">
                       <button type="button" @click="$store.tierlist.unassignCharacter(item.char.id)"
-                        class="w-full py-1 px-2 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-white font-mono text-[10px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
-                        <i data-lucide="rotate-ccw" class="w-3 h-3 text-cyan-400"></i>
+                        class="tierlist-menu-item w-full py-1 px-2 rounded-lg font-mono text-[10px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                        <i data-lucide="rotate-ccw" class="w-3 h-3" style="color: var(--wiki-accent);"></i>
                         <span>Devolver al banco</span>
                       </button>
                       
                       <template x-if="item.char.isGuest">
                         <button type="button" @click="$store.tierlist.promoteGuestToOfficial(item.char.id); $store.tierlist.closeBoardQuickMenu()"
-                          class="w-full py-1 px-2 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/40 text-emerald-200 font-mono text-[10px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                          class="w-full py-1 px-2 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/35 text-emerald-500 font-mono text-[10px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                           title="Convertir este invitado en una ficha oficial guardada en la base de datos">
-                          <i data-lucide="sparkles" class="w-3 h-3 text-emerald-300"></i>
+                          <i data-lucide="sparkles" class="w-3 h-3"></i>
                           <span>Convertir en Ficha Oficial</span>
                         </button>
                       </template>
                       
                       <template x-if="item.char.isGuest">
                         <button type="button" @click="$store.tierlist.editGuestCharacter(item.char.id); $store.tierlist.closeBoardQuickMenu()"
-                          class="w-full py-1 px-2 rounded-lg bg-violet-600/25 hover:bg-violet-600/40 border border-violet-500/40 text-violet-200 font-mono text-[10px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
-                          <i data-lucide="crop" class="w-3 h-3 text-violet-300"></i>
+                          class="tierlist-menu-item w-full py-1 px-2 rounded-lg font-mono text-[10px] font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                          <i data-lucide="crop" class="w-3 h-3 text-violet-400"></i>
                           <span>Editar / Encuadrar</span>
                         </button>
                       </template>
@@ -725,7 +779,7 @@ export function renderTierlistBoard(): string {
           ? 'tier-dock-4col'
           : 'w-10 sm:w-12 flex flex-col items-center justify-center gap-1 sm:gap-1.5 p-1 sm:p-1.5'"
         :style="{
-          backgroundColor: \`rgba(6, 8, 11, \${Math.min(1, (($store.tierlist.rowOpacity ?? 40) * 0.7) / 100)})\`
+          backgroundColor: \`color-mix(in srgb, var(--wiki-bg-elevated, #12151e) \${Math.min(100, Math.round(($store.tierlist.rowOpacity ?? 40) * 0.65 + 48))}%, transparent)\`
         }">
 
         <!-- Subir Fila -->
@@ -789,10 +843,12 @@ export function renderTierlistBoard(): string {
   </template>
 
   <!-- Botón para Añadir Rango al pie del Tablero -->
-  <div data-export-ignore="true" class="p-2.5 bg-black/50 border-t border-white/10 flex items-center justify-center rounded-b-2xl">
+  <div data-export-ignore="true" class="p-2.5 border-t flex items-center justify-center rounded-b-xl"
+    style="background: var(--wiki-bg-elevated); border-color: var(--wiki-border);">
     <button type="button" @click="$store.tierlist.addTier(); $nextTick(() => $store.tierlist.refreshIcons())"
-      class="w-full py-2.5 px-4 rounded-xl border border-dashed border-cyan-400/40 hover:border-cyan-400 bg-cyan-500/5 hover:bg-cyan-500/15 text-cyan-300 hover:text-white text-xs font-mono font-bold flex items-center justify-center gap-2 transition-all cursor-pointer group shadow-sm">
-      <i data-lucide="plus-circle" class="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform"></i>
+      class="w-full py-2 px-4 rounded-lg border border-dashed text-xs font-mono font-bold flex items-center justify-center gap-2 transition-all cursor-pointer group"
+      style="border-color: color-mix(in srgb, var(--wiki-accent) 45%, var(--wiki-border-strong)); color: var(--wiki-accent); background: color-mix(in srgb, var(--wiki-accent) 5%, transparent);">
+      <i data-lucide="plus-circle" class="w-4 h-4 group-hover:scale-110 transition-transform"></i>
       <span>Añadir Nuevo Rango</span>
     </button>
   </div>

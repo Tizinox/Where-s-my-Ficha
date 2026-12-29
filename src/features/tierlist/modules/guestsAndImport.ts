@@ -918,6 +918,138 @@ export function createTierlistGuestsAndImportMethods(Alpine: any): Record<string
 
 
     /**
+     * Permite pegar imágenes o capturas directamente con Ctrl+V dentro de Tier List.
+     * Si hay un rango fijado como destino activo, clasifica allí al instante; si no, lo añade al banco.
+     */
+    async handleGlobalPaste(event: any) {
+      if (Alpine.store('app')?.activeView !== 'tierlist') return;
+      const activeEl = typeof document !== 'undefined' ? document.activeElement as HTMLElement | null : null;
+      if (activeEl && (['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName) || activeEl.isContentEditable)) {
+        return;
+      }
+      if (
+        this.showAddGuestModal ||
+        this.showBatchGuestsModal ||
+        this.showTierMakerModal ||
+        this.showIconPickerModal ||
+        this.showListsModal ||
+        this.colorPickerTierId
+      ) {
+        return;
+      }
+
+      const dt = event?.clipboardData;
+      if (!dt) return;
+
+      const imageFiles: File[] = [];
+      if (dt.items && dt.items.length > 0) {
+        for (const item of Array.from(dt.items) as DataTransferItem[]) {
+          if (item.kind === 'file' && item.type && item.type.startsWith('image/')) {
+            const f = item.getAsFile();
+            if (f) imageFiles.push(f);
+          }
+        }
+      }
+      if (imageFiles.length === 0 && dt.files && dt.files.length > 0) {
+        for (const f of Array.from(dt.files) as File[]) {
+          if (f.type && f.type.startsWith('image/')) imageFiles.push(f);
+        }
+      }
+      if (imageFiles.length === 0) return;
+
+      event.preventDefault();
+
+      if (this.currentList && this.currentList.includeGuests === false) {
+        this.currentList.includeGuests = true;
+      }
+
+      const createdIds: string[] = [];
+      const baseIndex = (this.guestCharacters || []).length;
+
+      for (let i = 0; i < imageFiles.length; i++) {
+        const file = imageFiles[i];
+        try {
+          const isGif = file.type === 'image/gif' || /\.gif$/i.test(file.name || '');
+          let dataUrl = '';
+          if (isGif) {
+            dataUrl = await readFileAsDataUrl(file);
+          } else {
+            const compressed = await compressImageWithStats(file);
+            dataUrl = compressed.dataUrl;
+          }
+          if (!dataUrl) continue;
+
+          const rawName = (file.name && !/^image\.(png|jpe?g|webp|gif)$/i.test(file.name))
+            ? this.extractCharacterNameFromFileName(file.name)
+            : '';
+          const charName = rawName || `Captura #${baseIndex + i + 1}`;
+          const guestId = `guest_paste_${Date.now()}_${Math.random().toString(36).substr(2, 5)}_${i}`;
+          const newGuest = {
+            id: guestId,
+            isGuest: true,
+            isTemplate: false,
+            scopedListId: this.activeListId || null,
+            name: charName,
+            role: '',
+            basics: {
+              fullName: charName,
+              role: '',
+              avatarDataUrl: dataUrl,
+              iconDataUrl: dataUrl,
+              avatarTransform: '',
+              avatarShape: 'square',
+              useIconForPfp: false,
+              imageRatio: null,
+            },
+            visualSettings: {
+              accentColor: Alpine.store('settings')?.accentColor || '#C8AA6E',
+            },
+            createdAt: Date.now(),
+          };
+
+          if (!Array.isArray(this.guestCharacters)) this.guestCharacters = [];
+          this.guestCharacters.push(newGuest);
+          createdIds.push(guestId);
+        } catch (err) {
+          console.warn('[tierlist] Error pegando imagen desde portapapeles:', err);
+        }
+      }
+
+      if (createdIds.length === 0) return;
+
+      const pinnedTier = this.activeTargetTierId
+        ? (this.tiers || []).find((t: any) => t.id === this.activeTargetTierId)
+        : null;
+
+      if (pinnedTier) {
+        this.pushUndoSnapshot('Pegar imagen en rango');
+        if (!Array.isArray(pinnedTier.characterIds)) pinnedTier.characterIds = [];
+        createdIds.forEach((id) => pinnedTier.characterIds.push(id));
+        this._markRecentlyAssigned?.(createdIds);
+        this.saveState();
+        Alpine.store('app')?.toast?.(
+          createdIds.length === 1
+            ? `Imagen pegada directamente en Rango ${pinnedTier.label}.`
+            : `${createdIds.length} imágenes pegadas en Rango ${pinnedTier.label}.`,
+          'success'
+        );
+      } else {
+        this.saveState();
+        this.selectedCharacterIds = [createdIds[createdIds.length - 1]];
+        this.lastSelectedCharId = createdIds[createdIds.length - 1];
+        this.lastSelectedContext = 'pool';
+        Alpine.store('app')?.toast?.(
+          createdIds.length === 1
+            ? 'Imagen pegada en el banco de operativos.'
+            : `${createdIds.length} imágenes pegadas en el banco de operativos.`,
+          'success'
+        );
+      }
+      this.refreshIcons();
+    },
+
+
+    /**
      * Aplica un rol o etiqueta común a todos los operativos en la cola de importación en lote.
      */
     applyBatchRoleToAll(customRole: any) {

@@ -53,6 +53,7 @@ export function renderTierlistView(): string {
   @keydown.ctrl.y.window.prevent="$store.app.activeView === 'tierlist' && $store.tierlist.redo()"
   @keydown.ctrl.shift.z.window.prevent="$store.app.activeView === 'tierlist' && $store.tierlist.redo()"
   @keydown.window="$store.app.activeView === 'tierlist' && $store.tierlist.handleGlobalKeydown($event)"
+  @paste.window="$store.app.activeView === 'tierlist' && $store.tierlist.handleGlobalPaste($event)"
   x-show="$store.app.activeView === 'tierlist'" x-cloak>
   <template x-if="$store.app.isViewVisited('tierlist')">
   <div class="w-full flex flex-col items-center">
@@ -64,7 +65,7 @@ export function renderTierlistView(): string {
 
     <template x-if="$store.settings.tierlistBgMode === 'pattern'">
       <div class="absolute inset-0 pointer-events-none"
-        :style="\`background-image: radial-gradient(circle at 50% 0%, rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.12) 0%, transparent 65%), linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px); background-size: 100% 100%, 28px 28px, 28px 28px;\`">
+        style="background-image: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--wiki-accent, #C8AA6E) 6%, transparent) 0%, transparent 65%), linear-gradient(to right, color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 4.5%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 4.5%, transparent) 1px, transparent 1px); background-size: 100% 100%, 28px 28px, 28px 28px;">
       </div>
     </template>
 
@@ -127,7 +128,7 @@ export function renderTierlistView(): string {
         </template>
         <template x-if="$store.settings.dashboardBgMode === 'pattern' || ($store.settings.dashboardBgMode === 'custom' && !$store.settings.dashboardBgUrl) || ($store.settings.dashboardBgMode === 'dynamic' && !$store.characters.active?.basics?.bannerDataUrl && !$store.characters.active?.presentation?.background?.image && !$store.characters.list?.[0]?.basics?.bannerDataUrl)">
           <div class="absolute inset-0 pointer-events-none"
-            :style="\`background-image: radial-gradient(circle at 50% 0%, rgba(\${($store.settings.rgbChannels || '0, 240, 255')}, 0.12) 0%, transparent 65%), linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px); background-size: 100% 100%, 28px 28px, 28px 28px;\`">
+            style="background-image: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--wiki-accent, #C8AA6E) 6%, transparent) 0%, transparent 65%), linear-gradient(to right, color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 4.5%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--wiki-text-main, #f1f5f9) 4.5%, transparent) 1px, transparent 1px); background-size: 100% 100%, 28px 28px, 28px 28px;">
           </div>
         </template>
       </div>
@@ -141,50 +142,54 @@ export function renderTierlistView(): string {
 
     <!-- ──── Barra Superior Flotante en MODO ZEN ──── -->
     <div x-show="$store.tierlist.isZenMode" x-transition
-      data-protect-contrast="true" class="sticky top-2 z-[60] w-full flex items-center justify-between gap-3 p-3 rounded-2xl border backdrop-blur-xl bg-black/80 border-white/15 shadow-[0_12px_40px_rgba(0,0,0,0.8)]">
+      class="sticky top-2 z-[60] w-full flex items-center justify-between gap-3 p-3 rounded-xl border backdrop-blur-xl shadow-lg"
+      style="background-color: color-mix(in srgb, var(--wiki-bg-elevated, #181a22) 94%, transparent); border-color: var(--wiki-border-strong, rgba(255,255,255,0.16)); color: var(--wiki-text-main, #f0f1f5);">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border"
-          :style="'background: ' + ($store.settings.accentColor || '#00f0ff') + '20; border-color: ' + ($store.settings.accentColor || '#00f0ff') + '60;'">
-          <i data-lucide="trophy" class="w-4 h-4" :style="'color: ' + ($store.settings.accentColor || '#00f0ff')"></i>
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border"
+          style="background: var(--wiki-accent-dim); border-color: color-mix(in srgb, var(--wiki-accent) 45%, transparent); color: var(--wiki-accent);">
+          <i data-lucide="trophy" class="w-4 h-4"></i>
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
-            <h2 class="text-sm sm:text-base font-title font-black tracking-wide text-white truncate"
+            <h2 class="text-sm sm:text-base font-title font-black tracking-wide truncate"
+              style="color: var(--wiki-text-main);"
               x-text="$store.tierlist.activeListName || 'Clasificación General'"></h2>
-            <span class="px-2 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-wider font-extrabold flex items-center gap-1"
-              :style="'background: ' + ($store.settings.accentColor || '#00f0ff') + '20; color: ' + ($store.settings.accentColor || '#00f0ff') + '; border: 1px solid ' + ($store.settings.accentColor || '#00f0ff') + '50;'">
-              <span class="w-1.5 h-1.5 rounded-full" :class="$store.tierlist.isZenMode ? 'animate-ping' : ''" :style="'background-color: ' + ($store.settings.accentColor || '#00f0ff')"></span>
+            <span class="px-2 py-0.5 rounded text-[9px] font-mono uppercase tracking-wider font-extrabold flex items-center gap-1"
+              style="background: var(--wiki-accent-dim); color: var(--wiki-accent); border: 1px solid color-mix(in srgb, var(--wiki-accent) 45%, transparent);">
+              <span class="w-1.5 h-1.5 rounded-full" :class="$store.tierlist.isZenMode ? 'animate-ping' : ''" style="background-color: var(--wiki-accent);"></span>
               <span>Modo Zen</span>
             </span>
           </div>
-          <p class="text-[11px] font-mono text-slate-400 truncate">
-            <strong class="text-white" x-text="$store.tierlist.assignedCount"></strong> operativos clasificados en <span class="text-slate-300" x-text="\`\${$store.tierlist.tiers.length} rangos\`"></span>
+          <p class="text-[11px] font-mono truncate" style="color: var(--wiki-text-muted);">
+            <strong style="color: var(--wiki-text-main);" x-text="$store.tierlist.assignedCount"></strong> operativos clasificados en <span x-text="\`\${$store.tierlist.tiers.length} rangos\`"></span>
           </p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
         <button type="button" @click="$store.tierlist.toggleZenShowPool()"
-          class="px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
-          :class="$store.tierlist.zenShowPool ? 'bg-white/15 border-white/30 text-white' : 'bg-white/5 border-white/10 text-slate-300 hover:text-white hover:bg-white/10'"
+          class="wiki-flat-btn text-xs font-mono font-semibold"
+          :class="$store.tierlist.zenShowPool ? 'is-primary' : ''"
           title="Mostrar u ocultar banco de reserva en Modo Zen">
           <i data-lucide="users" class="w-4 h-4"></i>
           <span class="hidden sm:inline" x-text="$store.tierlist.zenShowPool ? 'Ocultar Banco' : 'Ver Banco'"></span>
         </button>
 
         <button type="button" @click="$store.tierlist.toggleNativeFullscreen()"
-          class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-slate-300 hover:text-white text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+          class="wiki-flat-btn text-xs font-mono font-semibold"
           title="Alternar Pantalla Completa nativa (F11)">
-          <span>Pantalla Completa</span>
+          <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Pantalla Completa</span>
         </button>
 
         <button type="button" @click="$store.tierlist.toggleZenMode(false)"
-          class="px-3 sm:px-4 py-1.5 rounded-xl font-mono font-black text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-md hover:scale-[1.03] active:scale-98"
-          :style="'background: ' + ($store.settings.accentColor || '#00f0ff') + '; color: #000; box-shadow: 0 0 15px ' + ($store.settings.accentColor || '#00f0ff') + '80;'"
+          class="px-3 sm:px-4 py-1.5 rounded-lg font-mono font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
+          style="background: var(--wiki-accent); color: var(--accent-text, #0B0F19);"
           title="Salir de Modo Zen (Tecla Esc o Z)">
-          <i data-lucide="x" class="w-4 h-4 stroke-[2.5]"></i>
+          <i data-lucide="x" class="w-3.5 h-3.5 stroke-[2.5]"></i>
           <span>Salir</span>
-          <kbd class="kbd-badge text-[9px] px-1 py-0.2 rounded bg-black/30 text-black/80 font-mono hidden sm:inline">ESC</kbd>
+          <kbd class="kbd-badge text-[9px] px-1 py-0.2 rounded font-mono hidden sm:inline"
+            style="background: color-mix(in srgb, var(--accent-text, #0B0F19) 16%, transparent); color: var(--accent-text, #0B0F19);">ESC</kbd>
         </button>
       </div>
     </div>

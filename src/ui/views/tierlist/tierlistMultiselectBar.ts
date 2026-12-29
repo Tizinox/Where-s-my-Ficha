@@ -32,20 +32,20 @@ export function renderTierlistMultiselectBar(): string {
   <!-- Contador compacto + Deseleccionar (sin cajas contenedoras) -->
   <div class="flex items-center gap-1 shrink-0">
     <span class="h-8 px-1.5 flex items-center gap-1 text-xs font-mono font-bold">
-      <span class="font-title text-sm font-black text-white leading-none" x-text="$store.tierlist.selectedCount"></span>
+      <span class="font-title text-sm font-black leading-none" style="color: var(--wiki-text-main);" x-text="$store.tierlist.selectedCount"></span>
       <span class="text-[10px] uppercase tracking-wider hidden sm:inline"
         :style="\`color: \${$store.tierlist.getMultiselectAccentColor()};\`">sel.</span>
     </span>
 
     <button type="button" @click="$store.tierlist.clearSelectedCharacters()"
-      class="wiki-flat-btn !px-1.5 h-8 !text-slate-400 hover:!text-rose-300 shrink-0"
+      class="wiki-flat-btn !px-1.5 h-8 hover:!text-rose-400 shrink-0"
       title="Deseleccionar todo (Esc)"
       aria-label="Deseleccionar todo">
       <i data-lucide="x" class="w-3.5 h-3.5"></i>
     </button>
   </div>
 
-  <div class="h-4 w-px bg-white/15 shrink-0"></div>
+  <div class="h-4 w-px shrink-0" style="background: var(--wiki-border);"></div>
 
   <!-- Mover a rango: chips compactos si son cortos (S/A/B/C/D), desplegable si son nombres largos -->
   <template x-if="!$store.tierlist.hasLongTierLabels && $store.tierlist.tiers.length <= 7">
@@ -65,7 +65,7 @@ export function renderTierlistMultiselectBar(): string {
     <div class="relative shrink-0" @click.outside="moveMenuOpen = false">
       <button type="button"
         @click="moveMenuOpen = !moveMenuOpen; connectMenuOpen = false; badgesMenuOpen = false; scopeMenuOpen = false; $nextTick(() => $store.tierlist.refreshIcons())"
-        class="wiki-flat-btn h-8 !px-2 text-xs font-mono font-bold !text-white hover:brightness-110"
+        class="wiki-flat-btn h-8 !px-2 text-xs font-mono font-bold"
         title="Elegir a qué rango mover los seleccionados">
         <span>Mover a</span>
         <i data-lucide="chevron-up" class="w-3.5 h-3.5 opacity-75 transition-transform duration-150"
@@ -74,25 +74,19 @@ export function renderTierlistMultiselectBar(): string {
 
       <!-- Lista desplegable hacia arriba con todos los rangos -->
       <div x-show="moveMenuOpen" x-cloak
-        x-transition:enter="transition ease-out duration-150"
-        x-transition:enter-start="opacity-0 translate-y-2 scale-95"
-        x-transition:enter-end="opacity-100 translate-y-0 scale-100"
         x-transition:leave="transition ease-in duration-100"
-        x-transition:leave-start="opacity-100 translate-y-0 scale-100"
-        x-transition:leave-end="opacity-0 translate-y-2 scale-95"
-        class="tierlist-dropdown-surface absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 max-w-[85vw] max-h-64 overflow-y-auto custom-scrollbar p-1.5 rounded-xl border shadow-2xl space-y-1 z-50"
-        style="background-color: var(--bg-panel, #14161d) !important; border-color: var(--border-custom, rgba(255,255,255,0.14));">
+        class="tierlist-dropdown-surface wimsf-cascade-menu is-origin-bottom absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 max-w-[85vw] max-h-64 overflow-y-auto custom-scrollbar p-1.5 rounded-xl border shadow-2xl space-y-0.5 z-50">
         <div class="px-2 py-1 text-[10px] font-mono uppercase tracking-wider font-bold border-b"
-          style="color: var(--text-secondary, #94a3b8); border-color: var(--border-subtle, rgba(255,255,255,0.08));">
+          style="color: var(--wiki-text-muted); border-color: var(--wiki-border);">
           Mover <span x-text="$store.tierlist.selectedCount"></span> a rango:
         </div>
         <template x-for="tier in $store.tierlist.tiers" :key="tier.id">
           <button type="button"
             @click="$store.tierlist.assignSelectedCharacters(tier.id); moveMenuOpen = false"
-            class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-white/10 flex items-center gap-2.5 transition-colors cursor-pointer group">
+            class="tierlist-menu-item w-full text-left px-2.5 py-2 rounded-lg flex items-center gap-2.5 transition-colors cursor-pointer group">
             <span class="w-3 h-3 rounded-sm shrink-0 border border-white/25"
               :style="\`background: \${$store.tierlist.getTierBackground(tier)};\`"></span>
-            <span class="text-xs font-title font-bold uppercase tracking-wide text-slate-100 group-hover:text-white truncate flex-1"
+            <span class="text-xs font-title font-bold uppercase tracking-wide truncate flex-1"
               x-text="tier.label"></span>
           </button>
         </template>
@@ -105,7 +99,7 @@ export function renderTierlistMultiselectBar(): string {
     <div class="relative shrink-0" @click.outside="badgesMenuOpen = false">
       <button type="button"
         @click="badgesMenuOpen = !badgesMenuOpen; moveMenuOpen = false; connectMenuOpen = false; scopeMenuOpen = false; $nextTick(() => $store.tierlist.refreshIcons())"
-        class="wiki-flat-btn h-8 !px-2 text-xs font-mono font-bold !text-slate-200 hover:!text-white"
+        class="wiki-flat-btn h-8 !px-2 text-xs font-mono font-bold"
         title="Asignar o quitar insignias a los seleccionados">
         <span>Insignias</span>
         <i data-lucide="chevron-up" class="w-3 h-3 opacity-70 transition-transform duration-150"
@@ -113,11 +107,7 @@ export function renderTierlistMultiselectBar(): string {
       </button>
 
       <div x-show="badgesMenuOpen" x-cloak
-        x-transition:enter="transition ease-out duration-150"
-        x-transition:enter-start="opacity-0 translate-y-2 scale-95"
-        x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-        class="tierlist-dropdown-surface absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-2 rounded-xl border shadow-2xl z-50 w-56 space-y-2"
-        style="background-color: var(--bg-panel, #14161d) !important; border-color: var(--border-custom, rgba(255,255,255,0.14));">
+        class="tierlist-dropdown-surface wimsf-cascade-menu is-origin-bottom absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-2 rounded-xl border shadow-2xl z-50 w-56 space-y-2">
         <div class="text-[10px] font-mono uppercase tracking-wider font-bold px-1"
           style="color: var(--text-secondary, #94a3b8);">
           Aplicar insignia
@@ -150,7 +140,7 @@ export function renderTierlistMultiselectBar(): string {
     <div class="relative shrink-0" @click.outside="connectMenuOpen = false">
       <button type="button"
         @click="connectMenuOpen = !connectMenuOpen; moveMenuOpen = false; badgesMenuOpen = false; scopeMenuOpen = false"
-        class="wiki-flat-btn h-8 !px-2 text-xs font-mono font-bold !text-slate-200 hover:!text-white"
+        class="wiki-flat-btn h-8 !px-2 text-xs font-mono font-bold"
         title="Intercalar conectores o englobar los operativos seleccionados">
         <span>Conectar</span>
         <i data-lucide="chevron-up" class="w-3 h-3 opacity-70 transition-transform duration-150"
@@ -158,11 +148,7 @@ export function renderTierlistMultiselectBar(): string {
       </button>
 
       <div x-show="connectMenuOpen" x-cloak
-        x-transition:enter="transition ease-out duration-150"
-        x-transition:enter-start="opacity-0 translate-y-2 scale-95"
-        x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-        class="tierlist-dropdown-surface absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-2 rounded-xl border shadow-2xl z-50 w-56 space-y-2"
-        style="background-color: var(--bg-panel, #14161d) !important; border-color: var(--border-custom, rgba(255,255,255,0.14));">
+        class="tierlist-dropdown-surface wimsf-cascade-menu is-origin-bottom absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-2 rounded-xl border shadow-2xl z-50 w-56 space-y-2">
         <div class="text-[10px] font-mono uppercase tracking-wider font-bold px-1"
           style="color: var(--text-secondary, #94a3b8);">
           Intercalar entre sí
@@ -201,13 +187,13 @@ export function renderTierlistMultiselectBar(): string {
     <div class="relative shrink-0" @click.outside="scopeMenuOpen = false">
       <button type="button"
         @click="scopeMenuOpen = !scopeMenuOpen; moveMenuOpen = false; connectMenuOpen = false; badgesMenuOpen = false; $nextTick(() => $store.tierlist.refreshIcons())"
-        class="wiki-flat-btn h-8 !px-2 text-xs font-mono font-bold !text-slate-200 hover:!text-white"
+        class="wiki-flat-btn h-8 !px-2 text-xs font-mono font-bold"
         title="Cambiar si los invitados seleccionados aparecen solo en esta Tier List o en todas">
         <span x-show="$store.tierlist.selectedManualGuestScopeSummary === 'global'" x-cloak class="inline-flex items-center justify-center shrink-0">
-          <i data-lucide="globe" class="w-3.5 h-3.5 text-cyan-300"></i>
+          <i data-lucide="globe" class="w-3.5 h-3.5" style="color: var(--wiki-accent);"></i>
         </span>
         <span x-show="$store.tierlist.selectedManualGuestScopeSummary !== 'global'" class="inline-flex items-center justify-center shrink-0">
-          <i data-lucide="lock" class="w-3.5 h-3.5 text-violet-300"></i>
+          <i data-lucide="lock" class="w-3.5 h-3.5 text-violet-400"></i>
         </span>
         <span class="hidden sm:inline"
           x-text="$store.tierlist.selectedManualGuestScopeSummary === 'list'
@@ -218,34 +204,30 @@ export function renderTierlistMultiselectBar(): string {
       </button>
 
       <div x-show="scopeMenuOpen" x-cloak
-        x-transition:enter="transition ease-out duration-150"
-        x-transition:enter-start="opacity-0 translate-y-2 scale-95"
-        x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-        class="tierlist-dropdown-surface absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-1.5 rounded-xl border shadow-2xl z-50 w-56 space-y-1 text-xs font-mono"
-        style="background-color: var(--bg-panel, #14161d) !important; border-color: var(--border-custom, rgba(255,255,255,0.14));">
+        class="tierlist-dropdown-surface wimsf-cascade-menu is-origin-bottom absolute bottom-full left-1/2 -translate-x-1/2 mb-2 p-1.5 rounded-xl border shadow-2xl z-50 w-56 space-y-0.5 text-xs font-mono">
         <div class="px-2 py-1 text-[10px] uppercase tracking-wider font-bold border-b"
-          style="color: var(--text-secondary, #94a3b8); border-color: var(--border-subtle, rgba(255,255,255,0.08));">
+          style="color: var(--wiki-text-muted); border-color: var(--wiki-border);">
           Alcance <span class="opacity-65 tabular-nums ml-0.5" x-text="$store.tierlist.selectedManualGuestCount"></span>
         </div>
         <button type="button"
           @click="$store.tierlist.setSelectedGuestsScope('list'); scopeMenuOpen = false"
-          class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-white/10 flex items-center justify-between gap-2 transition-colors cursor-pointer"
-          :class="$store.tierlist.selectedManualGuestScopeSummary === 'list' ? 'bg-violet-500/15 text-violet-200 font-bold' : 'text-slate-200'">
+          class="tierlist-menu-item w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 transition-colors cursor-pointer"
+          :style="$store.tierlist.selectedManualGuestScopeSummary === 'list' ? 'background: rgba(139,92,246,0.16); color: #a78bfa; font-weight: 700;' : ''">
           <span class="flex items-center gap-2 min-w-0">
             <i data-lucide="lock" class="w-3.5 h-3.5 text-violet-400 shrink-0"></i>
             <span class="truncate">Solo esta Tier List</span>
           </span>
-          <i x-show="$store.tierlist.selectedManualGuestScopeSummary === 'list'" data-lucide="check" class="w-3.5 h-3.5 text-violet-300 shrink-0"></i>
+          <i x-show="$store.tierlist.selectedManualGuestScopeSummary === 'list'" data-lucide="check" class="w-3.5 h-3.5 shrink-0"></i>
         </button>
         <button type="button"
           @click="$store.tierlist.setSelectedGuestsScope('global'); scopeMenuOpen = false"
-          class="w-full text-left px-2.5 py-2 rounded-lg hover:bg-white/10 flex items-center justify-between gap-2 transition-colors cursor-pointer"
-          :class="$store.tierlist.selectedManualGuestScopeSummary === 'global' ? 'bg-cyan-500/15 text-cyan-200 font-bold' : 'text-slate-200'">
+          class="tierlist-menu-item w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 transition-colors cursor-pointer"
+          :style="$store.tierlist.selectedManualGuestScopeSummary === 'global' ? 'background: var(--wiki-accent-dim); color: var(--wiki-accent); font-weight: 700;' : ''">
           <span class="flex items-center gap-2 min-w-0">
-            <i data-lucide="globe" class="w-3.5 h-3.5 text-cyan-400 shrink-0"></i>
+            <i data-lucide="globe" class="w-3.5 h-3.5 shrink-0" style="color: var(--wiki-accent);"></i>
             <span class="truncate">Todas las Tier Lists</span>
           </span>
-          <i x-show="$store.tierlist.selectedManualGuestScopeSummary === 'global'" data-lucide="check" class="w-3.5 h-3.5 text-cyan-300 shrink-0"></i>
+          <i x-show="$store.tierlist.selectedManualGuestScopeSummary === 'global'" data-lucide="check" class="w-3.5 h-3.5 shrink-0"></i>
         </button>
       </div>
     </div>
@@ -253,12 +235,12 @@ export function renderTierlistMultiselectBar(): string {
 
   <!-- Devolver al Banco -->
   <button type="button" @click="$store.tierlist.unassignSelectedCharacters()"
-    class="wiki-flat-btn h-8 !px-2 text-xs font-mono font-bold !text-slate-200 hover:!text-white shrink-0"
+    class="wiki-flat-btn h-8 !px-2 text-xs font-mono font-bold shrink-0"
     title="Devolver los seleccionados al banco de reserva">
     <span>Al Banco</span>
   </button>
 
-  <div class="h-4 w-px bg-white/15 shrink-0"></div>
+  <div class="h-4 w-px shrink-0" style="background: var(--wiki-border);"></div>
 
   <!-- Eliminar seleccionados -->
   <button type="button" @click="$store.tierlist.confirmDeleteSelectedCharacters()"

@@ -14,6 +14,81 @@ export const DEFAULT_TIERS = [
   { id: 'tier_e', label: 'E', color: '#8b5cf6', collapsed: false, characterIds: [] },
 ];
 
+export const TIER_TEMPLATES = [
+  {
+    id: 'classic',
+    name: 'Clásico (S–E)',
+    summary: 'S · A · B · C · D · E',
+    tiers: DEFAULT_TIERS,
+  },
+  {
+    id: 'power',
+    name: 'Power-Scaling',
+    summary: 'DIOS · TOP · ALTO · MEDIO · BAJO · BASE',
+    tiers: [
+      { id: 'tier_ps_god', label: 'DIOS', color: '#dc2626' },
+      { id: 'tier_ps_top', label: 'TOP', color: '#ea580c' },
+      { id: 'tier_ps_high', label: 'ALTO', color: '#d97706' },
+      { id: 'tier_ps_mid', label: 'MEDIO', color: '#059669' },
+      { id: 'tier_ps_low', label: 'BAJO', color: '#0284c7' },
+      { id: 'tier_ps_base', label: 'BASE', color: '#64748b' },
+    ],
+  },
+  {
+    id: 'opinion',
+    name: 'Opinión',
+    summary: 'OBRA MAESTRA · MUY BUENO · SÓLIDO · MEH · MALO',
+    tiers: [
+      { id: 'tier_op_master', label: 'OBRA MAESTRA', color: '#e11d48' },
+      { id: 'tier_op_great', label: 'MUY BUENO', color: '#f97316' },
+      { id: 'tier_op_solid', label: 'SÓLIDO', color: '#10b981' },
+      { id: 'tier_op_meh', label: 'MEH', color: '#64748b' },
+      { id: 'tier_op_bad', label: 'MALO', color: '#475569' },
+    ],
+  },
+  {
+    id: 'numeric',
+    name: 'Numérico (10→≤4)',
+    summary: '10 · 9 · 8 · 7 · 6 · 5 · ≤4',
+    tiers: [
+      { id: 'tier_num_10', label: '10', color: '#ef4444' },
+      { id: 'tier_num_9', label: '9', color: '#f97316' },
+      { id: 'tier_num_8', label: '8', color: '#eab308' },
+      { id: 'tier_num_7', label: '7', color: '#22c55e' },
+      { id: 'tier_num_6', label: '6', color: '#06b6d4' },
+      { id: 'tier_num_5', label: '5', color: '#3b82f6' },
+      { id: 'tier_num_4', label: '≤4', color: '#64748b' },
+    ],
+  },
+  {
+    id: 'verdict',
+    name: 'Veredicto',
+    summary: 'SÍ · DEPENDE · NO',
+    tiers: [
+      { id: 'tier_v_yes', label: 'SÍ', color: '#10b981' },
+      { id: 'tier_v_maybe', label: 'DEPENDE', color: '#f59e0b' },
+      { id: 'tier_v_no', label: 'NO', color: '#ef4444' },
+    ],
+  },
+];
+
+export function buildTiersFromTemplate(templateId = 'classic') {
+  const tpl = TIER_TEMPLATES.find((t) => t.id === templateId) || TIER_TEMPLATES[0];
+  const stamp = Date.now().toString(36);
+  return tpl.tiers.map((t, idx) => ({
+    id: templateId === 'classic' ? t.id : `${t.id}_${stamp}_${idx}`,
+    label: t.label,
+    color: t.color,
+    colorType: 'solid',
+    solidColor: t.color,
+    color1: t.color,
+    color2: '#00c9a7',
+    gradientDir: 'to bottom',
+    collapsed: false,
+    characterIds: [],
+  }));
+}
+
 export const TIER_PRESET_COLORS = [
   '#ef4444', // Rojo
   '#f97316', // Naranja

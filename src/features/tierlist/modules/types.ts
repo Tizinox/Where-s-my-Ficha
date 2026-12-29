@@ -30,6 +30,7 @@ export interface TierListRecord {
   tiers: TierRow[];
   characterModifiers?: Record<string, any>;
   dividerLabels?: Record<string, string>;
+  characterNotes?: Record<string, string>;
   poolCharacterIds?: string[];
   includeRegistered?: boolean;
   includeGuests?: boolean;

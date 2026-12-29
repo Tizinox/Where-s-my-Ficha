@@ -10,7 +10,7 @@ export function renderModalTierlistTierEditor(): string {
   @keydown.escape.window="$store.tierlist.closeTierEditor()" role="dialog" aria-modal="true">
 
   <div x-data="{ get tier() { return $store.tierlist.activeEditingTier; } }" x-show="tier"
-    data-protect-contrast="true" class="relative w-full max-w-lg rounded-2xl overflow-hidden flex flex-col text-parchment-cream max-h-[calc(100vh-120px)] my-auto transition-all duration-300 shadow-2xl"
+    data-protect-contrast="true" class="wimsf-modal-surface relative w-full max-w-lg rounded-2xl overflow-hidden flex flex-col text-parchment-cream max-h-[calc(100vh-120px)] my-auto transition-all duration-300 shadow-2xl"
     :style="$store.tierlist.getTierModalAuraStyle(tier)" @click.outside="$store.tierlist.closeTierEditor()">
 
     <!-- Modal Header -->
@@ -200,10 +200,32 @@ export function renderModalTierlistTierEditor(): string {
     </div>
 
     <!-- Modal Footer -->
-    <div class="px-6 py-3.5 border-t border-white/10 bg-black/60 flex items-center justify-between shrink-0">
-      <span class="text-[11px] font-mono text-slate-500">Los cambios se guardan al instante</span>
+    <div class="px-6 py-3.5 border-t border-white/10 bg-black/60 flex items-center justify-between gap-2 flex-wrap shrink-0">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button type="button"
+          @click="const t = $store.tierlist.insertTierRelative(tier.id, 'above'); if (t) $store.tierlist.openTierEditor(t.id)"
+          class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-mono text-slate-300 hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer"
+          title="Insertar un rango nuevo justo encima de este">
+          <i data-lucide="arrow-up" class="w-3 h-3"></i>
+          <span>+ Arriba</span>
+        </button>
+        <button type="button"
+          @click="const t = $store.tierlist.insertTierRelative(tier.id, 'below'); if (t) $store.tierlist.openTierEditor(t.id)"
+          class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-mono text-slate-300 hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer"
+          title="Insertar un rango nuevo justo debajo de este">
+          <i data-lucide="arrow-down" class="w-3 h-3"></i>
+          <span>+ Abajo</span>
+        </button>
+        <button type="button"
+          @click="const t = $store.tierlist.duplicateTier(tier.id); if (t) $store.tierlist.openTierEditor(t.id)"
+          class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-mono text-slate-300 hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer"
+          title="Duplicar el estilo de este rango debajo">
+          <i data-lucide="copy" class="w-3 h-3"></i>
+          <span>Duplicar</span>
+        </button>
+      </div>
       <button type="button" @click="$store.tierlist.closeTierEditor()"
-        class="px-5 py-2.5 rounded-xl text-xs font-mono font-bold text-white transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95"
+        class="px-5 py-2 rounded-xl text-xs font-mono font-bold text-white transition-all cursor-pointer shadow-md hover:scale-105 active:scale-95"
         :style="\`background: \${$store.tierlist.getTierBackground(tier)}; border: 1px solid rgba(255,255,255,0.3); text-shadow: 0 1px 3px rgba(0,0,0,0.85); box-shadow: 0 0 10px \${$store.tierlist._hexToRgba($store.tierlist.getTierPrimaryColor(tier), 0.25)};\`">
         Listo / Aplicar
       </button>

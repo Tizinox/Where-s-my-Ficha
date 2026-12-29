@@ -9,25 +9,57 @@
    ======================================================== */
 
 .tierlist-cyber-panel {
-  background: linear-gradient(135deg, rgba(var(--bg-panel-rgb, 14, 18, 27), 0.95) 0%, rgba(var(--bg-panel-rgb, 8, 10, 15), 0.97) 100%);
-  border: var(--border-width, 1px) solid var(--border-custom, rgba(255, 255, 255, 0.12));
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background-color: var(--wiki-bg-canvas, rgba(var(--bg-panel-rgb, 14, 18, 27), 0.96));
+  border: var(--border-width, 1px) solid var(--wiki-border-strong, var(--border-custom, rgba(255, 255, 255, 0.12)));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+  color: var(--wiki-text-main, var(--text-primary));
+}
+
+.tierlist-pool-docked {
+  background-color: color-mix(in srgb, var(--wiki-bg-canvas, #12151e) 97%, transparent) !important;
+  border-color: var(--wiki-border-strong, rgba(255, 255, 255, 0.16)) !important;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
 }
 
 .tierlist-board-container {
-  border: var(--border-width, 1px) solid var(--border-custom, rgba(255, 255, 255, 0.14));
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 40px rgba(var(--accent-primary-rgb, 0, 240, 255), 0.05);
+  border: var(--border-width, 1px) solid var(--wiki-border-strong, var(--border-custom, rgba(255, 255, 255, 0.14)));
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.32);
   overflow: visible;
 }
 
 .tierlist-row-lane {
   position: relative;
   contain: layout style;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  border-color: var(--wiki-border, rgba(255, 255, 255, 0.1));
+  transition: background-color 0.2s ease, border-color 0.2s ease, opacity 0.16s ease;
+}
+
+.tierlist-row-lane.tier-row-dragging {
+  opacity: 0.42;
+}
+
+.tierlist-row-lane.tier-row-drop-before::before,
+.tierlist-row-lane.tier-row-drop-after::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background-color: var(--wiki-accent, var(--accent-primary, #C8AA6E));
+  z-index: 60;
+  pointer-events: none;
+}
+
+.tierlist-row-lane.tier-row-drop-before::before {
+  top: -1px;
+}
+
+.tierlist-row-lane.tier-row-drop-after::after {
+  bottom: -1px;
 }
 
 .tierlist-row-lane:hover {
-  background-color: rgba(255, 255, 255, 0.015);
+  background-color: color-mix(in srgb, var(--wiki-text-main, #ffffff) 2%, transparent);
 }
 
 .tierlist-row-lane.tier-drag-target {
@@ -63,36 +95,33 @@ body.is-tier-dragging {
 
 /* Modo Expandido: Botón COLAPSAR */
 .tier-collapse-pill.pill-expanded {
-  border-color: var(--border-subtle, rgba(255, 255, 255, 0.2)) !important;
-  background-color: rgba(0, 0, 0, 0.72) !important;
-  color: var(--text-secondary, rgba(255, 255, 255, 0.8)) !important;
+  border-color: var(--wiki-border-strong, rgba(255, 255, 255, 0.2)) !important;
+  background-color: color-mix(in srgb, var(--wiki-bg-elevated, #12151e) 92%, transparent) !important;
+  color: var(--wiki-text-muted, rgba(255, 255, 255, 0.8)) !important;
 }
 
 .tier-collapse-pill.pill-expanded:hover {
-  border-color: var(--accent-primary, var(--accent, #00f0ff)) !important;
-  color: #ffffff !important;
-  background-color: rgba(0, 0, 0, 0.95) !important;
-  box-shadow: 0 0 10px var(--accent-glow, rgba(var(--accent-primary-rgb, 0, 240, 255), 0.3)) !important;
+  border-color: var(--wiki-accent, var(--accent-primary, #C8AA6E)) !important;
+  color: var(--wiki-text-main, #ffffff) !important;
+  background-color: var(--wiki-bg-canvas, #14161e) !important;
 }
 
 /* Modo Colapsado: Botón EXPANDIR (Acorde a Identidad Visual: Color, Grosor y Resplandor) */
 .tier-collapse-pill.pill-collapsed {
-  border-color: var(--accent-primary, var(--accent, #00f0ff)) !important;
-  color: var(--accent-primary, var(--accent, #00f0ff)) !important;
-  background-color: var(--accent-dim, rgba(var(--accent-primary-rgb, 0, 240, 255), 0.15)) !important;
-  box-shadow: 0 0 14px var(--accent-glow, rgba(var(--accent-primary-rgb, 0, 240, 255), 0.35)) !important;
+  border-color: var(--wiki-accent, var(--accent-primary, #C8AA6E)) !important;
+  color: var(--wiki-accent, var(--accent-primary, #C8AA6E)) !important;
+  background-color: var(--wiki-accent-dim, rgba(var(--accent-primary-rgb, 200, 170, 110), 0.15)) !important;
 }
 
 .tier-collapse-pill.pill-collapsed:hover {
-  background-color: var(--accent-primary, var(--accent, #00f0ff)) !important;
-  color: #0b0e17 !important;
-  border-color: var(--accent-primary, var(--accent, #00f0ff)) !important;
-  box-shadow: 0 0 20px var(--accent-glow, rgba(var(--accent-primary-rgb, 0, 240, 255), 0.6)) !important;
+  background-color: var(--wiki-accent, var(--accent-primary, #C8AA6E)) !important;
+  color: var(--accent-text, #0b0e17) !important;
+  border-color: var(--wiki-accent, var(--accent-primary, #C8AA6E)) !important;
 }
 
 .tier-collapse-pill.pill-collapsed:hover i,
 .tier-collapse-pill.pill-collapsed:hover svg {
-  stroke: #0b0e17 !important;
+  stroke: var(--accent-text, #0b0e17) !important;
 }
 
 /* Fila de Nivel en Estado Colapsado */
@@ -227,7 +256,7 @@ body.is-tier-dragging {
 
 /* Zona de Operativos (Dropzone central) */
 .tier-dropzone-grid {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-image: radial-gradient(color-mix(in srgb, var(--wiki-text-main, #ffffff) 6%, transparent) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
@@ -298,15 +327,24 @@ body.is-tier-dragging .tier-operative-token:hover {
 
 /* Banner de Nombre Debajo del Avatar (Garantiza que marcos y banners de Steam sean 100% visibles) */
 .tier-token-nameplate-below {
-  background: rgba(6, 9, 17, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+  background: var(--wiki-bg-elevated, rgba(6, 9, 17, 0.94));
+  border: 1px solid var(--wiki-border, rgba(255, 255, 255, 0.14));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
   z-index: 20;
 }
 
+.tier-token-nameplate-below p {
+  color: var(--wiki-text-main, #ffffff) !important;
+}
+
+[data-surface-theme="light"] .tier-token-nameplate-below p,
+.surface-light .tier-token-nameplate-below p {
+  filter: none !important;
+  text-shadow: none !important;
+}
+
 .tier-operative-token:hover .tier-token-nameplate-below {
-  border-color: rgba(var(--accent-primary-rgb, 0, 240, 255), 0.45);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.9), 0 0 10px rgba(var(--accent-primary-rgb, 0, 240, 255), 0.25);
+  border-color: color-mix(in srgb, var(--wiki-accent, #C8AA6E) 55%, transparent);
 }
 
 /* Indicadores de Inserción y Reordenación Visual Drag & Drop (Láser Cyber) */
@@ -468,18 +506,18 @@ body:not(.is-tier-dragging) .tier-drop-indicator-h-line {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.75);
-  background: rgba(255, 255, 255, 0.05);
-  border: var(--border-width, 1px) solid rgba(255, 255, 255, 0.14);
+  color: var(--wiki-text-muted, rgba(255, 255, 255, 0.75));
+  background: color-mix(in srgb, var(--wiki-text-main, #ffffff) 4%, transparent);
+  border: var(--border-width, 1px) solid var(--wiki-border, rgba(255, 255, 255, 0.14));
   transition: all 0.15s ease;
   cursor: pointer;
 }
 
 .tier-control-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.28);
-  transform: scale(1.08);
+  background: color-mix(in srgb, var(--wiki-text-main, #ffffff) 11%, transparent);
+  color: var(--wiki-text-main, #ffffff);
+  border-color: var(--wiki-border-strong, rgba(255, 255, 255, 0.28));
+  transform: scale(1.06);
 }
 
 .tier-control-btn:disabled {
@@ -876,18 +914,53 @@ body:not(.is-tier-dragging) .tier-drop-indicator-h-line {
 
 /* ========================================================
    TIER LIST — POPUPS, DROPDOWNS Y MENÚS FLOTANTES
-   Superficie 100% sólida y opaca con gradiente cyber,
-   borde de contraste y sombra profunda para evitar
-   cualquier tipo de transparencia o solapamiento visual.
+   Superficie 100% sólida y adaptada al tema activo (claro u oscuro).
    ======================================================== */
 .tierlist-dropdown-surface {
-  background-color: #0b0f19 !important;
-  background: linear-gradient(160deg, #111726 0%, #070a12 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  box-shadow: 0 25px 60px -10px rgba(0, 0, 0, 0.98), 0 0 0 1px rgba(var(--accent-primary-rgb, 0, 240, 255), 0.25) !important;
-  backdrop-filter: blur(28px) !important;
-  -webkit-backdrop-filter: blur(28px) !important;
+  background-color: var(--wiki-bg-elevated, #181a22) !important;
+  background-image: none !important;
+  color: var(--wiki-text-main, #eef0f6) !important;
+  border: 1px solid var(--wiki-border-strong, rgba(255, 255, 255, 0.18)) !important;
+  box-shadow: 0 18px 42px -8px rgba(0, 0, 0, 0.48) !important;
   z-index: 100 !important;
+}
+
+[data-surface-theme="light"] .tierlist-dropdown-surface,
+.surface-light .tierlist-dropdown-surface {
+  box-shadow: 0 14px 34px -8px rgba(15, 23, 42, 0.18) !important;
+}
+
+.tierlist-menu-item {
+  color: var(--wiki-text-main, #eef0f6);
+}
+
+.tierlist-menu-item:hover {
+  background-color: color-mix(in srgb, var(--wiki-text-main, #ffffff) 7%, transparent);
+}
+
+[data-surface-theme="light"] .tierlist-cyber-panel,
+.surface-light .tierlist-cyber-panel {
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+[data-surface-theme="light"] .tierlist-board-container,
+.surface-light .tierlist-board-container {
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+[data-surface-theme="light"] .tierlist-pool-docked,
+.surface-light .tierlist-pool-docked {
+  box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.1);
+}
+
+[data-surface-theme="light"] #main-tierlist-view :is(.border-white\/10, .border-white\/15, .border-white\/20, .divide-white\/10 > :not([hidden]) ~ :not([hidden])),
+.surface-light #main-tierlist-view :is(.border-white\/10, .border-white\/15, .border-white\/20, .divide-white\/10 > :not([hidden]) ~ :not([hidden])) {
+  border-color: var(--wiki-border, #d6cfc2) !important;
+}
+
+[data-surface-theme="light"] #main-tierlist-view :is(.bg-white\/5, .bg-white\/10):not([data-protect-contrast]):not([data-protect-contrast] *),
+.surface-light #main-tierlist-view :is(.bg-white\/5, .bg-white\/10):not([data-protect-contrast]):not([data-protect-contrast] *) {
+  background-color: color-mix(in srgb, var(--wiki-text-main, #1e2229) 5%, transparent) !important;
 }
 
 /* ========================================================
@@ -1005,7 +1078,7 @@ body:not(.is-tier-dragging) .tier-drop-indicator-h-line {
 :is(#main-tierlist-view, .tierlist-fullscreen-view) .bg-cyan-400,
 :is(#main-tierlist-view, .tierlist-fullscreen-view) .bg-cyan-500 {
   background-color: var(--tier-accent) !important;
-  color: #000000 !important;
+  color: var(--accent-text, #0B0F19) !important;
 }
 
 /* 6. Fondos en Hover */
