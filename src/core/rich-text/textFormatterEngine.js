@@ -1335,7 +1335,8 @@ class TextFormatterEngine {
           textarea.dispatchEvent(new Event('input', { bubbles: true }));
           textarea.dispatchEvent(new Event('change', { bubbles: true }));
         }
-        this._toggleEmptyState(editor);
+        const isFocused = document.activeElement === editor;
+        this._toggleEmptyState(editor, { ignoreWhitespace: !isFocused });
         window.Alpine?.store('characters')?.scheduleAutoSave?.();
       };
 
@@ -1370,8 +1371,27 @@ class TextFormatterEngine {
       }
     });
 
+    editor.addEventListener('beforeinput', (ev) => {
+      // Ocultar el placeholder al instante (0ms) en cuanto el usuario comienza a insertar texto o pegar
+      if (ev.inputType && ev.inputType.startsWith('insert')) {
+        editor.classList.remove('is-empty');
+      }
+    });
+
+    editor.addEventListener('compositionstart', () => {
+      // Ocultar el placeholder en el primer pulso de acentos/IME
+      editor.classList.remove('is-empty');
+    });
+
+    editor.addEventListener('compositionend', () => {
+      this._toggleEmptyState(editor, { ignoreWhitespace: false });
+    });
+
     editor.addEventListener('input', () => {
+      // Actualizar estado vacío de forma síncrona (sin esperar al debounce de sincronización)
+      this._toggleEmptyState(editor, { ignoreWhitespace: false });
       this._checkInlineMarkdownConversion(editor);
+      this._toggleEmptyState(editor, { ignoreWhitespace: false });
       syncEditorToTextarea(false);
     });
 
@@ -1420,10 +1440,11 @@ class TextFormatterEngine {
     }
   }
 
-  _isEditorEmpty(editor) {
+  _isEditorEmpty(editor, { ignoreWhitespace = true } = {}) {
     if (!editor) return true;
     if (editor.querySelector('img')) return false;
-    const text = (editor.textContent || '').replace(/\u200B/g, '').trim();
+    const raw = (editor.textContent || '').replace(/\u200B/g, '');
+    const text = ignoreWhitespace ? raw.trim() : raw.replace(/[\r\n]/g, '');
     return text.length === 0;
   }
 
@@ -1443,9 +1464,9 @@ class TextFormatterEngine {
     return this._hasHydratableEmojiShortcode(rawText);
   }
 
-  _toggleEmptyState(editor) {
+  _toggleEmptyState(editor, options = undefined) {
     if (!editor) return;
-    if (this._isEditorEmpty(editor)) {
+    if (this._isEditorEmpty(editor, options)) {
       editor.classList.add('is-empty');
     } else {
       editor.classList.remove('is-empty');

@@ -831,7 +831,7 @@ function renderUnifiedBoxBodyTemplates(): string {
     <template x-if="box.kind === 'builtin' && box.id === 'lore'">
       <div class="rpg-box-body p-0">
         <textarea
-          class="rpg-lined-area w-full p-4 border-0 focus:outline-none resize-vertical"
+          class="rpg-lined-area w-full border-0 focus:outline-none resize-vertical"
           style="min-height: 216px;"
           x-model="$store.characters.active.beliefs.originEvent"
           @input="$store.characters.scheduleAutoSave()"
